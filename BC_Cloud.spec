@@ -3,7 +3,7 @@ a = Analysis(
     ["bc_cloud.py"],
     datas=[("config/manifest-v2.json", "."), ("BC_Cloud.ico", "."), ("bc_cloud_logo.png", "."),
            ("link_bc.png", "."), ("link_b.png", "."), ("link_sbi.png", ".")],
-    hiddenimports=["updater", "tools", "auth", "lockui", "PIL.Image", "PIL.ImageTk"],
+    hiddenimports=["updater", "tools", "auth", "lockui", "PIL.Image", "PIL.ImageTk", "certifi"],
 )
 pyz = PYZ(a.pure)
 exe = EXE(

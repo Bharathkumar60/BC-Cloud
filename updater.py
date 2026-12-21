@@ -40,7 +40,7 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.5.1"
+APP_VERSION = "25.5.2"
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -198,6 +198,24 @@ def parse_manifest(data: dict, source: str) -> Manifest:
 
 def _hdrs(url: str, **extra: str) -> dict:
     return {"User-Agent": USER_AGENT, **extra}
+
+
+def _ssl_context():
+    """Windows certificate store + the certifi list bundled in the exe. Some PCs miss the root
+    certificate GitHub's download servers use (Windows only fetches it when a browser asks), which
+    gave 'CERTIFICATE_VERIFY_FAILED: unable to get local issuer certificate'."""
+    import ssl
+    ctx = ssl.create_default_context()
+    try:
+        import certifi
+        ctx.load_verify_locations(certifi.where())
+    except Exception as e:  # noqa: BLE001
+        log.warning("certifi not loaded: %s", e)
+    return ctx
+
+
+# every urlopen in BC Cloud (updates, login, messages, posters) uses this context
+urllib.request.install_opener(urllib.request.build_opener(urllib.request.HTTPSHandler(context=_ssl_context())))
 
 
 def _http_get(url: str, timeout: int = 20) -> bytes:

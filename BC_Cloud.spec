@@ -1,7 +1,8 @@
 # PyInstaller spec for BC Cloud.  Build on Windows:  pyinstaller --noconfirm BC_Cloud.spec
 a = Analysis(
     ["bc_cloud.py"],
-    datas=[("config/manifest-v2.json", "."), ("BC_Cloud.ico", ".")],
+    datas=[("config/manifest-v2.json", "."), ("BC_Cloud.ico", "."), ("bc_cloud_logo.png", "."),
+           ("link_bc.png", "."), ("link_b.png", "."), ("link_sbi.png", ".")],
     hiddenimports=["updater"],
 )
 pyz = PYZ(a.pure)

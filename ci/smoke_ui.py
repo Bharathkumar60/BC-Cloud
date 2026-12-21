@@ -41,15 +41,20 @@ def shot(name):
 def run():
     app.show_login("Wrong User ID or password")
     shot("login")
-    app.messages = [
+    import json
+    auth.MESSAGES_FILE.write_text(json.dumps([
         {"id": "m1", "date": "21-12-2026", "title": "Holiday notice", "text": "Kiosk will be closed on 25 December.", "image": ""},
         {"id": "m2", "date": "20-12-2026", "title": "New poster", "text": "", "image": "https://example.invalid/p.jpg"},
-    ]
+    ]), encoding="utf-8")
     app._on_auth(auth.Session("t", "BC10001", "Ravi Kumar", "SBI"), "")
+    app.update()
     assert app.overlay is None and not app.locked()
-    app.refresh_bell()
+    assert len(app.messages) == 2, app.messages
     shot("dashboard")
-    app.open_messages()
+    if not (app.msg_win and app.msg_win.winfo_exists()):
+        app.open_messages()
+    for _ in range(20):
+        app.update(); time.sleep(0.1)
     shot("messages")
     app.msg_win.destroy()
     app.route("Settings")

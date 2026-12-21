@@ -186,7 +186,7 @@ function messages_() {
     var img = String(r[3] || '').trim(), mm = /\/d\/([A-Za-z0-9_-]{20,})|[?&]id=([A-Za-z0-9_-]{20,})/.exec(img);
     if (mm && img.indexOf('drive.google.com') >= 0) img = 'https://drive.google.com/uc?export=download&id=' + (mm[1] || mm[2]);
     var date = r[0] instanceof Date ? Utilities.formatDate(r[0], Session.getScriptTimeZone(), 'dd-MM-yyyy') : String(r[0] || '');
-    var id = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, (i + 2) + '|' + r[1] + '|' + r[2] + '|' + r[3])).slice(0, 12);
+    var id = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(r[0]) + '|' + r[1] + '|' + r[2] + '|' + r[3])).slice(0, 12);
     out.push({ id: id, date: date, title: String(r[1] || ''), text: String(r[2] || ''), image: img });
   });
   return out.reverse();          // newest (lowest in the sheet) first

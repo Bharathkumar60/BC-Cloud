@@ -28,6 +28,8 @@ function onOpen() {
     .addItem('Reset PC for selected rows', 'resetPcSelected')
     .addItem('Block selected rows', 'blockSelected')
     .addItem('Unblock selected rows', 'unblockSelected')
+    .addSeparator()
+    .addItem('Make WhatsApp links', 'makeWhatsAppLinks')
     .addToUi();
 }
 
@@ -247,4 +249,24 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/** Adds a WhatsApp column with a "Send" link per agent: opens WhatsApp with the agent's
+    User ID and password ready to send. Run again after adding agents. */
+function makeWhatsAppLinks() {
+  var sh = agentsSheet_(), col = layout_(sh), n = sh.getLastRow() - col.header;
+  if (n < 1) return;
+  var headCol = 0, heads = sh.getRange(col.header, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
+  heads.forEach(function (h, i) { if (norm_(h) === 'whatsapp') headCol = i + 1; });
+  if (!headCol) {
+    headCol = sh.getLastColumn() + 1;
+    sh.getRange(col.header, headCol).setValue('WhatsApp').setFontWeight('bold').setBackground('#18A66C').setFontColor('#FFFFFF');
+  }
+  var L = function (c) { var s = ''; while (c > 0) { var m = (c - 1) % 26; s = String.fromCharCode(65 + m) + s; c = Math.floor((c - 1) / 26); } return s; };
+  var f = [];
+  for (var r = col.header + 1; r <= col.header + n; r++) {
+    var mob = L(col.mobile) + r, id = L(col['User ID']) + r, pw = L(col.Password) + r, nm = L(col.name) + r;
+    f.push(['=IF(LEN(' + mob + ')<10,"",HYPERLINK("https://wa.me/91"&RIGHT(' + mob + ',10)&"?text="&ENCODEURL("Namaste "&' + nm + '&", BC Cloud login details:"&CHAR(10)&"User ID: "&' + id + '&CHAR(10)&"Password: "&' + pw + '&CHAR(10)&CHAR(10)&"BC Cloud open chesi ee ID tho login avvandi. Ee ID mee PC ki matrame pani chestundi. Evariki share cheyakandi."),"Send"))']);
+  }
+  sh.getRange(col.header + 1, headCol, n, 1).setFormulas(f);
 }

@@ -40,7 +40,7 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.0.1"
+APP_VERSION = "25.0.2"
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -123,6 +123,7 @@ class Package:
     stop_services: list[str] = field(default_factory=list)
     start_services: list[str] = field(default_factory=list)
     kill_processes: list[str] = field(default_factory=list)
+    remove_paths: list[str] = field(default_factory=list)   # folders/files deleted after the old version is removed
     mandatory: bool = False               # True = install automatically without a click
     notes: str = ""
 
@@ -566,6 +567,13 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
                     return Result(False, f"Old version uninstall failed (code {rc})")
                 reboot |= rc in REBOOT_EXIT_CODES
             time.sleep(2)
+
+        for path in pkg.remove_paths:
+            target = Path(os.path.expandvars(path))
+            if target.is_dir():
+                shutil.rmtree(target, ignore_errors=True)
+            elif target.exists():
+                target.unlink(missing_ok=True)
 
         report("Installing new version")
         LOGS.mkdir(parents=True, exist_ok=True)

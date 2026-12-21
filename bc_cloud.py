@@ -405,7 +405,7 @@ class App(tk.Tk):
             self.app_banner.pack(fill="x", before=self.body)
         else:
             self.app_banner.pack_forget()
-        mandatory = [s.pkg for s in pending if s.pkg.mandatory]
+        mandatory = [s.pkg for s in pending if s.pkg.mandatory and (s.pkg.required or s.state != "Not installed")]
         if mandatory and not self.busy:
             self.after(500, lambda: self._worker(self._update, mandatory))
 
@@ -413,8 +413,11 @@ class App(tk.Tk):
     def update_all(self) -> None:
         if not self.manifest:
             return
+        # Optional packages (e.g. Mantra for agents with a Mantra device) are only
+        # updated by "Update all" when already installed; use the row button to install.
         pkgs = [p for p in self.manifest.for_bank(self.bank.get())
-                if self.statuses.get(p.id) and self.statuses[p.id].needs_action]
+                if self.statuses.get(p.id) and self.statuses[p.id].needs_action
+                and (p.required or self.statuses[p.id].state != "Not installed")]
         self._confirm_and_run(pkgs)
 
     def _confirm_and_run(self, pkgs: list[up.Package]) -> None:

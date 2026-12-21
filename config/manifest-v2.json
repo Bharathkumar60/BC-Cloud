@@ -100,20 +100,49 @@
     },
     {
       "id": "periservices",
-      "name": "PeriServices",
+      "name": "SBI PeriServices",
       "category": "Software",
       "banks": [
-        "common"
+        "sbi"
       ],
-      "version": "1.1.82",
-      "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/v1.0.4/PeriServiceSetup_V1.1.82.msi",
-      "sha256": "070a0973b867b80deed1bfce7629cc5f17012ec2feb0e198678e0e28ec792add",
+      "version": "1.1.84",
+      "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-2026-12-21/PeriServiceSetup_V1.1.84.msi",
+      "sha256": "d225a547059f8e5ca38ef943cea4a51d77ef1f6cd243ea1d39db6dad409d8770",
       "installer_type": "msi",
       "silent_args": "/qn /norestart",
       "match": [
+        "^PeriServiceSetup",
         "Peri\\s*Service"
       ],
-      "notes": "TCS PeriServiceSetup MSI, ProductVersion 1.1.82."
+      "notes": "TCS PeriServiceSetup MSI 1.1.84. Old version is uninstalled and C:\\TCSKioskPinpad is cleared first, same as the SBI batch file.",
+      "stop_services": [
+        "PinpadService"
+      ],
+      "start_services": [
+        "PinpadService"
+      ],
+      "remove_paths": [
+        "C:\\TCSKioskPinpad"
+      ]
+    },
+    {
+      "id": "mantra-l1rd",
+      "name": "Mantra L1 RD Service",
+      "category": "Software",
+      "banks": [
+        "sbi"
+      ],
+      "required": false,
+      "version": "1.5.2",
+      "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-2026-12-21/MantraL1RDService.exe",
+      "sha256": "7b17cd9d6c82ce32358b3737a817c87df7042be3f6a9f3661b08026929f32197",
+      "installer_type": "inno",
+      "silent_args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
+      "match": [
+        "Mantra.*L1",
+        "Mantra.*Registered\\s*Device"
+      ],
+      "notes": "Only for agents with a Mantra fingerprint device. Update all skips it unless already installed."
     }
   ]
 }

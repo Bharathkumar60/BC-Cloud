@@ -1130,6 +1130,8 @@ if __name__ == "__main__":
     if "--background" in sys.argv:
         background_check()
     else:
+        if os.name == "nt" and getattr(sys, "frozen", False) and not INSTALLED_EXE.exists():
+            auth.logout()           # BC Cloud is new on this PC (or was removed): ask for the login again
         _mutex(True)
         app = App()
         if "--install-all" in sys.argv:

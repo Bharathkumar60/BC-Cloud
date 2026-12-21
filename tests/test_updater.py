@@ -1,0 +1,205 @@
+import hashlib
+import http.server
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import updater as up  # noqa: E402
+
+MANIFEST = Path(__file__).resolve().parent.parent / "config" / "manifest-v2.json"
+
+
+def app(name, version, key="X", un="", quiet="", msi=False):
+    return up.InstalledApp(name, version, key, un, quiet, msi)
+
+
+class Versions(unittest.TestCase):
+    def test_compare(self):
+        self.assertEqual(up.compare_versions("1.1.82.0", "1.1.82"), 0)       # 4-part registry version
+        self.assertEqual(up.compare_versions("V1.0.3", "1.0.3"), 0)           # 'V' prefix
+        self.assertEqual(up.compare_versions("1.0.10", "1.0.9"), 1)           # not string compare
+        self.assertEqual(up.compare_versions("5.0.0.9", "5.0.0.10"), -1)
+        self.assertEqual(up.compare_versions("", "1.0"), -1)
+
+
+class ManifestParsing(unittest.TestCase):
+    def test_real_manifest(self):
+        m = up.parse_manifest(json.loads(MANIFEST.read_text("utf-8")), "bundled")
+        ids = [p.id for p in m.packages]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertIn("morphoagent", ids)
+        self.assertEqual({b["id"] for b in m.banks}, {"sbi", "bob", "boi", "pnb", "idbi"})
+        for p in m.packages:
+            if p.url:
+                self.assertRegex(p.sha256, r"^[0-9a-f]{64}$", p.id)
+
+    def test_schema1_keeps_both_lists(self):
+        # Old app dropped the "software" list when "packages" existed.
+        m = up.parse_manifest({"packages": [{"id": "a", "name": "A"}],
+                               "software": [{"id": "b", "name": "B"}]}, "online")
+        self.assertEqual([p.id for p in m.packages], ["a", "b"])
+
+    def test_bank_filter(self):
+        m = up.parse_manifest({"packages": [
+            {"id": "c", "name": "C", "banks": ["common"]},
+            {"id": "s", "name": "S", "banks": ["sbi"]},
+            {"id": "p", "name": "P", "banks": ["pnb"]}]}, "online")
+        self.assertEqual([p.id for p in m.for_bank("sbi")], ["c", "s"])
+        self.assertEqual(len(m.for_bank("all")), 3)
+
+    def test_offline_fallback(self):
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(up, "CACHED_MANIFEST", Path(d) / "cache.json"), \
+                mock.patch.object(up, "ROOT", Path(d)):
+            m = up.load_manifest(MANIFEST, url="http://127.0.0.1:9/none.json")
+            self.assertEqual(m.source, "bundled")
+            self.assertTrue(m.packages)
+
+
+class Status(unittest.TestCase):
+    pkg = up.Package.from_dict({"id": "ma", "name": "MorphoAgent", "version": "1.11.23.616",
+                                "url": "x", "match": ["Morpho\\s*Agent"]})
+
+    def test_states(self):
+        self.assertEqual(up.package_status(self.pkg, []).state, "Not installed")
+        self.assertEqual(up.package_status(self.pkg, [app("Morpho Agent Driver", "1.11.23.616")]).state, "Up to date")
+        self.assertEqual(up.package_status(self.pkg, [app("MorphoAgent", "1.11.23.616.0")]).state, "Up to date")
+        self.assertEqual(up.package_status(self.pkg, [app("MorphoAgent", "1.10.0")]).state, "Update available")
+        self.assertEqual(up.package_status(self.pkg, [app("MorphoAgent", "2.0")]).state, "Newer than server")
+
+    def test_unknown_version_uses_state_file(self):
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(up, "ROOT", Path(d)), mock.patch.object(up, "STATE_FILE", Path(d) / "s.json"):
+            self.assertEqual(up.package_status(self.pkg, [app("MorphoAgent", "")]).state, "Update available")
+            up._save_state("ma", "1.11.23.616")
+            self.assertEqual(up.package_status(self.pkg, [app("MorphoAgent", "")]).state, "Up to date")
+
+    def test_install_if_missing(self):
+        drv = up.Package.from_dict({"id": "d", "name": "CH341", "version": "", "url": "x"})
+        self.assertEqual(up.package_status(drv, [app("CH341SER", "08/18/2023 3.8")]).state, "Up to date")
+        self.assertEqual(up.package_status(drv, []).state, "Not installed")
+
+
+class Commands(unittest.TestCase):
+    pkg = up.Package.from_dict({"id": "x", "name": "X", "version": "1", "url": "https://h/x.exe"})
+
+    def test_msi_uninstall_uses_x_not_i(self):
+        # UninstallString for MSI is "MsiExec.exe /I{GUID}" which opens repair UI. Must be /x silent.
+        a = app("Peri", "1", key="{12345678-1234-1234-1234-123456789ABC}",
+                un="MsiExec.exe /I{12345678-1234-1234-1234-123456789ABC}", msi=True)
+        self.assertEqual(up.uninstall_command(a, self.pkg),
+                         ["msiexec.exe", "/x", "{12345678-1234-1234-1234-123456789ABC}", "/qn", "/norestart"])
+
+    def test_inno_uninstall_silent(self):
+        a = app("Morpho", "1", un='"C:\\Program Files (x86)\\Morpho Agent\\unins000.exe"')
+        self.assertEqual(up.uninstall_command(a, self.pkg),
+                         ["C:\\Program Files (x86)\\Morpho Agent\\unins000.exe",
+                          "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-"])
+
+    def test_quiet_uninstall_preferred(self):
+        a = app("Y", "1", un='"C:\\Y\\u.exe"', quiet='"C:\\Y\\u.exe" /SILENT')
+        self.assertEqual(up.uninstall_command(a, self.pkg), ["C:\\Y\\u.exe", "/SILENT"])
+
+    def test_unquoted_path_with_spaces(self):
+        self.assertEqual(up.split_command("C:\\Program Files\\Z\\uninstall.exe /S"),
+                         ["C:\\Program Files\\Z\\uninstall.exe", "/S"])
+
+    def test_install_commands(self):
+        msi = up.Package.from_dict({"id": "m", "name": "M", "version": "1", "url": "https://h/a.msi"})
+        self.assertEqual(up.install_command(Path("C:/d/a.msi"), msi)[:5],
+                         ["msiexec.exe", "/i", str(Path("C:/d/a.msi")), "/qn", "/norestart"])
+        inno = up.Package.from_dict({"id": "i", "name": "I", "version": "1", "url": "https://h/a.exe",
+                                     "installer_type": "inno"})
+        self.assertIn("/VERYSILENT", up.install_command(Path("a.exe"), inno))
+
+
+class Download(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        root = Path(self.dir.name)
+        (root / "srv").mkdir()
+        self.payload = os.urandom(5000)
+        (root / "srv" / "setup.exe").write_bytes(self.payload)
+        handler = lambda *a, **k: http.server.SimpleHTTPRequestHandler(*a, directory=str(root / "srv"), **k)
+        http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
+        self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self.srv.server_port}/setup.exe"
+        self.p1 = mock.patch.object(up, "DOWNLOADS", root / "dl")
+        self.p1.start()
+
+    def tearDown(self):
+        self.p1.stop()
+        self.srv.shutdown()
+        self.dir.cleanup()
+
+    def test_ok_and_bad_hash(self):
+        good = hashlib.sha256(self.payload).hexdigest()
+        pkg = up.Package.from_dict({"id": "s", "name": "S", "version": "1", "url": self.url, "sha256": good})
+        path = up.download(pkg)
+        self.assertEqual(path.read_bytes(), self.payload)
+        bad = up.Package.from_dict({"id": "s", "name": "S", "version": "2", "url": self.url, "sha256": "0" * 64})
+        with self.assertRaisesRegex(RuntimeError, "SHA-256"):
+            up.download(bad)
+
+    def test_missing_hash_refused(self):
+        pkg = up.Package.from_dict({"id": "s", "name": "S", "version": "1", "url": self.url})
+        with self.assertRaisesRegex(RuntimeError, "SHA-256"):
+            up.download(pkg)
+
+
+class UpdateFlow(unittest.TestCase):
+    """Simulates Windows: registry list changes as uninstall/install commands run."""
+
+    def test_uninstall_then_install_then_verify(self):
+        pkg = up.Package.from_dict({"id": "ma", "name": "MorphoAgent", "version": "2.0", "url": "x",
+                                    "installer_type": "inno", "match": ["Morpho\\s*Agent"]})
+        registry = [app("MorphoAgent", "1.0", un='"C:\\M\\unins000.exe"')]
+        ran = []
+
+        def fake_run(cmd, timeout):
+            ran.append(cmd)
+            if "unins000.exe" in cmd[0]:
+                registry.clear()
+            elif cmd[0].endswith("setup.exe"):
+                registry.append(app("MorphoAgent", "2.0.0.0"))
+            return 0
+
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(up, "list_installed_apps", lambda: list(registry)), \
+                mock.patch.object(up, "download", lambda *a, **k: Path("C:/dl/setup.exe")), \
+                mock.patch.object(up, "run", fake_run), mock.patch.object(up, "time") as t, \
+                mock.patch.object(up, "ROOT", Path(d)), mock.patch.object(up, "LOGS", Path(d)), \
+                mock.patch.object(up, "STATE_FILE", Path(d) / "s.json"):
+            t.sleep = lambda s: None
+            r = up.update_package(pkg)
+        self.assertTrue(r.ok, r.message)
+        self.assertIn("unins000.exe", ran[0][0])
+        self.assertIn("/VERYSILENT", ran[0])
+        self.assertTrue(ran[1][0].endswith("setup.exe"))
+
+    def test_wrong_manifest_version_is_reported_not_looped(self):
+        pkg = up.Package.from_dict({"id": "l1", "name": "L1 RD", "version": "1.0.2", "url": "x"})
+        registry = []
+
+        def fake_run(cmd, timeout):
+            registry.append(app("IDEMIA L1 RD Service", "0.9"))
+            return 0
+
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(up, "list_installed_apps", lambda: list(registry)), \
+                mock.patch.object(up, "download", lambda *a, **k: Path("setup.exe")), \
+                mock.patch.object(up, "run", fake_run), mock.patch.object(up, "LOGS", Path(d)):
+            r = up.update_package(pkg)
+        self.assertFalse(r.ok)
+        self.assertIn("Windows reports 0.9", r.message)
+
+
+if __name__ == "__main__":
+    unittest.main()

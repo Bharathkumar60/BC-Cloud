@@ -1,0 +1,633 @@
+"""
+BC Cloud update engine.
+
+No UI code lives here, so it can be tested on its own and reused by the
+Tkinter app (bc_cloud.py).  Everything that touches Windows (registry,
+services, msiexec) is guarded so the module still imports on Linux/macOS
+for testing.
+
+Flow for one package ("Update now"):
+    1. fetch manifest (GitHub raw, cache-busted)  -> latest version + URL + SHA-256
+    2. detect installed version from the Windows "Apps" registry keys
+    3. if installed < latest:
+         download -> verify SHA-256 -> stop services / kill processes
+         -> silent uninstall of old version -> silent install of new version
+         -> re-detect and verify the new version is present
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import ntpath
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable, Iterable, Optional
+
+# ---------------------------------------------------------------------------
+# Paths and constants
+# ---------------------------------------------------------------------------
+
+APP_NAME = "BC Cloud"
+APP_VERSION = "25.0.0"
+
+# Change these two lines if the repository moves.
+GITHUB_REPO = "Bharathkumar60/BC-Cloud"
+MANIFEST_URL = f"https://raw.githubusercontent.com/{GITHUB_REPO}/main/config/manifest-v2.json"
+
+ROOT = Path(os.environ.get("PROGRAMDATA", str(Path.home()))) / APP_NAME
+DOWNLOADS = ROOT / "downloads"
+LOGS = ROOT / "logs"
+CACHED_MANIFEST = ROOT / "manifest.cache.json"
+STATE_FILE = ROOT / "installed.json"     # versions BC Cloud itself installed
+
+OK_EXIT_CODES = {0, 3010, 1641}          # 3010/1641 = success, reboot needed
+REBOOT_EXIT_CODES = {3010, 1641}
+INSTALL_TIMEOUT = 20 * 60                # seconds
+UNINSTALL_TIMEOUT = 10 * 60
+USER_AGENT = f"BC-Cloud/{APP_VERSION}"
+
+IS_WINDOWS = sys.platform.startswith("win")
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+log = logging.getLogger("bc_cloud")
+
+
+def setup_logging() -> Path:
+    LOGS.mkdir(parents=True, exist_ok=True)
+    path = LOGS / "bc_cloud.log"
+    if not log.handlers:
+        h = logging.FileHandler(path, encoding="utf-8")
+        h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+        log.addHandler(h)
+        log.setLevel(logging.INFO)
+    return path
+
+
+# ---------------------------------------------------------------------------
+# Versions
+# ---------------------------------------------------------------------------
+
+_VERSION_PART = re.compile(r"\d+")
+
+
+def parse_version(v: object) -> tuple[int, ...]:
+    """'V1.1.82' -> (1, 1, 82); '1.1.82.0' -> (1, 1, 82); '' -> ()."""
+    nums = [int(n) for n in _VERSION_PART.findall(str(v or ""))]
+    while len(nums) > 1 and nums[-1] == 0:
+        nums.pop()
+    return tuple(nums)
+
+
+def compare_versions(a: object, b: object) -> int:
+    """-1 if a < b, 0 if equal, 1 if a > b.  Missing parts count as 0."""
+    pa, pb = parse_version(a), parse_version(b)
+    n = max(len(pa), len(pb))
+    pa += (0,) * (n - len(pa))
+    pb += (0,) * (n - len(pb))
+    return (pa > pb) - (pa < pb)
+
+
+# ---------------------------------------------------------------------------
+# Manifest
+# ---------------------------------------------------------------------------
+
+@dataclass
+class Package:
+    id: str
+    name: str
+    version: str
+    url: str
+    sha256: str = ""
+    banks: list[str] = field(default_factory=lambda: ["common"])
+    category: str = "Software"
+    required: bool = True
+    installer_type: str = "auto"          # auto | msi | exe | inno | nsis
+    silent_args: str = ""
+    uninstall_first: bool = True
+    uninstall_args: str = ""              # extra args for EXE uninstallers
+    match: list[str] = field(default_factory=list)   # regexes on DisplayName
+    exclude: list[str] = field(default_factory=list)
+    detect_file: str = ""                 # optional: exe whose file version is the installed version
+    stop_services: list[str] = field(default_factory=list)
+    start_services: list[str] = field(default_factory=list)
+    kill_processes: list[str] = field(default_factory=list)
+    mandatory: bool = False               # True = install automatically without a click
+    notes: str = ""
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Package":
+        known = {f for f in cls.__dataclass_fields__}
+        clean = {k: v for k, v in d.items() if k in known}
+        clean.setdefault("name", d.get("id", ""))
+        clean.setdefault("version", "")
+        clean.setdefault("url", "")
+        if not clean.get("match"):
+            clean["match"] = [re.escape(clean["name"])]
+        return cls(**clean)
+
+    def kind(self) -> str:
+        if self.installer_type != "auto":
+            return self.installer_type
+        return "msi" if self.url.lower().split("?")[0].endswith(".msi") else "exe"
+
+
+@dataclass
+class Manifest:
+    raw: dict
+    packages: list[Package]
+    banks: list[dict]
+    app: dict
+    source: str                               # "online" | "cache" | "bundled"
+
+    def for_bank(self, bank_id: str) -> list[Package]:
+        if bank_id in ("", "all"):
+            return list(self.packages)
+        return [p for p in self.packages if bank_id in p.banks or "common" in p.banks]
+
+
+def parse_manifest(data: dict, source: str) -> Manifest:
+    if not isinstance(data, dict):
+        raise ValueError("manifest is not a JSON object")
+    items: list[dict] = []
+    # schema 2 uses "packages"; schema 1 split items into "packages" + "software".
+    for key in ("packages", "software", "drivers"):
+        items.extend(x for x in data.get(key, []) if isinstance(x, dict))
+    seen: set[str] = set()
+    packages = []
+    for d in items:
+        if not d.get("id") or d["id"] in seen:
+            continue
+        seen.add(d["id"])
+        packages.append(Package.from_dict(d))
+    return Manifest(data, packages, data.get("banks", []), data.get("app", {}), source)
+
+
+def _http_get(url: str, timeout: int = 20) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Cache-Control": "no-cache"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+
+def load_manifest(bundled_path: Optional[Path] = None, url: str = MANIFEST_URL) -> Manifest:
+    """Online first (with cache-buster so a fresh upload shows up within a minute),
+    then the last good online copy, then the copy bundled inside the exe."""
+    try:
+        sep = "&" if "?" in url else "?"
+        data = json.loads(_http_get(f"{url}{sep}t={int(time.time())}").decode("utf-8-sig"))
+        m = parse_manifest(data, "online")
+        ROOT.mkdir(parents=True, exist_ok=True)
+        tmp = CACHED_MANIFEST.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        os.replace(tmp, CACHED_MANIFEST)
+        return m
+    except Exception as e:  # noqa: BLE001 - fall back to offline copies
+        log.warning("online manifest failed: %s", e)
+    for path, src in ((CACHED_MANIFEST, "cache"), (bundled_path, "bundled")):
+        try:
+            if path and Path(path).exists():
+                return parse_manifest(json.loads(Path(path).read_text("utf-8-sig")), src)
+        except Exception as e:  # noqa: BLE001
+            log.warning("manifest %s unreadable: %s", path, e)
+    return Manifest({}, [], [], {}, "none")
+
+
+# ---------------------------------------------------------------------------
+# Detection (Windows "Apps & features" registry)
+# ---------------------------------------------------------------------------
+
+@dataclass
+class InstalledApp:
+    name: str
+    version: str
+    key: str                     # registry sub-key name (MSI product code for MSI installs)
+    uninstall: str
+    quiet_uninstall: str
+    windows_installer: bool
+    location: str = ""
+
+    @property
+    def msi_product_code(self) -> str:
+        m = re.fullmatch(r"\{[0-9A-Fa-f\-]{36}\}", self.key)
+        if m and self.windows_installer:
+            return self.key
+        m = re.search(r"\{[0-9A-Fa-f\-]{36}\}", self.uninstall or "")
+        if m and "msiexec" in (self.uninstall or "").lower():
+            return m.group(0)
+        return ""
+
+
+def list_installed_apps() -> list[InstalledApp]:
+    if not IS_WINDOWS:
+        return []
+    import winreg
+
+    roots = [
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", winreg.KEY_WOW64_64KEY),
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", winreg.KEY_WOW64_32KEY),
+        (winreg.HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", 0),
+    ]
+    out: list[InstalledApp] = []
+    seen: set[tuple[str, str]] = set()
+
+    def val(k, name, default=""):
+        try:
+            return winreg.QueryValueEx(k, name)[0]
+        except OSError:
+            return default
+
+    for hive, path, view in roots:
+        try:
+            root = winreg.OpenKey(hive, path, 0, winreg.KEY_READ | view)
+        except OSError:
+            continue
+        with root:
+            for i in range(winreg.QueryInfoKey(root)[0]):
+                try:
+                    sub = winreg.EnumKey(root, i)
+                    with winreg.OpenKey(root, sub) as k:
+                        name = str(val(k, "DisplayName")).strip()
+                        if not name or val(k, "SystemComponent", 0) == 1:
+                            continue
+                        app = InstalledApp(
+                            name=name,
+                            version=str(val(k, "DisplayVersion")).strip(),
+                            key=sub,
+                            uninstall=str(val(k, "UninstallString")).strip(),
+                            quiet_uninstall=str(val(k, "QuietUninstallString")).strip(),
+                            windows_installer=val(k, "WindowsInstaller", 0) == 1,
+                            location=str(val(k, "InstallLocation")).strip(),
+                        )
+                except OSError:
+                    continue
+                if (app.key, app.name) in seen:
+                    continue
+                seen.add((app.key, app.name))
+                out.append(app)
+    return out
+
+
+def file_version(path: str) -> str:
+    """Windows file version of an exe/dll, '' if unavailable."""
+    if not IS_WINDOWS or not path:
+        return ""
+    path = os.path.expandvars(path)
+    if not os.path.exists(path):
+        return ""
+    import ctypes
+    from ctypes import wintypes
+
+    ver = ctypes.windll.version
+    size = ver.GetFileVersionInfoSizeW(path, None)
+    if not size:
+        return ""
+    buf = ctypes.create_string_buffer(size)
+    if not ver.GetFileVersionInfoW(path, 0, size, buf):
+        return ""
+    p = ctypes.c_void_p()
+    n = wintypes.UINT()
+    if not ver.VerQueryValueW(buf, "\\", ctypes.byref(p), ctypes.byref(n)):
+        return ""
+
+    class VS_FIXEDFILEINFO(ctypes.Structure):
+        _fields_ = [(f, wintypes.DWORD) for f in (
+            "sig", "struc", "ms", "ls", "pms", "pls", "mask", "flags", "os", "type", "sub", "dms", "dls")]
+
+    fi = ctypes.cast(p, ctypes.POINTER(VS_FIXEDFILEINFO)).contents
+    return f"{fi.ms >> 16}.{fi.ms & 0xFFFF}.{fi.ls >> 16}.{fi.ls & 0xFFFF}"
+
+
+def find_installed(pkg: Package, apps: Iterable[InstalledApp]) -> list[InstalledApp]:
+    inc = [re.compile(r, re.I) for r in pkg.match]
+    exc = [re.compile(r, re.I) for r in pkg.exclude]
+    hits = [a for a in apps
+            if any(r.search(a.name) for r in inc) and not any(r.search(a.name) for r in exc)]
+    # newest first
+    hits.sort(key=lambda a: parse_version(a.version), reverse=True)
+    return hits
+
+
+def _load_state() -> dict:
+    try:
+        return json.loads(STATE_FILE.read_text("utf-8"))
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _save_state(pkg_id: str, version: str) -> None:
+    st = _load_state()
+    st[pkg_id] = version
+    ROOT.mkdir(parents=True, exist_ok=True)
+    tmp = STATE_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(st, indent=2), encoding="utf-8")
+    os.replace(tmp, STATE_FILE)
+
+
+@dataclass
+class Status:
+    pkg: Package
+    installed: str          # "" = not installed, "?" = installed but version unknown
+    state: str              # "Not installed" | "Update available" | "Up to date" | "Newer than server"
+    entries: list[InstalledApp] = field(default_factory=list)
+
+    @property
+    def needs_action(self) -> bool:
+        return self.state in ("Not installed", "Update available")
+
+
+def package_status(pkg: Package, apps: Optional[list[InstalledApp]] = None) -> Status:
+    st = _package_status(pkg, list_installed_apps() if apps is None else apps)
+    if st.needs_action and not pkg.url:
+        st.state = "No download link yet"
+    return st
+
+
+def _package_status(pkg: Package, apps: list[InstalledApp]) -> Status:
+    entries = find_installed(pkg, apps)
+    installed = ""
+    if pkg.detect_file:
+        installed = file_version(pkg.detect_file)
+    if not installed and entries:
+        installed = entries[0].version or "?"
+    if not installed:
+        return Status(pkg, "", "Not installed", entries)
+    if not pkg.version:
+        # No version in manifest = "install if missing" (used for drivers whose
+        # Apps-list version is a date string that can't be compared).
+        return Status(pkg, installed, "Up to date", entries)
+    if installed == "?":
+        # The installer did not register a version. Use the version BC Cloud last
+        # installed; if BC Cloud never installed it, reinstall once to get in sync.
+        installed = _load_state().get(pkg.id, "")
+        if not installed:
+            return Status(pkg, "?", "Update available", entries)
+    c = compare_versions(installed, pkg.version)
+    state = "Update available" if c < 0 else ("Up to date" if c == 0 else "Newer than server")
+    return Status(pkg, installed, state, entries)
+
+
+# ---------------------------------------------------------------------------
+# Download
+# ---------------------------------------------------------------------------
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _safe_filename(pkg: Package) -> str:
+    name = Path(pkg.url.split("?")[0]).name or f"{pkg.id}.exe"
+    name = re.sub(r"[^A-Za-z0-9._-]", "_", name)
+    return f"{pkg.id}-{pkg.version}-{name}"
+
+
+def download(pkg: Package, progress: Callable[[int, int], None] = lambda a, b: None,
+             require_hash: bool = True) -> Path:
+    if not pkg.url:
+        raise RuntimeError("No download URL in manifest")
+    expected = pkg.sha256.strip().lower()
+    if require_hash and not re.fullmatch(r"[0-9a-f]{64}", expected):
+        raise RuntimeError("Manifest has no SHA-256 for this package (run tools/publish.py)")
+    DOWNLOADS.mkdir(parents=True, exist_ok=True)
+    dest = DOWNLOADS / _safe_filename(pkg)
+    if dest.exists() and expected and sha256_file(dest) == expected:
+        return dest                              # already downloaded and verified
+    part = dest.with_name(dest.name + ".part")
+    last_err: Exception | None = None
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(pkg.url, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=60) as r, open(part, "wb") as f:
+                total = int(r.headers.get("Content-Length") or 0)
+                done = 0
+                while True:
+                    b = r.read(1 << 20)
+                    if not b:
+                        break
+                    f.write(b)
+                    done += len(b)
+                    progress(done, total)
+            if total and part.stat().st_size != total:
+                raise RuntimeError("download incomplete")
+            if part.stat().st_size < 1024:
+                raise RuntimeError("downloaded file is empty")
+            got = sha256_file(part)
+            if expected and got != expected:
+                raise RuntimeError(f"SHA-256 mismatch (got {got[:12]}..., expected {expected[:12]}...)")
+            os.replace(part, dest)
+            return dest
+        except Exception as e:  # noqa: BLE001
+            last_err = e
+            log.warning("download %s attempt %d failed: %s", pkg.id, attempt + 1, e)
+            part.unlink(missing_ok=True)
+            if "SHA-256" in str(e):
+                break
+            time.sleep(3 * (attempt + 1))
+    raise RuntimeError(f"Download failed: {last_err}")
+
+
+# ---------------------------------------------------------------------------
+# Commands
+# ---------------------------------------------------------------------------
+
+INNO_SILENT = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-"
+NSIS_SILENT = "/S"
+
+
+def split_command(cmdline: str) -> list[str]:
+    """Split an UninstallString such as
+       "C:\\Program Files\\X\\unins000.exe" /SILENT   or   C:\\Program Files\\X\\uninst.exe
+    into [exe, args...] without needing a shell."""
+    s = cmdline.strip()
+    if not s:
+        return []
+    if s.startswith('"'):
+        end = s.find('"', 1)
+        exe, rest = s[1:end], s[end + 1:]
+    else:
+        m = re.match(r"(.+?\.exe)(\s|$)(.*)", s, re.I)
+        exe, rest = (m.group(1), m.group(3)) if m else (s, "")
+    args = [a[1:-1] if len(a) > 1 and a[0] == a[-1] == '"' else a for a in shlex.split(rest, posix=False)]
+    return [exe] + args
+
+
+def uninstall_command(app: InstalledApp, pkg: Package) -> list[str]:
+    code = app.msi_product_code
+    if code:
+        return ["msiexec.exe", "/x", code, "/qn", "/norestart"]
+    if app.quiet_uninstall:
+        return split_command(app.quiet_uninstall)
+    cmd = split_command(app.uninstall)
+    if not cmd:
+        return []
+    extra = pkg.uninstall_args.strip()
+    exe = ntpath.basename(cmd[0]).lower()
+    if not extra:
+        if re.match(r"unins\d{3}\.exe", exe):
+            extra = INNO_SILENT
+        elif exe in ("uninst.exe", "uninstall.exe") or "nsis" in exe:
+            extra = NSIS_SILENT
+    return cmd + (extra.split() if extra else [])
+
+
+def install_command(installer: Path, pkg: Package, log_path: Optional[Path] = None) -> list[str]:
+    kind = pkg.kind()
+    args = pkg.silent_args.split()
+    if kind == "msi":
+        cmd = ["msiexec.exe", "/i", str(installer)]
+        cmd += args or ["/qn", "/norestart"]
+        if log_path:
+            cmd += ["/l*v", str(log_path)]
+        return cmd
+    if not args:
+        args = {"inno": INNO_SILENT.split(), "nsis": [NSIS_SILENT]}.get(kind, [])
+    return [str(installer)] + args
+
+
+def run(cmd: list[str], timeout: int) -> int:
+    log.info("run: %s", subprocess.list2cmdline(cmd))
+    try:
+        p = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           timeout=timeout, creationflags=NO_WINDOW, check=False)
+        log.info("exit %s", p.returncode)
+        return p.returncode
+    except subprocess.TimeoutExpired:
+        log.error("timed out after %ss", timeout)
+        return -1
+
+
+def stop_things(pkg: Package) -> None:
+    for svc in pkg.stop_services:
+        run(["sc.exe", "stop", svc], 60)
+    for proc in pkg.kill_processes:
+        run(["taskkill.exe", "/F", "/T", "/IM", proc], 30)
+    if pkg.stop_services or pkg.kill_processes:
+        time.sleep(3)
+
+
+def start_things(pkg: Package) -> None:
+    for svc in pkg.start_services:
+        run(["sc.exe", "start", svc], 60)
+
+
+# ---------------------------------------------------------------------------
+# Update one package
+# ---------------------------------------------------------------------------
+
+@dataclass
+class Result:
+    ok: bool
+    message: str
+    reboot: bool = False
+
+
+def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
+                   progress: Callable[[int, int], None] = lambda a, b: None,
+                   require_hash: bool = True) -> Result:
+    """Download, verify, uninstall old, install new, verify.  Never raises."""
+    try:
+        report("Checking installed version")
+        before = package_status(pkg)
+        if not before.needs_action:
+            return Result(True, f"Already {before.state.lower()} ({before.installed})")
+
+        report("Downloading")
+        installer = download(pkg, progress, require_hash=require_hash)
+
+        report("Stopping related services")
+        stop_things(pkg)
+
+        reboot = False
+        if pkg.uninstall_first and before.entries:
+            for app in before.entries:
+                cmd = uninstall_command(app, pkg)
+                if not cmd:
+                    log.warning("no uninstall command for %s", app.name)
+                    continue
+                report(f"Removing old version {app.version or ''}".strip())
+                rc = run(cmd, UNINSTALL_TIMEOUT)
+                if rc == 1605:          # MSI: product already gone
+                    continue
+                if rc not in OK_EXIT_CODES:
+                    return Result(False, f"Old version uninstall failed (code {rc})")
+                reboot |= rc in REBOOT_EXIT_CODES
+            time.sleep(2)
+
+        report("Installing new version")
+        LOGS.mkdir(parents=True, exist_ok=True)
+        rc = run(install_command(installer, pkg, LOGS / f"{pkg.id}-install.log"), INSTALL_TIMEOUT)
+        if rc not in OK_EXIT_CODES:
+            hint = " (installer did not finish in time; is silent_args set?)" if rc == -1 else ""
+            return Result(False, f"Installer returned code {rc}{hint}", reboot)
+        reboot |= rc in REBOOT_EXIT_CODES
+
+        start_things(pkg)
+
+        report("Verifying")
+        entries = find_installed(pkg, list_installed_apps())
+        reg_version = file_version(pkg.detect_file) if pkg.detect_file else ""
+        reg_version = reg_version or (entries[0].version if entries else "")
+        if entries and not reg_version:
+            _save_state(pkg.id, pkg.version)
+            return Result(True, "Installed (installer does not report a version)", reboot)
+        if reg_version and compare_versions(reg_version, pkg.version) >= 0:
+            _save_state(pkg.id, pkg.version)
+            return Result(True, f"Installed {reg_version}", reboot)
+        if reg_version:
+            return Result(False, f"Installed, but Windows reports {reg_version} while the server says "
+                                 f"{pkg.version}. Fix 'version' or 'match' in the manifest.", reboot)
+        return Result(False, "Installer finished but the software was not found in the Apps list "
+                             "(check 'match' in the manifest)", reboot)
+    except Exception as e:  # noqa: BLE001
+        log.exception("update %s failed", pkg.id)
+        return Result(False, str(e))
+
+
+# ---------------------------------------------------------------------------
+# Self-update of BC Cloud.exe
+# ---------------------------------------------------------------------------
+
+def app_update_available(m: Manifest) -> bool:
+    v = (m.app or {}).get("version", "")
+    return bool(v) and bool((m.app or {}).get("url")) and compare_versions(APP_VERSION, v) < 0
+
+
+def self_update(m: Manifest, report: Callable[[str], None] = lambda s: None) -> Result:
+    """Download the new BC Cloud.exe, then hand over to a small script that waits
+    for this process to exit, swaps the exe and starts the new one."""
+    if not getattr(sys, "frozen", False):
+        return Result(False, "Self-update only works in the built .exe")
+    a = m.app
+    pkg = Package(id="bc-cloud", name=APP_NAME, version=a["version"], url=a["url"],
+                  sha256=a.get("sha256", ""))
+    report("Downloading new BC Cloud")
+    new_exe = download(pkg)
+    cur = Path(sys.executable)
+    script = Path(tempfile.gettempdir()) / "bc_cloud_selfupdate.cmd"
+    script.write_text(
+        "@echo off\r\n"
+        f"set PID={os.getpid()}\r\n"
+        ":wait\r\n"
+        'tasklist /FI "PID eq %PID%" | find "%PID%" >nul && (timeout /t 1 >nul & goto wait)\r\n'
+        f'copy /Y "{new_exe}" "{cur}" >nul || (timeout /t 2 >nul & copy /Y "{new_exe}" "{cur}" >nul)\r\n'
+        f'start "" "{cur}"\r\n'
+        'del "%~f0"\r\n',
+        encoding="ascii",
+    )
+    subprocess.Popen(["cmd.exe", "/c", str(script)], creationflags=NO_WINDOW | 0x00000008,  # DETACHED_PROCESS
+                     close_fds=True)
+    return Result(True, "Restarting into the new version")

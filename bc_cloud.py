@@ -551,6 +551,9 @@ class App(tk.Tk):
 
     def _on_idle(self) -> None:
         self.busy = False
+        if getattr(self, "refresh_after", False):
+            self.refresh_after = False
+            self.check_now()
 
     def _on_status(self, text: str, kind: str = "orange") -> None:
         self.set_status(text, kind)
@@ -689,6 +692,7 @@ class App(tk.Tk):
             self.events.put(("call", self._iw, "row", p.id, "✓ Verified" if r.ok else "✗ Failed",
                              "green" if r.ok else "red"))
             self.events.put(("call", self._iw, "bar", 0))
+        self.refresh_after = True
         self.events.put(("call", self._install_done, results))
 
     def _refresh_one(self, pid: str, status: up.Status) -> None:
@@ -714,7 +718,6 @@ class App(tk.Tk):
                 self.button(self.iw_btns, "Restart Windows",
                             lambda: subprocess.run(["shutdown", "/r", "/t", "5"], check=False), True).pack(
                     side="right", padx=8)
-        self.after(300, self.check_now)
 
     def run_uninstall(self, p: up.Package) -> None:
         if not messagebox.askyesno("BC Cloud", f"Uninstall {p.name} from this PC?"):
@@ -723,9 +726,10 @@ class App(tk.Tk):
         def work():
             self.events.put(("status", f"Removing {p.name}...", "orange"))
             r = up.uninstall_package(p)
-            self.events.put(("call", lambda: messagebox.showinfo("BC Cloud", "Uninstallation completed.")
+            self.events.put(("call", self._refresh_one, p.id, up.package_status(p)))
+            self.refresh_after = True
+            self.events.put(("call", lambda: messagebox.showinfo("BC Cloud", f"{p.name} was uninstalled.")
                              if r.ok else messagebox.showerror("BC Cloud", r.message)))
-            self.events.put(("call", self.check_now))
         self._worker(work)
 
     # ------------------------------------------------------------------ tools
@@ -739,8 +743,8 @@ class App(tk.Tk):
         def work():
             self.events.put(("status", "Working...", "orange"))
             ok, msg = fn(*args)
+            self.refresh_after = True
             self.events.put(("call", lambda: (messagebox.showinfo if ok else messagebox.showwarning)("BC Cloud", msg)))
-            self.events.put(("call", self.check_now))
         self._worker(work)
 
     def clear_cookies(self) -> None:

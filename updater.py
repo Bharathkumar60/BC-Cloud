@@ -40,7 +40,7 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.2.1"
+APP_VERSION = "25.2.2"
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -625,9 +625,11 @@ def uninstall_command(app: InstalledApp, pkg: Package) -> list[str]:
     code = app.msi_product_code
     if code:
         return ["msiexec.exe", "/x", code, "/qn", "/norestart"]
+    cmd = split_command(app.quiet_uninstall or app.uninstall)
+    if cmd and re.match(r"unins\d{3}\.exe", ntpath.basename(cmd[0]).lower()):
+        return [cmd[0]] + INNO_SILENT.split()           # Inno Setup: fully silent, no prompts
     if app.quiet_uninstall:
-        return split_command(app.quiet_uninstall)
-    cmd = split_command(app.uninstall)
+        return cmd
     if not cmd:
         return []
     extra = pkg.uninstall_args.strip()
@@ -750,6 +752,8 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
                 if rc not in OK_EXIT_CODES:
                     return Result(False, f"Old version uninstall failed (code {rc})")
                 reboot |= rc in REBOOT_EXIT_CODES
+                if IS_WINDOWS and not wait_until_removed(pkg, app):
+                    return Result(False, "Old version is still installed after uninstall")
             time.sleep(2)
 
         for svc in pkg.delete_services:
@@ -863,6 +867,17 @@ def self_update(m: Manifest, report: Callable[[str], None] = lambda s: None,
     return Result(True, "Restarting into the new version")
 
 
+def wait_until_removed(pkg: Package, app: InstalledApp, timeout: int = 300) -> bool:
+    """Inno / NSIS uninstallers copy themselves to TEMP and return at once, so the
+    old version is still being removed when they exit. Wait until it is really gone."""
+    end = time.time() + timeout
+    while time.time() < end:
+        if not any(a.key == app.key for a in find_installed(pkg, list_installed_apps())):
+            return True
+        time.sleep(2)
+    return False
+
+
 def uninstall_package(pkg: Package) -> Result:
     """Silently remove every installed copy of a package."""
     try:
@@ -879,6 +894,9 @@ def uninstall_package(pkg: Package) -> Result:
             if rc not in OK_EXIT_CODES | {1605, 1614}:
                 return Result(False, f"Uninstall returned code {rc}", reboot)
             reboot |= rc in REBOOT_EXIT_CODES
+            if IS_WINDOWS and not wait_until_removed(pkg, app):
+                return Result(False, f"{app.name} is still installed after uninstall", reboot)
+        _DRIVER_CACHE["t"] = 0.0
         return Result(True, "Uninstalled", reboot)
     except Exception as e:  # noqa: BLE001
         log.exception("uninstall %s failed", pkg.id)

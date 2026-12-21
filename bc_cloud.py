@@ -214,7 +214,7 @@ class App(tk.Tk):
             b = tk.Button(side, text=f" {icon}  {name}", anchor="w", command=lambda n=name: self.route(n),
                           bg=C["navy"], fg="white", activebackground="#1462B6", activeforeground="white", bd=0,
                           relief="flat", highlightthickness=0,
-                          padx=10, pady=2, font=("Segoe UI", 10), cursor="hand2")
+                          padx=10, pady=1, font=("Segoe UI", 11), cursor="hand2")
             b.pack(fill="x", padx=6, pady=0)
             self.nav[name] = b
         tk.Frame(side, bg=C["navy"]).pack(fill="both", expand=True)

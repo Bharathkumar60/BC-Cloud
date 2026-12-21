@@ -120,7 +120,7 @@
         "^PeriServiceSetup",
         "Peri\\s*Service"
       ],
-      "notes": "TCS PeriServiceSetup MSI 1.1.84. Old version is uninstalled and C:\\TCSKioskPinpad is cleared first, same as the SBI batch file.",
+      "notes": "TCS PeriServiceSetup MSI 1.1.84. Old version is uninstalled and C:\\TCSKioskPinpad is cleared first, same as the SBI batch file. strip_selfreg: IEShims.dll self-registration fails silently (error 1904 -> 1603), so BC Cloud removes the SelfReg table from a copy before install and from the cached MSI before uninstall.",
       "stop_services": [
         "PinpadService"
       ],
@@ -132,7 +132,8 @@
       ],
       "delete_services": [
         "PinpadService"
-      ]
+      ],
+      "strip_selfreg": true
     },
     {
       "id": "mantra-l1rd",

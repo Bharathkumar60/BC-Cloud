@@ -40,7 +40,7 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.3.3"
+APP_VERSION = "25.3.4"
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -143,6 +143,8 @@ class Package:
     delete_services: list[str] = field(default_factory=list)  # leftover services removed before install
     detect_registry: str = ""             # e.g. HKLM\SYSTEM\...\Drivers\Version-3\<printer driver>; exists = installed
     mandatory: bool = False               # True = install automatically without a click
+    strip_selfreg: bool = False           # MSI: drop the SelfReg table (TCS PeriServices: IEShims.dll fails
+                                          # to register -> error 1904 -> 1603 when installed silently)
     notes: str = ""
 
     @classmethod
@@ -639,6 +641,110 @@ def split_command(cmdline: str) -> list[str]:
     return [exe] + args
 
 
+def _packed_guid(code: str) -> str:
+    """{12345678-ABCD-EF01-2345-6789ABCDEF01} -> the 'packed' form Windows Installer uses in the registry."""
+    h = code.strip("{}").replace("-", "").upper()
+    rev = lambda t: t[::-1]
+    swap = "".join(h[i + 1] + h[i] for i in range(16, 32, 2))
+    return rev(h[0:8]) + rev(h[8:12]) + rev(h[12:16]) + swap
+
+
+def msi_local_package(code: str) -> Optional[Path]:
+    """The copy of an installed MSI that Windows keeps in C:\\Windows\\Installer (used for uninstall)."""
+    if not IS_WINDOWS or not code:
+        return None
+    import winreg
+    sub = ("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Installer\\UserData\\S-1-5-18\\Products\\"
+           + _packed_guid(code) + "\\InstallProperties")
+    for view in (winreg.KEY_WOW64_64KEY, winreg.KEY_WOW64_32KEY):
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, sub, 0, winreg.KEY_READ | view) as k:
+                v = winreg.QueryValueEx(k, "LocalPackage")[0]
+                if v and Path(v).exists():
+                    return Path(v)
+        except OSError:
+            continue
+    return None
+
+
+def msi_strip_selfreg(msi: Path) -> bool:
+    """Delete every row of the MSI's SelfReg table in place (Windows Installer COM through PowerShell)."""
+    if not IS_WINDOWS:
+        return False
+    ps = ("$ErrorActionPreference='Stop';$i=New-Object -ComObject WindowsInstaller.Installer;"
+          "$db=$i.GetType().InvokeMember('OpenDatabase','InvokeMethod',$null,$i,@($env:BCC_MSI,1));"
+          "try{$v=$db.GetType().InvokeMember('OpenView','InvokeMethod',$null,$db,@('DELETE FROM `SelfReg`'));"
+          "$v.GetType().InvokeMember('Execute','InvokeMethod',$null,$v,$null)|Out-Null;"
+          "$v.GetType().InvokeMember('Close','InvokeMethod',$null,$v,$null)|Out-Null}catch{exit 3};"
+          "$db.GetType().InvokeMember('Commit','InvokeMethod',$null,$db,$null)|Out-Null;exit 0")
+    env = child_env()
+    env["BCC_MSI"] = str(msi)
+    try:
+        p = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+                            "-Command", ps], capture_output=True, text=True, timeout=120, env=env,
+                           creationflags=NO_WINDOW, check=False)
+        log.info("strip SelfReg %s: exit %s %s", msi, p.returncode, (p.stderr or "").strip()[:300])
+        return p.returncode == 0
+    except Exception as e:  # noqa: BLE001
+        log.warning("strip SelfReg %s: %s", msi, e)
+        return False
+
+
+def remove_app(app: "InstalledApp", pkg: Package) -> int:
+    """Run one uninstall (MSI with a log). For strip_selfreg packages the cached MSI is fixed first,
+    so its uninstall does not stop at the same self-registration error."""
+    cmd = uninstall_command(app, pkg)
+    if not cmd:
+        return -2
+    code = app.msi_product_code
+    if code:
+        LOGS.mkdir(parents=True, exist_ok=True)
+        cmd = cmd + ["/l*v", str(LOGS / f"{pkg.id}-uninstall.log")]
+        if pkg.strip_selfreg:
+            cached = msi_local_package(code)
+            if cached:
+                backup = LOGS.parent / "msi-backup" / cached.name
+                try:
+                    backup.parent.mkdir(parents=True, exist_ok=True)
+                    if not backup.exists():
+                        shutil.copy2(cached, backup)
+                except OSError as e:
+                    log.warning("backup %s: %s", cached, e)
+                msi_strip_selfreg(cached)
+    rc = run(cmd, UNINSTALL_TIMEOUT)
+    if rc == 1603 and code:
+        time.sleep(5)
+        rc = run(["msiexec.exe", "/x", code, "/passive", "/norestart",
+                  "/l*v", str(LOGS / f"{pkg.id}-uninstall-retry.log")], UNINSTALL_TIMEOUT)
+    return rc
+
+
+def remove_leftovers(pkg: Package) -> Optional[str]:
+    """Services and folders the old version leaves behind. Returns an error text or None."""
+    for svc in pkg.delete_services:
+        if service_exists(svc):
+            run(["sc.exe", "stop", svc], 60)
+            run(["taskkill.exe", "/F", "/IM", "WindowsServiceHost.exe"], 30)
+            run(["sc.exe", "delete", svc], 60)
+            # A service stays "marked for deletion" while the Services window (mmc.exe)
+            # is open, and the new installer then fails with 1603. Close it and wait.
+            for i in range(30):
+                if not service_exists(svc):
+                    break
+                if i == 3:
+                    run(["taskkill.exe", "/F", "/IM", "mmc.exe"], 30)
+                time.sleep(1)
+            else:
+                return f"Old {svc} service could not be removed. Restart Windows and try again."
+    for path in pkg.remove_paths:
+        target = Path(os.path.expandvars(path))
+        if target.is_dir():
+            shutil.rmtree(target, ignore_errors=True)
+        elif target.exists():
+            target.unlink(missing_ok=True)
+    return None
+
+
 def uninstall_command(app: InstalledApp, pkg: Package) -> list[str]:
     code = app.msi_product_code
     if code:
@@ -759,12 +865,11 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
         reboot = False
         if pkg.uninstall_first and before.entries:
             for app in before.entries:
-                cmd = uninstall_command(app, pkg)
-                if not cmd:
+                report(f"Removing old version {app.version or ''}".strip())
+                rc = remove_app(app, pkg)
+                if rc == -2:
                     log.warning("no uninstall command for %s", app.name)
                     continue
-                report(f"Removing old version {app.version or ''}".strip())
-                rc = run(cmd, UNINSTALL_TIMEOUT)
                 if rc == 1605:          # MSI: product already gone
                     continue
                 if rc not in OK_EXIT_CODES:
@@ -774,28 +879,11 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
                     return Result(False, "Old version is still installed after uninstall")
             time.sleep(2)
 
-        for svc in pkg.delete_services:
-            if service_exists(svc):
-                report(f"Removing old {svc} service")
-                run(["sc.exe", "stop", svc], 60)
-                run(["taskkill.exe", "/F", "/IM", "WindowsServiceHost.exe"], 30)
-                run(["sc.exe", "delete", svc], 60)
-                # A service stays "marked for deletion" while the Services window (mmc.exe)
-                # is open, and the new installer then fails with 1603. Close it and wait.
-                for i in range(30):
-                    if not service_exists(svc):
-                        break
-                    if i == 3:
-                        run(["taskkill.exe", "/F", "/IM", "mmc.exe"], 30)
-                    time.sleep(1)
-                else:
-                    return Result(False, f"Old {svc} service could not be removed. Restart Windows and try again.")
-        for path in pkg.remove_paths:
-            target = Path(os.path.expandvars(path))
-            if target.is_dir():
-                shutil.rmtree(target, ignore_errors=True)
-            elif target.exists():
-                target.unlink(missing_ok=True)
+        if pkg.delete_services or pkg.remove_paths:
+            report("Removing old files and services")
+            err = remove_leftovers(pkg)
+            if err:
+                return Result(False, err)
 
         report("Installing new version")
         LOGS.mkdir(parents=True, exist_ok=True)
@@ -805,6 +893,14 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
             folder = extract_zip(installer, DOWNLOADS / f"{pkg.id}-{pkg.version}")
             rc = run(list(pkg.install_cmd), INSTALL_TIMEOUT, cwd=folder)
         else:
+            if pkg.kind() == "msi" and pkg.strip_selfreg:
+                fixed = installer.with_name(installer.stem + "-fixed.msi")
+                try:
+                    shutil.copy2(installer, fixed)
+                    if msi_strip_selfreg(fixed):
+                        installer = fixed
+                except OSError as e:
+                    log.warning("copy %s: %s", installer, e)
             rc = run(install_command(installer, pkg, LOGS / f"{pkg.id}-install.log"), INSTALL_TIMEOUT)
             if rc == 1603 and pkg.kind() == "msi":
                 # Some older installers only work with their progress window shown: retry once.
@@ -910,15 +1006,15 @@ def uninstall_package(pkg: Package) -> Result:
         stop_things(pkg)
         reboot = False
         for app in entries:
-            cmd = uninstall_command(app, pkg)
-            if not cmd:
+            rc = remove_app(app, pkg)
+            if rc == -2:
                 return Result(False, f"No uninstall command for {app.name}")
-            rc = run(cmd, UNINSTALL_TIMEOUT)
             if rc not in OK_EXIT_CODES | {1605, 1614}:
-                return Result(False, f"Uninstall returned code {rc}", reboot)
+                return Result(False, f"Uninstall returned code {rc}. Log: {LOGS / (pkg.id + '-uninstall.log')}", reboot)
             reboot |= rc in REBOOT_EXIT_CODES
             if IS_WINDOWS and not wait_until_removed(pkg, app):
                 return Result(False, f"{app.name} is still installed after uninstall", reboot)
+        remove_leftovers(pkg)
         _DRIVER_CACHE["t"] = 0.0
         return Result(True, "Uninstalled", reboot)
     except Exception as e:  # noqa: BLE001

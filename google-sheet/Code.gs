@@ -351,7 +351,7 @@ function adminData(t) {
     v.forEach(function (r) {
       var g = function (k) { return col[k] ? String(r[col[k] - 1]).trim() : ''; };
       if (!g('User ID')) return;
-      agents.push({ id: g('User ID'), name: g('name'), csp: g('csp'), mobile: g('mobile'), status: g('Status'),
+      agents.push({ id: g('User ID'), name: g('name'), csp: g('csp'), mobile: g('mobile'), bank: g('bank'), status: g('Status'),
                     pc: g('PC Name') || (g('PC ID') ? 'yes' : ''), seen: g('Last Seen'), ver: g('BC Cloud Version'),
                     wa: waLink_(g('mobile'), g('name'), g('User ID'), g('Password')) });
     });
@@ -373,6 +373,7 @@ function adminAction(t, action, userId) {
     if (!a) throw new Error('User ID not found');
     if (action === 'block') a.sh.getRange(a.row, a.col.Status).setValue('BLOCKED');
     else if (action === 'unblock') a.sh.getRange(a.row, a.col.Status).setValue('ACTIVE');
+    else if (action === 'delete') a.sh.deleteRow(a.row);
     else if (action === 'resetpc') { a.sh.getRange(a.row, a.col['PC ID']).clearContent(); a.sh.getRange(a.row, a.col['PC Name']).clearContent(); }
     else if (action === 'newpass') {
       var pw = newPassword_();
@@ -382,6 +383,46 @@ function adminAction(t, action, userId) {
     } else throw new Error('Unknown action');
     return {};
   } finally { lock.releaseLock(); }
+}
+
+function adminEditAgent(t, userId, f) {
+  needAdmin_(t);
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var a = findAgent_(userId);
+    if (!a) throw new Error('User ID not found');
+    var name = String(f.name || '').trim();
+    if (!name) throw new Error('Name is needed');
+    if (a.col.name) a.sh.getRange(a.row, a.col.name).setValue(name);
+    if (a.col.mobile && f.mobile !== undefined) a.sh.getRange(a.row, a.col.mobile).setNumberFormat('@').setValue(String(f.mobile || '').replace(/\D/g, ''));
+    if (a.col.bank && f.bank) a.sh.getRange(a.row, a.col.bank).setValue(String(f.bank).toUpperCase());
+    return {};
+  } finally { lock.releaseLock(); }
+}
+
+function msgRow_(row) {
+  var m = SpreadsheetApp.getActive().getSheetByName('Messages');
+  row = +row;
+  if (!m || row < 2 || row > m.getLastRow()) throw new Error('Message not found. Refresh and try again.');
+  return { m: m, row: row };
+}
+
+function adminEditMessage(t, row, f) {
+  needAdmin_(t);
+  var x = msgRow_(row), title = String(f.title || '').trim(), text = String(f.text || '').trim(), poster = String(f.poster || '').trim();
+  if (!title && !text && !poster) throw new Error('Type a message or a poster link');
+  if (poster && !/^https:\/\//.test(poster)) throw new Error('Poster link must start with https://');
+  x.m.getRange(x.row, 2, 1, 3).setValues([[title, text, poster]]);
+  CacheService.getScriptCache().remove('messages');
+  return {};
+}
+
+function adminDeleteMessage(t, row) {
+  needAdmin_(t);
+  var x = msgRow_(row);
+  x.m.deleteRow(x.row);
+  CacheService.getScriptCache().remove('messages');
+  return {};
 }
 
 function adminAddAgent(t, f) {
@@ -444,6 +485,9 @@ function adminApi_(b) {
       case 'adminAddAgent': return { ok: true, data: adminAddAgent(b.token, b.agent || {}) };
       case 'adminPostMessage': return { ok: true, data: adminPostMessage(b.token, b.msg || {}) };
       case 'adminShowMessage': return { ok: true, data: adminShowMessage(b.token, b.row, !!b.show) };
+      case 'adminEditAgent': return { ok: true, data: adminEditAgent(b.token, b.user_id, b.agent || {}) };
+      case 'adminEditMessage': return { ok: true, data: adminEditMessage(b.token, b.row, b.msg || {}) };
+      case 'adminDeleteMessage': return { ok: true, data: adminDeleteMessage(b.token, b.row) };
       case 'adminChangePass': return { ok: true, token: adminChangePass(b.token, b.old_pass, b.new_pass) };
     }
     return { ok: false, message: 'Unknown action' };

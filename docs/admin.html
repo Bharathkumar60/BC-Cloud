@@ -100,6 +100,19 @@ td .id{font-weight:600}td .nm{color:var(--muted);font-size:12.5px}
 .acts{display:flex;gap:6px;flex-wrap:wrap}
 .result{margin-top:16px;background:var(--green-bg);border:1px solid #bfe8d4;border-radius:12px;padding:16px}
 .result .big{font:600 18px Poppins,sans-serif;margin:4px 0 10px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.mcard{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.mcard.off{opacity:.6}
+.mcard img{width:100%;height:170px;object-fit:cover;background:#e9eff8;display:block}
+.mcard .mb{padding:14px 16px;flex:1}.mcard .mb b{display:block;font-size:15.5px;margin:6px 0 4px}
+.mcard .mb p{margin:0;color:#3b4b60;font-size:14px;white-space:pre-wrap}
+.mcard .mf{display:flex;gap:6px;padding:10px 16px;border-top:1px solid #EEF2F7;background:#FAFCFF;flex-wrap:wrap}
+.pv img{width:100%;border-radius:8px;margin-top:10px;display:block}
+.editing{background:var(--orange-bg);color:#8a5a06;border-radius:10px;padding:8px 12px;margin-bottom:14px;font-size:13.5px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.editing[hidden]{display:none}
+button.redo{background:#fff;color:var(--red);border:1px solid #f3c2c6}button.redo:hover{background:var(--red-bg)}
+#ed{position:fixed;inset:0;background:#0b1b3366;display:none;place-items:center;z-index:8;padding:16px}
+#ed .box{background:#fff;border-radius:16px;padding:24px;max-width:440px;width:100%}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;transition:transform .25s;z-index:9;max-width:90vw}
 #toast.show{transform:translateX(-50%) translateY(0)}
 #dlg{position:fixed;inset:0;background:#0b1b3366;display:none;place-items:center;z-index:8;padding:16px}
@@ -168,20 +181,23 @@ table thead{display:none}table tr{display:grid;padding:8px 0;border-bottom:1px s
     </section>
 
     <section data-p="notify" hidden>
-      <div class="top"><div><h1>Notifications</h1><div class="muted">Goes to every agent's BC Cloud within about 30 minutes, even when the app is closed.</div></div></div>
+      <div class="top"><div><h1>Notifications</h1><div class="muted">Reaches every agent's BC Cloud within minutes, as a pop-up and under the bell.</div></div></div>
       <div class="two">
         <div class="card">
-          <h2>New notification</h2><p class="muted">Text, a poster, or both.</p>
+          <h2 id="ctitle">New notification</h2><p class="muted">Text, a poster, or both.</p>
+          <div class="editing" id="editbar" hidden><span id="edittx">Editing a sent notification</span><button class="sm ghost" id="cancel">Cancel</button></div>
           <div class="field"><label for="mt">Title</label><input id="mt" placeholder="Holiday notice" maxlength="80"></div>
           <div class="field"><label for="mx">Message</label><textarea id="mx" placeholder="Type the message for all agents"></textarea></div>
           <div class="field"><label for="mp">Poster link <span class="muted">(optional)</span></label><input id="mp" placeholder="Google Drive image link, shared as 'Anyone with the link'"></div>
           <button id="send">Send to all agents</button>
         </div>
-        <div class="preview"><div class="muted" style="margin-bottom:10px">Preview in BC Cloud</div>
-          <div class="pv"><div class="hd">🔔 Message from BC Cloud</div><div class="bd"><b id="pvt">Title</b><p id="pvx">Your message appears here.</p><div class="poster" id="pvp" hidden>Poster image</div></div></div>
+        <div class="preview"><div class="muted" style="margin-bottom:10px">Preview: what agents see</div>
+          <div class="pv"><div class="hd">🔔 Message from BC Cloud</div><div class="bd"><b id="pvt">Title</b><p id="pvx">Your message appears here.</p><img id="pvi" alt="" hidden></div></div>
         </div>
       </div>
-      <div class="card"><h2>Sent notifications</h2><p class="muted">Hide a notice to remove it from every agent's bell.</p><div id="ml" class="loading">Loading…</div></div>
+      <div class="card"><div class="top" style="margin:0 0 14px"><div><h2>Sent notifications</h2><div class="muted" id="mcount"></div></div>
+        <select id="mf" style="width:auto"><option value="">All</option><option value="on">Showing to agents</option><option value="off">Hidden</option></select></div>
+        <div id="ml" class="loading">Loading…</div></div>
     </section>
 
     <section data-p="agents" hidden>
@@ -219,6 +235,11 @@ table thead{display:none}table tr{display:grid;padding:8px 0;border-bottom:1px s
 </div>
 
 <div id="dlg"><div class="box"><h3 id="dt"></h3><p id="dx" class="muted"></p><div class="row"><button class="ghost" id="dn">Cancel</button><button id="dy">Yes</button></div></div></div>
+<div id="ed"><div class="box"><h3>Edit agent <span id="eid" class="muted"></span></h3><div style="height:14px"></div>
+  <div class="field"><label for="en">Agent name</label><input id="en"></div>
+  <div class="field"><label for="em">WhatsApp number</label><input id="em" inputmode="numeric"></div>
+  <div class="field"><label for="eb">Bank</label><select id="eb"><option>SBI</option><option>BOB</option><option>BOI</option><option>PNB</option><option>IDBI</option></select></div>
+  <div class="row" style="display:flex;gap:10px;justify-content:flex-end"><button class="ghost" id="ec">Cancel</button><button id="es">Save</button></div></div></div>
 <div id="toast"></div>
 
 <script>
@@ -268,17 +289,40 @@ function drawAll(){
 }
 
 // notifications
-function pv(){$('pvt').textContent=$('mt').value||'Title';$('pvx').textContent=$('mx').value||'Your message appears here.';$('pvp').hidden=!$('mp').value.trim()}
+function posterSrc(u){u=String(u||'').trim();if(!u)return'';const m=/\/d\/([\w-]{20,})|[?&]id=([\w-]{20,})/.exec(u);
+  return m&&u.includes('drive.google.com')?'https://drive.google.com/thumbnail?id='+(m[1]||m[2])+'&sz=w800':u}
+let editRow=0;
+function pv(){$('pvt').textContent=$('mt').value||'Title';$('pvx').textContent=$('mx').value||'Your message appears here.';
+  const src=posterSrc($('mp').value);$('pvi').hidden=!src;if(src&&$('pvi').getAttribute('src')!==src)$('pvi').src=src}
 ['mt','mx','mp'].forEach(i=>$(i).addEventListener('input',pv));
+$('pvi').onerror=()=>{$('pvi').hidden=true};
+function setEdit(m){editRow=m?m.row:0;$('editbar').hidden=!m;$('ctitle').textContent=m?'Edit notification':'New notification';
+  $('send').textContent=m?'Save changes':'Send to all agents';$('mt').value=m?m.title:'';$('mx').value=m?m.text:'';$('mp').value=m?m.poster:'';pv();
+  if(m)window.scrollTo({top:0,behavior:'smooth'})}
+$('cancel').onclick=()=>setEdit(null);
 $('send').onclick=async()=>{const msg={title:$('mt').value,text:$('mx').value,poster:$('mp').value};
   if(!msg.title.trim()&&!msg.text.trim()&&!msg.poster.trim())return toast('Type a message first');
-  if(!await ask('Send to all agents?','Every agent will see this under the bell and as a pop-up.','Send'))return;
-  $('send').disabled=true;call('adminPostMessage',{msg}).then(()=>{$('mt').value=$('mx').value=$('mp').value='';pv();toast('Sent to all agents');load()}).catch(()=>{}).finally(()=>$('send').disabled=false)};
-function drawMsgs(){const l=$('ml');l.className='';
-  if(!D.messages.length){l.innerHTML='<p class="muted">No notifications sent yet.</p>';return}
-  l.innerHTML=D.messages.map((m,i)=>`<div class="msg ${m.show?'':'off'}"><div class="dot"></div><div class="tx"><b>${esc(m.title||'(no title)')}</b><span class="muted">${esc(m.date)}${m.show?'':' · hidden'}</span>${m.text?`<p>${esc(m.text)}</p>`:''}${m.poster?`<p class="muted">Poster: ${esc(m.poster)}</p>`:''}</div>
-  <div><button class="sm ${m.show?'ghost':'green'}" data-i="${i}">${m.show?'Hide':'Show again'}</button></div></div>`).join('');
-  l.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{const m=D.messages[+b.dataset.i];b.disabled=true;call('adminShowMessage',{row:m.row,show:!m.show}).then(()=>{toast(m.show?'Hidden from agents':'Showing again');load()}).catch(()=>{b.disabled=false})})}
+  if(editRow){if(!await ask('Save changes?','Agents see the changed notice again as a new pop-up.','Save'))return}
+  else if(!await ask('Send to all agents?','Every agent will see this under the bell and as a pop-up.','Send'))return;
+  $('send').disabled=true;const req=editRow?call('adminEditMessage',{row:editRow,msg}):call('adminPostMessage',{msg});
+  req.then(()=>{toast(editRow?'Notification updated':'Sent to all agents');setEdit(null);load()}).catch(()=>{}).finally(()=>$('send').disabled=false)};
+$('mf').addEventListener('change',drawMsgs);
+function drawMsgs(){const l=$('ml'),f=$('mf').value;l.className='';
+  const on=D.messages.filter(m=>m.show).length;$('mcount').textContent=`${D.messages.length} sent · ${on} showing to agents`;
+  const L=D.messages.filter(m=>!f||(f==='on'?m.show:!m.show));
+  if(!L.length){l.innerHTML='<p class="muted">No notifications here.</p>';return}
+  l.innerHTML='<div class="mgrid">'+L.map(m=>{const i=D.messages.indexOf(m),src=posterSrc(m.poster);
+    return `<div class="mcard ${m.show?'':'off'}">${src?`<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">`:''}
+    <div class="mb"><span class="pill ${m.show?'ok':'wait'}">${m.show?'Showing to agents':'Hidden'}</span> <span class="muted">${esc(m.date)}</span>
+    <b>${esc(m.title||'(no title)')}</b>${m.text?`<p>${esc(m.text)}</p>`:''}</div>
+    <div class="mf"><button class="sm ghost" data-m="edit" data-i="${i}">Edit</button>
+    <button class="sm ${m.show?'ghost':'green'}" data-m="show" data-i="${i}">${m.show?'Hide':'Show again'}</button>
+    <button class="sm redo" data-m="del" data-i="${i}">Delete</button></div></div>`}).join('')+'</div>'}
+$('ml').addEventListener('click',async ev=>{const b=ev.target.closest('button[data-m]');if(!b)return;const m=D.messages[+b.dataset.i];
+  if(b.dataset.m==='edit')return setEdit(m);
+  if(b.dataset.m==='del'){if(!await ask('Delete this notification?','It is removed from every agent\'s bell. This cannot be undone.','Delete',1))return;
+    b.disabled=true;return call('adminDeleteMessage',{row:m.row}).then(()=>{toast('Deleted');if(editRow===m.row)setEdit(null);load()}).catch(()=>{b.disabled=false})}
+  b.disabled=true;call('adminShowMessage',{row:m.row,show:!m.show}).then(()=>{toast(m.show?'Hidden from agents':'Showing again');load()}).catch(()=>{b.disabled=false})});
 
 // agents
 $('q').addEventListener('input',drawAgents);$('f').addEventListener('change',drawAgents);
@@ -292,20 +336,30 @@ function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value;
     <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span></td><td>${esc(a.pc||'-')}</td>
     <td>${esc(a.seen||'-')}${a.ver?`<div class="nm">v${esc(a.ver)}</div>`:''}</td>
     <td><div class="acts" data-id="${esc(a.id)}">${bl?'<button class="sm green" data-a="unblock">Unblock</button>':'<button class="sm red" data-a="block">Block</button>'}
-    ${a.pc?'<button class="sm ghost" data-a="resetpc">Reset PC</button>':''}<button class="sm ghost" data-a="newpass">New password</button>
-    ${a.wa?`<a class="btn" href="${esc(a.wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div></td></tr>`}).join('')+
+    ${a.pc?'<button class="sm ghost" data-a="resetpc">Reset PC</button>':''}<button class="sm ghost" data-a="newpass">New password</button><button class="sm ghost" data-a="edit">Edit</button>
+    ${a.wa?`<a class="btn" href="${esc(a.wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="sm redo" data-a="delete">Delete</button></div></td></tr>`}).join('')+
     (more?'<tr><td colspan="6" class="muted">Showing 250. Search to find others.</td></tr>':'');
 }
 const ACT={block:['Block this agent?','BC Cloud stops working on their PC until you unblock.','Block',1],
   unblock:['Unblock this agent?','They can use BC Cloud again.','Unblock'],
   resetpc:['Reset PC?','Use this when the agent moves to a new PC. They log in again on the new PC.','Reset PC'],
-  newpass:['Make a new password?','The old password stops working. Send the new one to the agent.','Make password']};
+  newpass:['Make a new password?','The old password stops working. Send the new one to the agent.','Make password'],
+  delete:['Delete this agent?','The agent is removed from the list and BC Cloud stops working on their PC. This cannot be undone.','Delete',1]};
 $('tb').addEventListener('click',async ev=>{const b=ev.target.closest('button[data-a]');if(!b)return;
-  const op=b.dataset.a,id=b.parentElement.dataset.id,[t,x,y,d]=ACT[op];
+  const op=b.dataset.a,id=b.parentElement.dataset.id;
+  if(op==='edit')return openEdit(D.agents.find(a=>a.id===id));
+  const [t,x,y,d]=ACT[op];
   if(!await ask(t+' ('+id+')',x,y,d))return;b.disabled=true;
   call('adminAction',{op,user_id:id}).then(r=>{const res=$('res');res.innerHTML='';
     if(r&&r.password){res.innerHTML=`<div class="result"><div class="muted">New password for ${esc(id)}</div><div class="big">${esc(r.password)}</div>${r.wa?`<a class="btn" href="${esc(r.wa)}" target="_blank" rel="noopener">Send on WhatsApp</a>`:''}</div>`;res.scrollIntoView({behavior:'smooth'})}
     toast('Done');load()}).catch(()=>{b.disabled=false})});
+
+// edit agent
+let editId='';
+function openEdit(a){if(!a)return;editId=a.id;$('eid').textContent=a.id;$('en').value=a.name;$('em').value=a.mobile;$('eb').value=(a.bank||'SBI').toUpperCase();$('ed').style.display='grid';$('en').focus()}
+$('ec').onclick=()=>{$('ed').style.display='none'};
+$('es').onclick=()=>{const agent={name:$('en').value,mobile:$('em').value,bank:$('eb').value};if(!agent.name.trim())return toast('Type the agent name');
+  $('es').disabled=true;call('adminEditAgent',{user_id:editId,agent}).then(()=>{$('ed').style.display='none';toast('Saved');load()}).catch(()=>{}).finally(()=>$('es').disabled=false)};
 
 // add agent
 $('addb').onclick=()=>{const agent={name:$('an').value,csp:$('ac').value,mobile:$('am').value,bank:$('ab').value};

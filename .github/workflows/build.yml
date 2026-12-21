@@ -20,8 +20,15 @@ jobs:
         with:
           name: BC-Cloud-exe
           path: dist/BC Cloud.exe
-      - name: Attach exe to the release for this tag
-        if: startsWith(github.ref, 'refs/tags/app-v')
+      - name: Read app version
+        id: ver
+        shell: bash
+        run: echo "v=$(python -c 'import updater; print(updater.APP_VERSION)')" >> "$GITHUB_OUTPUT"
+      - name: Publish release with the exe
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: app-v${{ steps.ver.outputs.v }}
+          name: BC Cloud ${{ steps.ver.outputs.v }}
+          target_commitish: ${{ github.sha }}
           files: dist/BC Cloud.exe
+          body: Download "BC Cloud.exe" and run it as administrator. It updates itself after this.

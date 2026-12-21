@@ -1043,8 +1043,19 @@ def install_self() -> Path:
             INSTALL_DIR.mkdir(parents=True, exist_ok=True)
             tmp = INSTALLED_EXE.with_suffix(".new")
             shutil.copy2(cur, tmp)
-            os.replace(tmp, INSTALLED_EXE)
+            try:
+                os.replace(tmp, INSTALLED_EXE)
+            except PermissionError:
+                # that copy is running (e.g. a background check): move it aside, Windows allows this
+                old = INSTALLED_EXE.with_name(f"{INSTALLED_EXE.stem}.{int(time.time())}.old")
+                os.replace(INSTALLED_EXE, old)
+                os.replace(tmp, INSTALLED_EXE)
             make_shortcut(force=True)
+        for f in INSTALL_DIR.glob("*.old"):           # left by earlier swaps, free once they exited
+            try:
+                f.unlink()
+            except OSError:
+                pass
     except OSError as e:
         up.log.warning("install to Program Files: %s", e)    # e.g. that copy is running right now
     make_shortcut()

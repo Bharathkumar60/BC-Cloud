@@ -105,6 +105,7 @@ class App(tk.Tk):
 
         self._styles()
         self._shell()
+        threading.Thread(target=register_background_check, daemon=True).start()
         self.route("Dashboard")
         self.after(100, self._pump)
         self.after(400, self._periodic_check)
@@ -149,25 +150,25 @@ class App(tk.Tk):
         body = tk.Frame(self, bg=C["bg"])
         body.pack(fill="both", expand=True)
         self.body = body
-        side = tk.Frame(body, bg=C["navy"], width=170)
+        side = tk.Frame(body, bg=C["navy"], width=160)
         side.pack(side="left", fill="y")
         side.pack_propagate(False)
-        tk.Label(side, text="BC CLOUD", bg=C["navy"], fg="white", font=("Segoe UI", 16, "bold")).pack(
+        tk.Label(side, text="BC CLOUD", bg=C["navy"], fg="white", font=("Segoe UI", 13, "bold")).pack(
             anchor="w", padx=11, pady=(10, 0))
-        tk.Label(side, text="SBI BC POINT SUPPORT", bg=C["navy"], fg="#A9C9F2", font=("Segoe UI", 8, "bold")).pack(
+        tk.Label(side, text="SBI BC POINT SUPPORT", bg=C["navy"], fg="#A9C9F2", font=("Segoe UI", 7, "bold")).pack(
             anchor="w", padx=12, pady=(0, 6))
         self.nav: dict[str, tk.Button] = {}
         for icon, name in NAV:
             b = tk.Button(side, text=f" {icon}  {name}", anchor="w", command=lambda n=name: self.route(n),
                           bg=C["navy"], fg="white", activebackground="#1462B6", activeforeground="white", bd=0,
                           relief="flat", highlightthickness=0,
-                          padx=12, pady=2, font=("Segoe UI", 9), cursor="hand2")
+                          padx=10, pady=1, font=("Segoe UI", 8), cursor="hand2")
             b.pack(fill="x", padx=6, pady=0)
             self.nav[name] = b
         tk.Frame(side, bg=C["navy"]).pack(fill="both", expand=True)
         tk.Frame(side, bg="#4773A9", height=1).pack(fill="x", padx=12)
-        tk.Label(side, text="Developed by", bg=C["navy"], fg="#A9C1DE", font=("Segoe UI", 8)).pack(pady=(6, 0))
-        tk.Label(side, text=DEVELOPER, bg=C["navy"], fg="white", font=("Segoe UI Semibold", 10)).pack(pady=(0, 6))
+        tk.Label(side, text="Developed by", bg=C["navy"], fg="#A9C1DE", font=("Segoe UI", 7)).pack(pady=(6, 0))
+        tk.Label(side, text=DEVELOPER, bg=C["navy"], fg="white", font=("Segoe UI Semibold", 9)).pack(pady=(0, 6))
 
         self.content = tk.Frame(body, bg=C["bg"])
         self.content.pack(side="right", fill="both", expand=True, padx=14, pady=10)
@@ -345,6 +346,7 @@ class App(tk.Tk):
             side="left", padx=8, pady=3)
         upd = [p for p in pk if self.status_text(p) == "Update Available"]
         note = ", ".join(f"{p.name} {p.version}" for p in upd) if upd else "Everything is on the latest GitHub release"
+        note = note if len(note) <= 70 else note[:68] + "…"
         tk.Label(lf, text=note, bg="#EEF6FE", fg=C["muted"], font=("Segoe UI", 7)).pack(side="left", padx=4)
         tk.Label(bottom, text=f"BC Cloud • Developed by {DEVELOPER}", bg=C["bg"], fg=C["muted"],
                  font=("Segoe UI Semibold", 7)).pack(side="right", padx=(8, 0))
@@ -587,6 +589,10 @@ class App(tk.Tk):
         else:
             self.app_banner.pack_forget()
         self.route(self.page)
+        if getattr(self, "auto_install_all", False) and pending:
+            self.auto_install_all = False
+            self.after(600, lambda: self.run_install(pending, ask=False))
+            return
         mandatory = [p for p in pending if p.mandatory]
         if mandatory:
             self.after(600, lambda: self.run_install(mandatory, ask=False))
@@ -775,5 +781,130 @@ class App(tk.Tk):
             messagebox.showinfo("Logs", str(self.log_path))
 
 
+# ---------------------------------------------------------------------- background check
+TASK_LOGON = r"BC Cloud\Update check at login"
+TASK_TIMER = r"BC Cloud\Update check every 3 hours"
+MAIN_MUTEX = "Local\\BCCloudMainWindow"
+NOTIFY_FILE = up.ROOT / "notified.json"
+
+
+def _mutex(create: bool) -> bool:
+    """create=True: mark the main window as open. create=False: is it open?"""
+    if os.name != "nt":
+        return False
+    import ctypes
+    k32 = ctypes.windll.kernel32
+    if create:
+        App._mutex_handle = k32.CreateMutexW(None, False, MAIN_MUTEX)
+        return True
+    h = k32.OpenMutexW(0x00100000, False, MAIN_MUTEX)    # SYNCHRONIZE
+    if h:
+        k32.CloseHandle(h)
+        return True
+    return False
+
+
+def register_background_check() -> None:
+    """Windows Task Scheduler: run 'BC Cloud.exe --background' at login and every 3 hours."""
+    if os.name != "nt" or not getattr(sys, "frozen", False):
+        return
+    exe = sys.executable
+    tr = f'"{exe}" --background'
+    no_window = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    for name, extra in ((TASK_LOGON, ["/SC", "ONLOGON", "/DELAY", "0001:00"]),
+                        (TASK_TIMER, ["/SC", "HOURLY", "/MO", "3"])):
+        try:
+            subprocess.run(["schtasks", "/Create", "/F", "/TN", name, "/TR", tr, "/RL", "HIGHEST", *extra],
+                           capture_output=True, timeout=30, creationflags=no_window, check=False)
+        except Exception as e:  # noqa: BLE001
+            up.log.warning("schtasks %s: %s", name, e)
+
+
+def background_check() -> None:
+    """Runs without the main window. BC Cloud updates itself silently; for bank software
+    a pop-up appears at the bottom-right of the screen with an Update now button."""
+    up.setup_logging()
+    if _mutex(False):
+        return                                   # main window is open, it shows updates itself
+    m = up.load_manifest(resource_path("manifest-v2.json"))
+    if m.source != "online":
+        return
+    if up.app_update_available(m) and getattr(sys, "frozen", False):
+        try:
+            if up.self_update(m, relaunch_args="--background").ok:
+                return                           # the new version runs this check again
+        except Exception as e:  # noqa: BLE001
+            up.log.warning("background self-update failed: %s", e)
+    apps = up.list_installed_apps()
+    pending = []
+    for p in m.packages:
+        st = up.package_status(p, apps)
+        if st.needs_action and (p.required or st.state != "Not installed"):
+            pending.append(p)
+    if not pending:
+        return
+    import json
+    import time as _t
+    key = sorted(f"{p.id}={p.version}" for p in pending)
+    try:
+        last = json.loads(NOTIFY_FILE.read_text())
+    except Exception:  # noqa: BLE001
+        last = {}
+    if last.get("key") == key and _t.time() - last.get("t", 0) < 12 * 3600:
+        return                                   # same updates already shown in the last 12 hours
+    NOTIFY_FILE.write_text(json.dumps({"key": key, "t": _t.time()}))
+    show_popup(pending)
+
+
+def show_popup(pending: list[up.Package]) -> None:
+    root = tk.Tk()
+    root.overrideredirect(True)
+    root.attributes("-topmost", True)
+    root.configure(bg=C["navy"])
+    w, h = 380, 112 + 18 * min(len(pending) + (len(pending) > 4), 5)
+    x = root.winfo_screenwidth() - w - 16
+    y = root.winfo_screenheight() - h - 56
+    root.geometry(f"{w}x{h}+{x}+{y}")
+    inner = tk.Frame(root, bg="white")
+    inner.pack(fill="both", expand=True, padx=2, pady=2)
+    top = tk.Frame(inner, bg="white")
+    top.pack(fill="x", padx=12, pady=(10, 2))
+    icon = load_image("link_bc.png", 2)
+    if icon:
+        tk.Label(top, image=icon, bg="white").pack(side="left", padx=(0, 8))
+    tk.Label(top, text=f"BC Cloud: {len(pending)} update(s) available", bg="white", fg=C["text"],
+             font=("Segoe UI Semibold", 11)).pack(side="left")
+    tk.Button(top, text="✕", command=root.destroy, bg="white", fg=C["muted"], bd=0, relief="flat",
+              cursor="hand2").pack(side="right")
+    names = "\n".join(f"• {p.name}  →  {p.version}" for p in pending[:4])
+    if len(pending) > 4:
+        names += f"\n• and {len(pending) - 4} more"
+    tk.Label(inner, text=names, bg="white", fg=C["muted"], justify="left", font=("Segoe UI", 9)).pack(
+        anchor="w", padx=14, pady=4)
+    btns = tk.Frame(inner, bg="white")
+    btns.pack(fill="x", padx=12, pady=(4, 10), side="bottom")
+
+    def open_app():
+        root.destroy()
+        exe = sys.executable if getattr(sys, "frozen", False) else None
+        if exe:
+            subprocess.Popen([exe, "--install-all"], close_fds=True)
+
+    tk.Button(btns, text="Update now", command=open_app, bg=C["blue"], fg="white", bd=0, relief="flat",
+              padx=14, pady=5, font=("Segoe UI Semibold", 9), cursor="hand2").pack(side="right")
+    tk.Button(btns, text="Later", command=root.destroy, bg="white", fg=C["blue"], bd=0, relief="flat",
+              padx=10, pady=5, font=("Segoe UI Semibold", 9), cursor="hand2").pack(side="right", padx=6)
+    root.bell()
+    root.after(10 * 60 * 1000, root.destroy)     # close by itself after 10 minutes
+    root.mainloop()
+
+
 if __name__ == "__main__":
-    App().mainloop()
+    if "--background" in sys.argv:
+        background_check()
+    else:
+        _mutex(True)
+        app = App()
+        if "--install-all" in sys.argv:
+            app.auto_install_all = True
+        app.mainloop()

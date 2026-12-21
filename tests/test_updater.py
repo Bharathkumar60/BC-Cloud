@@ -238,3 +238,59 @@ class DriverStore(unittest.TestCase):
                                         "detect_driver_inf": "CH341SER.INF"})
             self.assertEqual(up.package_status(pkg, []).state, "Up to date")
         up._DRIVER_CACHE["t"] = 0.0
+
+
+class RangeDownload(unittest.TestCase):
+    """Parallel range download with a server that supports Range, plus resume."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.payload = os.urandom(9 * 1024 * 1024 + 123)
+        payload = self.payload
+        self.fail_once = {"on": True}
+        fail_once = self.fail_once
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                rng = self.headers.get("Range")
+                if not rng:
+                    self.send_response(200)
+                    self.send_header("Content-Length", str(len(payload)))
+                    self.end_headers()
+                    self.wfile.write(payload)
+                    return
+                a, b = rng.split("=")[1].split("-")
+                a, b = int(a), int(b) if b else len(payload) - 1
+                body = payload[a:b + 1]
+                cut = fail_once["on"] and a > 0 and len(body) > 100000
+                if cut:
+                    fail_once["on"] = False
+                self.send_response(206)
+                self.send_header("Content-Range", f"bytes {a}-{b}/{len(payload)}")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body[:len(body) // 2] if cut else body)
+
+        self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self.srv.server_port}/big.msi"
+        self.p = mock.patch.object(up, "DOWNLOADS", Path(self.dir.name))
+        self.p.start()
+
+    def tearDown(self):
+        self.p.stop()
+        self.srv.shutdown()
+        self.dir.cleanup()
+
+    def test_parallel_with_dropped_connection(self):
+        pkg = up.Package.from_dict({"id": "big", "name": "Big", "version": "1", "url": self.url,
+                                    "sha256": hashlib.sha256(self.payload).hexdigest()})
+        seen = []
+        with mock.patch.object(up.time, "sleep", lambda s: None):
+            path = up.download(pkg, lambda d, t: seen.append((d, t)))
+        self.assertEqual(path.read_bytes(), self.payload)
+        self.assertEqual(seen[-1][0], len(self.payload))
+        self.assertFalse(self.fail_once["on"])          # a connection really was cut and resumed

@@ -40,7 +40,7 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.1.1"
+APP_VERSION = "25.2.0"
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -452,6 +452,109 @@ def _safe_filename(pkg: Package) -> str:
     return f"{pkg.id}-{pkg.version}-{name}"
 
 
+DOWNLOAD_SEGMENTS = 4                    # parallel connections for big files
+SEGMENT_MIN = 8 * 1024 * 1024            # files smaller than this use one connection
+
+
+def _probe(url: str) -> tuple[int, bool]:
+    """(size, supports_ranges) using a 1-byte range request."""
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Range": "bytes=0-0"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        cr = r.headers.get("Content-Range", "")
+        if r.status == 206 and "/" in cr:
+            return int(cr.rsplit("/", 1)[1]), True
+        return int(r.headers.get("Content-Length") or 0), False
+
+
+def _download_ranges(url: str, part: Path, total: int, progress: Callable[[int, int], None]) -> None:
+    """Download in DOWNLOAD_SEGMENTS parallel ranges into a pre-sized file. Progress of each
+    range is saved next to the file, so a broken download continues where it stopped."""
+    import threading
+
+    state_file = part.with_name(part.name + ".state")
+    n = DOWNLOAD_SEGMENTS
+    size = -(-total // n)
+    ranges = [[i * size, min(total, (i + 1) * size) - 1] for i in range(n)]
+    pos = [r[0] for r in ranges]
+    try:
+        saved = json.loads(state_file.read_text())
+        if saved.get("total") == total and part.exists() and part.stat().st_size == total:
+            pos = [max(a, min(int(p), b + 1)) for p, (a, b) in zip(saved["pos"], ranges)]
+    except Exception:  # noqa: BLE001
+        pass
+    if not (part.exists() and part.stat().st_size == total):
+        with open(part, "wb") as f:
+            f.truncate(total)
+        pos = [r[0] for r in ranges]
+    lock = threading.Lock()
+    done = [sum(p - a for p, (a, _) in zip(pos, ranges))]
+    errors: list[Exception] = []
+
+    def save_state() -> None:
+        state_file.write_text(json.dumps({"total": total, "pos": pos}))
+
+    def worker(i: int) -> None:
+        a, b = ranges[i]
+        for attempt in range(6):
+            if pos[i] > b:
+                return
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT,
+                                                           "Range": f"bytes={pos[i]}-{b}"})
+                with urllib.request.urlopen(req, timeout=60) as r, open(part, "r+b") as f:
+                    if r.status != 206:
+                        raise RuntimeError("server ignored range request")
+                    f.seek(pos[i])
+                    since_save = 0
+                    while pos[i] <= b:
+                        chunk = r.read(min(256 * 1024, b - pos[i] + 1))
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        with lock:
+                            pos[i] += len(chunk)
+                            done[0] += len(chunk)
+                            since_save += len(chunk)
+                            if since_save >= 2 * 1024 * 1024:
+                                f.flush()
+                                save_state()
+                                since_save = 0
+                        progress(done[0], total)
+                if pos[i] > b:
+                    return
+            except Exception as e:  # noqa: BLE001
+                log.warning("segment %d attempt %d: %s", i, attempt + 1, e)
+                time.sleep(2 * (attempt + 1))
+        errors.append(RuntimeError(f"segment {i} did not finish"))
+
+    threads = [threading.Thread(target=worker, args=(i,), daemon=True) for i in range(n)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    with lock:
+        save_state()
+    if errors:
+        raise errors[0]
+    state_file.unlink(missing_ok=True)
+
+
+def _download_single(url: str, part: Path, progress: Callable[[int, int], None]) -> None:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=60) as r, open(part, "wb") as f:
+        total = int(r.headers.get("Content-Length") or 0)
+        done = 0
+        while True:
+            b = r.read(1 << 20)
+            if not b:
+                break
+            f.write(b)
+            done += len(b)
+            progress(done, total)
+    if total and part.stat().st_size != total:
+        raise RuntimeError("download incomplete")
+
+
 def download(pkg: Package, progress: Callable[[int, int], None] = lambda a, b: None,
              require_hash: bool = True) -> Path:
     if not pkg.url:
@@ -467,30 +570,26 @@ def download(pkg: Package, progress: Callable[[int, int], None] = lambda a, b: N
     last_err: Exception | None = None
     for attempt in range(3):
         try:
-            req = urllib.request.Request(pkg.url, headers={"User-Agent": USER_AGENT})
-            with urllib.request.urlopen(req, timeout=60) as r, open(part, "wb") as f:
-                total = int(r.headers.get("Content-Length") or 0)
-                done = 0
-                while True:
-                    b = r.read(1 << 20)
-                    if not b:
-                        break
-                    f.write(b)
-                    done += len(b)
-                    progress(done, total)
-            if total and part.stat().st_size != total:
-                raise RuntimeError("download incomplete")
+            try:
+                total, ranges = _probe(pkg.url)
+            except Exception:  # noqa: BLE001
+                total, ranges = 0, False
+            if ranges and total >= SEGMENT_MIN:
+                _download_ranges(pkg.url, part, total, progress)
+            else:
+                _download_single(pkg.url, part, progress)
             if part.stat().st_size < 1024:
                 raise RuntimeError("downloaded file is empty")
             got = sha256_file(part)
             if expected and got != expected:
+                part.unlink(missing_ok=True)
+                part.with_name(part.name + ".state").unlink(missing_ok=True)
                 raise RuntimeError(f"SHA-256 mismatch (got {got[:12]}..., expected {expected[:12]}...)")
             os.replace(part, dest)
             return dest
         except Exception as e:  # noqa: BLE001
             last_err = e
             log.warning("download %s attempt %d failed: %s", pkg.id, attempt + 1, e)
-            part.unlink(missing_ok=True)
             if "SHA-256" in str(e):
                 break
             time.sleep(3 * (attempt + 1))
@@ -706,7 +805,8 @@ def app_update_available(m: Manifest) -> bool:
     return bool(v) and bool((m.app or {}).get("url")) and compare_versions(APP_VERSION, v) < 0
 
 
-def self_update(m: Manifest, report: Callable[[str], None] = lambda s: None) -> Result:
+def self_update(m: Manifest, report: Callable[[str], None] = lambda s: None,
+                relaunch_args: str = "") -> Result:
     """Download the new BC Cloud.exe, then hand over to a small script that waits
     for this process to exit, swaps the exe and starts the new one."""
     if not getattr(sys, "frozen", False):
@@ -724,7 +824,7 @@ def self_update(m: Manifest, report: Callable[[str], None] = lambda s: None) -> 
         ":wait\r\n"
         'tasklist /FI "PID eq %PID%" | find "%PID%" >nul && (timeout /t 1 >nul & goto wait)\r\n'
         f'copy /Y "{new_exe}" "{cur}" >nul || (timeout /t 2 >nul & copy /Y "{new_exe}" "{cur}" >nul)\r\n'
-        f'start "" "{cur}"\r\n'
+        f'start "" "{cur}" {relaunch_args}\r\n'
         'del "%~f0"\r\n',
         encoding="ascii",
     )

@@ -23,7 +23,9 @@ import updater as up
 AUTH_FILE = up.ROOT / "auth.json"
 LOCK_FILE = up.ROOT / "lock.url"
 MESSAGES_FILE = up.ROOT / "messages.json"
-OFFLINE_GRACE_DAYS = 7          # keep working this long without internet after the last good check
+OFFLINE_GRACE_DAYS = 3          # keep working this long without internet after the last good check
+# Built in, so deleting lock.url or blocking GitHub does not unlock BC Cloud.
+BUILTIN_AUTH_URL = "https://script.google.com/macros/s/AKfycbzCqm7b4DespFyx2fR4CB2ppBpEJGRIyKPLjZ4d5-CuK2JMMC635xz0Mb6jk84hotMH/exec"
 
 log = logging.getLogger("bccloud.auth")
 
@@ -205,9 +207,10 @@ def lock_url(manifest_data: dict) -> str:
             pass
         return url
     try:
-        return LOCK_FILE.read_text("utf-8").strip()
+        saved = LOCK_FILE.read_text("utf-8").strip()
     except OSError:
-        return ""
+        saved = ""
+    return saved if saved.startswith("https://script.google.com/") else BUILTIN_AUTH_URL
 
 
 LOGIN_MODE_FILE = up.ROOT / "login_mode.txt"

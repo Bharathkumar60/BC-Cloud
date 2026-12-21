@@ -234,10 +234,11 @@ function doPost(e) {
 
     if (b.action === 'login') {
       var cache = CacheService.getScriptCache(), key = 'fail_' + String(b.user_id || '').toUpperCase();
-      var fails = +(cache.get(key) || 0);
-      if (fails >= MAX_FAILS) return out_({ ok: false, message: 'Too many wrong tries. Wait 15 minutes.' });
+      var pcKey = 'failpc_' + mid, fails = +(cache.get(key) || 0), pcFails = +(cache.get(pcKey) || 0);
+      if (fails >= MAX_FAILS || pcFails >= 20) return out_({ ok: false, message: 'Too many wrong tries. Wait 15 minutes.' });
       if (!a || !a.password || String(b.password || '') !== a.password) {
         cache.put(key, String(fails + 1), 900);
+        cache.put(pcKey, String(pcFails + 1), 3600);     // one PC guessing many User IDs
         return out_({ ok: false, relogin: true, message: 'Wrong User ID or password' });
       }
       if (a.status === 'BLOCKED') return out_({ ok: false, relogin: true, message: 'This User ID is blocked. Contact BC Cloud support.' });
@@ -296,20 +297,24 @@ function setupAdmin() {
   Logger.log('ADMINLOGIN ' + p.getProperty('ADMIN_USER') + ' ' + p.getProperty('ADMIN_PASS'));
 }
 
-function adminToken_() {
+/** Admin login token: changes every 12 hours, so a copied token stops working within a day,
+    and at once when the admin password changes. */
+function adminToken_(slot) {
   var p = props_(), u = p.getProperty('ADMIN_USER'), pw = p.getProperty('ADMIN_PASS');
   if (!u || !pw) return '';
-  return token_('ADMIN', 'admin', u.toUpperCase() + '|' + pw);
+  if (slot === undefined) slot = Math.floor(Date.now() / 43200000);
+  return token_('ADMIN', 'admin|' + slot, u.toUpperCase() + '|' + pw);
 }
 
 function needAdmin_(t) {
-  var good = adminToken_();
-  if (!good || String(t || '') !== good) throw new Error('Please log in again.');
+  var now = Math.floor(Date.now() / 43200000), good = adminToken_(now);
+  t = String(t || '');
+  if (!good || (t !== good && t !== adminToken_(now - 1))) throw new Error('Please log in again.');
 }
 
 function adminLogin(user, pass) {
   var cache = CacheService.getScriptCache(), fails = +(cache.get('fail_ADMINPAGE') || 0);
-  if (fails >= MAX_FAILS) throw new Error('Too many wrong tries. Wait 15 minutes.');
+  if (fails >= 5) throw new Error('Too many wrong tries. Wait 15 minutes.');
   var p = props_();
   if (!p.getProperty('ADMIN_PASS') || String(user || '').trim().toUpperCase() !== String(p.getProperty('ADMIN_USER')).toUpperCase()
       || String(pass || '') !== p.getProperty('ADMIN_PASS')) {

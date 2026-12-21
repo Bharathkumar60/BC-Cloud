@@ -60,7 +60,7 @@ class AuthTests(unittest.TestCase):
         self.assertRegex(a, r"^[a-f0-9]{64}$")
 
     def test_lock_url_is_remembered(self):
-        self.assertEqual(auth.lock_url({}), "")
+        self.assertEqual(auth.lock_url({}), auth.BUILTIN_AUTH_URL)       # locked even before the list says so
         self.assertEqual(auth.lock_url({"auth_url": URL}), URL)
         self.assertEqual(auth.lock_url({}), URL)                       # removed from the list: still locked
         self.assertEqual(auth.lock_url({"auth_url": "https://evil.example/x"}), URL)

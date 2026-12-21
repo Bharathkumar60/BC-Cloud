@@ -222,3 +222,19 @@ class ZipPackages(unittest.TestCase):
                 z.writestr("../evil.txt", "x")
             with self.assertRaisesRegex(RuntimeError, "unsafe"):
                 up.extract_zip(bad, Path(d) / "out2")
+
+
+class DriverStore(unittest.TestCase):
+    def test_parse_pnputil(self):
+        out = ("Microsoft PnP Utility\n\nPublished Name:     oem12.inf\nOriginal Name:      ch341ser.inf\n"
+               "Provider Name:      wch.cn\nClass Name:         Ports (COM & LPT)\n"
+               "Driver Version:     01/30/2019 3.5.2019.1\n\nPublished Name:     oem40.inf\n"
+               "Original Name:      ch341ser.inf\nDriver Version:     02/11/2023 3.8.2023.02\n")
+        fake = mock.Mock(stdout=out)
+        with mock.patch.object(up, "IS_WINDOWS", True), mock.patch.object(up.subprocess, "run", return_value=fake):
+            up._DRIVER_CACHE["t"] = 0.0
+            self.assertEqual(up.driver_store()["ch341ser.inf"], "3.8.2023.02")
+            pkg = up.Package.from_dict({"id": "ch", "name": "CH341", "version": "3.8.2023.02", "url": "x",
+                                        "detect_driver_inf": "CH341SER.INF"})
+            self.assertEqual(up.package_status(pkg, []).state, "Up to date")
+        up._DRIVER_CACHE["t"] = 0.0

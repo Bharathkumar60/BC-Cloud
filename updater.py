@@ -40,7 +40,7 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.1.0"
+APP_VERSION = "25.1.1"
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -125,6 +125,8 @@ class Package:
     kill_processes: list[str] = field(default_factory=list)
     remove_paths: list[str] = field(default_factory=list)   # folders/files deleted after the old version is removed
     install_cmd: list[str] = field(default_factory=list)    # for installer_type "zip": command run inside the extracted folder
+    detect_driver_inf: str = ""           # driver package, e.g. ch341ser.inf: version read from the Windows driver store
+    delete_services: list[str] = field(default_factory=list)  # leftover services removed before install
     detect_registry: str = ""             # e.g. HKLM\SYSTEM\...\Drivers\Version-3\<printer driver>; exists = installed
     mandatory: bool = False               # True = install automatically without a click
     notes: str = ""
@@ -329,6 +331,36 @@ def registry_key_exists(path: str) -> bool:
         return False
 
 
+_DRIVER_CACHE: dict = {"t": 0.0, "data": {}}
+
+
+def driver_store() -> dict[str, str]:
+    """{original inf name (lower): newest driver version} from `pnputil /enum-drivers`."""
+    if not IS_WINDOWS:
+        return {}
+    if time.time() - _DRIVER_CACHE["t"] < 30:
+        return _DRIVER_CACHE["data"]
+    out: dict[str, str] = {}
+    try:
+        r = subprocess.run(["pnputil.exe", "/enum-drivers"], capture_output=True, text=True, timeout=60,
+                           creationflags=NO_WINDOW, check=False)
+        name = ""
+        for line in (r.stdout or "").splitlines():
+            key, _, value = line.partition(":")
+            key, value = key.strip().lower(), value.strip()
+            if key == "original name":
+                name = value.lower()
+            elif key == "driver version" and name:
+                ver = value.split()[-1] if value else ""
+                if compare_versions(ver, out.get(name, "")) > 0:
+                    out[name] = ver
+                name = ""
+    except Exception as e:  # noqa: BLE001
+        log.warning("pnputil failed: %s", e)
+    _DRIVER_CACHE.update(t=time.time(), data=out)
+    return out
+
+
 def find_installed(pkg: Package, apps: Iterable[InstalledApp]) -> list[InstalledApp]:
     inc = [re.compile(r, re.I) for r in pkg.match]
     exc = [re.compile(r, re.I) for r in pkg.exclude]
@@ -379,6 +411,8 @@ def _package_status(pkg: Package, apps: list[InstalledApp]) -> Status:
     installed = ""
     if pkg.detect_file:
         installed = file_version(pkg.detect_file)
+    if not installed and pkg.detect_driver_inf:
+        installed = driver_store().get(pkg.detect_driver_inf.lower(), "")
     if not installed and entries:
         installed = entries[0].version or "?"
     if not installed and pkg.detect_registry and registry_key_exists(pkg.detect_registry):
@@ -607,6 +641,11 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
                 reboot |= rc in REBOOT_EXIT_CODES
             time.sleep(2)
 
+        for svc in pkg.delete_services:
+            run(["sc.exe", "stop", svc], 60)
+            run(["sc.exe", "delete", svc], 60)
+        if pkg.delete_services:
+            time.sleep(2)
         for path in pkg.remove_paths:
             target = Path(os.path.expandvars(path))
             if target.is_dir():
@@ -625,14 +664,19 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
             rc = run(install_command(installer, pkg, LOGS / f"{pkg.id}-install.log"), INSTALL_TIMEOUT)
         if rc not in OK_EXIT_CODES:
             hint = " (installer did not finish in time; is silent_args set?)" if rc == -1 else ""
+            if rc == 1603 and pkg.kind() == "msi":
+                hint = f". Log: {LOGS / (pkg.id + '-install.log')}"
             return Result(False, f"Installer returned code {rc}{hint}", reboot)
         reboot |= rc in REBOOT_EXIT_CODES
 
         start_things(pkg)
 
         report("Verifying")
+        _DRIVER_CACHE["t"] = 0.0
         entries = find_installed(pkg, list_installed_apps())
         reg_version = file_version(pkg.detect_file) if pkg.detect_file else ""
+        if not reg_version and pkg.detect_driver_inf:
+            reg_version = driver_store().get(pkg.detect_driver_inf.lower(), "")
         reg_version = reg_version or (entries[0].version if entries else "")
         if not entries and not reg_version and pkg.detect_registry and registry_key_exists(pkg.detect_registry):
             _save_state(pkg.id, pkg.version)

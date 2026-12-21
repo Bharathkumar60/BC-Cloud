@@ -36,18 +36,24 @@
       "banks": [
         "common"
       ],
-      "version": "",
-      "url": "https://raw.githubusercontent.com/Alisoftware01/Allsoftware/main/CH341SER.EXE",
-      "sha256": "74d12019023390d27739625773005ecccf1bc6c4547e0c46088e86665e519524",
-      "installer_type": "exe",
-      "silent_args": "/S",
+      "version": "3.8.2023.02",
+      "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02/CH341-Driver-3.8.zip",
+      "sha256": "539d92067e8e160b26ff733d2c92e8455efe00eee61542f7abb2b368cda510f6",
+      "installer_type": "zip",
       "uninstall_first": false,
-      "match": [
-        "CH341",
-        "CH340",
-        "USB-SERIAL CH34"
+      "install_cmd": [
+        "powershell.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "install.ps1"
       ],
-      "notes": "Driver installer. Empty version = install only when missing (Windows shows driver versions as dates). To force a driver update for everyone, change the 'id' or set a version and a 'match' that fits."
+      "match": [
+        "^CH34[01]"
+      ],
+      "detect_driver_inf": "ch341ser.inf",
+      "notes": "WCH CH341 USB-serial driver for the GPS device (Windows 10/11 build). Installed silently with pnputil; detected from the Windows driver store."
     },
     {
       "id": "l1rd",
@@ -123,6 +129,9 @@
       ],
       "remove_paths": [
         "C:\\TCSKioskPinpad"
+      ],
+      "delete_services": [
+        "PinpadService"
       ]
     },
     {
@@ -169,7 +178,8 @@
         "^Compuprint SP40"
       ],
       "detect_registry": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Print\\Environments\\Windows x64\\Drivers\\Version-3\\Compuprint SP40Plus",
-      "notes": "Compuprint SP40Plus driver (TVS Speed 40 Plus is the same printer). Windows sets up the printer when its USB cable is plugged in. Optional: only for agents with this printer."
+      "notes": "Compuprint SP40Plus driver (TVS Speed 40 Plus is the same printer). Windows sets up the printer when its USB cable is plugged in. Optional: only for agents with this printer.",
+      "detect_driver_inf": "sp40plus10_64.inf"
     }
   ]
 }

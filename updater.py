@@ -40,7 +40,7 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.2.0"
+APP_VERSION = "25.2.1"
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -692,8 +692,20 @@ def stop_things(pkg: Package) -> None:
         time.sleep(3)
 
 
+def service_exists(name: str) -> bool:
+    if not IS_WINDOWS:
+        return False
+    try:
+        q = subprocess.run(["sc.exe", "query", name], capture_output=True, text=True, timeout=15,
+                           creationflags=NO_WINDOW, check=False)
+        return q.returncode != 1060          # 1060 = service does not exist
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def start_things(pkg: Package) -> None:
     for svc in pkg.start_services:
+        run(["sc.exe", "config", svc, "start=", "auto"], 30)
         run(["sc.exe", "start", svc], 60)
 
 
@@ -741,10 +753,21 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
             time.sleep(2)
 
         for svc in pkg.delete_services:
-            run(["sc.exe", "stop", svc], 60)
-            run(["sc.exe", "delete", svc], 60)
-        if pkg.delete_services:
-            time.sleep(2)
+            if service_exists(svc):
+                report(f"Removing old {svc} service")
+                run(["sc.exe", "stop", svc], 60)
+                run(["taskkill.exe", "/F", "/IM", "WindowsServiceHost.exe"], 30)
+                run(["sc.exe", "delete", svc], 60)
+                # A service stays "marked for deletion" while the Services window (mmc.exe)
+                # is open, and the new installer then fails with 1603. Close it and wait.
+                for i in range(30):
+                    if not service_exists(svc):
+                        break
+                    if i == 3:
+                        run(["taskkill.exe", "/F", "/IM", "mmc.exe"], 30)
+                    time.sleep(1)
+                else:
+                    return Result(False, f"Old {svc} service could not be removed. Restart Windows and try again.")
         for path in pkg.remove_paths:
             target = Path(os.path.expandvars(path))
             if target.is_dir():
@@ -761,6 +784,13 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
             rc = run(list(pkg.install_cmd), INSTALL_TIMEOUT, cwd=folder)
         else:
             rc = run(install_command(installer, pkg, LOGS / f"{pkg.id}-install.log"), INSTALL_TIMEOUT)
+            if rc == 1603 and pkg.kind() == "msi":
+                # Some older installers only work with their progress window shown: retry once.
+                report("Retrying installation")
+                time.sleep(10)
+                cmd = ["msiexec.exe", "/i", str(installer), "/passive", "/norestart",
+                       "/l*v", str(LOGS / f"{pkg.id}-install-retry.log")]
+                rc = run(cmd, INSTALL_TIMEOUT)
         if rc not in OK_EXIT_CODES:
             hint = " (installer did not finish in time; is silent_args set?)" if rc == -1 else ""
             if rc == 1603 and pkg.kind() == "msi":

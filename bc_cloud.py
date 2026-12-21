@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import queue
+import shutil
 import subprocess
 import sys
 import threading
@@ -24,6 +25,7 @@ import lockui
 
 DEVELOPER = "Bharath Kumar"
 CHECK_EVERY_MS = 6 * 60 * 60 * 1000          # re-check the server every 6 hours
+MESSAGES_EVERY_MS = 15 * 60 * 1000           # look for new admin messages every 15 minutes
 
 KIOSK_URLS = {
     "SBI Kiosk (NEW)": "https://fi.sbi.bank.in/unifyapp/login/",
@@ -120,6 +122,7 @@ class App(tk.Tk):
         self.route("Dashboard")
         self.after(100, self._pump)
         self.after(400, self._periodic_check)
+        self.after(MESSAGES_EVERY_MS, self._periodic_messages)
 
     # ------------------------------------------------------------------ shell
     def _styles(self) -> None:
@@ -608,10 +611,21 @@ class App(tk.Tk):
         if not url:
             return
         self.lock_url = url
-        s = self.session
-        if not s:
+        if not self.session:
             if not self.overlay:
                 self.events.put(("auth", None, ""))
+            return
+        self._verify_session()
+
+    def _periodic_messages(self) -> None:
+        if self.lock_url and self.session:
+            threading.Thread(target=self._verify_session, daemon=True).start()
+        self.after(MESSAGES_EVERY_MS, self._periodic_messages)
+
+    def _verify_session(self) -> None:
+        """Worker thread: re-check the login; the answer also brings the latest admin messages."""
+        url, s = self.lock_url, self.session
+        if not url or not s:
             return
         try:
             self.events.put(("auth", auth.verify(url, s), ""))
@@ -628,7 +642,7 @@ class App(tk.Tk):
 
     def show_login(self, message: str = "", checking: bool = False) -> None:
         if not self.overlay:
-            self.overlay = lockui.LoginOverlay(self, C, self.logo)
+            self.overlay = lockui.LoginOverlay(self, C, self.logo, resource_path("bc_cloud_logo.png"))
         self.overlay.lift()
         if checking:
             self.overlay.checking()
@@ -887,7 +901,12 @@ class App(tk.Tk):
 
 # ---------------------------------------------------------------------- background check
 TASK_LOGON = r"BC Cloud\Update check at login"
-TASK_TIMER = r"BC Cloud\Update check every 3 hours"
+TASK_TIMER = r"BC Cloud\Check every 30 minutes"
+OLD_TASKS = (r"BC Cloud\Update check every 3 hours",)
+INSTALL_DIR = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "BC Cloud"
+INSTALLED_EXE = INSTALL_DIR / "BC Cloud.exe"
+PUBLIC_DESKTOP = Path(os.environ.get("PUBLIC", r"C:\Users\Public")) / "Desktop"
+SHORTCUT = PUBLIC_DESKTOP / "BC Cloud.lnk"
 MAIN_MUTEX = "Local\\BCCloudMainWindow"
 NOTIFY_FILE = up.ROOT / "notified.json"
 
@@ -908,15 +927,66 @@ def _mutex(create: bool) -> bool:
     return False
 
 
+def _same_file(a: Path, b: Path) -> bool:
+    try:
+        if a.stat().st_size != b.stat().st_size:
+            return False
+        import hashlib
+        return hashlib.sha256(a.read_bytes()).digest() == hashlib.sha256(b.read_bytes()).digest()
+    except OSError:
+        return False
+
+
+def make_shortcut(force: bool = False) -> None:
+    """'BC Cloud' icon on every user's desktop, pointing at the copy in Program Files.
+    Put back automatically if someone deletes it."""
+    if os.name != "nt" or not INSTALLED_EXE.exists() or (SHORTCUT.exists() and not force):
+        return
+    ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:BCC_LNK);"
+          "$s.TargetPath=$env:BCC_EXE;$s.WorkingDirectory=$env:BCC_DIR;$s.IconLocation=$env:BCC_EXE+',0';"
+          "$s.Description='BC Cloud - software and device management';$s.Save()")
+    env = up.child_env()
+    env.update(BCC_LNK=str(SHORTCUT), BCC_EXE=str(INSTALLED_EXE), BCC_DIR=str(INSTALL_DIR))
+    try:
+        subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps],
+                       capture_output=True, timeout=60, env=env, check=False,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except Exception as e:  # noqa: BLE001
+        up.log.warning("shortcut: %s", e)
+
+
+def install_self() -> Path:
+    """Keep BC Cloud in C:\\Program Files\\BC Cloud (only administrators can delete it there; there is no
+    uninstaller) and put the desktop icon there. Returns the exe the scheduled checks should run."""
+    cur = Path(sys.executable)
+    if os.name != "nt" or not getattr(sys, "frozen", False):
+        return cur
+    try:
+        if cur.resolve() != INSTALLED_EXE.resolve() and not _same_file(cur, INSTALLED_EXE):
+            INSTALL_DIR.mkdir(parents=True, exist_ok=True)
+            tmp = INSTALLED_EXE.with_suffix(".new")
+            shutil.copy2(cur, tmp)
+            os.replace(tmp, INSTALLED_EXE)
+            make_shortcut(force=True)
+    except OSError as e:
+        up.log.warning("install to Program Files: %s", e)    # e.g. that copy is running right now
+    make_shortcut()
+    return INSTALLED_EXE if INSTALLED_EXE.exists() else cur
+
+
 def register_background_check() -> None:
-    """Windows Task Scheduler: run 'BC Cloud.exe --background' at login and every 3 hours."""
+    """Windows Task Scheduler: run 'BC Cloud.exe --background' at login and every 30 minutes
+    (updates + admin messages pop up even when BC Cloud is closed)."""
     if os.name != "nt" or not getattr(sys, "frozen", False):
         return
-    exe = sys.executable
+    exe = install_self()
     tr = f'"{exe}" --background'
     no_window = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    for name in OLD_TASKS:
+        subprocess.run(["schtasks", "/Delete", "/F", "/TN", name], capture_output=True, timeout=30,
+                       creationflags=no_window, check=False)
     for name, extra in ((TASK_LOGON, ["/SC", "ONLOGON", "/DELAY", "0001:00"]),
-                        (TASK_TIMER, ["/SC", "HOURLY", "/MO", "3"])):
+                        (TASK_TIMER, ["/SC", "MINUTE", "/MO", "30"])):
         try:
             subprocess.run(["schtasks", "/Create", "/F", "/TN", name, "/TR", tr, "/RL", "HIGHEST", *extra],
                            capture_output=True, timeout=30, creationflags=no_window, check=False)
@@ -930,6 +1000,8 @@ def background_check() -> None:
     up.setup_logging()
     if _mutex(False):
         return                                   # main window is open, it shows updates itself
+    if getattr(sys, "frozen", False):
+        make_shortcut()                          # desktop icon deleted? put it back
     m = up.load_manifest(resource_path("manifest-v2.json"))
     if m.source != "online":
         return

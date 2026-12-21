@@ -7,12 +7,14 @@ Build:  pyinstaller --noconfirm BC_Cloud.spec   (see build.bat / GitHub Actions)
 
 from __future__ import annotations
 
+import json
 import os
 import queue
 import shutil
 import subprocess
 import sys
 import threading
+import time
 import webbrowser
 from pathlib import Path
 import tkinter as tk
@@ -25,6 +27,7 @@ import lockui
 
 DEVELOPER = "Bharath Kumar"
 CHECK_EVERY_MS = 6 * 60 * 60 * 1000          # re-check the server every 6 hours
+APP_CHECK_EVERY_MS = 60 * 60 * 1000           # look for a new BC Cloud version every hour
 MESSAGES_EVERY_MS = 3 * 60 * 1000            # look for new admin messages every 3 minutes
 
 KIOSK_URLS = {
@@ -66,6 +69,43 @@ def resource_path(name: str) -> Path:
     return base / name
 
 
+def set_app_id() -> None:
+    """Own taskbar identity, so Windows shows the BC Cloud logo and not the Tk feather."""
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("BharathKumar.BCCloud")
+    except Exception:
+        pass
+
+
+def set_window_icon(win) -> None:
+    """Window + taskbar icon from BC_Cloud.ico (small and big sizes set straight on the Windows handle)."""
+    ico = str(resource_path("BC_Cloud.ico"))
+    try:
+        win.iconbitmap(default=ico)
+    except Exception:
+        pass
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+        u32 = ctypes.windll.user32
+        u32.LoadImageW.restype = ctypes.c_void_p
+        u32.GetParent.restype = ctypes.c_void_p
+        u32.SendMessageW.argtypes = (ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_void_p)
+        win.update_idletasks()
+        hwnd = u32.GetParent(ctypes.c_void_p(win.winfo_id())) or win.winfo_id()
+        sizes = ((0, u32.GetSystemMetrics(49) or 16), (1, u32.GetSystemMetrics(11) or 32))
+        for kind, size in sizes:                             # ICON_SMALL, ICON_BIG at this PC's DPI
+            h = u32.LoadImageW(None, ico, 1, size, size, 0x10)  # IMAGE_ICON, LR_LOADFROMFILE
+            if h:
+                u32.SendMessageW(hwnd, 0x80, ctypes.c_void_p(kind), ctypes.c_void_p(h))  # WM_SETICON
+    except Exception:
+        pass
+
+
 def load_image(name: str, shrink: int = 1):
     try:
         img = tk.PhotoImage(file=str(resource_path(name)))
@@ -78,16 +118,8 @@ class App(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
         self.title("BC Cloud")
-        try:
-            self.iconbitmap(str(resource_path("BC_Cloud.ico")))
-        except Exception:
-            pass
         self.icon = load_image("link_bc.png")
-        if self.icon:
-            try:
-                self.iconphoto(True, self.icon)
-            except Exception:
-                pass
+        set_window_icon(self)
         self.update_idletasks()
         w, h = 960, min(620, max(560, self.winfo_screenheight() - 90))
         x = max(0, (self.winfo_screenwidth() - w) // 2)
@@ -123,6 +155,7 @@ class App(tk.Tk):
         self.after(100, self._pump)
         self.after(400, self._periodic_check)
         self.after(MESSAGES_EVERY_MS, self._periodic_messages)
+        self.after(APP_CHECK_EVERY_MS, self._periodic_check)
 
     # ------------------------------------------------------------------ shell
     def _styles(self) -> None:
@@ -618,6 +651,12 @@ class App(tk.Tk):
             return
         self._verify_session()
 
+    def _periodic_check(self) -> None:
+        """Look for a new BC Cloud / driver versions every hour while the window stays open."""
+        if not self.busy:
+            self.check_now()
+        self.after(APP_CHECK_EVERY_MS, self._periodic_check)
+
     def _periodic_messages(self) -> None:
         self.poll_messages()
         self.after(MESSAGES_EVERY_MS, self._periodic_messages)
@@ -729,6 +768,10 @@ class App(tk.Tk):
         if up.app_update_available(m):
             self.app_banner_lbl.config(text=f"New BC Cloud version {m.app['version']} is available.")
             self.app_banner.pack(fill="x", before=self.body)
+            if getattr(sys, "frozen", False) and auto_update_allowed(m.app["version"]):
+                self.set_status(f"Updating BC Cloud to {m.app['version']}...", "orange")
+                self.after(1500, lambda: self.update_self(auto=True))
+                return                                   # the new version installs the rest
         else:
             self.app_banner.pack_forget()
         self.route(self.page)
@@ -903,9 +946,14 @@ class App(tk.Tk):
         self._worker(work)
 
     # ------------------------------------------------------------------ self update / misc
-    def update_self(self) -> None:
-        if not self.manifest or self.locked():
+    def update_self(self, auto: bool = False) -> None:
+        if not self.manifest or (self.locked() and not auto):
             return
+        if auto:
+            if self.busy:                                # an install is running: update right after it
+                self.after(5000, lambda: self.update_self(auto=True))
+                return
+            note_auto_update(self.manifest.app["version"])
 
         def work():
             try:
@@ -1001,6 +1049,56 @@ def install_self() -> Path:
         up.log.warning("install to Program Files: %s", e)    # e.g. that copy is running right now
     make_shortcut()
     return INSTALLED_EXE if INSTALLED_EXE.exists() else cur
+
+
+AUTO_UPDATE_FILE = up.ROOT / "auto_update.json"
+
+
+def auto_update_allowed(version: str) -> bool:
+    """Update by itself, but not over and over: at most 3 tries for one version, 20 minutes apart."""
+    try:
+        d = json.loads(AUTO_UPDATE_FILE.read_text("utf-8"))
+    except (OSError, ValueError):
+        return True
+    if d.get("version") != version:
+        return True
+    return d.get("tries", 0) < 3 and time.time() - d.get("at", 0) > 20 * 60
+
+
+def note_auto_update(version: str) -> None:
+    try:
+        d = json.loads(AUTO_UPDATE_FILE.read_text("utf-8"))
+    except (OSError, ValueError):
+        d = {}
+    tries = d.get("tries", 0) + 1 if d.get("version") == version else 1
+    try:
+        up.ROOT.mkdir(parents=True, exist_ok=True)
+        AUTO_UPDATE_FILE.write_text(json.dumps({"version": version, "tries": tries, "at": time.time()}), "utf-8")
+    except OSError:
+        pass
+
+
+def run_installed_copy() -> bool:
+    """Started from Downloads or a pen drive: copy into Program Files and run that copy instead,
+    so every update lands in the one BC Cloud the desktop icon and the scheduled checks use."""
+    if os.name != "nt" or not getattr(sys, "frozen", False):
+        return False
+    cur = Path(sys.executable)
+    try:
+        if cur.resolve() == INSTALLED_EXE.resolve():
+            return False
+    except OSError:
+        return False
+    install_self()
+    if not (INSTALLED_EXE.exists() and _same_file(cur, INSTALLED_EXE)):
+        return False                                  # copy failed (e.g. that copy is running): stay here
+    try:
+        subprocess.Popen([str(INSTALLED_EXE), *sys.argv[1:]], close_fds=True, env=up.child_env(),
+                         cwd=str(INSTALL_DIR))
+        return True
+    except OSError as e:
+        up.log.warning("start installed copy: %s", e)
+        return False
 
 
 def register_background_check() -> None:
@@ -1136,6 +1234,9 @@ if __name__ == "__main__":
     else:
         if os.name == "nt" and getattr(sys, "frozen", False) and not INSTALLED_EXE.exists():
             auth.logout()           # BC Cloud is new on this PC (or was removed): ask for the login again
+        if run_installed_copy():
+            sys.exit(0)
+        set_app_id()
         _mutex(True)
         app = App()
         if "--install-all" in sys.argv:

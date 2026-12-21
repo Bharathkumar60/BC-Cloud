@@ -154,6 +154,8 @@ class App(tk.Tk):
         self.bell_btn = tk.Button(header, text="🔔", command=lambda: (self.open_messages(), self.poll_messages()), bg="white", fg=C["navy"], bd=0,
                                   font=("Segoe UI Emoji", 13), cursor="hand2", activebackground="white")
         self.bell_btn.pack(side="right", padx=(0, 8))
+        self.user_btn = tk.Button(header, text="", command=self.logout, bg="white", fg=C["navy"], bd=0,
+                                  font=("Segoe UI Semibold", 9), cursor="hand2", activebackground="white")
         self.top_status = tk.Label(header, text="● Ready", bg=C["green_bg"], fg=C["green"],
                                    font=("Segoe UI Semibold", 9), padx=10, pady=4)
         self.top_status.pack(side="right", padx=10)
@@ -167,7 +169,7 @@ class App(tk.Tk):
         body = tk.Frame(self, bg=C["bg"])
         body.pack(fill="both", expand=True)
         self.body = body
-        side = tk.Frame(body, bg=C["navy"], width=160)
+        side = tk.Frame(body, bg=C["navy"], width=200)
         side.pack(side="left", fill="y")
         side.pack_propagate(False)
         tk.Label(side, text="BC CLOUD", bg=C["navy"], fg="white", font=("Segoe UI", 13, "bold")).pack(
@@ -179,8 +181,8 @@ class App(tk.Tk):
             b = tk.Button(side, text=f" {icon}  {name}", anchor="w", command=lambda n=name: self.route(n),
                           bg=C["navy"], fg="white", activebackground="#1462B6", activeforeground="white", bd=0,
                           relief="flat", highlightthickness=0,
-                          padx=10, pady=1, font=("Segoe UI", 8), cursor="hand2")
-            b.pack(fill="x", padx=6, pady=0)
+                          padx=10, pady=5, font=("Segoe UI", 11), cursor="hand2")
+            b.pack(fill="x", padx=6, pady=1)
             self.nav[name] = b
         tk.Frame(side, bg=C["navy"]).pack(fill="both", expand=True)
         tk.Frame(side, bg="#4773A9", height=1).pack(fill="x", padx=12)
@@ -677,6 +679,8 @@ class App(tk.Tk):
             self.show_login(message)
             return
         self.session = session
+        self.user_btn.config(text=f"👤 {session.user_id}  ·  Log out")
+        self.user_btn.pack(side="right", padx=(0, 10), after=self.bell_btn)
         if self.overlay:
             self.overlay.destroy()
             self.overlay = None
@@ -694,6 +698,7 @@ class App(tk.Tk):
         if messagebox.askyesno("BC Cloud", "Log out of BC Cloud on this PC?"):
             auth.logout()
             self.session = None
+            self.user_btn.pack_forget()
             self.show_login("")
 
     # ------------------------------------------------------------------ bell / messages

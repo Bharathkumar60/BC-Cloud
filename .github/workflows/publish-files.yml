@@ -1,0 +1,37 @@
+name: Publish installer files as a release
+# Joins split installer parts from an upload branch, checks SHA256SUMS,
+# and publishes them as release assets. The upload branch can be deleted afterwards.
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch holding parts/ and SHA256SUMS
+        required: true
+      tag:
+        description: Release tag to create
+        required: true
+      title:
+        description: Release title
+        required: true
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
+      - name: Join parts and verify
+        run: |
+          mkdir out
+          for f in $(ls parts | sed -E 's/\.part[0-9]+$//' | sort -u); do
+            cat parts/"$f".part* > out/"$f"
+          done
+          cd out && sha256sum -c ../SHA256SUMS
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: ${{ inputs.title }}
+          target_commitish: main
+          files: out/*

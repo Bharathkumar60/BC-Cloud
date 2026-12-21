@@ -209,6 +209,15 @@ function messages_() {
   return out.reverse();          // newest (lowest in the sheet) first
 }
 
+/** Admin notices for the quick poll; kept 60 s in the cache so hundreds of PCs do not read the sheet. */
+function cachedMessages_() {
+  var c = CacheService.getScriptCache(), v = c.get('messages');
+  if (v) return JSON.parse(v);
+  var m = messages_();
+  try { c.put('messages', JSON.stringify(m), 60); } catch (e) {}
+  return m;
+}
+
 function doGet() { return out_({ ok: true, service: 'BC Cloud' }); }
 
 function doPost(e) {
@@ -217,6 +226,7 @@ function doPost(e) {
   if (/^admin/.test(String(b.action || ''))) return out_(adminApi_(b));
   var mid = String(b.machine_id || '');
   if (!/^[a-f0-9]{64}$/.test(mid)) return out_({ ok: false, message: 'Bad request' });
+  if (b.action === 'messages') return out_({ ok: true, messages: cachedMessages_() });   // quick poll, no lock
   var lock = LockService.getScriptLock();
   try { lock.waitLock(20000); } catch (err) { return out_({ ok: false, retry: true, message: 'Server busy, try again' }); }
   try {
@@ -405,6 +415,7 @@ function adminPostMessage(t, f) {
   var ss = SpreadsheetApp.getActive(), m = ss.getSheetByName('Messages');
   if (!m) { m = ss.insertSheet('Messages'); m.appendRow(MSG_HEADERS); }
   m.appendRow([new Date(), title, text, poster, 'YES']);
+  CacheService.getScriptCache().remove('messages');
   return {};
 }
 
@@ -414,6 +425,7 @@ function adminShowMessage(t, row, show) {
   row = +row;
   if (!m || row < 2 || row > m.getLastRow()) throw new Error('Message not found');
   m.getRange(row, 5).setValue(show ? 'YES' : 'NO');
+  CacheService.getScriptCache().remove('messages');
   return {};
 }
 

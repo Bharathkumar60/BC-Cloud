@@ -158,6 +158,13 @@ def verify(url: str, s: Session) -> Session:
     return s
 
 
+def fetch_messages(url: str) -> list:
+    """Quick poll for admin notices (no login check). Raises Offline / AuthError."""
+    d = _call(url, {"action": "messages"})
+    _remember_messages(d)
+    return cached_messages()
+
+
 def resume(url: str) -> tuple[Optional[Session], str]:
     """At start-up: (session, message). session None = show the login screen with message."""
     s = load()

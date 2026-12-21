@@ -25,7 +25,7 @@ import lockui
 
 DEVELOPER = "Bharath Kumar"
 CHECK_EVERY_MS = 6 * 60 * 60 * 1000          # re-check the server every 6 hours
-MESSAGES_EVERY_MS = 15 * 60 * 1000           # look for new admin messages every 15 minutes
+MESSAGES_EVERY_MS = 3 * 60 * 1000            # look for new admin messages every 3 minutes
 
 KIOSK_URLS = {
     "SBI Kiosk (NEW)": "https://fi.sbi.bank.in/unifyapp/login/",
@@ -151,7 +151,7 @@ class App(tk.Tk):
                   font=("Segoe UI", 16), cursor="hand2", activebackground="white").pack(side="right", padx=(8, 14))
         tk.Label(header, text="v " + up.APP_VERSION, bg="white", fg=C["blue"],
                  font=("Segoe UI Semibold", 10)).pack(side="right", padx=(0, 18))
-        self.bell_btn = tk.Button(header, text="🔔", command=self.open_messages, bg="white", fg=C["navy"], bd=0,
+        self.bell_btn = tk.Button(header, text="🔔", command=lambda: (self.open_messages(), self.poll_messages()), bg="white", fg=C["navy"], bd=0,
                                   font=("Segoe UI Emoji", 13), cursor="hand2", activebackground="white")
         self.bell_btn.pack(side="right", padx=(0, 8))
         self.top_status = tk.Label(header, text="● Ready", bg=C["green_bg"], fg=C["green"],
@@ -618,9 +618,30 @@ class App(tk.Tk):
         self._verify_session()
 
     def _periodic_messages(self) -> None:
-        if self.lock_url and self.session:
-            threading.Thread(target=self._verify_session, daemon=True).start()
+        self.poll_messages()
         self.after(MESSAGES_EVERY_MS, self._periodic_messages)
+
+    def poll_messages(self) -> None:
+        """Quick check for new admin notices; new ones pop up at once."""
+        if not (self.lock_url and self.session):
+            return
+        url = self.lock_url
+
+        def work():
+            try:
+                auth.fetch_messages(url)
+            except (auth.Offline, auth.AuthError):
+                return
+            self.events.put(("call", self._messages_arrived, None))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _messages_arrived(self, _=None) -> None:
+        self.messages = auth.cached_messages()
+        self.refresh_bell()
+        if lockui.not_popped(self.messages):
+            if self.msg_win and self.msg_win.winfo_exists():
+                self.msg_win.destroy()
+            self.open_messages()
 
     def _verify_session(self) -> None:
         """Worker thread: re-check the login; the answer also brings the latest admin messages."""
@@ -904,8 +925,8 @@ class App(tk.Tk):
 
 # ---------------------------------------------------------------------- background check
 TASK_LOGON = r"BC Cloud\Update check at login"
-TASK_TIMER = r"BC Cloud\Check every 30 minutes"
-OLD_TASKS = (r"BC Cloud\Update check every 3 hours",)
+TASK_TIMER = r"BC Cloud\Check every 10 minutes"
+OLD_TASKS = (r"BC Cloud\Update check every 3 hours", r"BC Cloud\Check every 30 minutes")
 INSTALL_DIR = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "BC Cloud"
 INSTALLED_EXE = INSTALL_DIR / "BC Cloud.exe"
 PUBLIC_DESKTOP = Path(os.environ.get("PUBLIC", r"C:\Users\Public")) / "Desktop"
@@ -978,7 +999,7 @@ def install_self() -> Path:
 
 
 def register_background_check() -> None:
-    """Windows Task Scheduler: run 'BC Cloud.exe --background' at login and every 30 minutes
+    """Windows Task Scheduler: run 'BC Cloud.exe --background' at login and every 10 minutes
     (updates + admin messages pop up even when BC Cloud is closed)."""
     if os.name != "nt" or not getattr(sys, "frozen", False):
         return
@@ -989,7 +1010,7 @@ def register_background_check() -> None:
         subprocess.run(["schtasks", "/Delete", "/F", "/TN", name], capture_output=True, timeout=30,
                        creationflags=no_window, check=False)
     for name, extra in ((TASK_LOGON, ["/SC", "ONLOGON", "/DELAY", "0001:00"]),
-                        (TASK_TIMER, ["/SC", "MINUTE", "/MO", "30"])):
+                        (TASK_TIMER, ["/SC", "MINUTE", "/MO", "10"])):
         try:
             subprocess.run(["schtasks", "/Create", "/F", "/TN", name, "/TR", tr, "/RL", "HIGHEST", *extra],
                            capture_output=True, timeout=30, creationflags=no_window, check=False)
@@ -1013,8 +1034,12 @@ def background_check() -> None:
         s = auth.load()
         if not s:
             return                               # not logged in on this PC: no pop-ups
+        import time as _tm
         try:
-            auth.verify(url, s)
+            if _tm.time() - s.last_ok > 6 * 3600:
+                auth.verify(url, s)              # full login check a few times a day
+            else:
+                auth.fetch_messages(url)         # otherwise only the quick notice poll
         except auth.AuthError as e:
             if e.relogin:
                 auth.logout()

@@ -3,71 +3,117 @@
   "updated": "2026-12-21",
   "app": {
     "version": "25.0.0",
-    "url": "",
-    "sha256": ""
+    "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/app-v25.0.0/BC.Cloud.exe",
+    "sha256": "f6885004675bb626aa7857412e68bfc4ac5998fa857e9a185d6dd2f4577b9a09"
   },
   "banks": [
-    { "id": "sbi",  "name": "SBI" },
-    { "id": "bob",  "name": "Bank of Baroda" },
-    { "id": "boi",  "name": "Bank of India" },
-    { "id": "pnb",  "name": "PNB" },
-    { "id": "idbi", "name": "IDBI" }
+    {
+      "id": "sbi",
+      "name": "SBI"
+    },
+    {
+      "id": "bob",
+      "name": "Bank of Baroda"
+    },
+    {
+      "id": "boi",
+      "name": "Bank of India"
+    },
+    {
+      "id": "pnb",
+      "name": "PNB"
+    },
+    {
+      "id": "idbi",
+      "name": "IDBI"
+    }
   ],
   "packages": [
     {
       "id": "ch341",
       "name": "GPS Driver (CH341)",
       "category": "Driver",
-      "banks": ["common"],
+      "banks": [
+        "common"
+      ],
       "version": "",
       "url": "https://raw.githubusercontent.com/Alisoftware01/Allsoftware/main/CH341SER.EXE",
       "sha256": "74d12019023390d27739625773005ecccf1bc6c4547e0c46088e86665e519524",
       "installer_type": "exe",
       "silent_args": "/S",
       "uninstall_first": false,
-      "match": ["CH341", "CH340", "USB-SERIAL CH34"],
+      "match": [
+        "CH341",
+        "CH340",
+        "USB-SERIAL CH34"
+      ],
       "notes": "Driver installer. Empty version = install only when missing (Windows shows driver versions as dates). To force a driver update for everyone, change the 'id' or set a version and a 'match' that fits."
     },
     {
       "id": "l1rd",
       "name": "Morpho / IDEMIA L1 RD Service",
       "category": "Software",
-      "banks": ["common"],
+      "banks": [
+        "common"
+      ],
       "version": "5.0.0.10",
-      "url": "https://raw.githubusercontent.com/Alisoftware01/Allsoftware/main/Windows_L1RDService-HTTPs-LocalHost.exe",
+      "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/v1.0.2/Windows_L1RDService-HTTPs-LocalHost.1.exe",
       "sha256": "6526f20fa94001f4c9739e69bb66d3220c9e79ca3618edcdcaef6579d17e5a22",
       "installer_type": "inno",
       "silent_args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
-      "match": ["L1\\s*RD", "IDEMIA.*RD", "Morpho.*RD\\s*Serv"],
-      "exclude": ["Mantra", "Startek", "Secugen"],
-      "stop_services": ["Idemia_L1RD_Service", "Morpholm_RDSrv"],
-      "start_services": ["Idemia_L1RD_Service"]
+      "match": [
+        "L1\\s*RD",
+        "IDEMIA.*RD",
+        "Morpho.*RD\\s*Serv"
+      ],
+      "exclude": [
+        "Mantra",
+        "Startek",
+        "Secugen"
+      ],
+      "stop_services": [
+        "Idemia_L1RD_Service",
+        "Morpholm_RDSrv"
+      ],
+      "start_services": [
+        "Idemia_L1RD_Service"
+      ]
     },
     {
       "id": "morphoagent",
       "name": "MorphoAgent",
       "category": "Software",
-      "banks": ["common"],
+      "banks": [
+        "common"
+      ],
       "version": "1.11.23.616",
-      "url": "https://github.com/AliSoftware01/Allsoftware/releases/download/V1.82/MorphoAgentSetupUpdater.exe",
+      "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/v1.0.3/MorphoAgentSetupUpdater.exe",
       "sha256": "2ad405f9250f60a726c4377db27465272a6c9fbf0f5b91a45624079bb7ab1a4f",
       "installer_type": "inno",
       "silent_args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
-      "match": ["Morpho\\s*Agent"],
-      "kill_processes": ["MorphoAgent.exe"]
+      "match": [
+        "Morpho\\s*Agent"
+      ],
+      "kill_processes": [
+        "MorphoAgent.exe"
+      ]
     },
     {
       "id": "periservices",
       "name": "PeriServices",
       "category": "Software",
-      "banks": ["common"],
+      "banks": [
+        "common"
+      ],
       "version": "1.1.82",
-      "url": "",
-      "sha256": "",
+      "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/v1.0.4/PeriServiceSetup_V1.1.82.msi",
+      "sha256": "070a0973b867b80deed1bfce7629cc5f17012ec2feb0e198678e0e28ec792add",
       "installer_type": "msi",
       "silent_args": "/qn /norestart",
-      "match": ["Peri\\s*Service"],
-      "notes": "Old download link (AliSoftware01 release V1.82) returns 404. Upload the MSI and run tools/publish.py to fill url + sha256."
+      "match": [
+        "Peri\\s*Service"
+      ],
+      "notes": "TCS PeriServiceSetup MSI, ProductVersion 1.1.82."
     }
   ]
 }

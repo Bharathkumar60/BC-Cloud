@@ -608,6 +608,7 @@ class App(tk.Tk):
     def _check_login(self, m: up.Manifest) -> None:
         """Worker thread: switch the lock on when the update list has auth_url, and re-check this PC."""
         url = auth.lock_url(m.raw)
+        auth.login_mode(m.raw)
         if not url:
             return
         self.lock_url = url

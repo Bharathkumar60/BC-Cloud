@@ -35,6 +35,7 @@ class Session:
     name: str = ""
     bank: str = ""
     last_ok: float = 0.0
+    login_at: float = 0.0        # when the password was last typed on this PC
 
 
 class AuthError(Exception):
@@ -78,7 +79,7 @@ def load() -> Optional[Session]:
         if d.get("machine_id") != machine_id() or not d.get("token"):
             return None                      # copied from another PC
         return Session(d["token"], d.get("user_id", ""), d.get("name", ""), d.get("bank", ""),
-                       float(d.get("last_ok", 0)))
+                       float(d.get("last_ok", 0)), float(d.get("login_at", 0)))
     except (OSError, ValueError, KeyError):
         return None
 
@@ -87,7 +88,7 @@ def save(s: Session) -> None:
     up.ROOT.mkdir(parents=True, exist_ok=True)
     tmp = AUTH_FILE.with_suffix(".tmp")
     tmp.write_text(json.dumps({"token": s.token, "user_id": s.user_id, "name": s.name, "bank": s.bank,
-                               "last_ok": s.last_ok, "machine_id": machine_id()}), encoding="utf-8")
+                               "last_ok": s.last_ok, "login_at": s.login_at, "machine_id": machine_id()}), encoding="utf-8")
     os.replace(tmp, AUTH_FILE)
 
 
@@ -143,7 +144,8 @@ def cached_messages() -> list:
 
 def login(url: str, user_id: str, password: str) -> Session:
     d = _call(url, {"action": "login", "user_id": user_id.strip(), "password": password, "pc_name": pc_name()})
-    s = Session(d["token"], d.get("user_id", user_id.strip()), d.get("name", ""), d.get("bank", ""), time.time())
+    s = Session(d["token"], d.get("user_id", user_id.strip()), d.get("name", ""), d.get("bank", ""), time.time(),
+                time.time())
     save(s)
     _remember_messages(d)
     return s
@@ -169,6 +171,11 @@ def resume(url: str) -> tuple[Optional[Session], str]:
     """At start-up: (session, message). session None = show the login screen with message."""
     s = load()
     if not s:
+        return None, ""
+    mode = login_mode()
+    if mode == "always":
+        return None, ""                      # password on every start (saved login still feeds pop-ups)
+    if mode == "daily" and time.strftime("%Y%m%d", time.localtime(s.login_at)) != time.strftime("%Y%m%d"):
         return None, ""
     try:
         return verify(url, s), ""
@@ -201,3 +208,25 @@ def lock_url(manifest_data: dict) -> str:
         return LOCK_FILE.read_text("utf-8").strip()
     except OSError:
         return ""
+
+
+LOGIN_MODE_FILE = up.ROOT / "login_mode.txt"
+LOGIN_MODES = ("always", "daily", "once")
+
+
+def login_mode(manifest_data: Optional[dict] = None) -> str:
+    """How often the main window asks for the password: always / daily / once (per PC).
+    Set by "login_mode" in the update list and remembered on the PC."""
+    mode = str((manifest_data or {}).get("login_mode") or "").strip().lower()
+    if mode in LOGIN_MODES:
+        try:
+            up.ROOT.mkdir(parents=True, exist_ok=True)
+            LOGIN_MODE_FILE.write_text(mode, encoding="utf-8")
+        except OSError:
+            pass
+        return mode
+    try:
+        mode = LOGIN_MODE_FILE.read_text("utf-8").strip().lower()
+    except OSError:
+        mode = ""
+    return mode if mode in LOGIN_MODES else "once"

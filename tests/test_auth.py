@@ -44,7 +44,8 @@ class AuthTests(unittest.TestCase):
                         mock.patch.object(auth, "AUTH_FILE", root / "auth.json"),
                         mock.patch.object(auth, "LOCK_FILE", root / "lock.url"),
                         mock.patch.object(auth, "MESSAGES_FILE", root / "messages.json"),
-                        mock.patch.object(lockui, "SEEN_FILE", root / "seen.json")]
+                        mock.patch.object(lockui, "SEEN_FILE", root / "seen.json"),
+                        mock.patch.object(auth, "LOGIN_MODE_FILE", root / "login_mode.txt")]
         for p in self.patches:
             p.start()
 
@@ -63,6 +64,22 @@ class AuthTests(unittest.TestCase):
         self.assertEqual(auth.lock_url({"auth_url": URL}), URL)
         self.assertEqual(auth.lock_url({}), URL)                       # removed from the list: still locked
         self.assertEqual(auth.lock_url({"auth_url": "https://evil.example/x"}), URL)
+
+    def test_login_mode_always_and_daily(self):
+        with reply({"ok": True, "token": "t" * 64, "user_id": "BC1"}):
+            auth.login(URL, "BC1", "pw")
+        self.assertEqual(auth.login_mode({}), "once")
+        with reply({"ok": True, "user_id": "BC1"}):
+            self.assertIsNotNone(auth.resume(URL)[0])                  # once: saved login is used
+        auth.login_mode({"login_mode": "daily"})
+        with reply({"ok": True, "user_id": "BC1"}):
+            self.assertIsNotNone(auth.resume(URL)[0])                  # logged in today
+        s = auth.load(); s.login_at -= 2 * 86400; auth.save(s)
+        self.assertIsNone(auth.resume(URL)[0])                         # yesterday: ask again
+        auth.login_mode({"login_mode": "always"})
+        self.assertEqual(auth.login_mode({}), "always")                # remembered
+        self.assertIsNone(auth.resume(URL)[0])
+        self.assertIsNotNone(auth.load())                              # pop-ups keep the saved login
 
     def test_login_saves_session_and_messages(self):
         msgs = [{"id": "m1", "title": "Hi", "text": "Hello", "image": "", "date": "21-12-2026"}]

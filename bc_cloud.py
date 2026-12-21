@@ -679,10 +679,18 @@ class App(tk.Tk):
                     up.uninstall_package(p)
             r = up.update_package(p, report, progress)
             results.append((p, r))
+            self.events.put(("call", self._refresh_one, p.id, up.package_status(p)))
             self.events.put(("call", self._iw, "row", p.id, "✓ Verified" if r.ok else "✗ Failed",
                              "green" if r.ok else "red"))
             self.events.put(("call", self._iw, "bar", 0))
         self.events.put(("call", self._install_done, results))
+
+    def _refresh_one(self, pid: str, status: up.Status) -> None:
+        """Update one row behind the install window as soon as that package finishes."""
+        self.statuses[pid] = status
+        self.route(self.page)
+        if self.install_win and self.install_win.winfo_exists():
+            self.install_win.lift()
 
     def _install_done(self, results) -> None:
         failed = [(p, r) for p, r in results if not r.ok]

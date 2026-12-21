@@ -10,7 +10,7 @@
  *   - Messages tab: Date, Title, Message, Poster link, Show (YES/NO). Every BC Cloud shows
  *     rows with Show = YES under the bell icon and pops up new ones once.
  *
- * Admin page: open the web app address with ?admin at the end (log in with ADMIN_USER /
+ * Admin page: https://bharathkumar60.github.io/BC-Cloud/admin.html (log in with ADMIN_USER /
  * ADMIN_PASS from Project Settings > Script properties; run setupAdmin once to create them).
  *
  * BC Cloud calls this script as a web app (Deploy > New deployment > Web app,
@@ -209,14 +209,12 @@ function messages_() {
   return out.reverse();          // newest (lowest in the sheet) first
 }
 
-function doGet(e) {
-  if (e && e.parameter && 'admin' in e.parameter) return adminPage_();
-  return out_({ ok: true, service: 'BC Cloud' });
-}
+function doGet() { return out_({ ok: true, service: 'BC Cloud' }); }
 
 function doPost(e) {
   var b = {};
   try { b = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, message: 'Bad request' }); }
+  if (/^admin/.test(String(b.action || ''))) return out_(adminApi_(b));
   var mid = String(b.machine_id || '');
   if (!/^[a-f0-9]{64}$/.test(mid)) return out_({ ok: false, message: 'Bad request' });
   var lock = LockService.getScriptLock();
@@ -277,7 +275,7 @@ function makeWhatsAppLinks() {
   sh.getRange(col.header + 1, headCol, n, 1).setFormulas(f);
 }
 
-// ------------------------------------------------------------------ admin page (<web app URL>?admin)
+// ------------------------------------------------------------------ admin page (docs/admin.html)
 // One login for the admin: post messages, add agents, block / unblock, reset PC, new password.
 // The admin User ID and password are in Project Settings > Script properties (ADMIN_USER, ADMIN_PASS).
 
@@ -408,83 +406,19 @@ function adminShowMessage(t, row, show) {
   return {};
 }
 
-function adminPage_() {
-  return HtmlService.createHtmlOutput(ADMIN_HTML).setTitle('BC Cloud Admin')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+/** The admin page (docs/admin.html on GitHub Pages) posts {action: 'admin…', token, …} here. */
+function adminApi_(b) {
+  try {
+    switch (b.action) {
+      case 'adminLogin': return { ok: true, token: adminLogin(b.user, b.pass) };
+      case 'adminData': return { ok: true, data: adminData(b.token) };
+      case 'adminAction': return { ok: true, data: adminAction(b.token, b.op, b.user_id) };
+      case 'adminAddAgent': return { ok: true, data: adminAddAgent(b.token, b.agent || {}) };
+      case 'adminPostMessage': return { ok: true, data: adminPostMessage(b.token, b.msg || {}) };
+      case 'adminShowMessage': return { ok: true, data: adminShowMessage(b.token, b.row, !!b.show) };
+    }
+    return { ok: false, message: 'Unknown action' };
+  } catch (e) {
+    return { ok: false, message: String((e && e.message) || e) };
+  }
 }
-
-var ADMIN_HTML = String.raw`<!DOCTYPE html><html><head><base target="_top"><style>
-*{box-sizing:border-box}body{margin:0;font:14px Segoe UI,Arial,sans-serif;background:#f1f5fb;color:#1b2a41}
-header{background:#0b3d91;color:#fff;padding:14px 20px;display:flex;align-items:center;gap:12px}
-header b{font-size:20px}header span{opacity:.8}header button{margin-left:auto}
-main{max-width:1100px;margin:0 auto;padding:16px}
-.card{background:#fff;border-radius:10px;box-shadow:0 1px 4px #0002;padding:16px;margin-bottom:16px}
-h2{margin:0 0 12px;font-size:17px;color:#0b3d91}
-input,textarea,select{width:100%;padding:9px;border:1px solid #c5d0e0;border-radius:6px;font:inherit;margin:4px 0 10px}
-textarea{min-height:80px}button{background:#1a73e8;color:#fff;border:0;border-radius:6px;padding:9px 16px;font:inherit;cursor:pointer}
-button.s{padding:5px 9px;font-size:12px;margin:1px}button.g{background:#5f6b7a}button.r{background:#d93025}button.w{background:#18a66c}
-.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{background:#dfe7f3;color:#0b3d91}.tabs button.on{background:#0b3d91;color:#fff}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px;border-bottom:1px solid #e3e9f2;text-align:left;vertical-align:top}
-th{background:#eef3fa;position:sticky;top:0}.wrap{max-height:520px;overflow:auto}
-.bad{color:#d93025;font-weight:600}.ok{color:#18a66c;font-weight:600}.muted{color:#6b7a90;font-size:12px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:700px){.grid{grid-template-columns:1fr}}
-#err{color:#d93025;margin:8px 0}.msg{border-left:4px solid #1a73e8;padding:8px 12px;margin:8px 0;background:#f7faff}.msg.off{opacity:.5;border-color:#999}
-.box{background:#e9f7ef;border:1px solid #18a66c;padding:12px;border-radius:8px;margin-top:10px}
-#login{max-width:360px;margin:60px auto}
-</style></head><body>
-<header><b>BC Cloud</b><span>Admin</span><button id="out" class="g" style="display:none" onclick="logout()">Log out</button></header>
-<main>
-<div id="login" class="card"><h2>Admin login</h2>
-<label>Admin ID</label><input id="u" autocomplete="username">
-<label>Password</label><input id="p" type="password" autocomplete="current-password" onkeydown="if(event.key=='Enter')login()">
-<button onclick="login()">Log in</button><div id="err"></div></div>
-<div id="app" style="display:none">
-<div class="tabs"><button id="t1" class="on" onclick="tab(1)">🔔 Notifications</button><button id="t2" onclick="tab(2)">👥 Agents</button><button id="t3" onclick="tab(3)">➕ Add agent</button></div>
-<div id="p1"><div class="card"><h2>Send a notification to all agents</h2>
-<label>Title</label><input id="mt" placeholder="Eg: Holiday notice">
-<label>Message</label><textarea id="mx" placeholder="Type the message"></textarea>
-<label>Poster link (optional)</label><input id="mp" placeholder="Google Drive image link, shared as 'Anyone with the link'">
-<button onclick="postMsg()">Send to all</button> <span id="ms" class="ok"></span></div>
-<div class="card"><h2>Sent notifications</h2><div id="ml" class="muted">Loading…</div></div></div>
-<div id="p2" style="display:none"><div class="card"><h2>Agents <span id="cnt" class="muted"></span></h2>
-<input id="q" placeholder="Search name, ID, mobile, PC" oninput="draw()">
-<div class="wrap"><table><thead><tr><th>User ID</th><th>Name</th><th>Mobile</th><th>Status</th><th>PC</th><th>Last seen</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
-<div id="res"></div></div></div>
-<div id="p3" style="display:none"><div class="card"><h2>Add a new agent</h2><div class="grid">
-<div><label>Name</label><input id="an"></div><div><label>CSP code (becomes the User ID)</label><input id="ac" placeholder="Leave empty for a BC number"></div>
-<div><label>Mobile (WhatsApp)</label><input id="am" inputmode="numeric"></div><div><label>Bank</label><select id="ab"><option>SBI</option><option>BOB</option><option>BOI</option><option>PNB</option><option>IDBI</option></select></div></div>
-<button onclick="addAgent()">Create ID and password</button><div id="ares"></div></div></div>
-</div></main>
-<script>
-var T=sessionStorage.getItem('bct')||'',D={agents:[],messages:[]};
-function $(i){return document.getElementById(i)}
-function el(t,txt,cls){var e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
-function call(fn,args,ok){var r=google.script.run.withSuccessHandler(ok).withFailureHandler(function(e){var m=(e&&e.message)||String(e);if(/log in again/i.test(m)){logout();$('err').textContent=m}else alert(m)});r[fn].apply(r,args)}
-function login(){$('err').textContent='';google.script.run.withSuccessHandler(function(t){T=t;sessionStorage.setItem('bct',t);start()}).withFailureHandler(function(e){$('err').textContent=e.message||e}).adminLogin($('u').value,$('p').value)}
-function logout(){T='';sessionStorage.removeItem('bct');$('app').style.display='none';$('out').style.display='none';$('login').style.display=''}
-function start(){$('login').style.display='none';$('app').style.display='';$('out').style.display='';load()}
-function load(){call('adminData',[T],function(d){D=d;draw();drawMsgs()})}
-function tab(n){for(var i=1;i<4;i++){$('p'+i).style.display=i==n?'':'none';$('t'+i).className=i==n?'on':''}}
-function btn(txt,cls,f){var b=el('button',txt,'s '+cls);b.onclick=f;return b}
-function draw(){var q=$('q').value.toLowerCase(),tb=$('tb');tb.innerHTML='';var n=0;
-D.agents.forEach(function(a){if(q&&(a.id+' '+a.name+' '+a.mobile+' '+a.pc+' '+a.csp).toLowerCase().indexOf(q)<0)return;if(++n>300)return;
-var tr=el('tr');tr.appendChild(el('td',a.id));tr.appendChild(el('td',a.name));tr.appendChild(el('td',a.mobile));
-var bl=a.status.toUpperCase()=='BLOCKED';tr.appendChild(el('td',a.status,bl?'bad':'ok'));tr.appendChild(el('td',a.pc||'-'));
-tr.appendChild(el('td',(a.seen||'-')+(a.ver?' (v'+a.ver+')':'')));var td=el('td');
-td.appendChild(bl?btn('Unblock','w',function(){act('unblock',a)}):btn('Block','r',function(){if(confirm('Block '+a.id+'?'))act('block',a)}));
-if(a.pc)td.appendChild(btn('Reset PC','g',function(){if(confirm('Reset PC for '+a.id+'? The agent can then log in on a new PC.'))act('resetpc',a)}));
-td.appendChild(btn('New password','g',function(){if(confirm('Make a new password for '+a.id+'? The old one stops working.'))act('newpass',a)}));
-if(a.wa){var w=el('a','WhatsApp');w.href=a.wa;w.target='_blank';w.style.cssText='display:inline-block;background:#18a66c;color:#fff;padding:5px 9px;border-radius:6px;font-size:12px;margin:1px;text-decoration:none';td.appendChild(w)}
-tr.appendChild(td);tb.appendChild(tr)});$('cnt').textContent='('+D.agents.length+' total'+(n>300?', showing 300 — search to narrow':'')+')'}
-function act(a,ag){call('adminAction',[T,a,ag.id],function(r){var res=$('res');res.innerHTML='';
-if(r&&r.password){var b=el('div',null,'box');b.appendChild(el('div','New password for '+ag.id+': '+r.password));if(r.wa){var l=el('a','Send on WhatsApp');l.href=r.wa;l.target='_blank';b.appendChild(l)}res.appendChild(b)}load()})}
-function drawMsgs(){var l=$('ml');l.innerHTML='';if(!D.messages.length){l.textContent='No notifications yet.';return}
-D.messages.forEach(function(m){var d=el('div',null,'msg'+(m.show?'':' off'));d.appendChild(el('b',m.title||'(no title)'));d.appendChild(el('span','  '+m.date,'muted'));
-if(m.text)d.appendChild(el('div',m.text));if(m.poster)d.appendChild(el('div','Poster: '+m.poster,'muted'));
-d.appendChild(m.show?btn('Hide from agents','g',function(){call('adminShowMessage',[T,m.row,false],load)}):btn('Show again','w',function(){call('adminShowMessage',[T,m.row,true],load)}));l.appendChild(d)})}
-function postMsg(){var f={title:$('mt').value,text:$('mx').value,poster:$('mp').value};call('adminPostMessage',[T,f],function(){$('mt').value=$('mx').value=$('mp').value='';$('ms').textContent='Sent. Agents see it within a few minutes.';setTimeout(function(){$('ms').textContent=''},6000);load()})}
-function addAgent(){var f={name:$('an').value,csp:$('ac').value,mobile:$('am').value,bank:$('ab').value};call('adminAddAgent',[T,f],function(r){var b=$('ares');b.innerHTML='';var x=el('div',null,'box');
-x.appendChild(el('div','Created. User ID: '+r.id+'   Password: '+r.password));if(r.wa){var l=el('a','Send on WhatsApp');l.href=r.wa;l.target='_blank';x.appendChild(el('br'));x.appendChild(l)}b.appendChild(x);
-$('an').value=$('ac').value=$('am').value='';load()})}
-if(T)start();
-</script></body></html>`;

@@ -89,11 +89,11 @@ class App(tk.Tk):
             except Exception:
                 pass
         self.update_idletasks()
-        w, h = 900, 560
+        w, h = 960, min(620, max(560, self.winfo_screenheight() - 90))
         x = max(0, (self.winfo_screenwidth() - w) // 2)
         y = max(0, (self.winfo_screenheight() - h) // 2)
         self.geometry(f"{w}x{h}+{x}+{y}")
-        self.minsize(w, h)
+        self.minsize(900, 560)
         self.configure(bg=C["bg"])
         self.logo = load_image("bc_cloud_logo.png", 2)
         self.link_imgs = {f: load_image(f, 2) for f, _, _ in QUICK_LINKS}
@@ -181,8 +181,8 @@ class App(tk.Tk):
             b = tk.Button(side, text=f" {icon}  {name}", anchor="w", command=lambda n=name: self.route(n),
                           bg=C["navy"], fg="white", activebackground="#1462B6", activeforeground="white", bd=0,
                           relief="flat", highlightthickness=0,
-                          padx=10, pady=5, font=("Segoe UI", 11), cursor="hand2")
-            b.pack(fill="x", padx=6, pady=1)
+                          padx=10, pady=2, font=("Segoe UI", 10), cursor="hand2")
+            b.pack(fill="x", padx=6, pady=0)
             self.nav[name] = b
         tk.Frame(side, bg=C["navy"]).pack(fill="both", expand=True)
         tk.Frame(side, bg="#4773A9", height=1).pack(fill="x", padx=12)
@@ -305,7 +305,7 @@ class App(tk.Tk):
         tk.Label(top, text="Bank:", bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(side="right")
 
         cols = ("software", "current", "latest", "status", "action")
-        tree = ttk.Treeview(box, columns=cols, show="headings", height=5)
+        tree = ttk.Treeview(box, columns=cols, show="headings", height=max(5, min(8, len(pk))))
         for c, t, w, a, s in (("software", "Software / Device", 210, "w", True), ("current", "Installed", 105, "center", False),
                               ("latest", "Latest", 95, "center", False), ("status", "Status", 115, "center", False),
                               ("action", "Action", 80, "center", False)):
@@ -318,8 +318,6 @@ class App(tk.Tk):
         rows: dict[str, up.Package] = {}
         for p in pk:
             st = self.status_text(p)
-            if st == "Not Installed" and not p.required:
-                continue                       # optional items live under Community
             action = {"Up to date": "Uninstall", "Update Available": "Update", "Not Installed": "Install"}.get(st, "")
             tag = {"Up to date": "ok", "Update Available": "upd", "Not Installed": "miss"}.get(st, "")
             iid = tree.insert("", "end", values=(p.name, self.installed_text(p), p.version or "Any", st, action),
@@ -679,7 +677,8 @@ class App(tk.Tk):
             self.show_login(message)
             return
         self.session = session
-        self.user_btn.config(text=f"👤 {session.user_id}  ·  Log out")
+        who = f"{session.name}  ·  {session.user_id}" if session.name else session.user_id
+        self.user_btn.config(text=f"👤 {who}  ·  Log out")
         self.user_btn.pack(side="right", padx=(0, 10), after=self.bell_btn)
         if self.overlay:
             self.overlay.destroy()

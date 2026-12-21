@@ -36,5 +36,7 @@ jobs:
           tag_name: app-v${{ steps.ver.outputs.v }}
           name: BC Cloud ${{ steps.ver.outputs.v }}
           target_commitish: ${{ github.sha }}
-          files: dist/BC Cloud.exe
+          files: |
+            dist/BC Cloud.exe
+            screens/*.png
           body: Download "BC Cloud.exe" and run it as administrator. It updates itself after this.

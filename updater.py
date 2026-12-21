@@ -40,7 +40,7 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.2.2"
+APP_VERSION = "25.2.3"
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -60,6 +60,20 @@ USER_AGENT = f"BC-Cloud/{APP_VERSION}"
 
 IS_WINDOWS = sys.platform.startswith("win")
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def child_env() -> dict:
+    """Environment for every program BC Cloud starts.
+
+    A PyInstaller onefile exe tells its children where its unpacked files live
+    (_MEI folder). When BC Cloud restarts itself, the new copy would reuse the
+    OLD copy's _MEI folder, which Windows deletes as soon as the old copy exits.
+    The new copy then fails with "No such file ... base_library.zip".
+    PYINSTALLER_RESET_ENVIRONMENT makes each started exe unpack its own files."""
+    env = {k: v for k, v in os.environ.items()
+           if not (k.upper().startswith("_PYI_") or k.upper() == "_MEIPASS2")}
+    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    return env
 
 log = logging.getLogger("bc_cloud")
 
@@ -677,7 +691,7 @@ def run(cmd: list[str], timeout: int, cwd: Optional[Path] = None) -> int:
     log.info("run: %s", subprocess.list2cmdline(cmd))
     try:
         p = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=cwd,
-                           timeout=timeout, creationflags=NO_WINDOW, check=False)
+                           timeout=timeout, creationflags=NO_WINDOW, check=False, env=child_env())
         log.info("exit %s", p.returncode)
         return p.returncode
     except subprocess.TimeoutExpired:
@@ -858,12 +872,17 @@ def self_update(m: Manifest, report: Callable[[str], None] = lambda s: None,
         ":wait\r\n"
         'tasklist /FI "PID eq %PID%" | find "%PID%" >nul && (timeout /t 1 >nul & goto wait)\r\n'
         f'copy /Y "{new_exe}" "{cur}" >nul || (timeout /t 2 >nul & copy /Y "{new_exe}" "{cur}" >nul)\r\n'
+        "set PYINSTALLER_RESET_ENVIRONMENT=1\r\n"
+        "set _PYI_APPLICATION_HOME_DIR=\r\n"
+        "set _PYI_ARCHIVE_FILE=\r\n"
+        "set _PYI_PARENT_PROCESS_LEVEL=\r\n"
+        "set _MEIPASS2=\r\n"
         f'start "" "{cur}" {relaunch_args}\r\n'
         'del "%~f0"\r\n',
         encoding="ascii",
     )
     subprocess.Popen(["cmd.exe", "/c", str(script)], creationflags=NO_WINDOW | 0x00000008,  # DETACHED_PROCESS
-                     close_fds=True)
+                     close_fds=True, env=child_env())
     return Result(True, "Restarting into the new version")
 
 

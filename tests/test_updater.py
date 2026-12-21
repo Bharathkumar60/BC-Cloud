@@ -295,3 +295,14 @@ class RangeDownload(unittest.TestCase):
         self.assertEqual(path.read_bytes(), self.payload)
         self.assertEqual(seen[-1][0], len(self.payload))
         self.assertFalse(self.fail_once["on"])          # a connection really was cut and resumed
+
+
+class ChildEnv(unittest.TestCase):
+    def test_restart_does_not_reuse_old_unpack_folder(self):
+        with mock.patch.dict(os.environ, {"_PYI_APPLICATION_HOME_DIR": r"C:\Temp\_MEI123",
+                                          "_MEIPASS2": "x", "PATH": "p"}):
+            env = up.child_env()
+        self.assertEqual(env["PYINSTALLER_RESET_ENVIRONMENT"], "1")
+        self.assertNotIn("_PYI_APPLICATION_HOME_DIR", env)
+        self.assertNotIn("_MEIPASS2", env)
+        self.assertEqual(env["PATH"], "p")

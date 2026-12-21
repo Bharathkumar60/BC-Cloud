@@ -892,7 +892,7 @@ def show_popup(pending: list[up.Package]) -> None:
         root.destroy()
         exe = sys.executable if getattr(sys, "frozen", False) else None
         if exe:
-            subprocess.Popen([exe, "--install-all"], close_fds=True)
+            subprocess.Popen([exe, "--install-all"], close_fds=True, env=up.child_env())
 
     tk.Button(btns, text="Update now", command=open_app, bg=C["blue"], fg="white", bd=0, relief="flat",
               padx=14, pady=5, font=("Segoe UI Semibold", 9), cursor="hand2").pack(side="right")

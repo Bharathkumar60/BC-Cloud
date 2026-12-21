@@ -13,6 +13,8 @@ import subprocess
 import time
 from pathlib import Path
 
+import updater as up
+
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 IS_WINDOWS = os.name == "nt"
 
@@ -29,7 +31,7 @@ SERVICES = {
 
 def _run(cmd, timeout=30):
     return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout,
-                          creationflags=NO_WINDOW, check=False)
+                          creationflags=NO_WINDOW, check=False, env=up.child_env())
 
 
 def _ps(script: str, timeout=60):

@@ -40,7 +40,7 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.0.2"
+APP_VERSION = "25.0.3"
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -124,6 +124,8 @@ class Package:
     start_services: list[str] = field(default_factory=list)
     kill_processes: list[str] = field(default_factory=list)
     remove_paths: list[str] = field(default_factory=list)   # folders/files deleted after the old version is removed
+    install_cmd: list[str] = field(default_factory=list)    # for installer_type "zip": command run inside the extracted folder
+    detect_registry: str = ""             # e.g. HKLM\SYSTEM\...\Drivers\Version-3\<printer driver>; exists = installed
     mandatory: bool = False               # True = install automatically without a click
     notes: str = ""
 
@@ -141,7 +143,8 @@ class Package:
     def kind(self) -> str:
         if self.installer_type != "auto":
             return self.installer_type
-        return "msi" if self.url.lower().split("?")[0].endswith(".msi") else "exe"
+        path = self.url.lower().split("?")[0]
+        return "msi" if path.endswith(".msi") else ("zip" if path.endswith(".zip") else "exe")
 
 
 @dataclass
@@ -309,6 +312,23 @@ def file_version(path: str) -> str:
     return f"{fi.ms >> 16}.{fi.ms & 0xFFFF}.{fi.ls >> 16}.{fi.ls & 0xFFFF}"
 
 
+def registry_key_exists(path: str) -> bool:
+    if not IS_WINDOWS or not path:
+        return False
+    import winreg
+
+    hive_name, _, sub = path.partition("\\")
+    hive = {"HKLM": winreg.HKEY_LOCAL_MACHINE, "HKEY_LOCAL_MACHINE": winreg.HKEY_LOCAL_MACHINE,
+            "HKCU": winreg.HKEY_CURRENT_USER, "HKEY_CURRENT_USER": winreg.HKEY_CURRENT_USER}.get(hive_name.upper())
+    if hive is None:
+        return False
+    try:
+        winreg.CloseKey(winreg.OpenKey(hive, sub, 0, winreg.KEY_READ | winreg.KEY_WOW64_64KEY))
+        return True
+    except OSError:
+        return False
+
+
 def find_installed(pkg: Package, apps: Iterable[InstalledApp]) -> list[InstalledApp]:
     inc = [re.compile(r, re.I) for r in pkg.match]
     exc = [re.compile(r, re.I) for r in pkg.exclude]
@@ -361,6 +381,8 @@ def _package_status(pkg: Package, apps: list[InstalledApp]) -> Status:
         installed = file_version(pkg.detect_file)
     if not installed and entries:
         installed = entries[0].version or "?"
+    if not installed and pkg.detect_registry and registry_key_exists(pkg.detect_registry):
+        installed = "?"
     if not installed:
         return Status(pkg, "", "Not installed", entries)
     if not pkg.version:
@@ -499,10 +521,27 @@ def install_command(installer: Path, pkg: Package, log_path: Optional[Path] = No
     return [str(installer)] + args
 
 
-def run(cmd: list[str], timeout: int) -> int:
+def extract_zip(archive: Path, dest: Path) -> Path:
+    """Extract a package zip, refusing entries that would land outside dest."""
+    import zipfile
+
+    if dest.exists():
+        shutil.rmtree(dest, ignore_errors=True)
+    dest.mkdir(parents=True)
+    root = dest.resolve()
+    with zipfile.ZipFile(archive) as z:
+        for info in z.infolist():
+            target = (dest / info.filename).resolve()
+            if root not in target.parents and target != root:
+                raise RuntimeError(f"unsafe path in zip: {info.filename}")
+        z.extractall(dest)
+    return dest
+
+
+def run(cmd: list[str], timeout: int, cwd: Optional[Path] = None) -> int:
     log.info("run: %s", subprocess.list2cmdline(cmd))
     try:
-        p = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        p = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=cwd,
                            timeout=timeout, creationflags=NO_WINDOW, check=False)
         log.info("exit %s", p.returncode)
         return p.returncode
@@ -577,7 +616,13 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
 
         report("Installing new version")
         LOGS.mkdir(parents=True, exist_ok=True)
-        rc = run(install_command(installer, pkg, LOGS / f"{pkg.id}-install.log"), INSTALL_TIMEOUT)
+        if pkg.kind() == "zip":
+            if not pkg.install_cmd:
+                return Result(False, "Manifest has no install_cmd for this zip package", reboot)
+            folder = extract_zip(installer, DOWNLOADS / f"{pkg.id}-{pkg.version}")
+            rc = run(list(pkg.install_cmd), INSTALL_TIMEOUT, cwd=folder)
+        else:
+            rc = run(install_command(installer, pkg, LOGS / f"{pkg.id}-install.log"), INSTALL_TIMEOUT)
         if rc not in OK_EXIT_CODES:
             hint = " (installer did not finish in time; is silent_args set?)" if rc == -1 else ""
             return Result(False, f"Installer returned code {rc}{hint}", reboot)
@@ -589,6 +634,9 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
         entries = find_installed(pkg, list_installed_apps())
         reg_version = file_version(pkg.detect_file) if pkg.detect_file else ""
         reg_version = reg_version or (entries[0].version if entries else "")
+        if not entries and not reg_version and pkg.detect_registry and registry_key_exists(pkg.detect_registry):
+            _save_state(pkg.id, pkg.version)
+            return Result(True, "Installed", reboot)
         if entries and not reg_version:
             _save_state(pkg.id, pkg.version)
             return Result(True, "Installed (installer does not report a version)", reboot)

@@ -203,3 +203,22 @@ class UpdateFlow(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ZipPackages(unittest.TestCase):
+    def test_kind_and_extract(self):
+        import zipfile
+        pkg = up.Package.from_dict({"id": "z", "name": "Z", "version": "1", "url": "https://h/a.zip"})
+        self.assertEqual(pkg.kind(), "zip")
+        with tempfile.TemporaryDirectory() as d:
+            good = Path(d) / "good.zip"
+            with zipfile.ZipFile(good, "w") as z:
+                z.writestr("install.ps1", "exit 0")
+                z.writestr("driver/a.inf", "x")
+            out = up.extract_zip(good, Path(d) / "out")
+            self.assertTrue((out / "driver" / "a.inf").exists())
+            bad = Path(d) / "bad.zip"
+            with zipfile.ZipFile(bad, "w") as z:
+                z.writestr("../evil.txt", "x")
+            with self.assertRaisesRegex(RuntimeError, "unsafe"):
+                up.extract_zip(bad, Path(d) / "out2")

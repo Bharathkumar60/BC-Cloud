@@ -40,7 +40,7 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.2.3"
+APP_VERSION = "25.3.0"
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -194,15 +194,38 @@ def parse_manifest(data: dict, source: str) -> Manifest:
     return Manifest(data, packages, data.get("banks", []), data.get("app", {}), source)
 
 
+# Login server (set by auth.py after login). Its links need the PC's token.
+_SERVER: dict = {"url": "", "token": "", "machine": ""}
+
+
+def set_server_auth(server: Optional[str], token: str = "", machine: str = "") -> None:
+    _SERVER.update(url=(server or "").rstrip("/"), token=token if server else "", machine=machine if server else "")
+
+
+def _hdrs(url: str, **extra: str) -> dict:
+    h = {"User-Agent": USER_AGENT, **extra}
+    if _SERVER["url"] and _SERVER["token"] and url.startswith(_SERVER["url"] + "/"):
+        h["Authorization"] = f"Bearer {_SERVER['token']}"
+        h["X-Machine-Id"] = _SERVER["machine"]
+        h["X-App-Version"] = APP_VERSION
+    return h
+
+
+def manifest_url() -> str:
+    """The login server's list when logged in, else the public GitHub list."""
+    return f"{_SERVER['url']}/api/manifest.php" if _SERVER["url"] and _SERVER["token"] else MANIFEST_URL
+
+
 def _http_get(url: str, timeout: int = 20) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Cache-Control": "no-cache"})
+    req = urllib.request.Request(url, headers=_hdrs(url, **{"Cache-Control": "no-cache"}))
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read()
 
 
-def load_manifest(bundled_path: Optional[Path] = None, url: str = MANIFEST_URL) -> Manifest:
+def load_manifest(bundled_path: Optional[Path] = None, url: Optional[str] = None) -> Manifest:
     """Online first (with cache-buster so a fresh upload shows up within a minute),
     then the last good online copy, then the copy bundled inside the exe."""
+    url = url or manifest_url()
     try:
         sep = "&" if "?" in url else "?"
         data = json.loads(_http_get(f"{url}{sep}t={int(time.time())}").decode("utf-8-sig"))
@@ -472,7 +495,7 @@ SEGMENT_MIN = 8 * 1024 * 1024            # files smaller than this use one conne
 
 def _probe(url: str) -> tuple[int, bool]:
     """(size, supports_ranges) using a 1-byte range request."""
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Range": "bytes=0-0"})
+    req = urllib.request.Request(url, headers=_hdrs(url, Range="bytes=0-0"))
     with urllib.request.urlopen(req, timeout=30) as r:
         cr = r.headers.get("Content-Range", "")
         if r.status == 206 and "/" in cr:
@@ -513,8 +536,7 @@ def _download_ranges(url: str, part: Path, total: int, progress: Callable[[int, 
             if pos[i] > b:
                 return
             try:
-                req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT,
-                                                           "Range": f"bytes={pos[i]}-{b}"})
+                req = urllib.request.Request(url, headers=_hdrs(url, Range=f"bytes={pos[i]}-{b}"))
                 with urllib.request.urlopen(req, timeout=60) as r, open(part, "r+b") as f:
                     if r.status != 206:
                         raise RuntimeError("server ignored range request")
@@ -554,7 +576,7 @@ def _download_ranges(url: str, part: Path, total: int, progress: Callable[[int, 
 
 
 def _download_single(url: str, part: Path, progress: Callable[[int, int], None]) -> None:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    req = urllib.request.Request(url, headers=_hdrs(url))
     with urllib.request.urlopen(req, timeout=60) as r, open(part, "wb") as f:
         total = int(r.headers.get("Content-Length") or 0)
         done = 0

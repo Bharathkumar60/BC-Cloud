@@ -40,7 +40,7 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.3.5"
+APP_VERSION = "25.3.6"
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -996,8 +996,9 @@ def app_update_available(m: Manifest) -> bool:
 
 def self_update(m: Manifest, report: Callable[[str], None] = lambda s: None,
                 relaunch_args: str = "") -> Result:
-    """Download the new BC Cloud.exe, then hand over to a small script that waits
-    for this process to exit, swaps the exe and starts the new one."""
+    """Download the new BC Cloud.exe and swap it in. Windows lets a running exe be renamed, so the
+    running copy is moved aside to 'BC Cloud.old', the new one is put in its place and started.
+    The caller then closes this window."""
     if not getattr(sys, "frozen", False):
         return Result(False, "Self-update only works in the built .exe")
     a = m.app
@@ -1006,25 +1007,49 @@ def self_update(m: Manifest, report: Callable[[str], None] = lambda s: None,
     report("Downloading new BC Cloud")
     new_exe = download(pkg)
     cur = Path(sys.executable)
-    script = Path(tempfile.gettempdir()) / "bc_cloud_selfupdate.cmd"
-    script.write_text(
-        "@echo off\r\n"
-        f"set PID={os.getpid()}\r\n"
-        ":wait\r\n"
-        'tasklist /FI "PID eq %PID%" | find "%PID%" >nul && (timeout /t 1 >nul & goto wait)\r\n'
-        f'copy /Y "{new_exe}" "{cur}" >nul || (timeout /t 2 >nul & copy /Y "{new_exe}" "{cur}" >nul)\r\n'
-        "set PYINSTALLER_RESET_ENVIRONMENT=1\r\n"
-        "set _PYI_APPLICATION_HOME_DIR=\r\n"
-        "set _PYI_ARCHIVE_FILE=\r\n"
-        "set _PYI_PARENT_PROCESS_LEVEL=\r\n"
-        "set _MEIPASS2=\r\n"
-        f'start "" "{cur}" {relaunch_args}\r\n'
-        'del "%~f0"\r\n',
-        encoding="ascii",
-    )
-    subprocess.Popen(["cmd.exe", "/c", str(script)], creationflags=NO_WINDOW | 0x00000008,  # DETACHED_PROCESS
-                     close_fds=True, env=child_env())
+    old = cur.with_name(cur.stem + ".old")
+    report("Installing new BC Cloud")
+    try:
+        if old.exists():
+            old.unlink()
+    except OSError:
+        old = cur.with_name(f"{cur.stem}.{int(time.time())}.old")
+    try:
+        os.replace(cur, old)                       # works while this exe is running
+    except OSError as e:
+        log.warning("self-update: cannot move %s aside: %s", cur, e)
+        return Result(False, f"Could not replace {cur} ({e}). Close every BC Cloud window and try again.")
+    try:
+        shutil.copy2(new_exe, cur)
+    except OSError as e:
+        log.warning("self-update: copy failed: %s", e)
+        try:
+            os.replace(old, cur)                   # put the old one back
+        except OSError:
+            pass
+        return Result(False, f"Could not copy the new BC Cloud ({e})")
+    log.info("self-update: %s -> %s, starting it", a["version"], cur)
+    try:
+        subprocess.Popen([str(cur), *relaunch_args.split(), "--after-update"], close_fds=True, env=child_env(),
+                         cwd=str(cur.parent))
+    except OSError as e:
+        log.warning("self-update: start failed: %s", e)
+        return Result(True, "Updated. Open BC Cloud again.")
     return Result(True, "Restarting into the new version")
+
+
+def cleanup_after_update() -> None:
+    """Delete the 'BC Cloud*.old' copies left by self_update (they are free once the old one exited)."""
+    if not getattr(sys, "frozen", False):
+        return
+    cur = Path(sys.executable)
+    for f in cur.parent.glob(cur.stem + "*.old"):
+        for _ in range(10):
+            try:
+                f.unlink()
+                break
+            except OSError:
+                time.sleep(1)
 
 
 def wait_until_removed(pkg: Package, app: InstalledApp, timeout: int = 300) -> bool:

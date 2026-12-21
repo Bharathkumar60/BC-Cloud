@@ -1099,6 +1099,8 @@ def show_popup(pending: list[up.Package]) -> None:
 
 
 if __name__ == "__main__":
+    if "--after-update" in sys.argv:
+        threading.Thread(target=up.cleanup_after_update, daemon=True).start()
     if "--background" in sys.argv:
         background_check()
     else:

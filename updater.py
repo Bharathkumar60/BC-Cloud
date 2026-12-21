@@ -40,7 +40,7 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.0.3"
+APP_VERSION = "25.1.0"
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -687,3 +687,25 @@ def self_update(m: Manifest, report: Callable[[str], None] = lambda s: None) -> 
     subprocess.Popen(["cmd.exe", "/c", str(script)], creationflags=NO_WINDOW | 0x00000008,  # DETACHED_PROCESS
                      close_fds=True)
     return Result(True, "Restarting into the new version")
+
+
+def uninstall_package(pkg: Package) -> Result:
+    """Silently remove every installed copy of a package."""
+    try:
+        entries = find_installed(pkg, list_installed_apps())
+        if not entries:
+            return Result(True, "Not installed")
+        stop_things(pkg)
+        reboot = False
+        for app in entries:
+            cmd = uninstall_command(app, pkg)
+            if not cmd:
+                return Result(False, f"No uninstall command for {app.name}")
+            rc = run(cmd, UNINSTALL_TIMEOUT)
+            if rc not in OK_EXIT_CODES | {1605, 1614}:
+                return Result(False, f"Uninstall returned code {rc}", reboot)
+            reboot |= rc in REBOOT_EXIT_CODES
+        return Result(True, "Uninstalled", reboot)
+    except Exception as e:  # noqa: BLE001
+        log.exception("uninstall %s failed", pkg.id)
+        return Result(False, str(e))

@@ -116,68 +116,82 @@ def white_logo(path, height: int):
 
 
 class LoginOverlay(tk.Frame):
-    """Covers the whole BC Cloud window until the PC is logged in: a blue brand panel on the
-    left, the login form on the right."""
-
-    FEATURES = ("Automatic software & driver updates", "Morpho RD, PeriServices, GPS in one place",
-                "Messages and posters from BC Cloud admin", "Your ID is locked to this PC for safety")
+    """Covers BC Cloud until the PC is logged in. The window shrinks to a small card
+    (about visiting-card size): logo band, User ID, Password, Log in."""
 
     def __init__(self, app, colors: dict, logo=None, logo_path=None):
-        super().__init__(app, bg=colors["navy"])
+        super().__init__(app, bg="white")
         self.app, self.C = app, colors
         self.place(relx=0, rely=0, relwidth=1, relheight=1)
         self.lift()
         self._imgs = []
-        # left: brand panel drawn on a canvas (soft gradient + cloud shapes)
-        self.side = tk.Canvas(self, bg=colors["navy"], highlightthickness=0)
-        self.side.place(relx=0, rely=0, relwidth=0.46, relheight=1)
-        wl = white_logo(logo_path, 64) if logo_path else None
+        band = tk.Canvas(self, bg=colors["navy"], height=92, highlightthickness=0)
+        band.pack(fill="x")
+        wl = white_logo(logo_path, 40) if logo_path else None
         if wl:
             self._imgs.append(wl)
         self._white_logo = wl
-        self.side.bind("<Configure>", self._draw_side)
-        # right: form
-        right = tk.Frame(self, bg="white")
-        right.place(relx=0.46, rely=0, relwidth=0.54, relheight=1)
-        box = tk.Frame(right, bg="white")
-        box.place(relx=0.5, rely=0.5, anchor="center", width=360)
-        if logo:
-            tk.Label(box, image=logo, bg="white").pack(anchor="w", pady=(0, 18))
-        tk.Label(box, text="Welcome back", bg="white", fg=colors["text"],
-                 font=("Segoe UI Semibold", 20)).pack(anchor="w")
-        self.info = tk.Label(box, text="Checking your login…", bg="white", fg=colors["muted"], font=("Segoe UI", 10),
-                             wraplength=350, justify="left")
-        self.info.pack(anchor="w", pady=(2, 18))
+        self.band = band
+        band.bind("<Configure>", self._draw_band)
+        box = tk.Frame(self, bg="white")
+        box.pack(fill="both", expand=True, padx=30, pady=(16, 0))
+        self.info = tk.Label(box, text="Checking your login…", bg="white", fg=colors["muted"], font=("Segoe UI", 9),
+                             wraplength=330, justify="center")
+        self.info.pack(fill="x", pady=(0, 10))
         self.form = tk.Frame(box, bg="white")
         self.uid = self._field(self.form, "User ID", "👤")
         self.pw = self._field(self.form, "Password", "🔒", secret=True)
         self.btn = tk.Button(self.form, text="Log in", command=self.submit, bg=colors["blue"], fg="white",
                              activebackground=colors["blue2"], activeforeground="white", bd=0, relief="flat",
-                             font=("Segoe UI Semibold", 11), cursor="hand2", pady=9)
-        self.btn.pack(fill="x", pady=(10, 0))
+                             font=("Segoe UI Semibold", 11), cursor="hand2", pady=7)
+        self.btn.pack(fill="x", pady=(4, 0))
         self.btn.bind("<Enter>", lambda e: self.btn.config(bg=colors["blue2"]) if str(self.btn["state"]) == "normal" else None)
         self.btn.bind("<Leave>", lambda e: self.btn.config(bg=colors["blue"]))
         self.pw.bind("<Return>", lambda e: self.submit())
         self.uid.bind("<Return>", lambda e: self.pw.focus_set())
-        help_ = tk.Frame(right, bg="white")
-        help_.place(relx=0.5, rely=1, anchor="s", y=-18)
-        tk.Label(help_, text="Need a User ID or forgot your password? Contact BC Cloud support.",
-                 bg="white", fg=colors["muted"], font=("Segoe UI", 8)).pack()
+        tk.Label(self, text="Developed by Bharath Kumar", bg="white", fg="#9AA9BD",
+                 font=("Segoe UI", 7)).pack(side="bottom", pady=(0, 8))
+
+    def _draw_band(self, ev=None):
+        c = self.band
+        c.delete("all")
+        w, h = c.winfo_width(), c.winfo_height()
+        top, bot = (7, 59, 130), (8, 123, 239)          # navy -> blue, left to right
+        steps = 48
+        for i in range(steps):
+            t = i / (steps - 1)
+            col = "#%02x%02x%02x" % tuple(int(a + (b - a) * t) for a, b in zip(top, bot))
+            c.create_rectangle(w * i / steps, 0, w * (i + 1) / steps + 1, h, fill=col, outline="")
+        c.create_oval(w - 70, -40, w + 50, 70, fill="#2f86f0", outline="")
+        if self._white_logo:
+            c.create_image(w / 2, h / 2 - 9, image=self._white_logo)
+        else:
+            c.create_text(w / 2, h / 2 - 9, text="BC Cloud", fill="white", font=("Segoe UI", 22, "bold"))
+        c.create_text(w / 2, h - 16, text="SBI BC POINT SUPPORT", fill="#CFE0F8", font=("Segoe UI Semibold", 8))
 
     def _field(self, parent, label, icon, secret=False):
         C = self.C
-        tk.Label(parent, text=label, bg="white", fg=C["text"], font=("Segoe UI Semibold", 9)).pack(anchor="w")
         wrap = tk.Frame(parent, bg=C["bg"], highlightthickness=1, highlightbackground=C["line"], highlightcolor=C["blue"])
-        wrap.pack(fill="x", pady=(4, 14))
-        tk.Label(wrap, text=icon, bg=C["bg"], fg=C["muted"], font=("Segoe UI Emoji", 11)).pack(side="left", padx=(10, 4))
-        e = tk.Entry(wrap, font=("Segoe UI", 12), relief="flat", bd=0, bg=C["bg"], fg=C["text"],
+        wrap.pack(fill="x", pady=(0, 10))
+        tk.Label(wrap, text=icon, bg=C["bg"], fg=C["muted"], font=("Segoe UI Emoji", 10)).pack(side="left", padx=(9, 2))
+        e = tk.Entry(wrap, font=("Segoe UI", 11), relief="flat", bd=0, bg=C["bg"], fg=C["text"],
                      insertbackground=C["text"], show="•" if secret else "")
-        e.pack(side="left", fill="x", expand=True, ipady=8, padx=(2, 8))
-        e.bind("<FocusIn>", lambda ev: wrap.config(highlightbackground=C["blue"], highlightthickness=2))
-        e.bind("<FocusOut>", lambda ev: wrap.config(highlightbackground=C["line"], highlightthickness=1))
+        e.pack(side="left", fill="x", expand=True, ipady=6, padx=(2, 8))
+        hint = tk.Label(wrap, text=label, bg=C["bg"], fg="#9AA9BD", font=("Segoe UI", 10))
+        hint.place(x=34, rely=0.5, anchor="w")
+        hint.bind("<Button-1>", lambda ev: e.focus_set())
+
+        def sync(_ev=None):
+            if e.get() or e.focus_get() is e:
+                hint.place_forget()
+            else:
+                hint.place(x=34, rely=0.5, anchor="w")
+        e.bind("<FocusIn>", lambda ev: (wrap.config(highlightbackground=C["blue"], highlightthickness=2), sync()))
+        e.bind("<FocusOut>", lambda ev: (wrap.config(highlightbackground=C["line"], highlightthickness=1), sync()))
+        e.bind("<KeyRelease>", sync)
         if secret:
-            eye = tk.Label(wrap, text="Show", bg=C["bg"], fg=C["blue"], font=("Segoe UI Semibold", 9), cursor="hand2")
-            eye.pack(side="right", padx=10)
+            eye = tk.Label(wrap, text="Show", bg=C["bg"], fg=C["blue"], font=("Segoe UI Semibold", 8), cursor="hand2")
+            eye.pack(side="right", padx=8)
 
             def toggle(_ev=None):
                 hidden = e.cget("show") != ""
@@ -186,42 +200,12 @@ class LoginOverlay(tk.Frame):
             eye.bind("<Button-1>", toggle)
         return e
 
-    def _draw_side(self, ev=None):
-        c, C = self.side, self.C
-        c.delete("all")
-        w, h = c.winfo_width(), c.winfo_height()
-        top, bot = (7, 59, 130), (8, 123, 239)          # navy -> blue
-        steps = 60
-        for i in range(steps):
-            t = i / (steps - 1)
-            col = "#%02x%02x%02x" % tuple(int(a + (b - a) * t) for a, b in zip(top, bot))
-            c.create_rectangle(0, h * i / steps, w, h * (i + 1) / steps + 1, fill=col, outline="")
-        # soft cloud shapes
-        for cx, cy, r, col in ((w * 0.85, h * 0.12, 90, "#1e63c4"), (w * 0.1, h * 0.92, 120, "#2f86f0"),
-                               (w * 0.95, h * 0.8, 70, "#3d95f5")):
-            c.create_oval(cx - r, cy - r, cx + r, cy + r, fill=col, outline="")
-        x = 40
-        y = h * 0.22
-        if self._white_logo:
-            c.create_image(x, y, image=self._white_logo, anchor="w")
-        else:
-            c.create_text(x, y, text="BC Cloud", fill="white", font=("Segoe UI", 28, "bold"), anchor="w")
-        c.create_text(x, y + 56, text="Software & Device Management\nfor SBI BC points", fill="white",
-                      font=("Segoe UI Semibold", 13), anchor="nw", width=w - 70)
-        yy = y + 130
-        for f in self.FEATURES:
-            c.create_oval(x, yy + 3, x + 16, yy + 19, fill="#19B8E8", outline="")
-            c.create_text(x + 8, yy + 11, text="✓", fill="white", font=("Segoe UI", 8, "bold"))
-            c.create_text(x + 28, yy + 11, text=f, fill="#E3EEFF", font=("Segoe UI", 10), anchor="w", width=w - 90)
-            yy += 32
-        c.create_text(x, h - 28, text="Developed by Bharath Kumar", fill="#BCD4F5", font=("Segoe UI", 9), anchor="w")
-
     def checking(self) -> None:
         self.form.pack_forget()
         self.info.config(text="Checking your login…", fg=self.C["muted"])
 
     def ask(self, message: str = "") -> None:
-        self.info.config(text=message or "Enter the User ID and password you got from BC Cloud support.",
+        self.info.config(text=message or "Log in with your BC Cloud User ID and password",
                          fg=self.C["red"] if message else self.C["muted"])
         self.form.pack(fill="x")
         self.btn.config(state="normal", text="Log in", bg=self.C["blue"])
@@ -320,40 +304,96 @@ class MessagesWindow(tk.Toplevel):
 
 # ---------------------------------------------------------------- pop-up without the main window
 
-def message_popup(msg: dict, colors: dict, open_app, icon_loader=None) -> None:
-    """Bottom-right pop-up for a new message while the main window is closed."""
-    root = tk.Tk()
-    root.overrideredirect(True)
-    root.attributes("-topmost", True)
-    root.configure(bg=colors["navy"])
-    text = (msg.get("text") or "").strip()
-    if len(text) > 220:
-        text = text[:217] + "…"
+def _fullscreen_card(win, colors: dict, msg: dict, idx: int, count: int, close) -> None:
+    """Fill a full-screen window with one message: dark backdrop, white card, poster, X only."""
+    for w in win.winfo_children():
+        w.destroy()
+    sw, sh = win.winfo_screenwidth(), win.winfo_screenheight()
+    win.configure(bg="#0B1E3F")
+    tk.Button(win, text="✕", command=close, bg="#0B1E3F", fg="white", activebackground="#C62828",
+              activeforeground="white", bd=0, relief="flat", font=("Segoe UI", 20), cursor="hand2",
+              width=3).place(relx=1, x=-14, y=10, anchor="ne")
+    if count > 1:
+        tk.Label(win, text=f"{idx + 1} of {count}", bg="#0B1E3F", fg="#9FB6DA",
+                 font=("Segoe UI", 10)).place(relx=1, x=-104, y=26, anchor="ne")
+    card = tk.Frame(win, bg="white")
+    card.place(relx=0.5, rely=0.5, anchor="center")
+    head = tk.Frame(card, bg=colors["navy"])
+    head.pack(fill="x")
+    tk.Label(head, text="🔔  Message from BC Cloud", bg=colors["navy"], fg="white",
+             font=("Segoe UI Semibold", 12)).pack(side="left", padx=20, pady=12)
+    tk.Label(head, text=msg.get("date", ""), bg=colors["navy"], fg="#BFD3F2",
+             font=("Segoe UI", 9)).pack(side="right", padx=20)
+    body = tk.Frame(card, bg="white")
+    body.pack(fill="both", padx=28, pady=(18, 24))
+    cw = min(900, int(sw * 0.62))
+    tk.Label(body, text=msg.get("title") or "Message", bg="white", fg=colors["navy"],
+             font=("Segoe UI", 22, "bold"), wraplength=cw, justify="left").pack(anchor="w")
+    if msg.get("text"):
+        tk.Label(body, text=msg["text"], bg="white", fg=colors["text"], font=("Segoe UI", 13),
+                 wraplength=cw, justify="left").pack(anchor="w", pady=(10, 0))
     if msg.get("image"):
-        text = (text + "\n" if text else "") + "(Poster: open BC Cloud to see it)"
-    lines = max(1, min(7, len(text) // 48 + text.count("\n") + 1))
-    w, h = 380, 104 + 17 * lines
-    root.geometry(f"{w}x{h}+{root.winfo_screenwidth() - w - 16}+{root.winfo_screenheight() - h - 56}")
-    inner = tk.Frame(root, bg="white")
-    inner.pack(fill="both", expand=True, padx=2, pady=2)
-    top = tk.Frame(inner, bg="white")
-    top.pack(fill="x", padx=12, pady=(10, 2))
-    tk.Label(top, text="🔔  " + (msg.get("title") or "New message from BC Cloud"), bg="white", fg=colors["text"],
-             font=("Segoe UI Semibold", 11)).pack(side="left")
-    tk.Button(top, text="✕", command=root.destroy, bg="white", fg=colors["muted"], bd=0, relief="flat",
-              cursor="hand2").pack(side="right")
-    tk.Label(inner, text=text, bg="white", fg=colors["muted"], justify="left", wraplength=350,
-             font=("Segoe UI", 9)).pack(anchor="w", padx=14, pady=4)
-    btns = tk.Frame(inner, bg="white")
-    btns.pack(fill="x", padx=12, pady=(4, 10), side="bottom")
+        holder = tk.Label(body, text="Loading poster…", bg="white", fg=colors["muted"], font=("Segoe UI", 10))
+        holder.pack(pady=(16, 0))
+        max_h = int(sh * 0.55)
 
-    def go():
-        root.destroy()
-        open_app()
-    tk.Button(btns, text="Open", command=go, bg=colors["blue"], fg="white", bd=0, relief="flat", padx=14, pady=5,
-              font=("Segoe UI Semibold", 9), cursor="hand2").pack(side="right")
-    tk.Button(btns, text="Close", command=root.destroy, bg="white", fg=colors["blue"], bd=0, relief="flat",
-              padx=10, pady=5, font=("Segoe UI Semibold", 9), cursor="hand2").pack(side="right", padx=6)
-    root.bell()
-    root.after(15 * 60 * 1000, root.destroy)
-    root.mainloop()
+        def work():
+            p = fetch_poster(msg)
+
+            def show():
+                if not holder.winfo_exists():
+                    return
+                img = _fit_image(p, cw, max_h) if p else None
+                if img:
+                    win._fs_img = img
+                    holder.config(image=img, text="")
+                else:
+                    holder.config(text="Open BC Cloud to see the poster.")
+            win.after(0, show)
+        threading.Thread(target=work, daemon=True).start()
+    tk.Frame(card, bg="white", width=cw + 56, height=1).pack()
+
+
+def _fit_image(path: Path, width: int, height: int):
+    try:
+        from PIL import Image, ImageTk
+        im = Image.open(path)
+        im.thumbnail((width, height))
+        return ImageTk.PhotoImage(im)
+    except ImportError:
+        return poster_image(path, width)
+    except Exception as e:  # noqa: BLE001
+        up.log.warning("poster unreadable %s: %s", path, e)
+        return None
+
+
+def show_fullscreen(messages: list, colors: dict, master=None, on_done=None) -> None:
+    """New admin messages cover the whole screen, one after another. Only the ✕ closes them."""
+    if not messages:
+        return
+    own = master is None
+    win = tk.Tk() if own else tk.Toplevel(master)
+    win.title("BC Cloud message")
+    win.overrideredirect(True)
+    win.geometry(f"{win.winfo_screenwidth()}x{win.winfo_screenheight()}+0+0")
+    win.attributes("-topmost", True)
+    win.protocol("WM_DELETE_WINDOW", lambda: None)       # Alt+F4 does nothing: use the ✕
+    mark(messages, seen=True, popped=True)
+    state = {"i": 0}
+
+    def close():
+        state["i"] += 1
+        if state["i"] < len(messages):
+            _fullscreen_card(win, colors, messages[state["i"]], state["i"], len(messages), close)
+            return
+        win.destroy()
+        if on_done:
+            on_done()
+    _fullscreen_card(win, colors, messages[0], 0, len(messages), close)
+    win.focus_force()
+    try:
+        win.bell()
+    except tk.TclError:
+        pass
+    if own:
+        win.mainloop()

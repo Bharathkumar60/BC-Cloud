@@ -80,6 +80,13 @@ function layout_(sh) {
 function setupSheet() {
   var ss = SpreadsheetApp.getActive();
   var sh = agentsSheet_();
+  if (sh.getLastRow() === 0) {                     // brand-new sheet: name the tab and add the agent columns
+    if (!ss.getSheetByName('Agents')) sh.setName('Agents');
+    sh.getRange(1, 1, 1, 4).setValues([['Name', 'CSP Code', 'Mobile', 'Bank']])
+      .setFontWeight('bold').setBackground('#073B82').setFontColor('#FFFFFF');
+    sh.setFrozenRows(1);
+    sh.getRange(2, 2, 1000, 2).setNumberFormat('@');
+  }
   props_().setProperty('AGENTS_SHEET', sh.getName());
   var col = layout_(sh);
   var next = sh.getLastColumn() + 1;

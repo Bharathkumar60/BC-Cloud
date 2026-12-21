@@ -125,12 +125,9 @@ class LoginOverlay(tk.Frame):
         self.place(relx=0, rely=0, relwidth=1, relheight=1)
         self.lift()
         self._imgs = []
-        band = tk.Canvas(self, bg=colors["navy"], height=92, highlightthickness=0)
+        band = tk.Canvas(self, bg="white", height=100, highlightthickness=0)
         band.pack(fill="x")
-        wl = white_logo(logo_path, 40) if logo_path else None
-        if wl:
-            self._imgs.append(wl)
-        self._white_logo = wl
+        self._logo = logo                                  # the normal blue BC Cloud logo (no Pillow needed)
         self.band = band
         band.bind("<Configure>", self._draw_band)
         box = tk.Frame(self, bg="white")
@@ -156,18 +153,18 @@ class LoginOverlay(tk.Frame):
         c = self.band
         c.delete("all")
         w, h = c.winfo_width(), c.winfo_height()
-        top, bot = (7, 59, 130), (8, 123, 239)          # navy -> blue, left to right
+        top, bot = (7, 59, 130), (8, 123, 239)          # navy -> blue strip along the top
         steps = 48
         for i in range(steps):
             t = i / (steps - 1)
             col = "#%02x%02x%02x" % tuple(int(a + (b - a) * t) for a, b in zip(top, bot))
-            c.create_rectangle(w * i / steps, 0, w * (i + 1) / steps + 1, h, fill=col, outline="")
-        c.create_oval(w - 70, -40, w + 50, 70, fill="#2f86f0", outline="")
-        if self._white_logo:
-            c.create_image(w / 2, h / 2 - 9, image=self._white_logo)
+            c.create_rectangle(w * i / steps, 0, w * (i + 1) / steps + 1, 6, fill=col, outline="")
+        if self._logo:
+            c.create_image(w / 2, h / 2 - 4, image=self._logo)
         else:
-            c.create_text(w / 2, h / 2 - 9, text="BC Cloud", fill="white", font=("Segoe UI", 22, "bold"))
-        c.create_text(w / 2, h - 16, text="SBI BC POINT SUPPORT", fill="#CFE0F8", font=("Segoe UI Semibold", 8))
+            c.create_text(w / 2, h / 2 - 4, text="BC Cloud", fill=self.C["blue"], font=("Segoe UI", 24, "bold"))
+        c.create_text(w / 2, h - 12, text="SBI BC POINT SUPPORT", fill=self.C["muted"], font=("Segoe UI Semibold", 8))
+        c.create_line(30, h - 1, w - 30, h - 1, fill=self.C["line"])
 
     def _field(self, parent, label, icon, secret=False):
         C = self.C

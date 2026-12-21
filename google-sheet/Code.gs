@@ -31,6 +31,11 @@ function onOpen() {
     .addToUi();
 }
 
+/** Message box in the sheet; ignored when run from the script editor. */
+function alert_(msg) {
+  try { SpreadsheetApp.getUi().alert('BC Cloud', msg, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { Logger.log(msg); }
+}
+
 function props_() { return PropertiesService.getScriptProperties(); }
 
 function secret_() {
@@ -101,7 +106,7 @@ function setupSheet() {
     m.setColumnWidth(3, 420); m.setColumnWidth(4, 260); m.setFrozenRows(1);
   }
   secret_();
-  SpreadsheetApp.getUi().alert('BC Cloud', 'Sheet is ready. Agents tab: "' + sh.getName() + '".\nNext: BC Cloud > Create IDs and passwords for new rows.', SpreadsheetApp.getUi().ButtonSet.OK);
+  alert_('Sheet is ready. Agents tab: "' + sh.getName() + '".\nNext: BC Cloud > Create IDs and passwords for new rows.');
 }
 
 function newPassword_() {
@@ -132,7 +137,7 @@ function createIds() {
     sh.getRange(first, col['User ID'], n, 1).setNumberFormat('@').setValues(ids);
     sh.getRange(first, col.Password, n, 1).setNumberFormat('@').setValues(pws);
     sh.getRange(first, col.Status, n, 1).setValues(st);
-    SpreadsheetApp.getUi().alert('BC Cloud', made + ' new User IDs created.', SpreadsheetApp.getUi().ButtonSet.OK);
+    alert_(made + ' new User IDs created.');
   } finally { lock.releaseLock(); }
 }
 

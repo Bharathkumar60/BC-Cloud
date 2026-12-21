@@ -151,6 +151,7 @@ table thead{display:none}table tr{display:grid;padding:8px 0;border-bottom:1px s
       <button data-v="notify"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>Notifications</button>
       <button data-v="agents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-4-5.5"/></svg>Agents</button>
       <button data-v="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add agent</button>
+      <button data-v="pass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Change password</button>
     </nav>
     <div class="bottom"><span>Logged in as admin</span><button id="out">Log out</button></div>
   </aside>
@@ -204,6 +205,15 @@ table thead{display:none}table tr{display:grid;padding:8px 0;border-bottom:1px s
         <button id="addb">Create ID and password</button>
         <div id="ares"></div>
       </div>
+    </section>
+    <section data-p="pass" hidden>
+      <div class="top"><div><h1>Change admin password</h1><div class="muted">Use at least 8 characters. Other admin sessions are logged out.</div></div></div>
+      <form class="card" id="pf" style="max-width:480px">
+        <div class="field"><label for="op">Current password</label><input id="op" type="password" autocomplete="current-password"></div>
+        <div class="field"><label for="np">New password</label><input id="np" type="password" autocomplete="new-password"></div>
+        <div class="field"><label for="np2">New password again</label><input id="np2" type="password" autocomplete="new-password"></div>
+        <button type="submit" id="pb">Change password</button>
+      </form>
     </section>
   </main>
 </div>
@@ -302,6 +312,11 @@ $('addb').onclick=()=>{const agent={name:$('an').value,csp:$('ac').value,mobile:
   if(!agent.name.trim())return toast('Type the agent name');$('addb').disabled=true;
   call('adminAddAgent',{agent}).then(r=>{$('ares').innerHTML=`<div class="result"><div class="muted">Agent created</div><div class="big">User ID: ${esc(r.id)} &nbsp; Password: ${esc(r.password)}</div>${r.wa?`<a class="btn" href="${esc(r.wa)}" target="_blank" rel="noopener">Send on WhatsApp</a>`:'<span class="muted">Add a mobile number to get a WhatsApp link.</span>'}</div>`;
     $('an').value=$('ac').value=$('am').value='';load()}).catch(()=>{}).finally(()=>$('addb').disabled=false)};
+
+$('pf').addEventListener('submit',ev=>{ev.preventDefault();const o=$('op').value,n=$('np').value;
+  if(n.length<8)return toast('New password must have at least 8 characters');if(n!==$('np2').value)return toast('The two new passwords are not the same');
+  $('pb').disabled=true;post({action:'adminChangePass',token:T,old_pass:o,new_pass:n}).then(j=>{T=j.token;try{sessionStorage.setItem('bct',T)}catch(e){}
+    $('op').value=$('np').value=$('np2').value='';toast('Password changed')}).catch(e=>toast(e.message)).finally(()=>$('pb').disabled=false)});
 
 if(T)start();
 }

@@ -309,6 +309,17 @@ function adminLogin(user, pass) {
   return adminToken_();
 }
 
+/** Admin changes their own password from the admin page; returns a fresh login token. */
+function adminChangePass(t, oldPass, newPass) {
+  needAdmin_(t);
+  var p = props_();
+  if (String(oldPass || '') !== p.getProperty('ADMIN_PASS')) throw new Error('Current password is wrong');
+  newPass = String(newPass || '');
+  if (newPass.length < 8) throw new Error('New password must have at least 8 characters');
+  p.setProperty('ADMIN_PASS', newPass);
+  return adminToken_();
+}
+
 function waLink_(mobile, name, id, pw) {
   var m = String(mobile || '').replace(/\D/g, '');
   if (m.length < 10) return '';
@@ -416,6 +427,7 @@ function adminApi_(b) {
       case 'adminAddAgent': return { ok: true, data: adminAddAgent(b.token, b.agent || {}) };
       case 'adminPostMessage': return { ok: true, data: adminPostMessage(b.token, b.msg || {}) };
       case 'adminShowMessage': return { ok: true, data: adminShowMessage(b.token, b.row, !!b.show) };
+      case 'adminChangePass': return { ok: true, token: adminChangePass(b.token, b.old_pass, b.new_pass) };
     }
     return { ok: false, message: 'Unknown action' };
   } catch (e) {

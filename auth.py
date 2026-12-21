@@ -2,7 +2,8 @@
 
 The PC logs in once, the server ties the User ID to this PC's machine id and
 returns a token. The token is checked on every start and in the background.
-Installers and the update list come from the server only with a valid token.
+The "server" is a Google Apps Script web app on RD's own Google Sheet
+(google-sheet/Code.gs); its address comes from "auth_url" in the update list.
 """
 from __future__ import annotations
 
@@ -19,8 +20,9 @@ from typing import Optional
 
 import updater as up
 
-SERVER = "https://bccloud.rddzyns.com"
 AUTH_FILE = up.ROOT / "auth.json"
+LOCK_FILE = up.ROOT / "lock.url"
+MESSAGES_FILE = up.ROOT / "messages.json"
 OFFLINE_GRACE_DAYS = 7          # keep working this long without internet after the last good check
 
 log = logging.getLogger("bccloud.auth")
@@ -94,67 +96,75 @@ def logout() -> None:
         AUTH_FILE.unlink()
     except OSError:
         pass
-    up.set_server_auth(None)
 
 
 # ---------------------------------------------------------------- server calls
 
-def _call(path: str, body: Optional[dict] = None, token: str = "") -> dict:
-    headers = {"User-Agent": up.USER_AGENT, "X-App-Version": up.APP_VERSION, "Accept": "application/json"}
-    data = None
-    if body is not None:
-        data = json.dumps(body).encode()
-        headers["Content-Type"] = "application/json"
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-        headers["X-Machine-Id"] = machine_id()
-    req = urllib.request.Request(SERVER + path, data=data, headers=headers, method="POST" if data else "GET")
-    try:
-        with urllib.request.urlopen(req, timeout=20) as r:
-            return json.loads(r.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
+def _call(url: str, body: dict) -> dict:
+    """POST to the Google Apps Script web app. Google answers with a redirect that
+    urllib follows as GET; the JSON comes back with status 200 even for a refusal."""
+    data = json.dumps({**body, "machine_id": machine_id(), "app_version": up.APP_VERSION}).encode()
+    req = urllib.request.Request(url, data=data, method="POST",
+                                 headers={"User-Agent": up.USER_AGENT, "Content-Type": "application/json"})
+    for attempt in range(3):
         try:
-            d = json.loads(e.read().decode("utf-8"))
-        except ValueError:
-            d = {}
-        if e.code in (400, 401, 403, 409, 429):
-            raise AuthError(d.get("message") or f"Login refused ({e.code})",
-                            relogin=e.code != 429) from None
-        raise Offline(f"server error {e.code}") from None
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
-        raise Offline(str(e)) from None
+            with urllib.request.urlopen(req, timeout=30) as r:
+                d = json.loads(r.read().decode("utf-8"))
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
+            raise Offline(str(e)) from None
+        if d.get("ok"):
+            return d
+        if d.get("retry") and attempt < 2:
+            time.sleep(2 + attempt * 3)
+            continue
+        if d.get("retry"):
+            raise Offline(d.get("message", "server busy"))
+        raise AuthError(d.get("message") or "Login refused", relogin=bool(d.get("relogin")))
+    raise Offline("server busy")
 
 
-def login(user_id: str, password: str) -> Session:
-    d = _call("/api/login.php", {"user_id": user_id.strip(), "password": password, "machine_id": machine_id(),
-                                 "pc_name": pc_name(), "app_version": up.APP_VERSION})
-    if not d.get("ok"):
-        raise AuthError(d.get("message") or "Login failed")
-    s = Session(d["token"], d.get("user_id", user_id), d.get("name", ""), d.get("bank", ""), time.time())
+def _remember_messages(d: dict) -> None:
+    msgs = d.get("messages")
+    if isinstance(msgs, list):
+        try:
+            up.ROOT.mkdir(parents=True, exist_ok=True)
+            MESSAGES_FILE.write_text(json.dumps(msgs, ensure_ascii=False), encoding="utf-8")
+        except OSError:
+            pass
+
+
+def cached_messages() -> list:
+    try:
+        d = json.loads(MESSAGES_FILE.read_text("utf-8"))
+        return d if isinstance(d, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def login(url: str, user_id: str, password: str) -> Session:
+    d = _call(url, {"action": "login", "user_id": user_id.strip(), "password": password, "pc_name": pc_name()})
+    s = Session(d["token"], d.get("user_id", user_id.strip()), d.get("name", ""), d.get("bank", ""), time.time())
     save(s)
-    up.set_server_auth(SERVER, s.token, machine_id())
+    _remember_messages(d)
     return s
 
 
-def verify(s: Session) -> Session:
-    """Ask the server whether this PC may still use BC Cloud.
-    Raises AuthError (blocked / moved / expired) or Offline."""
-    d = _call("/api/check.php", token=s.token)
-    if not d.get("ok"):
-        raise AuthError(d.get("message") or "Please log in again")
+def verify(url: str, s: Session) -> Session:
+    """Ask the sheet whether this PC may still use BC Cloud. Raises AuthError or Offline."""
+    d = _call(url, {"action": "check", "user_id": s.user_id, "token": s.token})
     s.name, s.bank, s.last_ok = d.get("name", s.name), d.get("bank", s.bank), time.time()
     save(s)
-    up.set_server_auth(SERVER, s.token, machine_id())
+    _remember_messages(d)
     return s
 
 
-def resume() -> tuple[Optional[Session], str]:
+def resume(url: str) -> tuple[Optional[Session], str]:
     """At start-up: (session, message). session None = show the login screen with message."""
     s = load()
     if not s:
         return None, ""
     try:
-        return verify(s), ""
+        return verify(url, s), ""
     except AuthError as e:
         log.warning("session refused: %s", e)
         if e.relogin:
@@ -163,6 +173,24 @@ def resume() -> tuple[Optional[Session], str]:
     except Offline as e:
         log.warning("login server not reachable: %s", e)
         if time.time() - s.last_ok < OFFLINE_GRACE_DAYS * 86400:
-            up.set_server_auth(SERVER, s.token, machine_id())
             return s, ""
         return None, "No internet. Connect to the internet and log in again."
+
+
+# ---------------------------------------------------------------- is the lock switched on?
+
+def lock_url(manifest_data: dict) -> str:
+    """The login web app address from the update list. Once a PC has seen it, it is
+    remembered, so taking it out of the list (or blocking GitHub) does not unlock BC Cloud."""
+    url = str((manifest_data or {}).get("auth_url") or "").strip()
+    if url.startswith("https://script.google.com/"):
+        try:
+            up.ROOT.mkdir(parents=True, exist_ok=True)
+            LOCK_FILE.write_text(url, encoding="utf-8")
+        except OSError:
+            pass
+        return url
+    try:
+        return LOCK_FILE.read_text("utf-8").strip()
+    except OSError:
+        return ""

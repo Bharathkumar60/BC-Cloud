@@ -194,26 +194,8 @@ def parse_manifest(data: dict, source: str) -> Manifest:
     return Manifest(data, packages, data.get("banks", []), data.get("app", {}), source)
 
 
-# Login server (set by auth.py after login). Its links need the PC's token.
-_SERVER: dict = {"url": "", "token": "", "machine": ""}
-
-
-def set_server_auth(server: Optional[str], token: str = "", machine: str = "") -> None:
-    _SERVER.update(url=(server or "").rstrip("/"), token=token if server else "", machine=machine if server else "")
-
-
 def _hdrs(url: str, **extra: str) -> dict:
-    h = {"User-Agent": USER_AGENT, **extra}
-    if _SERVER["url"] and _SERVER["token"] and url.startswith(_SERVER["url"] + "/"):
-        h["Authorization"] = f"Bearer {_SERVER['token']}"
-        h["X-Machine-Id"] = _SERVER["machine"]
-        h["X-App-Version"] = APP_VERSION
-    return h
-
-
-def manifest_url() -> str:
-    """The login server's list when logged in, else the public GitHub list."""
-    return f"{_SERVER['url']}/api/manifest.php" if _SERVER["url"] and _SERVER["token"] else MANIFEST_URL
+    return {"User-Agent": USER_AGENT, **extra}
 
 
 def _http_get(url: str, timeout: int = 20) -> bytes:
@@ -225,7 +207,7 @@ def _http_get(url: str, timeout: int = 20) -> bytes:
 def load_manifest(bundled_path: Optional[Path] = None, url: Optional[str] = None) -> Manifest:
     """Online first (with cache-buster so a fresh upload shows up within a minute),
     then the last good online copy, then the copy bundled inside the exe."""
-    url = url or manifest_url()
+    url = url or MANIFEST_URL
     try:
         sep = "&" if "?" in url else "?"
         data = json.loads(_http_get(f"{url}{sep}t={int(time.time())}").decode("utf-8-sig"))

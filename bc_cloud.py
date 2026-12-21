@@ -19,6 +19,8 @@ from tkinter import ttk, messagebox
 
 import updater as up
 import tools
+import auth
+import lockui
 
 DEVELOPER = "Bharath Kumar"
 CHECK_EVERY_MS = 6 * 60 * 60 * 1000          # re-check the server every 6 hours
@@ -102,9 +104,18 @@ class App(tk.Tk):
         self.page = "Dashboard"
         self.bank = tk.StringVar(value="sbi")
         self.install_win: tk.Toplevel | None = None
+        self.session: auth.Session | None = None
+        self.lock_url = auth.lock_url({})          # remembered from an earlier start, "" = lock not switched on yet
+        self.messages: list = auth.cached_messages()
+        self.overlay: lockui.LoginOverlay | None = None
+        self.msg_win: tk.Toplevel | None = None
 
         self._styles()
         self._shell()
+        self.refresh_bell()
+        if self.lock_url:
+            self.show_login(checking=True)
+            threading.Thread(target=self._resume_login, daemon=True).start()
         threading.Thread(target=register_background_check, daemon=True).start()
         self.route("Dashboard")
         self.after(100, self._pump)
@@ -137,6 +148,9 @@ class App(tk.Tk):
                   font=("Segoe UI", 16), cursor="hand2", activebackground="white").pack(side="right", padx=(8, 14))
         tk.Label(header, text="v " + up.APP_VERSION, bg="white", fg=C["blue"],
                  font=("Segoe UI Semibold", 10)).pack(side="right", padx=(0, 18))
+        self.bell_btn = tk.Button(header, text="🔔", command=self.open_messages, bg="white", fg=C["navy"], bd=0,
+                                  font=("Segoe UI Emoji", 13), cursor="hand2", activebackground="white")
+        self.bell_btn.pack(side="right", padx=(0, 8))
         self.top_status = tk.Label(header, text="● Ready", bg=C["green_bg"], fg=C["green"],
                                    font=("Segoe UI Semibold", 9), padx=10, pady=4)
         self.top_status.pack(side="right", padx=10)
@@ -514,7 +528,17 @@ class App(tk.Tk):
             f = self.card(pady=3)
             tk.Label(f, text=a, bg="white", fg=C["text"], font=("Segoe UI Semibold", 10)).pack(side="left", padx=12, pady=8)
             tk.Label(f, text=b, bg="white", fg=C["muted"]).pack(side="right", padx=12)
-        self.button(self.content, "Open Logs", self.open_log, False).pack(anchor="w", pady=8)
+        if self.session:
+            f = self.card(pady=3)
+            tk.Label(f, text="Logged in as", bg="white", fg=C["text"], font=("Segoe UI Semibold", 10)).pack(
+                side="left", padx=12, pady=8)
+            tk.Label(f, text=f"{self.session.user_id}  {self.session.name}", bg="white", fg=C["muted"]).pack(
+                side="right", padx=12)
+        row = tk.Frame(self.content, bg=C["bg"])
+        row.pack(anchor="w", pady=8)
+        self.button(row, "Open Logs", self.open_log, False).pack(side="left")
+        if self.session:
+            self.button(row, "Log out", self.logout, False).pack(side="left", padx=8)
 
     def show_about(self) -> None:
         self.clear()
@@ -573,8 +597,81 @@ class App(tk.Tk):
     def _check(self) -> None:
         self.events.put(("status", "Checking...", "orange"))
         m = up.load_manifest(resource_path("manifest-v2.json"))
+        self._check_login(m)
         apps = up.list_installed_apps()
         self.events.put(("checked", m, {p.id: up.package_status(p, apps) for p in m.packages}))
+
+    # ------------------------------------------------------------------ login (User ID + password + PC lock)
+    def _check_login(self, m: up.Manifest) -> None:
+        """Worker thread: switch the lock on when the update list has auth_url, and re-check this PC."""
+        url = auth.lock_url(m.raw)
+        if not url:
+            return
+        self.lock_url = url
+        s = self.session
+        if not s:
+            if not self.overlay:
+                self.events.put(("auth", None, ""))
+            return
+        try:
+            self.events.put(("auth", auth.verify(url, s), ""))
+        except auth.AuthError as e:
+            if e.relogin:
+                auth.logout()
+                self.events.put(("auth", None, str(e)))
+        except auth.Offline:
+            pass
+
+    def _resume_login(self) -> None:
+        s, msg = auth.resume(self.lock_url)
+        self.events.put(("auth", s, msg))
+
+    def show_login(self, message: str = "", checking: bool = False) -> None:
+        if not self.overlay:
+            self.overlay = lockui.LoginOverlay(self, C, self.logo)
+        self.overlay.lift()
+        if checking:
+            self.overlay.checking()
+        else:
+            self.overlay.ask(message)
+
+    def _on_auth(self, session, message: str) -> None:
+        if session is None:
+            self.session = None
+            self.show_login(message)
+            return
+        self.session = session
+        if self.overlay:
+            self.overlay.destroy()
+            self.overlay = None
+            self.route(self.page)
+        self.messages = auth.cached_messages()
+        self.refresh_bell()
+        fresh = lockui.not_popped(self.messages)
+        if fresh and not (self.msg_win and self.msg_win.winfo_exists()):
+            self.after(800, self.open_messages)
+
+    def locked(self) -> bool:
+        return bool(self.lock_url) and self.session is None
+
+    def logout(self) -> None:
+        if messagebox.askyesno("BC Cloud", "Log out of BC Cloud on this PC?"):
+            auth.logout()
+            self.session = None
+            self.show_login("")
+
+    # ------------------------------------------------------------------ bell / messages
+    def refresh_bell(self) -> None:
+        n = len(lockui.unread(self.messages))
+        self.bell_btn.config(text=f"🔔 {n}" if n else "🔔", fg=C["red"] if n else C["navy"])
+
+    def open_messages(self) -> None:
+        if self.locked():
+            return
+        if self.msg_win and self.msg_win.winfo_exists():
+            self.msg_win.lift()
+            return
+        self.msg_win = lockui.MessagesWindow(self, C, self.messages)
 
     def _on_checked(self, m: up.Manifest, statuses: dict) -> None:
         self.manifest, self.statuses = m, statuses
@@ -610,6 +707,9 @@ class App(tk.Tk):
         self.run_install(pkgs)
 
     def run_install(self, pkgs: list[up.Package], force: bool = False, ask: bool = True) -> None:
+        if self.locked():
+            self.show_login("Log in first.")
+            return
         if self.busy:
             messagebox.showinfo("BC Cloud", "Please wait, BC Cloud is still working.")
             return
@@ -761,7 +861,7 @@ class App(tk.Tk):
 
     # ------------------------------------------------------------------ self update / misc
     def update_self(self) -> None:
-        if not self.manifest:
+        if not self.manifest or self.locked():
             return
 
         def work():
@@ -833,6 +933,23 @@ def background_check() -> None:
     m = up.load_manifest(resource_path("manifest-v2.json"))
     if m.source != "online":
         return
+    url = auth.lock_url(m.raw)
+    if url:
+        s = auth.load()
+        if not s:
+            return                               # not logged in on this PC: no pop-ups
+        try:
+            auth.verify(url, s)
+        except auth.AuthError as e:
+            if e.relogin:
+                auth.logout()
+            return
+        except auth.Offline:
+            pass
+        fresh = lockui.not_popped(auth.cached_messages())
+        if fresh:
+            lockui.mark(fresh, seen=False, popped=True)
+            lockui.message_popup(fresh[0], C, _open_main)
     if up.app_update_available(m) and getattr(sys, "frozen", False):
         try:
             if up.self_update(m, relaunch_args="--background").ok:
@@ -858,6 +975,11 @@ def background_check() -> None:
         return                                   # same updates already shown in the last 12 hours
     NOTIFY_FILE.write_text(json.dumps({"key": key, "t": _t.time()}))
     show_popup(pending)
+
+
+def _open_main(*args: str) -> None:
+    if getattr(sys, "frozen", False):
+        subprocess.Popen([sys.executable, *args], close_fds=True, env=up.child_env())
 
 
 def show_popup(pending: list[up.Package]) -> None:
@@ -890,9 +1012,7 @@ def show_popup(pending: list[up.Package]) -> None:
 
     def open_app():
         root.destroy()
-        exe = sys.executable if getattr(sys, "frozen", False) else None
-        if exe:
-            subprocess.Popen([exe, "--install-all"], close_fds=True, env=up.child_env())
+        _open_main("--install-all")
 
     tk.Button(btns, text="Update now", command=open_app, bg=C["blue"], fg="white", bd=0, relief="flat",
               padx=14, pady=5, font=("Segoe UI Semibold", 9), cursor="hand2").pack(side="right")

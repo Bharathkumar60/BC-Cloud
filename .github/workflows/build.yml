@@ -13,8 +13,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install pyinstaller
+      - run: python -m pip install pyinstaller pillow
       - run: python -m unittest discover -s tests -v
+      - run: python ci/smoke_ui.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: screens/
       - run: pyinstaller --noconfirm BC_Cloud.spec
       - uses: actions/upload-artifact@v4
         with:

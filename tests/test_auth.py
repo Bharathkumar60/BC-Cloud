@@ -1,0 +1,126 @@
+"""Tests for the User ID + password + PC lock client (auth.py) and message bookkeeping (lockui.py)."""
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import updater as up  # noqa: E402
+import auth  # noqa: E402
+try:
+    import tkinter  # noqa: F401
+except ImportError:                      # Linux test box without Tk: lockui's bookkeeping needs no window
+    import types
+    fake = types.ModuleType("tkinter")
+    fake.Frame = fake.Toplevel = fake.Tk = object
+    fake.TclError = Exception
+    sys.modules["tkinter"] = fake
+import lockui  # noqa: E402
+
+URL = "https://script.google.com/macros/s/TEST/exec"
+
+
+class FakeResp(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def reply(d):
+    return mock.patch("urllib.request.urlopen", return_value=FakeResp(json.dumps(d).encode()))
+
+
+class AuthTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.patches = [mock.patch.object(up, "ROOT", root),
+                        mock.patch.object(auth, "AUTH_FILE", root / "auth.json"),
+                        mock.patch.object(auth, "LOCK_FILE", root / "lock.url"),
+                        mock.patch.object(auth, "MESSAGES_FILE", root / "messages.json"),
+                        mock.patch.object(lockui, "SEEN_FILE", root / "seen.json")]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        self.tmp.cleanup()
+
+    def test_machine_id_is_hex_and_stable(self):
+        a, b = auth.machine_id(), auth.machine_id()
+        self.assertEqual(a, b)
+        self.assertRegex(a, r"^[a-f0-9]{64}$")
+
+    def test_lock_url_is_remembered(self):
+        self.assertEqual(auth.lock_url({}), "")
+        self.assertEqual(auth.lock_url({"auth_url": URL}), URL)
+        self.assertEqual(auth.lock_url({}), URL)                       # removed from the list: still locked
+        self.assertEqual(auth.lock_url({"auth_url": "https://evil.example/x"}), URL)
+
+    def test_login_saves_session_and_messages(self):
+        msgs = [{"id": "m1", "title": "Hi", "text": "Hello", "image": "", "date": "21-12-2026"}]
+        with reply({"ok": True, "token": "t" * 64, "user_id": "BC10001", "name": "Ravi", "bank": "SBI",
+                    "messages": msgs}) as m:
+            s = auth.login(URL, " bc10001 ", "pw")
+        sent = json.loads(m.call_args[0][0].data)
+        self.assertEqual(sent["action"], "login")
+        self.assertEqual(sent["user_id"], "bc10001")
+        self.assertEqual(sent["machine_id"], auth.machine_id())
+        self.assertEqual(s.user_id, "BC10001")
+        self.assertEqual(auth.load().token, "t" * 64)
+        self.assertEqual(auth.cached_messages(), msgs)
+
+    def test_wrong_password_raises(self):
+        with reply({"ok": False, "relogin": True, "message": "Wrong User ID or password"}):
+            with self.assertRaises(auth.AuthError) as e:
+                auth.login(URL, "BC1", "x")
+        self.assertIn("Wrong", str(e.exception))
+        self.assertIsNone(auth.load())
+
+    def test_resume_blocked_logs_out(self):
+        auth.save(auth.Session("tok", "BC1", last_ok=0))
+        with reply({"ok": False, "relogin": True, "message": "This User ID is blocked."}):
+            s, msg = auth.resume(URL)
+        self.assertIsNone(s)
+        self.assertIn("blocked", msg)
+        self.assertIsNone(auth.load())
+
+    def test_resume_offline_grace(self):
+        import time
+        import urllib.error
+        auth.save(auth.Session("tok", "BC1", last_ok=time.time() - 3600))
+        with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("no net")):
+            s, _ = auth.resume(URL)
+        self.assertIsNotNone(s)
+        auth.save(auth.Session("tok", "BC1", last_ok=time.time() - 30 * 86400))
+        with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("no net")):
+            s, msg = auth.resume(URL)
+        self.assertIsNone(s)
+        self.assertIn("internet", msg)
+
+    def test_session_from_other_pc_ignored(self):
+        auth.save(auth.Session("tok", "BC1"))
+        d = json.loads(auth.AUTH_FILE.read_text())
+        d["machine_id"] = "0" * 64
+        auth.AUTH_FILE.write_text(json.dumps(d))
+        self.assertIsNone(auth.load())
+
+    def test_unread_and_popped(self):
+        msgs = [{"id": "a"}, {"id": "b"}]
+        self.assertEqual(len(lockui.unread(msgs)), 2)
+        lockui.mark([msgs[0]], seen=False, popped=True)
+        self.assertEqual([m["id"] for m in lockui.not_popped(msgs)], ["b"])
+        self.assertEqual(len(lockui.unread(msgs)), 2)
+        lockui.mark(msgs)
+        self.assertEqual(lockui.unread(msgs), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

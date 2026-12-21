@@ -40,7 +40,7 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.3.4"
+APP_VERSION = "25.3.5"
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -380,6 +380,47 @@ def driver_store() -> dict[str, str]:
         log.warning("pnputil failed: %s", e)
     _DRIVER_CACHE.update(t=time.time(), data=out)
     return out
+
+
+def driver_published_names(inf: str) -> list[str]:
+    """oemNN.inf names Windows gave to every copy of a driver package (original name inf)."""
+    if not IS_WINDOWS or not inf:
+        return []
+    out, pub = [], ""
+    try:
+        r = subprocess.run(["pnputil.exe", "/enum-drivers"], capture_output=True, text=True, timeout=60,
+                           creationflags=NO_WINDOW, check=False)
+        for line in (r.stdout or "").splitlines():
+            key, _, value = line.partition(":")
+            key, value = key.strip().lower(), value.strip()
+            if key == "published name":
+                pub = value
+            elif key == "original name":
+                if pub and value.lower() == inf.lower():
+                    out.append(pub)
+                pub = ""
+    except Exception as e:  # noqa: BLE001
+        log.warning("pnputil failed: %s", e)
+    return out
+
+
+def uninstall_driver(pkg: Package) -> Result:
+    """Remove a driver package from the driver store and from the devices using it."""
+    names = driver_published_names(pkg.detect_driver_inf)
+    if not names:
+        return Result(True, "Not installed")
+    reboot = False
+    for oem in names:
+        rc = run(["pnputil.exe", "/delete-driver", oem, "/uninstall", "/force"], UNINSTALL_TIMEOUT)
+        if rc == 3010:
+            reboot = True
+        elif rc != 0:
+            return Result(False, f"Driver {oem} could not be removed (code {rc}). Unplug the device and try again.")
+    _DRIVER_CACHE["t"] = 0.0
+    if driver_published_names(pkg.detect_driver_inf):
+        return Result(False, "Driver is still in Windows after uninstall. Restart and try again.", reboot)
+    _save_state(pkg.id, "")
+    return Result(True, "Uninstalled", reboot)
 
 
 def find_installed(pkg: Package, apps: Iterable[InstalledApp]) -> list[InstalledApp]:
@@ -1001,6 +1042,9 @@ def uninstall_package(pkg: Package) -> Result:
     """Silently remove every installed copy of a package."""
     try:
         entries = find_installed(pkg, list_installed_apps())
+        if not entries and pkg.detect_driver_inf:
+            stop_things(pkg)
+            return uninstall_driver(pkg)
         if not entries:
             return Result(True, "Not installed")
         stop_things(pkg)

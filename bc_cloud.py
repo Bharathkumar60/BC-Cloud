@@ -694,7 +694,10 @@ class App(tk.Tk):
         if m.source != "online":
             self.set_status("Offline", "orange")
         elif pending:
-            self.set_status(f"{len(pending)} Update(s) Available", "orange")
+            upd = sum(1 for p in pending if statuses[p.id].state != "Not installed")
+            new = len(pending) - upd
+            parts = ([f"{upd} update{'s' if upd > 1 else ''}"] if upd else []) + ([f"{new} to install"] if new else [])
+            self.set_status(" · ".join(parts), "orange")
         else:
             self.set_status("Up to date", "green")
         if up.app_update_available(m):

@@ -175,6 +175,7 @@ class UpdateFlow(unittest.TestCase):
                 mock.patch.object(up, "list_installed_apps", lambda: list(registry)), \
                 mock.patch.object(up, "download", lambda *a, **k: Path("C:/dl/setup.exe")), \
                 mock.patch.object(up, "run", fake_run), mock.patch.object(up, "time") as t, \
+                mock.patch.object(up, "IS_WINDOWS", False), \
                 mock.patch.object(up, "ROOT", Path(d)), mock.patch.object(up, "LOGS", Path(d)), \
                 mock.patch.object(up, "STATE_FILE", Path(d) / "s.json"):
             t.sleep = lambda s: None

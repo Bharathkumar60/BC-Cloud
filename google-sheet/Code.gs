@@ -165,7 +165,11 @@ function unblockSelected() { forSelected_(function (sh, col, r) { sh.getRange(r,
 
 var DEFAULT_MARK = '*DEFAULT*';   // Password cell value: agent uses the default password and must change it
 
-function defaultPass_() { return String(props_().getProperty('DEFAULT_PASS') || ''); }
+var DEFAULT_PASS_CACHE_ = null;
+function defaultPass_() {
+  if (DEFAULT_PASS_CACHE_ === null) DEFAULT_PASS_CACHE_ = String(props_().getProperty('DEFAULT_PASS') || '');
+  return DEFAULT_PASS_CACHE_;
+}
 /** The password that really works for this agent (the default one while the cell says *DEFAULT*). */
 function effPass_(a) { return a.password === DEFAULT_MARK ? defaultPass_() : a.password; }
 
@@ -383,7 +387,7 @@ function makeWhatsAppLinks() {
   var f = [];
   for (var r = col.header + 1; r <= col.header + n; r++) {
     var mob = L(col.mobile) + r, id = L(col['User ID']) + r, pw = L(col.Password) + r, nm = L(col.name) + r;
-    var pwx = 'IF(' + pw + '="' + DEFAULT_MARK + '","' + defaultPass_().replace(/"/g, '""') + '",' + pw + ')';
+    var pwx = 'IF(' + pw + '="' + DEFAULT_MARK + '","(default password: ask BC Cloud admin)",' + pw + ')';
     f.push(['=IF(LEN(' + mob + ')<10,"",HYPERLINK("https://wa.me/91"&RIGHT(' + mob + ',10)&"?text="&ENCODEURL("Namaste "&' + nm + '&", BC Cloud login details:"&CHAR(10)&"User ID: "&' + id + '&CHAR(10)&"Password: "&' + pwx + '&CHAR(10)&CHAR(10)&"BC Cloud open chesi ee ID tho login avvandi. Ee ID mee PC ki matrame pani chestundi. Evariki share cheyakandi."),"Send"))']);
   }
   sh.getRange(col.header + 1, headCol, n, 1).setFormulas(f);
@@ -558,9 +562,10 @@ function adminAddAgent(t, f) {
     sh.getRange(row, col['User ID']).setNumberFormat('@').setValue(id);
     sh.getRange(row, col.Password).setNumberFormat('@').setValue(pw);
     sh.getRange(row, col.Status).setValue('ACTIVE');
-    try { makeWhatsAppLinks(); } catch (e) {}
-    return { id: id, password: pw === DEFAULT_MARK ? 'default (must change)' : pw, wa: waLink_(mobile, name, id, pw) };
+    var out = { id: id, password: pw === DEFAULT_MARK ? 'default (must change)' : pw, wa: waLink_(mobile, name, id, pw) };
   } finally { lock.releaseLock(); }
+  try { makeWhatsAppLinks(); } catch (e) {}      // outside the lock: logins never wait for this
+  return out;
 }
 
 function adminPostMessage(t, f) {
@@ -595,6 +600,7 @@ function adminSetDefaultPass(t, pass) {
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     props_().setProperty('DEFAULT_PASS', pass);
+    DEFAULT_PASS_CACHE_ = pass;
     var sh = agentsSheet_(), col = layout_(sh), n = sh.getLastRow() - col.header, moved = 0, kept = 0, already = 0;
     if (n > 0) {
       var v = sh.getRange(col.header + 1, 1, n, sh.getLastColumn()).getDisplayValues();
@@ -607,7 +613,6 @@ function adminSetDefaultPass(t, pass) {
       });
       sh.getRange(col.header + 1, col.Password, n, 1).setNumberFormat('@').setValues(pws);
     }
-    try { makeWhatsAppLinks(); } catch (e) {}
     return { moved: moved, kept: kept, already: already };
   } finally { lock.releaseLock(); }
 }

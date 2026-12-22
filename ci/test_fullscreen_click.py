@@ -13,7 +13,9 @@ import traceback
 _orig_fs = lockui.show_fullscreen
 def _spy(*a, **k):
     log.append("show_fullscreen called from: " + " <- ".join(f"{f.name}:{f.lineno}" for f in traceback.extract_stack()[-6:-1]))
+    log.append("  showing ids=" + str([m.get("id") for m in a[0]]) + " seen-file=" + (lockui.SEEN_FILE.read_text() if lockui.SEEN_FILE.exists() else "none") + " at " + str(lockui.SEEN_FILE))
     r = _orig_fs(*a, **k)
+    log.append("  after show seen-file=" + (lockui.SEEN_FILE.read_text() if lockui.SEEN_FILE.exists() else "none"))
     for w in fs():
         if not getattr(w, "_spied", False):
             w._spied = True

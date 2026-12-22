@@ -7,6 +7,7 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 import tkinter as tk
+from tkinter import ttk
 
 import auth
 import updater as up
@@ -416,7 +417,7 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
                f"+{parent.winfo_rooty() + max(0, (parent.winfo_height() - h) // 2)}")
     tk.Label(d, text="My devices", bg="white", fg=colors["navy"], font=("Segoe UI Semibold", 14)).pack(
         anchor="w", padx=22, pady=(16, 0))
-    tk.Label(d, text=("Welcome! " if first_time else "") + "Tick the devices you use. BC Cloud installs and "
+    tk.Label(d, text=("Welcome! " if first_time else "") + "Choose the devices you use. BC Cloud installs and "
              "updates only these, plus the software every BC point needs.", bg="white", fg=colors["muted"],
              font=("Segoe UI", 9), wraplength=390, justify="left").pack(anchor="w", padx=22, pady=(2, 8))
     vars_ = {}
@@ -442,17 +443,15 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
                                fg=colors["text"], font=("Segoe UI", 10), cursor="hand2", bd=0, highlightthickness=0,
                                selectcolor="white").pack(side="left", padx=(0, 18), pady=1)
             continue
+        # one device of this type: a dropdown (None / TVS / Epson ...)
+        labels = {"None": []}
         for p in items:
-            v = tk.BooleanVar(value=p.id in chosen)
-            vars_[p.id] = v
-            row = tk.Frame(d, bg="white")
-            row.pack(fill="x", padx=22)
-            tk.Checkbutton(row, text=p.name, variable=v, bg="white", activebackground="white", fg=colors["text"],
-                           font=("Segoe UI", 10), anchor="w", cursor="hand2", bd=0, highlightthickness=0,
-                           selectcolor="white").pack(side="left", pady=1)
-            if not p.url:
-                tk.Label(row, text="coming soon", bg="#FFF4E0", fg="#B26A00", font=("Segoe UI", 7),
-                         padx=5).pack(side="left", padx=6)
+            labels[p.name + ("" if p.url else "  (coming soon)")] = [p.id]
+        cur = next((lb for lb, ids in labels.items() if ids and ids[0] in chosen), "None")
+        var = tk.StringVar(value=cur)
+        radios[g] = (var, labels)
+        cb = ttk.Combobox(d, values=list(labels), textvariable=var, state="readonly", font=("Segoe UI", 10), width=40)
+        cb.pack(anchor="w", padx=22, pady=(0, 2))
     err = tk.Label(d, text="", bg="white", fg=colors["red"], font=("Segoe UI", 9))
     err.pack(anchor="w", padx=22, pady=(6, 0))
     out = {}
@@ -482,3 +481,43 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
     d.grab_set()
     parent.wait_window(d)
     return out.get("v")
+
+
+def ask_rating(parent, colors: dict) -> int:
+    """Small card: how was BC Cloud? 1-5 stars. Returns 0 when skipped."""
+    d = tk.Toplevel(parent)
+    d.title("Rate BC Cloud")
+    d.configure(bg="white")
+    d.resizable(False, False)
+    d.transient(parent)
+    w, h = 340, 190
+    d.geometry(f"{w}x{h}+{parent.winfo_rootx() + (parent.winfo_width() - w) // 2}"
+               f"+{parent.winfo_rooty() + (parent.winfo_height() - h) // 2}")
+    tk.Label(d, text="How was BC Cloud today?", bg="white", fg=colors["navy"],
+             font=("Segoe UI Semibold", 13)).pack(pady=(18, 2))
+    tk.Label(d, text="Tap a star. It helps us improve.", bg="white", fg=colors["muted"],
+             font=("Segoe UI", 9)).pack()
+    row = tk.Frame(d, bg="white")
+    row.pack(pady=10)
+    out = {"v": 0}
+    btns = []
+
+    def hover(n):
+        for i, b in enumerate(btns):
+            b.config(fg="#F5A623" if i < n else "#C9D3E0")
+
+    def pick(n):
+        out["v"] = n
+        d.destroy()
+    for i in range(5):
+        b = tk.Label(row, text="★", bg="white", fg="#C9D3E0", font=("Segoe UI Symbol", 26), cursor="hand2")
+        b.pack(side="left", padx=3)
+        b.bind("<Enter>", lambda e, n=i + 1: hover(n))
+        b.bind("<Button-1>", lambda e, n=i + 1: pick(n))
+        btns.append(b)
+    row.bind("<Leave>", lambda e: hover(0))
+    tk.Button(d, text="Not now", command=d.destroy, bg="white", fg=colors["muted"], bd=0, relief="flat",
+              font=("Segoe UI", 9), cursor="hand2").pack()
+    d.grab_set()
+    parent.wait_window(d)
+    return out["v"]

@@ -18,7 +18,11 @@ except ImportError:                      # Linux test box without Tk: lockui's b
     fake = types.ModuleType("tkinter")
     fake.Frame = fake.Toplevel = fake.Tk = object
     fake.TclError = Exception
+    fake.ttk = types.ModuleType("tkinter.ttk")
+    fake.messagebox = types.ModuleType("tkinter.messagebox")
     sys.modules["tkinter"] = fake
+    sys.modules["tkinter.ttk"] = fake.ttk
+    sys.modules["tkinter.messagebox"] = fake.messagebox
 import lockui  # noqa: E402
 
 URL = "https://script.google.com/macros/s/TEST/exec"
@@ -162,3 +166,16 @@ def test_trial_packages_and_my_devices(tmp_path, monkeypatch):
     assert up.wanted(m.packages[0], None, set())
     assert not up.wanted(m.packages[1], None, set())
     assert up.wanted(m.packages[1], None, {"prn"})
+
+
+def test_report_queue(tmp_path, monkeypatch):
+    monkeypatch.setattr(auth, "REPORT_QUEUE", tmp_path / "q.json")
+    sent = []
+    monkeypatch.setattr(auth, "_call", lambda url, body: sent.append(body) or {"ok": True})
+    auth.queue_event("open", "BC Cloud", "1.0")
+    auth.queue_event("install", "TVS", "1.2", ok=False, detail="code 1")
+    s = auth.Session("tok", "1A6813", "AP")
+    auth.flush_events(URL, s)
+    assert sent and sent[0]["action"] == "report" and len(sent[0]["events"]) == 2
+    assert sent[0]["events"][1]["ok"] is False
+    assert json.loads((tmp_path / "q.json").read_text()) == []

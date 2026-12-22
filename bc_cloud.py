@@ -813,6 +813,10 @@ class App(tk.Tk):
             self.show_login(message)
             return
         self.session = session
+        if not getattr(self, "_open_sent", False):
+            self._open_sent = True
+            auth.queue_event("open", "BC Cloud", up.APP_VERSION)
+        self.flush_report()
         who = f"{session.name}  ·  {session.user_id}" if session.name else session.user_id
         self.user_btn.config(text=f"👤 {who}  ·  Log out")
         self.user_btn.pack(side="right", padx=(0, 10), after=self.bell_btn)
@@ -846,6 +850,28 @@ class App(tk.Tk):
                 self.geometry(self._full_geo)
                 self._full_geo = None
             self.title("BC Cloud")
+
+    def flush_report(self) -> None:
+        url, s_ = self.lock_url, self.session
+        if url and s_:
+            threading.Thread(target=auth.flush_events, args=(url, s_), daemon=True).start()
+
+    def ask_rating(self) -> None:
+        """After a successful install: 1-5 stars, at most once a day."""
+        f = up.ROOT / "last_rating.txt"
+        try:
+            if time.time() - float(f.read_text()) < 24 * 3600:
+                return
+        except (OSError, ValueError):
+            pass
+        stars = lockui.ask_rating(self, C)
+        try:
+            f.write_text(str(time.time()))
+        except OSError:
+            pass
+        if stars:
+            auth.queue_event("rating", "BC Cloud", up.APP_VERSION, rating=stars)
+            self.flush_report()
 
     def locked(self) -> bool:
         return bool(self.lock_url) and self.session is None
@@ -995,6 +1021,7 @@ class App(tk.Tk):
                     up.uninstall_package(p)
             r = up.update_package(p, report, progress)
             results.append((p, r))
+            auth.queue_event("install", p.name, p.version, r.ok, "" if r.ok else r.message)
             self.events.put(("call", self._refresh_one, p.id, up.package_status(p)))
             self.events.put(("call", self._iw, "row", p.id, "✓ Verified" if r.ok else "✗ Failed",
                              "green" if r.ok else "red"))
@@ -1011,6 +1038,9 @@ class App(tk.Tk):
 
     def _install_done(self, results) -> None:
         failed = [(p, r) for p, r in results if not r.ok]
+        self.flush_report()
+        if any(r.ok for _, r in results):
+            self.after(1500, self.ask_rating)
         reboot = any(r.reboot for _, r in results)
         if self.install_win and self.install_win.winfo_exists():
             if failed:
@@ -1051,6 +1081,7 @@ class App(tk.Tk):
             for i, p in enumerate(pk):
                 self.events.put(("status", f"Removing {i + 1}/{len(pk)}: {p.name}...", "orange"))
                 r = up.uninstall_package(p)
+                auth.queue_event("uninstall", p.name, p.version, r.ok, "" if r.ok else r.message)
                 self.events.put(("call", self._refresh_one, p.id, up.package_status(p)))
                 if not r.ok:
                     failed.append(f"{p.name}: {r.message}")
@@ -1068,6 +1099,8 @@ class App(tk.Tk):
         def work():
             self.events.put(("status", f"Removing {p.name}...", "orange"))
             r = up.uninstall_package(p)
+            auth.queue_event("uninstall", p.name, p.version, r.ok, "" if r.ok else r.message)
+            self.flush_report()
             self.events.put(("call", self._refresh_one, p.id, up.package_status(p)))
             self.refresh_after = True
             self.events.put(("call", lambda: messagebox.showinfo("BC Cloud", f"{p.name} was uninstalled.")

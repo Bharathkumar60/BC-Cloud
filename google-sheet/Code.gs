@@ -260,10 +260,76 @@ function doPost(e) {
       touch_(a, b.app_version);
       return out_({ ok: true, user_id: a.id, name: a.name, bank: a.bank, messages: messages_() });
     }
+    if (b.action === 'report') {
+      if (!a || a.pc !== mid || String(b.token || '') !== token_(a.id, mid, a.password))
+        return out_({ ok: false, relogin: true, message: 'Please log in again.' });
+      var evs = (b.events || []).slice(0, 50), rows = [];
+      evs.forEach(function (ev) {
+        var t = +ev.t ? new Date(+ev.t * 1000) : new Date();
+        var r = Math.max(0, Math.min(5, +ev.rating || 0));
+        rows.push([t, a.id, a.name, String(b.pc_name || a.pcName || '').slice(0, 60), String(ev.type || '').slice(0, 20),
+                   String(ev.item || '').slice(0, 80), String(ev.ver || '').slice(0, 40),
+                   ev.type === 'rating' ? '' : (ev.ok ? 'OK' : 'FAILED'), r || '', String(ev.detail || '').slice(0, 200)]);
+      });
+      if (rows.length) {
+        var act = activitySheet_();
+        act.getRange(act.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
+      }
+      return out_({ ok: true, saved: rows.length });
+    }
     return out_({ ok: false, message: 'Unknown action' });
   } finally {
     lock.releaseLock();
   }
+}
+
+var ACTIVITY_HEADERS = ['Time', 'User ID', 'Name', 'PC Name', 'Event', 'Item', 'Version', 'Result', 'Rating', 'Details'];
+
+/** Sheet "Activity": one row per open / install / uninstall / rating sent by BC Cloud. */
+function activitySheet_() {
+  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName('Activity');
+  if (!sh) {
+    sh = ss.insertSheet('Activity');
+    sh.getRange(1, 1, 1, ACTIVITY_HEADERS.length).setValues([ACTIVITY_HEADERS]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+/** Admin report: per agent opens / installs / failures / uninstalls / last use / ratings, plus recent events. */
+function adminReport(t) {
+  needAdmin_(t);
+  var sh = SpreadsheetApp.getActive().getSheetByName('Activity');
+  var per = {}, recent = [], tz = Session.getScriptTimeZone(), counts = {};
+  if (sh && sh.getLastRow() > 1) {
+    var n = sh.getLastRow() - 1, start = Math.max(2, sh.getLastRow() - 20000 + 1);
+    var v = sh.getRange(start, 1, sh.getLastRow() - start + 1, ACTIVITY_HEADERS.length).getValues();
+    v.forEach(function (r) {
+      var id = String(r[1] || '').toUpperCase();
+      if (!id) return;
+      var p = per[id] || (per[id] = { id: id, name: r[2], pc: r[3], opens: 0, installs: 0, failed: 0, uninstalls: 0,
+                                       ratings: 0, ratingSum: 0, lastRating: '', last: 0, items: {} });
+      var ts = r[0] instanceof Date ? r[0].getTime() : 0, ev = String(r[4]);
+      if (ts > p.last) { p.last = ts; p.pc = r[3] || p.pc; p.name = r[2] || p.name; }
+      if (ev === 'open') p.opens++;
+      else if (ev === 'install') {
+        if (r[7] === 'OK') { p.installs++; p.items[r[5]] = 1; counts[r[5]] = (counts[r[5]] || 0) + 1; } else p.failed++;
+      } else if (ev === 'uninstall') p.uninstalls++;
+      else if (ev === 'rating' && +r[8]) { p.ratings++; p.ratingSum += +r[8]; p.lastRating = +r[8]; }
+    });
+    v.slice(-150).reverse().forEach(function (r) {
+      recent.push({ time: r[0] instanceof Date ? Utilities.formatDate(r[0], tz, 'dd-MM-yyyy HH:mm') : String(r[0]),
+                    id: r[1], name: r[2], event: r[4], item: r[5], ver: r[6], result: r[7], rating: r[8], detail: r[9] });
+    });
+  }
+  var agents = Object.keys(per).map(function (k) {
+    var p = per[k];
+    return { id: p.id, name: p.name, pc: p.pc, opens: p.opens, installs: p.installs, failed: p.failed,
+             uninstalls: p.uninstalls, items: Object.keys(p.items).join(', '), lastRating: p.lastRating,
+             avgRating: p.ratings ? Math.round(p.ratingSum / p.ratings * 10) / 10 : '',
+             last: p.last ? Utilities.formatDate(new Date(p.last), tz, 'dd-MM-yyyy HH:mm') : '' };
+  }).sort(function (x, y) { return y.opens - x.opens; });
+  return { agents: agents, recent: recent, items: counts };
 }
 
 /** Adds a WhatsApp column with a "Send" link per agent: opens WhatsApp with the agent's
@@ -488,6 +554,7 @@ function adminApi_(b) {
       case 'adminEditAgent': return { ok: true, data: adminEditAgent(b.token, b.user_id, b.agent || {}) };
       case 'adminEditMessage': return { ok: true, data: adminEditMessage(b.token, b.row, b.msg || {}) };
       case 'adminDeleteMessage': return { ok: true, data: adminDeleteMessage(b.token, b.row) };
+      case 'adminReport': return { ok: true, data: adminReport(b.token) };
       case 'adminChangePass': return { ok: true, token: adminChangePass(b.token, b.old_pass, b.new_pass) };
     }
     return { ok: false, message: 'Unknown action' };

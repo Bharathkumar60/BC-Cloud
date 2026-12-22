@@ -233,3 +233,50 @@ def login_mode(manifest_data: Optional[dict] = None) -> str:
     except OSError:
         mode = ""
     return mode if mode in LOGIN_MODES else "once"
+
+
+# ---------------------------------------------------------------- activity report for the admin page
+REPORT_QUEUE = up.ROOT / "report_queue.json"
+
+
+def queue_event(kind: str, item: str = "", version: str = "", ok: bool = True, detail: str = "",
+                rating: int = 0) -> None:
+    """Remember one event (open / install / uninstall / rating); sent with flush_events()."""
+    try:
+        q = json.loads(REPORT_QUEUE.read_text("utf-8"))
+        if not isinstance(q, list):
+            q = []
+    except (OSError, ValueError):
+        q = []
+    q.append({"t": int(time.time()), "type": kind, "item": item[:80], "ver": version[:40], "ok": bool(ok),
+              "detail": detail[:200], "rating": int(rating)})
+    try:
+        up.ROOT.mkdir(parents=True, exist_ok=True)
+        REPORT_QUEUE.write_text(json.dumps(q[-200:]), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def flush_events(url: str, s: "Session") -> None:
+    """Send queued events (keeps them when offline). Runs in a worker thread."""
+    if not url or not s:
+        return
+    try:
+        q = json.loads(REPORT_QUEUE.read_text("utf-8"))
+    except (OSError, ValueError):
+        return
+    if not q:
+        return
+    try:
+        _call(url, {"action": "report", "user_id": s.user_id, "token": s.token, "pc_name": pc_name(),
+                    "events": q[:50]})
+    except Offline:
+        return
+    except AuthError as e:
+        up.log.warning("report refused: %s", e)
+        return
+    try:
+        rest = json.loads(REPORT_QUEUE.read_text("utf-8"))[len(q[:50]):]
+        REPORT_QUEUE.write_text(json.dumps(rest), encoding="utf-8")
+    except (OSError, ValueError):
+        pass

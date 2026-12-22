@@ -427,16 +427,28 @@ function needAdmin_(t) {
   if (!good || (t !== good && t !== adminToken_(now - 1))) throw new Error('Please log in again.');
 }
 
-function adminLogin(user, pass) {
-  var cache = CacheService.getScriptCache(), fails = +(cache.get('fail_ADMINPAGE') || 0);
-  if (fails >= 5) throw new Error('Too many wrong tries. Wait 15 minutes.');
+/** A browser where the admin logged in before gets a signed key (kept in that browser only). Wrong tries from
+ *  other browsers lock only those (5 per 15 minutes, all of them together); the admin's own browser keeps its
+ *  own allowance, so a stranger guessing cannot lock the admin out. */
+function adminDevKey_() { var id = Utilities.getUuid(); return id + '.' + token_('DEV', id, 'adminpage'); }
+function adminDevOk_(k) {
+  var m = /^([0-9a-f-]{36})\.([0-9a-f]{64})$/.exec(String(k || ''));
+  return m && token_('DEV', m[1], 'adminpage') === m[2] ? m[1] : '';
+}
+
+function adminLogin(user, pass, dev) {
+  var cache = CacheService.getScriptCache(), devId = adminDevOk_(dev);
+  var key = devId ? 'fail_ADMINDEV_' + devId : 'fail_ADMINPAGE', limit = devId ? 10 : 5;
+  var fails = +(cache.get(key) || 0);
+  if (fails >= limit) throw new Error('Too many wrong tries. Wait 15 minutes.');
   var p = props_();
   if (!p.getProperty('ADMIN_PASS') || String(user || '').trim().toUpperCase() !== String(p.getProperty('ADMIN_USER')).toUpperCase()
       || String(pass || '') !== p.getProperty('ADMIN_PASS')) {
-    cache.put('fail_ADMINPAGE', String(fails + 1), 900);
+    cache.put(key, String(fails + 1), 900);
     throw new Error('Wrong admin ID or password');
   }
-  return adminToken_();
+  cache.remove(key);
+  return { token: adminToken_(), dev: devId ? dev : adminDevKey_() };
 }
 
 /** Admin changes their own password from the admin page; returns a fresh login token. */
@@ -696,7 +708,7 @@ function adminUploadPoster(t, data) {
 function adminApi_(b) {
   try {
     switch (b.action) {
-      case 'adminLogin': return { ok: true, token: adminLogin(b.user, b.pass) };
+      case 'adminLogin': var li = adminLogin(b.user, b.pass, b.dev); return { ok: true, token: li.token, dev: li.dev };
       case 'adminData': return { ok: true, data: adminData(b.token) };
       case 'adminSetDefaultPass': return { ok: true, data: adminSetDefaultPass(b.token, b.pass) };
       case 'adminAction': return { ok: true, data: adminAction(b.token, b.op, b.user_id) };

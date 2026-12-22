@@ -292,7 +292,8 @@ function call(action,extra){return post(Object.assign({action,token:T},extra||{}
 // login
 $('eye').onclick=()=>{const p=$('p'),h=p.type==='password';p.type=h?'text':'password';$('eye').textContent=h?'Hide':'Show'};
 $('lf').addEventListener('submit',ev=>{ev.preventDefault();$('err').textContent='';$('lb').textContent='Checking…';$('lb').disabled=true;
-  post({action:'adminLogin',user:$('u').value,pass:$('p').value}).then(j=>{T=j.token;try{sessionStorage.setItem('bct',T)}catch(e){}$('p').value='';start()})
+  let dev='';try{dev=localStorage.getItem('bcdev')||''}catch(e){}
+  post({action:'adminLogin',user:$('u').value,pass:$('p').value,dev}).then(j=>{T=j.token;try{sessionStorage.setItem('bct',T);if(j.dev)localStorage.setItem('bcdev',j.dev)}catch(e){}$('p').value='';start()})
   .catch(e=>{$('err').textContent=e.message}).finally(()=>{$('lb').textContent='Log in';$('lb').disabled=false})});
 function logout(){T='';try{sessionStorage.removeItem('bct')}catch(e){}$('app').style.display='none';$('login').style.display=''}
 $('out').onclick=logout;

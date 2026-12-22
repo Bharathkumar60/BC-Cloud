@@ -617,6 +617,31 @@ function adminSetDefaultPass(t, pass) {
   } finally { lock.releaseLock(); }
 }
 
+// ------------------------------------------------------------------ posters uploaded from the admin page
+// Saved in the Drive folder "BC Cloud posters" (made on first use), shared as "anyone with the link"
+// so every BC Cloud can download it. The admin page shrinks photos before sending them.
+function posterFolder_() {
+  var p = props_(), id = p.getProperty('POSTER_FOLDER');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
+  var f = DriveApp.createFolder('BC Cloud posters');
+  p.setProperty('POSTER_FOLDER', f.getId());
+  return f;
+}
+/** Run once from the editor to allow Drive access (Google asks for permission). */
+function authorizePosters() { posterFolder_(); }
+
+function adminUploadPoster(t, data) {
+  needAdmin_(t);
+  var m = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+\/=]+)$/.exec(String(data || ''));
+  if (!m) throw new Error('Choose a JPG or PNG image');
+  var bytes = Utilities.base64Decode(m[2]);
+  if (bytes.length > 3 * 1024 * 1024) throw new Error('Poster is too big (max 3 MB)');
+  var name = 'poster-' + Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyyMMdd-HHmmss') + (m[1] === 'png' ? '.png' : '.jpg');
+  var f = posterFolder_().createFile(Utilities.newBlob(bytes, 'image/' + m[1], name));
+  f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return { link: 'https://drive.google.com/file/d/' + f.getId() + '/view' };
+}
+
 function adminApi_(b) {
   try {
     switch (b.action) {
@@ -631,6 +656,7 @@ function adminApi_(b) {
       case 'adminEditMessage': return { ok: true, data: adminEditMessage(b.token, b.row, b.msg || {}) };
       case 'adminDeleteMessage': return { ok: true, data: adminDeleteMessage(b.token, b.row) };
       case 'adminReport': return { ok: true, data: adminReport(b.token) };
+      case 'adminUploadPoster': return { ok: true, data: adminUploadPoster(b.token, b.data) };
       case 'adminChangePass': return { ok: true, token: adminChangePass(b.token, b.old_pass, b.new_pass) };
     }
     return { ok: false, message: 'Unknown action' };

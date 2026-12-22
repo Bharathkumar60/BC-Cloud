@@ -196,7 +196,9 @@ table thead{display:none}table tr{display:grid;padding:8px 0;border-bottom:1px s
           <div class="editing" id="editbar" hidden><span id="edittx">Editing a sent notification</span><button class="sm ghost" id="cancel">Cancel</button></div>
           <div class="field"><label for="mt">Title</label><input id="mt" placeholder="Holiday notice" maxlength="80"></div>
           <div class="field"><label for="mx">Message</label><textarea id="mx" placeholder="Type the message for all agents"></textarea></div>
-          <div class="field"><label for="mp">Poster link <span class="muted">(optional)</span></label><input id="mp" placeholder="Google Drive image link, shared as 'Anyone with the link'"></div>
+          <div class="field"><label for="mp">Poster <span class="muted">(optional)</span></label>
+            <div class="toolbar"><button type="button" class="ghost" id="mpu">📷 Upload poster from PC</button><input id="mpf" type="file" accept="image/jpeg,image/png" hidden></div>
+            <input id="mp" style="margin-top:8px" placeholder="…or paste a Google Drive image link (shared as 'Anyone with the link')"></div>
           <button id="send">Send to all agents</button>
         </div>
         <div class="preview"><div class="muted" style="margin-bottom:10px">Preview: what agents see</div>
@@ -382,8 +384,9 @@ function drawAll(){
 // notifications
 function posterSrc(u){u=String(u||'').trim();if(!u)return'';const m=/\/d\/([\w-]{20,})|[?&]id=([\w-]{20,})/.exec(u);
   return m&&u.includes('drive.google.com')?'https://drive.google.com/thumbnail?id='+(m[1]||m[2])+'&sz=w800':u}
-let editRow=0;
+let editRow=0;const UP={link:'',data:''};   // last uploaded poster: preview it from the PC copy
 function pv(){$('pvt').textContent=$('mt').value||'Title';$('pvx').textContent=$('mx').value||'Your message appears here.';
+  if(UP.link&&$('mp').value.trim()===UP.link){$('pvi').hidden=false;if($('pvi').getAttribute('src')!==UP.data)$('pvi').src=UP.data;return}
   const src=posterSrc($('mp').value);$('pvi').hidden=!src;if(src&&$('pvi').getAttribute('src')!==src)$('pvi').src=src}
 ['mt','mx','mp'].forEach(i=>$(i).addEventListener('input',pv));
 $('pvi').onerror=()=>{$('pvi').hidden=true};
@@ -391,6 +394,19 @@ function setEdit(m){editRow=m?m.row:0;$('editbar').hidden=!m;$('ctitle').textCon
   $('send').textContent=m?'Save changes':'Send to all agents';$('mt').value=m?m.title:'';$('mx').value=m?m.text:'';$('mp').value=m?m.poster:'';pv();
   if(m)window.scrollTo({top:0,behavior:'smooth'})}
 $('cancel').onclick=()=>setEdit(null);
+// poster upload: shrink to at most 1600 px (JPEG) in the browser, then save it in the admin's Google Drive
+$('mpu').onclick=()=>$('mpf').click();
+$('mpf').onchange=()=>{const f=$('mpf').files[0];$('mpf').value='';if(!f)return;
+  if(!/^image\/(jpeg|png)$/.test(f.type))return toast('Choose a JPG or PNG image');
+  const img=new Image(),url=URL.createObjectURL(f);
+  img.onerror=()=>toast('This image could not be opened');
+  img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+    g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);const data=c.toDataURL('image/jpeg',0.85);
+    $('pvi').src=data;$('pvi').hidden=false;$('mpu').disabled=true;$('mpu').textContent='Uploading…';
+    call('adminUploadPoster',{data}).then(r=>{UP.link=r.link;UP.data=data;$('mp').value=r.link;toast('Poster uploaded');pv()}).catch(()=>pv())
+      .finally(()=>{$('mpu').disabled=false;$('mpu').textContent='📷 Upload poster from PC'})};
+  img.src=url};
 $('send').onclick=async()=>{const msg={title:$('mt').value,text:$('mx').value,poster:$('mp').value};
   if(!msg.title.trim()&&!msg.text.trim()&&!msg.poster.trim())return toast('Type a message first');
   if(editRow){if(!await ask('Save changes?','Agents see the changed notice again as a new pop-up.','Save'))return}

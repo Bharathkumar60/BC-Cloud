@@ -93,13 +93,13 @@ main section:not([data-p=agents]){max-width:1240px}
 .scroll{overflow:auto;max-height:calc(100vh - 250px);min-height:300px;border:1px solid var(--line);border-radius:12px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{background:#F7FAFE;text-align:left;font-weight:600;color:var(--muted);font-size:12.5px;padding:11px 12px;position:sticky;top:0;border-bottom:1px solid var(--line)}
-td{padding:11px 12px;border-bottom:1px solid #EEF2F7;vertical-align:middle}
+td{padding:10px 10px;border-bottom:1px solid #EEF2F7;vertical-align:middle}
 tr:hover td{background:#FAFCFF}
-td .id{font-weight:600}td .nm{color:var(--muted);font-size:12.5px}
+td .id{font-weight:600}td .nm{color:var(--muted);font-size:12.5px}td{white-space:nowrap}td.wrap{white-space:normal}.one{display:inline-flex;align-items:center;gap:6px}.live{width:9px;height:9px;border-radius:50%;background:#18A66C;box-shadow:0 0 0 3px #E2F6EC;display:inline-block}
 .pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600}
 .pill.ok{background:var(--green-bg);color:var(--green)}.pill.bad{background:var(--red-bg);color:var(--red)}
 .pill.wait{background:var(--orange-bg);color:#b8780e}
-.acts{display:flex;gap:6px;flex-wrap:wrap}
+.acts{display:flex;gap:6px;flex-wrap:wrap}details.am{display:inline-block;position:relative}details.am summary{cursor:pointer;white-space:nowrap;list-style:none;padding:6px 12px;border:1px solid var(--line);border-radius:8px;font-weight:600;font-size:13px;background:#fff}details.am summary::-webkit-details-marker{display:none}details.am[open] .acts{position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;box-shadow:0 8px 24px rgba(7,59,130,.15);width:300px}
 .result{margin-top:16px;background:var(--green-bg);border:1px solid #bfe8d4;border-radius:12px;padding:16px}
 .result .big{font:600 18px Poppins,sans-serif;margin:4px 0 10px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
@@ -217,7 +217,7 @@ table thead{display:none}table tr{display:grid;padding:8px 0;border-bottom:1px s
       <div class="top"><div><h1>Agents</h1><div class="muted" id="acount"></div></div><button class="ghost" data-go="add">Add agent</button></div>
       <div class="card">
         <div class="toolbar"><input id="q" placeholder="Search by name, User ID, mobile or PC"><select id="f"><option value="">All agents</option><option value="on">Logged in on a PC</option><option value="new">Not logged in yet</option><option value="blocked">Blocked</option></select></div>
-        <div class="scroll"><table><thead><tr><th>Agent</th><th>Mobile</th><th>Status</th><th>PC</th><th>Last seen</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table></div>
+        <div class="scroll"><table><thead><tr><th>User ID</th><th>Name</th><th>Mobile</th><th>Status</th><th>PC</th><th>Last seen</th><th>Version</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table></div>
         <div id="res"></div>
       </div>
       <form class="card" id="dpf" style="max-width:720px;display:none"><!-- not used: the admin gives each agent a New password. Remove display:none to bring it back. -->
@@ -234,10 +234,10 @@ table thead{display:none}table tr{display:grid;padding:8px 0;border-bottom:1px s
       <div class="stats" id="rstats"></div>
       <div class="card">
         <div class="toolbar"><input id="rq" placeholder="Search by name, User ID or PC"></div>
-        <div class="scroll"><table><thead><tr><th>Agent</th><th>Location</th><th>Opened</th><th>Installed</th><th>Failed</th><th>Uninstalled</th><th>Rating</th><th>Last used</th><th>Installed items</th></tr></thead><tbody id="rtb"><tr><td colspan="9" class="muted">Loading…</td></tr></tbody></table></div>
+        <div class="scroll"><table><thead><tr><th>User ID</th><th>Name</th><th>PC</th><th>Opened</th><th>Installed</th><th>Failed</th><th>Uninstalled</th><th>Rating</th><th>Last used</th><th>Installed items</th></tr></thead><tbody id="rtb"><tr><td colspan="10" class="muted">Loading…</td></tr></tbody></table></div>
       </div>
       <div class="card"><h2>Latest activity</h2><p class="muted">Newest first, last 150 events.</p>
-        <div class="scroll"><table><thead><tr><th>Date &amp; time</th><th>Agent</th><th>Location</th><th>Event</th><th>Item</th><th>Result</th></tr></thead><tbody id="rev"></tbody></table></div>
+        <div class="scroll"><table><thead><tr><th>Date &amp; time</th><th>User ID</th><th>Name</th><th>Event</th><th>Item</th><th>Result</th></tr></thead><tbody id="rev"></tbody></table></div>
       </div>
     </section>
 
@@ -311,9 +311,10 @@ function stars(n){n=+n||0;return n?'<span style="color:#F5A623">'+'★'.repeat(M
 function loadReport(say){$('rtb').innerHTML='<tr><td colspan="8" class="muted">Loading…</td></tr>';
   return call('adminReport').then(d=>{R=d;drawReport();if(say)toast('Updated')}).catch(()=>{})}
 // "22-12-2026 15:51" -> date + 3:51 PM (Indian time from the script)
-function when(t,ts){if(ts){const f=fmtT(ts).split(', ');return `${f[0]}<div class="muted">${f[1]}</div>`}
+function when(t,ts){if(ts){const f=fmtT(ts).split(', ');return `${f[0]}, ${f[1]}`}
   const m=/^(\d\d-\d\d-\d{4}) (\d\d):(\d\d)/.exec(t||'');if(!m)return esc(t||'-');const h=+m[2];
-  return `${m[1]}<div class="muted">${(h%12)||12}:${m[3]} ${h<12?'AM':'PM'}</div>`}
+  return `${m[1]}, ${(h%12)||12}:${m[3]} ${h<12?'AM':'PM'}`}
+function seenCell(a){const t=seenAt(a)?fmtT(seenAt(a)):(a.seen||'-');return `<span class="one">${isLive(a)?'<span class="live" title="Online now"></span>':''}${esc(t)}</span>`}
 function placeOf(id){const a=D&&D.agents?D.agents.find(x=>String(x.id).toUpperCase()===String(id).toUpperCase()):null;return a&&a.place?a.place:'-'}
 function drawReport(){if(!R)return;const A=R.agents,q=$('rq').value.trim().toLowerCase();
   const sum=k=>A.reduce((t,a)=>t+(+a[k]||0),0),rated=A.filter(a=>a.avgRating);
@@ -321,8 +322,8 @@ function drawReport(){if(!R)return;const A=R.agents,q=$('rq').value.trim().toLow
   $('rstats').innerHTML=[['📊','#EAF3FF',A.length,'Agents using BC Cloud'],['🖥️','#E9F8F1',sum('opens'),'Times opened'],['⬇️','#E8F9FD',sum('installs'),'Installs done'],['⭐','#FFF6E0',avg,'Average rating']]
     .map(([i,bg,n,l])=>`<div class="stat"><i style="background:${bg}">${i}</i><div><b>${n}</b><span>${l}</span></div></div>`).join('');
   const rows=A.slice().sort((x,y)=>(y.lastTs||parseSeen(y.last))-(x.lastTs||parseSeen(x.last))).filter(a=>!q||[a.id,a.name,a.pc,placeOf(a.id)].join(' ').toLowerCase().includes(q));
-  $('rtb').innerHTML=rows.length?rows.map(a=>`<tr><td><b>${esc(a.name||a.id)}</b><div class="muted">${esc(a.id)} · ${esc(a.pc||'-')}</div></td><td>${esc(placeOf(a.id))}</td><td>${a.opens}</td><td>${a.installs}</td><td>${a.failed?'<span style="color:#D93848">'+a.failed+'</span>':0}</td><td>${a.uninstalls}</td><td>${stars(a.lastRating)}${a.avgRating?'<div class="muted">avg '+a.avgRating+'</div>':''}</td><td>${when(a.last,a.lastTs)}</td><td class="muted" style="max-width:260px">${esc(a.items||'-')}</td></tr>`).join(''):'<tr><td colspan="9" class="muted">No activity yet. Agents on BC Cloud 25.7 or newer send it.</td></tr>';
-  $('rev').innerHTML=R.recent.slice().sort((x,y)=>(y.ts||0)-(x.ts||0)).map(e=>`<tr><td>${when(e.time,e.ts)}</td><td>${esc(e.name||e.id)}<div class="muted">${esc(e.id)}</div></td><td>${esc(placeOf(e.id))}</td><td>${esc(e.event)}</td><td>${esc(e.item)} ${esc(e.ver)}</td><td>${e.event==='rating'?stars(e.rating):(e.result==='FAILED'?'<span style="color:#D93848" title="'+esc(e.detail)+'">Failed</span>':esc(e.result))}</td></tr>`).join('')}
+  $('rtb').innerHTML=rows.length?rows.map(a=>`<tr><td class="id">${esc(a.id)}</td><td>${esc(a.name||'-')}</td><td>${esc(a.pc||'-')}</td><td>${a.opens}</td><td>${a.installs}</td><td>${a.failed?'<span style="color:#D93848">'+a.failed+'</span>':0}</td><td>${a.uninstalls}</td><td>${stars(a.lastRating)}${a.avgRating?'<div class="muted">avg '+a.avgRating+'</div>':''}</td><td>${when(a.last,a.lastTs)}</td><td class="muted" style="max-width:260px">${esc(a.items||'-')}</td></tr>`).join(''):'<tr><td colspan="10" class="muted">No activity yet. Agents on BC Cloud 25.7 or newer send it.</td></tr>';
+  $('rev').innerHTML=R.recent.slice().sort((x,y)=>(y.ts||0)-(x.ts||0)).map(e=>`<tr><td>${when(e.time,e.ts)}</td><td class="id">${esc(e.id)}</td><td>${esc(e.name||'-')}</td><td>${esc(e.event)}</td><td>${esc(e.item)} ${esc(e.ver)}</td><td>${e.event==='rating'?stars(e.rating):(e.result==='FAILED'?'<span style="color:#D93848" title="'+esc(e.detail)+'">Failed</span>':esc(e.result))}</td></tr>`).join('')}
 $('rq').addEventListener('input',drawReport);$('rrefresh').onclick=()=>loadReport(true);
 document.querySelector('nav button[data-v="report"]').addEventListener('click',()=>{if(!R)loadReport()});
 
@@ -357,7 +358,7 @@ function loadGH(){
   page(1).then(L=>{GH.rel=L.filter(r=>/^app-v/.test(r.tag_name)).map(r=>({v:r.tag_name.slice(5),d:(r.assets||[]).filter(a=>/^BC\.Cloud\.exe$/i.test(a.name)).reduce((n,a)=>n+a.download_count,0),at:r.published_at}));
     GH.downloads=GH.rel.reduce((n,r)=>n+r.d,0);drawAll()}).catch(()=>{GH.downloads='-';drawAll()});
 }
-const AH='<tr><th>Agent</th><th>Mobile</th><th>Status</th><th>PC</th><th>Place</th><th>Last seen</th></tr>';
+const AH='<tr><th>User ID</th><th>Name</th><th>Mobile</th><th>Status</th><th>PC</th><th>Last seen</th><th>Version</th></tr>';
 function drawGroup(){const q=$('gq').value.trim().toLowerCase();$('gq').style.display=G==='dl'?'none':'';
   $('gt').textContent=GT[G];
   if(G==='dl'){const R=(GH.rel||[]).filter(r=>r.d);$('gth').innerHTML='<tr><th>Version</th><th>Released</th><th>Downloads</th></tr>';
@@ -372,9 +373,9 @@ function drawGroup(){const q=$('gq').value.trim().toLowerCase();$('gq').style.di
   if(G==='new'){let L=D.agents.filter(isNew);const total=L.length;
     if(q)L=L.filter(a=>(a.id+' '+a.name+' '+a.mobile+' '+a.pc+' '+(a.place||'')).toLowerCase().includes(q));
     L.sort((a,b)=>firstAt(b)-firstAt(a)||seenAt(b)-seenAt(a));
-    $('gth').innerHTML='<tr><th>Agent</th><th>Mobile</th><th>Place</th><th>PC</th><th>First login</th><th>Version</th></tr>';
+    $('gth').innerHTML='<tr><th>User ID</th><th>Name</th><th>Mobile</th><th>PC</th><th>First login</th><th>Version</th></tr>';
     $('gc').textContent=`${total} agents started using BC Cloud on a PC (test IDs ${TEST_IDS.join(', ')} not counted). First-login dates are recorded from 22 Dec 2026.`;
-    $('gtb').innerHTML=L.slice(0,200).map(a=>`<tr><td><div class="id">${esc(a.id)}</div><div class="nm">${esc(a.name)}</div></td><td>${esc(a.mobile||'-')}</td><td>${esc(a.place||'-')}</td><td>${esc(a.pc)}</td><td>${esc(firstAt(a)?fmtT(firstAt(a)):(a.first||'before 22 Dec'))}</td><td>${esc(dv(a.ver))}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">No new users yet.</td></tr>';return}
+    $('gtb').innerHTML=L.slice(0,200).map(a=>`<tr><td class="id">${esc(a.id)}</td><td>${esc(a.name)}</td><td>${esc(a.mobile||'-')}</td><td>${esc(a.pc)}</td><td>${esc(firstAt(a)?fmtT(firstAt(a)):(a.first||'before 22 Dec'))}</td><td>${esc(dv(a.ver))}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">No new users yet.</td></tr>';return}
   let L=D.agents.filter(a=>G==='all'||(G==='pc'&&a.pc)||(G==='today'&&isToday(seenAt(a)))||(G==='blocked'&&/blocked/i.test(a.status))||
     (G==='latest'&&a.pc&&a.ver===lv)||(G==='old'&&a.pc&&a.ver!==lv));
   const total=L.length;
@@ -383,9 +384,9 @@ function drawGroup(){const q=$('gq').value.trim().toLowerCase();$('gq').style.di
   $('gth').innerHTML=AH;
   $('gc').textContent=`${total} agents`+(q?` · ${L.length} match`:'')+(L.length>200?' · showing first 200, search to find others':'');
   $('gtb').innerHTML=L.slice(0,200).map(a=>{const bl=/blocked/i.test(a.status);
-    return `<tr><td><div class="id">${esc(a.id)}</div><div class="nm">${esc(a.name)}</div></td><td>${esc(a.mobile||'-')}</td>
-    <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span></td><td>${esc(a.pc||'-')}</td><td>${esc(a.place||'-')}</td>
-    <td>${isLive(a)?'<span class="pill ok">Online now</span><br>':''}${esc(seenAt(a)?fmtT(seenAt(a)):(a.seen||'-'))}${a.ver?`<div class="nm">${esc(dv(a.ver))}</div>`:''}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">No agents in this group.</td></tr>';
+    return `<tr><td class="id">${esc(a.id)}</td><td>${esc(a.name)}</td><td>${esc(a.mobile||'-')}</td>
+    <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span></td><td>${esc(a.pc||'-')}</td>
+    <td>${seenCell(a)}</td><td class="nm">${a.ver?esc(dv(a.ver)):'-'}</td></tr>`}).join('')||'<tr><td colspan="7" class="muted">No agents in this group.</td></tr>';
 }
 $('stats').addEventListener('click',ev=>{const c=ev.target.closest('.stat');if(!c)return;G=c.dataset.g;
   document.querySelectorAll('#stats .stat').forEach(x=>x.classList.toggle('on',x===c));$('gq').value='';drawGroup()});
@@ -395,7 +396,7 @@ function drawAll(){
   $('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const lv=GH.latest,onLatest=A.filter(a=>a.pc&&lv&&a.ver===lv).length,old=A.filter(a=>a.pc&&lv&&a.ver!==lv).length;
   $('stats').innerHTML=[['all','👥','#EAF3FF',A.length,'Total agents'],['pc','💻','#E9F8F1',onpc,'Logged in on a PC'],['today','🟢','#E8F9FD',today,`Online today · ${A.filter(isLive).length} online now`],['blocked','⛔','#FFECEE',blocked,'Blocked'],
-    ['new','🆕','#F1EDFF',A.filter(isNew).length,'New users (first login)'],['latest','✅','#E9F8F1',lv?onLatest:'…',lv?`Updated to ${dv(lv)}`:'Updated'],['old','⚠️','#FFF4E5',lv?old:'…','On an old version'],['place','📍','#EAF3FF',new Set(A.filter(a=>a.pc&&a.place).map(a=>a.place)).size,'Places (agents on a PC)']]
+    ['new','🆕','#F1EDFF',A.filter(isNew).length,'New users (first login)'],['latest','✅','#E9F8F1',lv?onLatest:'…',lv?`Updated to ${dv(lv)}`:'Updated'],['old','⚠️','#FFF4E5',lv?old:'…','On an old version']]
     .map(([k,i,bg,n,l])=>`<div class="stat${G===k?' on':''}" data-g="${k}" title="Show these agents below"><i style="background:${bg}">${i}</i><div><b>${n}</b><span>${l}</span></div></div>`).join('');
   drawGroup();
   const rec=A.filter(a=>seenAt(a)).sort((a,b)=>seenAt(b)-seenAt(a)).slice(0,6);
@@ -467,14 +468,15 @@ function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value;
   $('acount').textContent=`${D.agents.length} agents`+(L.length!==D.agents.length?` · ${L.length} shown`:'');
   const more=L.length>250;L=L.slice(0,250);
   $('tb').innerHTML=L.map((a,i)=>{const bl=/blocked/i.test(a.status);
-    return `<tr><td><div class="id">${esc(a.id)}</div><div class="nm">${esc(a.name)}</div></td><td>${esc(a.mobile||'-')}</td>
+    return `<tr><td class="id">${esc(a.id)}</td><td>${esc(a.name)}</td><td>${esc(a.mobile||'-')}</td>
     <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span>${a.pwdefault?'<div class="nm" style="color:#D93848">No password yet: press New password</div>':''}</td><td>${esc(a.pc||'-')}</td>
-    <td>${isLive(a)?'<span class="pill ok">Online now</span><br>':''}${esc(seenAt(a)?fmtT(seenAt(a)):(a.seen||'-'))}${a.ver?`<div class="nm">${esc(dv(a.ver))}</div>`:''}</td>
-    <td><div class="acts" data-id="${esc(a.id)}">${bl?'<button class="sm green" data-a="unblock">Unblock</button>':'<button class="sm red" data-a="block">Block</button>'}
+    <td>${seenCell(a)}</td><td class="nm">${a.ver?esc(dv(a.ver)):'-'}</td>
+    <td class="wrap"><details class="am"><summary>Actions ▾</summary><div class="acts" data-id="${esc(a.id)}">${bl?'<button class="sm green" data-a="unblock">Unblock</button>':'<button class="sm red" data-a="block">Block</button>'}
     ${a.locked?'<button class="sm red" data-a="unlock" title="Locked for 15 minutes after many wrong passwords">🔓 Unlock</button>':''}${a.pc?'<button class="sm ghost" data-a="resetpc">Reset PC</button>':''}<button class="sm ghost" data-a="newpass">New password</button><button class="sm ghost" data-a="edit">Edit</button>
-    ${a.wa?`<a class="btn" href="${esc(a.wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="sm redo" data-a="delete">Delete</button>${NEWPW[a.id]?`<span class="npw" title="New password (shown only on this page)"><code>${esc(NEWPW[a.id])}</code><button class="sm green" data-copy="${esc(NEWPW[a.id])}">Copy</button></span>`:''}</div></td></tr>`}).join('')+
-    (more?'<tr><td colspan="6" class="muted">Showing 250. Search to find others.</td></tr>':'');
+    ${a.wa?`<a class="btn" href="${esc(a.wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="sm redo" data-a="delete">Delete</button></div></details>${a.locked?'<span class="pill bad" style="margin-left:6px">Locked</span>':''}${NEWPW[a.id]?`<span class="npw" title="New password (shown only on this page)"><code>${esc(NEWPW[a.id])}</code><button class="sm green" data-copy="${esc(NEWPW[a.id])}">Copy</button></span>`:''}</td></tr>`}).join('')+
+    (more?'<tr><td colspan="8" class="muted">Showing 250. Search to find others.</td></tr>':'');
 }
+document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('am')&&d.open)document.querySelectorAll('details.am[open]').forEach(x=>{if(x!==d)x.open=false})},true);
 const ACT={block:['Block this agent?','BC Cloud stops working on their PC until you unblock.','Block',1],
   unblock:['Unblock this agent?','They can use BC Cloud again.','Unblock'],
   unlock:['Unlock this agent?','They typed a wrong password too many times. Unlock lets them try again now, without waiting 15 minutes.','Unlock'],

@@ -29,16 +29,27 @@ def step(n=0):
     wins = fs()
     log.append(f"step {n}: fullscreen windows={len(wins)} grab={app.grab_current()}")
     if not wins:
-        print("\n".join(log)); print("RESULT PASS" if n == 2 else "RESULT FAIL"); (sys.stdout.flush(), os._exit)[1](0 if n == 2 else 1)
+        print("\n".join(log)); print("RESULT PASS" if n == 1 else "RESULT FAIL"); (sys.stdout.flush(), os._exit)[1](0 if n == 1 else 1)
     if n >= 4:
         print("\n".join(log)); print("RESULT FAIL (X did not close)"); (sys.stdout.flush(), os._exit)[1](1)
+    if n == 0:
+        from PIL import ImageGrab
+        pass
+        import base64, io
+        im = ImageGrab.grab(); im.thumbnail((1024, 768)); b = io.BytesIO(); im.save(b, "JPEG", quality=70)
+        print("Z B64:" + base64.b64encode(b.getvalue()).decode(), flush=True)
     click(xbtn(wins[0]))
     app.after(1500, lambda: step(n + 1))
 
 def start():
+    from PIL import Image, ImageDraw
+    lockui.POSTERS.mkdir(parents=True, exist_ok=True)
+    im = Image.new("RGB", (1200, 1600), "#087BEF"); ImageDraw.Draw(im).rectangle([60, 60, 1140, 1540], outline="white", width=20)
+    im.save(lockui.POSTERS / "poster.png")
+    lockui.fetch_poster = lambda m: lockui.POSTERS / "poster.png"
     auth.MESSAGES_FILE.write_text(json.dumps([
-        {"id": "a1", "date": "22-12-2026", "title": "First **bold** message", "text": "Line one\n**Bold line**", "image": ""},
-        {"id": "a2", "date": "22-12-2026", "title": "Second", "text": "Two", "image": ""}]), encoding="utf-8")
+        {"id": "a1", "date": "22-12-2026", "title": "First **bold** message", "text": "Dear VLEs,\nComplete the **SSS Weekly Targets** this month.\n**No Target - No Continuation of Services.**", "image": ""},
+        {"id": "a2", "date": "22-12-2026", "title": "", "text": "", "image": "poster"}]), encoding="utf-8")
     app._on_auth(auth.Session("t", "BC10001", "Ravi", "SBI"), "")
     if not hidden:
         app.hide_to_tray() if sys.argv[1] == "closed" else None

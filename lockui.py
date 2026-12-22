@@ -390,8 +390,7 @@ class MessagesWindow(tk.Toplevel):
             tk.Label(head, text="NEW", bg=C["red"], fg="white", font=("Segoe UI", 7, "bold"), padx=5).pack(side="left", padx=8)
         tk.Label(head, text=m.get("date", ""), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(side="right")
         if m.get("text"):
-            tk.Label(f, text=m["text"], bg="white", fg=C["text"], font=("Segoe UI", 10), justify="left",
-                     wraplength=560, anchor="w").pack(fill="x", padx=12, pady=(6, 4))
+            rich_text(f, m["text"], "white", C["text"], 10, 560, C["navy"]).pack(fill="x", padx=12, pady=(6, 4))
         if m.get("image"):
             holder = tk.Label(f, text="Loading poster…", bg="white", fg=C["muted"], cursor="hand2")
             holder.pack(padx=12, pady=(4, 10))
@@ -417,54 +416,118 @@ class MessagesWindow(tk.Toplevel):
 
 # ---------------------------------------------------------------- pop-up without the main window
 
-def _fullscreen_card(win, colors: dict, msg: dict, idx: int, count: int, close) -> None:
-    """Fill a full-screen window with one message: dark backdrop, white card, poster, X only."""
+def rich_text(parent, text: str, bg: str, fg: str, size: int, width_px: int, bold_color: str | None = None):
+    """Read-only text where **words** show in bold (the stars are hidden). Height fits the text."""
+    import re
+    import tkinter.font as tkfont
+    f = tkfont.Font(family="Segoe UI", size=size)
+    t = tk.Text(parent, bg=bg, fg=fg, bd=0, highlightthickness=0, wrap="word", font=f, cursor="arrow",
+                width=max(10, width_px // max(1, f.measure("0"))), height=1, padx=0, pady=0, takefocus=0)
+    t.tag_configure("b", font=("Segoe UI", size, "bold"), foreground=bold_color or fg)
+    for i, part in enumerate(re.split(r"\*\*(.+?)\*\*", str(text or ""), flags=re.S)):
+        if part:
+            t.insert("end", part, ("b",) if i % 2 else ())
+    t.configure(state="disabled")
+
+    def fit(_=None):
+        try:
+            n = t.count("1.0", "end", "displaylines")
+            t.configure(height=max(1, (n[0] if isinstance(n, tuple) else n or 1)))
+        except tk.TclError:
+            pass
+    t.bind("<Configure>", fit)
+    t.after(10, fit)
+    return t
+
+
+def _fullscreen_all(win, colors: dict, messages: list, close) -> None:
+    """All new messages on one screen: the text on the left, the posters in a box on the right."""
     for w in win.winfo_children():
         w.destroy()
     sw, sh = win.winfo_screenwidth(), win.winfo_screenheight()
-    win.configure(bg="#0B1E3F")
-    tk.Button(win, text="✕", command=close, bg="#0B1E3F", fg="white", activebackground="#C62828",
-              activeforeground="white", bd=0, relief="flat", font=("Segoe UI", 20), cursor="hand2",
-              width=3).place(relx=1, x=-14, y=10, anchor="ne")
-    if count > 1:
-        tk.Label(win, text=f"{idx + 1} of {count}", bg="#0B1E3F", fg="#9FB6DA",
-                 font=("Segoe UI", 10)).place(relx=1, x=-104, y=26, anchor="ne")
+    bg = "#0B1E3F"
+    win.configure(bg=bg)
+    posters = [m for m in messages if m.get("image")]
+    texts = [m for m in messages if (m.get("title") or m.get("text")) or not m.get("image")]
+    side = bool(posters) and bool(texts) and sw >= 1000           # side by side on normal screens
     card = tk.Frame(win, bg="white")
     card.place(relx=0.5, rely=0.5, anchor="center")
     head = tk.Frame(card, bg=colors["navy"])
     head.pack(fill="x")
     tk.Label(head, text="🔔  Message from BC Cloud", bg=colors["navy"], fg="white",
              font=("Segoe UI Semibold", 12)).pack(side="left", padx=20, pady=12)
-    tk.Label(head, text=msg.get("date", ""), bg=colors["navy"], fg="#BFD3F2",
+    dates = sorted({m.get("date", "") for m in messages if m.get("date")})
+    tk.Label(head, text=", ".join(dates[-2:]), bg=colors["navy"], fg="#BFD3F2",
              font=("Segoe UI", 9)).pack(side="right", padx=20)
     body = tk.Frame(card, bg="white")
     body.pack(fill="both", padx=28, pady=(18, 24))
-    cw = min(900, int(sw * 0.62))
-    tk.Label(body, text=msg.get("title") or "Message", bg="white", fg=colors["navy"],
-             font=("Segoe UI", 22, "bold"), wraplength=cw, justify="left").pack(anchor="w")
-    if msg.get("text"):
-        tk.Label(body, text=msg["text"], bg="white", fg=colors["text"], font=("Segoe UI", 13),
-                 wraplength=cw, justify="left").pack(anchor="w", pady=(10, 0))
-    if msg.get("image"):
-        holder = tk.Label(body, text="Loading poster…", bg="white", fg=colors["muted"], font=("Segoe UI", 10))
-        holder.pack(pady=(16, 0))
-        max_h = int(sh * 0.55)
+    total_w = min(1240 if side else 900, int(sw * (0.86 if side else 0.62)))
+    pw = int(total_w * 0.42) if side else total_w
+    tw = total_w - pw - 28 if side else total_w
+    max_h = int(sh * (0.66 if side else 0.5))
+    if texts:
+        left = tk.Frame(body, bg="white")
+        left.pack(side="left" if side else "top", fill="both", anchor="n")
+        for i, m in enumerate(texts):
+            if i:
+                tk.Frame(left, bg=colors.get("line", "#E3E9F2"), height=1).pack(fill="x", pady=14)
+            tk.Label(left, text=m.get("title") or "Message", bg="white", fg=colors["navy"],
+                     font=("Segoe UI", 20 if len(texts) == 1 else 16, "bold"), wraplength=tw,
+                     justify="left").pack(anchor="w")
+            if m.get("text"):
+                rich_text(left, m["text"], "white", colors["text"], 12 if len(texts) == 1 else 11, tw,
+                          colors["navy"]).pack(anchor="w", fill="x", pady=(8, 0))
+    if posters:
+        box = tk.Frame(body, bg="#EEF3FA", highlightbackground="#C9D8EC", highlightthickness=1)
+        box.pack(side="right" if side else "top", padx=(28, 0) if side else 0, pady=(0, 0) if side else (16, 0),
+                 anchor="n")
+        holder = tk.Label(box, text="Loading poster…", bg="#EEF3FA", fg=colors["muted"], font=("Segoe UI", 10),
+                          width=pw // 8, height=max(6, max_h // 40))
+        holder.pack(padx=8, pady=8)
+        nav = tk.Frame(box, bg="#EEF3FA")
+        state = {"i": 0, "imgs": {}}
 
-        def work():
-            p = fetch_poster(msg)
+        def show(i):
+            state["i"] = i % len(posters)
+            img = state["imgs"].get(state["i"])
+            if img:
+                holder.config(image=img, text="", width=0, height=0)
+            elif state["imgs"].get(state["i"], 0) is None:
+                holder.config(image="", text="Open BC Cloud to see the poster.")
+            else:
+                holder.config(image="", text="Loading poster…")
+            if len(posters) > 1:
+                count.config(text=f"Poster {state['i'] + 1} of {len(posters)}")
+        if len(posters) > 1:
+            nav.pack(fill="x", padx=8, pady=(0, 8))
+            tk.Button(nav, text="◀", command=lambda: show(state["i"] - 1), bd=0, bg="#EEF3FA", cursor="hand2",
+                      font=("Segoe UI", 12)).pack(side="left")
+            tk.Button(nav, text="▶", command=lambda: show(state["i"] + 1), bd=0, bg="#EEF3FA", cursor="hand2",
+                      font=("Segoe UI", 12)).pack(side="right")
+            count = tk.Label(nav, bg="#EEF3FA", fg=colors["muted"], font=("Segoe UI", 9))
+            count.pack()
 
-            def show():
+        def work(i, m):
+            p = fetch_poster(m)
+
+            def done():
                 if not holder.winfo_exists():
                     return
-                img = _fit_image(p, cw, max_h) if p else None
-                if img:
-                    win._fs_img = img
-                    holder.config(image=img, text="")
-                else:
-                    holder.config(text="Open BC Cloud to see the poster.")
-            win.after(0, show)
-        threading.Thread(target=work, daemon=True).start()
-    tk.Frame(card, bg="white", width=cw + 56, height=1).pack()
+                state["imgs"][i] = _fit_image(p, pw - 16, max_h) if p else None
+                if state["i"] == i:
+                    show(i)
+            win.after(0, done)
+        for i, m in enumerate(posters):
+            threading.Thread(target=work, args=(i, m), daemon=True).start()
+        if len(posters) > 1:
+            show(0)
+    # big X (top right) + Esc: one close for everything on this screen
+    xb = tk.Button(win, text="✕", command=close, bg=bg, fg="white", activebackground="#C62828",
+                   activeforeground="white", bd=0, relief="flat", font=("Segoe UI", 28), cursor="hand2", width=3)
+    xb.place(relx=1, x=-10, y=6, anchor="ne")
+    tk.Label(win, text="Press ✕ or Esc to close", bg=bg, fg="#9FB6DA", font=("Segoe UI", 9)).place(
+        relx=1, x=-14, y=78, anchor="ne")
+    xb.lift()
 
 
 def _fit_image(path: Path, width: int, height: int):
@@ -481,7 +544,7 @@ def _fit_image(path: Path, width: int, height: int):
 
 
 def show_fullscreen(messages: list, colors: dict, master=None, on_done=None) -> None:
-    """New admin messages cover the whole screen, one after another. Only the ✕ closes them."""
+    """New admin messages cover the whole screen, all on one screen (posters beside the text). ✕ or Esc closes."""
     if not messages:
         return
     own = master is None
@@ -492,17 +555,15 @@ def show_fullscreen(messages: list, colors: dict, master=None, on_done=None) -> 
     win.attributes("-topmost", True)
     win.protocol("WM_DELETE_WINDOW", lambda: None)       # Alt+F4 does nothing: use the ✕
     mark(messages, seen=True, popped=True)
-    state = {"i": 0}
 
-    def close():
-        state["i"] += 1
-        if state["i"] < len(messages):
-            _fullscreen_card(win, colors, messages[state["i"]], state["i"], len(messages), close)
+    def close(_=None):
+        if not win.winfo_exists():
             return
         win.destroy()
         if on_done:
             on_done()
-    _fullscreen_card(win, colors, messages[0], 0, len(messages), close)
+    _fullscreen_all(win, colors, messages[:6], close)
+    win.bind("<Escape>", close)
     win.focus_force()
     try:
         win.bell()

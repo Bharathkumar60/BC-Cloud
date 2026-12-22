@@ -296,7 +296,7 @@
     "allow": [
       "*"
     ],
-    "mode": "block",
+    "mode": "allow",
     "off_for": [],
     "restart_l1": true
   }

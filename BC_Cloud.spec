@@ -2,8 +2,8 @@
 a = Analysis(
     ["bc_cloud.py"],
     datas=[("config/manifest-v2.json", "."), ("BC_Cloud.ico", "."), ("bc_cloud_logo.png", "."), ("netfx_machine.config", "."),
-           ("link_bc.png", "."), ("link_b.png", "."), ("link_sbi.png", "."),
-           ("link_bc.ico", "."), ("link_b.ico", "."), ("link_sbi.ico", ".")],
+           ("link_bc.png", "."), ("link_b.png", "."), ("link_sbikiosk.png", "."),
+           ("link_bc.ico", "."), ("link_b.ico", "."), ("link_sbikiosk.ico", ".")],
     hiddenimports=["updater", "tools", "auth", "lockui", "PIL.Image", "PIL.ImageTk", "certifi", "pystray", "pystray._win32"],
 )
 pyz = PYZ(a.pure)

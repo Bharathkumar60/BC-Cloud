@@ -43,7 +43,7 @@ KIOSK_URLS = {
     "Axis Bank Kiosk": "https://cscaxiskbs.in/",
 }
 QUICK_LINKS = (
-    ("link_sbi.png", "SBI Kiosk", "https://fi.sbi.bank.in/unifyapp/login/"),
+    ("link_sbikiosk.png", "SBI Kiosk", "https://fi.sbi.bank.in/unifyapp/login/"),
     ("link_bc.png", "BC Cloud", "https://www.bccloud.in/"),
     ("link_b.png", "SBI BC Portal", "http://sbibc.csccloud.in/vle/login.jsp"),
 )

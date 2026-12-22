@@ -919,6 +919,7 @@ class App(tk.Tk):
             self._open_sent = True
             auth.queue_event("open", "BC Cloud", up.APP_VERSION)
         self.flush_report()
+        self.after(2000, self.poll_messages)         # check in at once ("online now" on the admin page)
         self.user_btn.config(text=f"👤 {session.user_id}  ▾")      # full name is in the menu
         self.user_btn.pack(side="right", padx=(0, 10), after=self.bell_btn)
         self.pw_btn.pack(side="right", padx=(0, 6), after=self.user_btn)

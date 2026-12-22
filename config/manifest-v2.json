@@ -174,7 +174,7 @@
       ],
       "required": false,
       "version": "1.2.0",
-      "url": "",
+      "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-tvs-1.2/TVS-Speed40Plus-Printer-1.2.zip",
       "sha256": "9f04848e5705fa74d3ddd1fdee40ae9e6e9df3e8467f16419fb56defb996ff10",
       "installer_type": "zip",
       "uninstall_first": false,
@@ -191,12 +191,7 @@
       ],
       "detect_registry": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Print\\Printers\\Compuprint SP40PlusT",
       "notes": "Compuprint USB virtual COM port driver + SP40Plus driver + printer 'Compuprint SP40PlusT' on the printer's COM port (as in the TCS video). PeriServices untouched.",
-      "group": "Passbook printer",
-      "testers": [
-        "1A6813",
-        "RDTEST"
-      ],
-      "trial_url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-tvs-1.2/TVS-Speed40Plus-Printer-1.2.zip"
+      "group": "Passbook printer"
     },
     {
       "id": "epson-plq20",
@@ -230,11 +225,12 @@
       "installer_type": "zip",
       "uninstall_first": false,
       "match": [
+        "EPSON PLQ-50CSK",
         "EPSON PLQ-22",
         "EPSON Scan for Business"
       ],
       "notes": "Epson setup window opens: click Next / Finish. Then PLQ20W32.dll + settings.ini are copied to C:\\TCSKioskPinpad\\bin (field installation manual).",
-      "sha256": "7e797699d435bb4bfee4bf54e00dcda9c55c9b86524a4ad4edc6711fe4dbb95d",
+      "sha256": "f9edd9c9fd07411ff344bd80361aaadcf3dafabdcb2a1f07035e9d9acce60522",
       "install_cmd": [
         "powershell.exe",
         "-NoProfile",
@@ -247,7 +243,7 @@
         "1A6813",
         "RDTEST"
       ],
-      "trial_url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-printers-2026-12-22/Epson-PLQ50-Driver.zip",
+      "trial_url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-epson-1.1/Epson-PLQ50-Driver-1.1.zip",
       "detect_paths": [
         "C:\\TCSKioskPinpad\\bin\\PLQ20W32.dll",
         "%ProgramFiles(x86)%\\EPSON\\PLQ-Driver"

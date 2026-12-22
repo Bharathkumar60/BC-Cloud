@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [keepdefault, winsxs, minimal]
+        mode: [keepdefault, winsxs, bundled]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

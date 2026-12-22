@@ -23,8 +23,8 @@ for d, _ in up._netfx_config_dirs():
         p = d / f
         if p.exists():
             os.remove(p)
-    if mode == "minimal":   # hide WinSxS by making it look like other Framework copies are gone too
-        up._winsxs_machine_config = lambda arch: None
+if mode == "bundled":   # only the copy shipped inside BC Cloud is left
+    up._winsxs_machine_config = lambda arch: None
 print("broken:"); ok = ps(); assert not ok, "expected PowerShell to fail with machine.config gone"
 print("fixed:", up.repair_dotnet_config())
 assert ps(), "PowerShell still broken after repair"

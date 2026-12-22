@@ -929,10 +929,20 @@ def run(cmd: list[str], timeout: int, cwd: Optional[Path] = None, output: Option
             out.close()
 
 
-MIN_MACHINE_CONFIG = """<?xml version="1.0" encoding="UTF-8" ?>
-<configuration>
-</configuration>
-"""
+def _bundled_machine_config() -> Path:
+    """Clean machine.config.default (.NET 4.8, from a fresh Windows image) shipped inside the exe."""
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    return base / "netfx_machine.config"
+
+
+def _good_config(p: Path) -> bool:
+    try:
+        if p.stat().st_size < 20000:      # newer WinSxS folders hold only a small delta file
+            return False
+        with open(p, "rb") as f:
+            return f.read(64).lstrip(b"\xef\xbb\xbf").startswith(b"<?xml")
+    except OSError:
+        return False
 
 
 def _netfx_config_dirs() -> list[tuple[Path, str]]:
@@ -942,21 +952,21 @@ def _netfx_config_dirs() -> list[tuple[Path, str]]:
 
 
 def _winsxs_machine_config(arch: str) -> Optional[Path]:
-    """Find a Windows-shipped machine.config(.default) in the component store."""
-    sxs = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "WinSxS"
-    best = None
+    """Find the full Windows-shipped machine.config.default in the component store."""
+    sxs = Path(os.environ.get("SystemRoot", r"C:\\Windows")) / "WinSxS"
+    found = []
     try:
         for d in os.scandir(sxs):
             n = d.name.lower()
-            if not (d.is_dir() and n.startswith(arch + "_") and "netfx4" in n and "machine" in n):
+            if not (n.startswith(arch + "_netfx4-machine_config_") and d.is_dir()):
                 continue
             for f in ("machine.config.default", "machine.config"):
                 p = Path(d.path) / f
-                if p.is_file() and p.stat().st_size > 1000:
-                    best = p              # later (newer) versions sort last
+                if _good_config(p):
+                    found.append(p)
     except OSError as e:
         log.warning("WinSxS scan: %s", e)
-    return best
+    return found[0] if found else None
 
 
 def repair_dotnet_config() -> list[str]:
@@ -976,17 +986,18 @@ def repair_dotnet_config() -> list[str]:
         sxs = _winsxs_machine_config(arch)
         if sxs:
             sources.append(sxs)
+        sources.append(_bundled_machine_config())
         try:
             for src in sources:
-                if src.is_file() and src.stat().st_size > 1000:
+                if _good_config(src):
                     shutil.copy2(src, target)
                     if not (cfg_dir / "machine.config.default").exists():
                         shutil.copy2(src, cfg_dir / "machine.config.default")
                     log.warning("restored %s from %s", target, src)
                     break
             else:
-                target.write_text(MIN_MACHINE_CONFIG, encoding="utf-8")
-                log.warning("restored %s with a minimal file", target)
+                log.error("no good machine.config source for %s", target)
+                continue
             fixed.append(str(target))
         except OSError as e:
             log.error("cannot restore %s: %s", target, e)

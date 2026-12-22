@@ -1,6 +1,21 @@
 name: Test machine.config repair
 on: workflow_dispatch
 jobs:
+  capture:
+    runs-on: windows-latest
+    steps:
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory netfx | Out-Null
+          Copy-Item C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Config\machine.config.default netfx\machine64.config
+          Copy-Item C:\Windows\Microsoft.NET\Framework\v4.0.30319\Config\machine.config.default netfx\machine32.config
+          Get-FileHash netfx\* | Format-Table -AutoSize | Out-String -Width 300
+          $b = [IO.File]::ReadAllBytes((Get-ChildItem C:\Windows\WinSxS\amd64_netfx4-machine_config_*\machine.config | Select -First 1).FullName)[0..7]
+          "WinSxS header: " + (($b | % { $_.ToString('X2') }) -join ' ')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: netfx
+          path: netfx/
   test:
     runs-on: windows-latest
     strategy:

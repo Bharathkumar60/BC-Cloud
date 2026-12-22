@@ -29,9 +29,9 @@ def step(n=0):
     wins = fs()
     log.append(f"step {n}: fullscreen windows={len(wins)} grab={app.grab_current()}")
     if not wins:
-        print("\n".join(log)); print("RESULT PASS" if n == 2 else "RESULT FAIL"); os._exit(0 if n == 2 else 1)
+        print("\n".join(log)); print("RESULT PASS" if n == 2 else "RESULT FAIL"); (sys.stdout.flush(), os._exit)[1](0 if n == 2 else 1)
     if n >= 4:
-        print("\n".join(log)); print("RESULT FAIL (X did not close)"); os._exit(1)
+        print("\n".join(log)); print("RESULT FAIL (X did not close)"); (sys.stdout.flush(), os._exit)[1](1)
     click(xbtn(wins[0]))
     app.after(1500, lambda: step(n + 1))
 
@@ -46,5 +46,5 @@ def start():
     app.after(2500, step)
 
 app.after(3000, start)
-app.after(60000, lambda: (print("\n".join(log)), print("RESULT TIMEOUT"), os._exit(1)))
+app.after(60000, lambda: (print("\n".join(log)), print("RESULT TIMEOUT"), (sys.stdout.flush(), os._exit)[1](1)))
 app.mainloop()

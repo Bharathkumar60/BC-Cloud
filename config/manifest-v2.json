@@ -299,7 +299,10 @@
       "*.sbi.co.in",
       "sbi.co.in",
       "*.onlinesbi.sbi",
-      "*.sbi"
+      "*.sbi",
+      "fonts.googleapis.com",
+      "fonts.gstatic.com",
+      "*.smartscreen.microsoft.com"
     ],
     "testers": [
       "1A6813",

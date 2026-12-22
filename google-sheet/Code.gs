@@ -117,7 +117,8 @@ function setupSheet() {
 
 function newPassword_() {
   var a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', p = '';
-  for (var i = 0; i < 8; i++) p += a.charAt(Math.floor(Math.random() * a.length));
+  var r = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Utilities.getUuid() + Date.now());
+  for (var i = 0; i < 8; i++) p += a.charAt((r[i] & 255) % a.length);   // not Math.random: hard to guess
   return p;
 }
 

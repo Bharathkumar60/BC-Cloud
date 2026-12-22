@@ -225,6 +225,7 @@ table thead{display:none}table tr{display:grid;padding:8px 0;border-bottom:1px s
         <p class="muted" id="dps">One password that every new agent uses for the first login. BC Cloud then makes them choose their own password.
           Agents who already logged in on a PC keep their own password. The default is kept only in your Google script, not on GitHub.</p>
         <div class="toolbar"><input id="dpw" type="password" autocomplete="new-password" placeholder="Default password (at least 6 characters)"><button type="submit" id="dpb">Save default password</button></div>
+        <p id="dpst" style="margin:8px 0 0"></p>
       </form>
     </section>
 
@@ -326,7 +327,7 @@ document.querySelector('nav button[data-v="report"]').addEventListener('click',(
 
 // keep the numbers live: refresh every minute while this page is open and in front
 setInterval(()=>{if(T&&!document.hidden&&$('dlg').style.display!=='grid'&&!$('eb')?.offsetParent)load()},60000);
-function load(say){if(say||!GH.rel)loadGH();return call('adminData').then(d=>{D=d;$('dpb').textContent=d.defaultSet?'Change default password':'Save default password';const up=!!d.posterUpload;$('mpu').disabled=!up;$('mpu').textContent=up?'📷 Upload poster from PC':'📷 Upload from PC (waiting for Google Drive permission)';drawAll();if(say)toast('Updated')}).catch(()=>{})}
+function load(say){if(say||!GH.rel)loadGH();return call('adminData').then(d=>{D=d;$('dpb').textContent=d.defaultSet?'Change default password':'Save default password';$('dpst').innerHTML=d.defaultSet?'<b style="color:#18A66C">✓ Default password is saved.</b>':'<b style="color:#D93848">✗ Default password is NOT saved yet. New agents cannot log in until you save it.</b>';const up=!!d.posterUpload;$('mpu').disabled=!up;$('mpu').textContent=up?'📷 Upload poster from PC':'📷 Upload from PC (waiting for Google Drive permission)';drawAll();if(say)toast('Updated')}).catch(()=>{})}
 
 // Times: the server sends real timestamps (seenTs/firstTs); the text is only a fallback. Everything in Indian time.
 const IST=5.5*3600e3;

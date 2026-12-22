@@ -471,7 +471,7 @@ def _fullscreen_all(win, colors: dict, messages: list, close) -> None:
         for i, m in enumerate(texts):
             if i:
                 tk.Frame(left, bg=colors.get("line", "#E3E9F2"), height=1).pack(fill="x", pady=14)
-            tk.Label(left, text=m.get("title") or "Message", bg="white", fg=colors["navy"],
+            tk.Label(left, text=(m.get("title") or "Message").replace("**", ""), bg="white", fg=colors["navy"],
                      font=("Segoe UI", 20 if len(texts) == 1 else 16, "bold"), wraplength=tw,
                      justify="left").pack(anchor="w")
             if m.get("text"):
@@ -507,18 +507,27 @@ def _fullscreen_all(win, colors: dict, messages: list, close) -> None:
             count = tk.Label(nav, bg="#EEF3FA", fg=colors["muted"], font=("Segoe UI", 9))
             count.pack()
 
-        def work(i, m):
-            p = fetch_poster(m)
+        paths: dict = {}
 
-            def done():
-                if not holder.winfo_exists():
-                    return
-                state["imgs"][i] = _fit_image(p, pw - 16, max_h) if p else None
-                if state["i"] == i:
-                    show(i)
-            win.after(0, done)
+        def work(i, m):
+            try:
+                paths[i] = fetch_poster(m)
+            except Exception:  # noqa: BLE001
+                paths[i] = None
+
+        def poll():                                   # Tk only from the main thread: pick up finished downloads
+            if not holder.winfo_exists():
+                return
+            for i in list(paths):
+                if i not in state["imgs"]:
+                    state["imgs"][i] = _fit_image(paths[i], pw - 16, max_h) if paths[i] else None
+                    if state["i"] == i:
+                        show(i)
+            if len(state["imgs"]) < len(posters):
+                win.after(200, poll)
         for i, m in enumerate(posters):
             threading.Thread(target=work, args=(i, m), daemon=True).start()
+        win.after(100, poll)
         if len(posters) > 1:
             show(0)
     # big X (top right) + Esc: one close for everything on this screen
@@ -526,7 +535,7 @@ def _fullscreen_all(win, colors: dict, messages: list, close) -> None:
                    activeforeground="white", bd=0, relief="flat", font=("Segoe UI", 28), cursor="hand2", width=3)
     xb.place(relx=1, x=-10, y=6, anchor="ne")
     tk.Label(win, text="Press ✕ or Esc to close", bg=bg, fg="#9FB6DA", font=("Segoe UI", 9)).place(
-        relx=1, x=-14, y=78, anchor="ne")
+        relx=1, x=-96, y=30, anchor="ne")
     xb.lift()
 
 

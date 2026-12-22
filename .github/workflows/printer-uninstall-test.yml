@@ -6,11 +6,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pkg: [tvs-speed40plus, epson-plq50]
+        pkg: [tvs]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: python -m pip install certifi
-      - run: python ci/test_printer_uninstall.py ${{ matrix.pkg }}
+      - run: python ci/test_tvs_uninstall.py

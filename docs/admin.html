@@ -321,9 +321,11 @@ function isToday(s){const t=parseSeen(s);if(!t)return false;const d=new Date(t),
 let G='today',GH={};
 const TEST_IDS=['1A6813','RDTEST'];          // admin's own test logins: not counted as new users
 const isNew=a=>a.pc&&!TEST_IDS.includes(String(a.id).toUpperCase());
+// agents see 1.0.0 etc.; the number BC Cloud reports is its build (25.x)
+function dv(v){if(!v)return '-';if(v===GH.latest&&GH.display)return 'v'+GH.display;return parseInt(v)>=25?'build '+v:'v'+v}
 const GT={all:'All agents',pc:'Logged in on a PC',today:'Online today',blocked:'Blocked agents',latest:'Updated to the latest version',old:'Still on an old version',dl:'Downloads per BC Cloud version',new:'New users: first login on a PC',place:'Agents on a PC by place'};
 function loadGH(){
-  fetch('https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/main/config/manifest-v2.json?'+Date.now()).then(r=>r.json()).then(m=>{GH.latest=(m.app||{}).version||'';drawAll()}).catch(()=>{});
+  fetch('https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/main/config/manifest-v2.json?'+Date.now()).then(r=>r.json()).then(m=>{GH.latest=(m.app||{}).version||'';GH.display=(m.app||{}).display||'';drawAll()}).catch(()=>{});
   const all=[];const page=n=>fetch(`https://api.github.com/repos/Bharathkumar60/BC-Cloud/releases?per_page=100&page=${n}`).then(r=>r.json()).then(L=>{
     if(!Array.isArray(L))throw 0;all.push(...L);return L.length===100&&n<5?page(n+1):all});
   page(1).then(L=>{GH.rel=L.filter(r=>/^app-v/.test(r.tag_name)).map(r=>({v:r.tag_name.slice(5),d:(r.assets||[]).filter(a=>/^BC\.Cloud\.exe$/i.test(a.name)).reduce((n,a)=>n+a.download_count,0),at:r.published_at}));
@@ -346,7 +348,7 @@ function drawGroup(){const q=$('gq').value.trim().toLowerCase();$('gq').style.di
     L.sort((a,b)=>parseSeen(b.first)-parseSeen(a.first)||parseSeen(b.seen)-parseSeen(a.seen));
     $('gth').innerHTML='<tr><th>Agent</th><th>Mobile</th><th>Place</th><th>PC</th><th>First login</th><th>Version</th></tr>';
     $('gc').textContent=`${total} agents started using BC Cloud on a PC (test IDs ${TEST_IDS.join(', ')} not counted). First-login dates are recorded from 22 Dec 2026.`;
-    $('gtb').innerHTML=L.slice(0,200).map(a=>`<tr><td><div class="id">${esc(a.id)}</div><div class="nm">${esc(a.name)}</div></td><td>${esc(a.mobile||'-')}</td><td>${esc(a.place||'-')}</td><td>${esc(a.pc)}</td><td>${esc(a.first||'before 22 Dec')}</td><td>${a.ver?'v'+esc(a.ver):'-'}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">No new users yet.</td></tr>';return}
+    $('gtb').innerHTML=L.slice(0,200).map(a=>`<tr><td><div class="id">${esc(a.id)}</div><div class="nm">${esc(a.name)}</div></td><td>${esc(a.mobile||'-')}</td><td>${esc(a.place||'-')}</td><td>${esc(a.pc)}</td><td>${esc(a.first||'before 22 Dec')}</td><td>${esc(dv(a.ver))}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">No new users yet.</td></tr>';return}
   let L=D.agents.filter(a=>G==='all'||(G==='pc'&&a.pc)||(G==='today'&&isToday(a.seen))||(G==='blocked'&&/blocked/i.test(a.status))||
     (G==='latest'&&a.pc&&a.ver===lv)||(G==='old'&&a.pc&&a.ver!==lv));
   const total=L.length;
@@ -357,7 +359,7 @@ function drawGroup(){const q=$('gq').value.trim().toLowerCase();$('gq').style.di
   $('gtb').innerHTML=L.slice(0,200).map(a=>{const bl=/blocked/i.test(a.status);
     return `<tr><td><div class="id">${esc(a.id)}</div><div class="nm">${esc(a.name)}</div></td><td>${esc(a.mobile||'-')}</td>
     <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span></td><td>${esc(a.pc||'-')}</td><td>${esc(a.place||'-')}</td>
-    <td>${esc(a.seen||'-')}${a.ver?`<div class="nm">v${esc(a.ver)}</div>`:''}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">No agents in this group.</td></tr>';
+    <td>${esc(a.seen||'-')}${a.ver?`<div class="nm">${esc(dv(a.ver))}</div>`:''}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">No agents in this group.</td></tr>';
 }
 $('stats').addEventListener('click',ev=>{const c=ev.target.closest('.stat');if(!c)return;G=c.dataset.g;
   document.querySelectorAll('#stats .stat').forEach(x=>x.classList.toggle('on',x===c));$('gq').value='';drawGroup()});
@@ -367,11 +369,11 @@ function drawAll(){
   $('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const lv=GH.latest,onLatest=A.filter(a=>a.pc&&lv&&a.ver===lv).length,old=A.filter(a=>a.pc&&lv&&a.ver!==lv).length;
   $('stats').innerHTML=[['all','👥','#EAF3FF',A.length,'Total agents'],['pc','💻','#E9F8F1',onpc,'Logged in on a PC'],['today','🟢','#E8F9FD',today,'Online today'],['blocked','⛔','#FFECEE',blocked,'Blocked'],
-    ['new','🆕','#F1EDFF',A.filter(isNew).length,'New users (first login)'],['latest','✅','#E9F8F1',lv?onLatest:'…',lv?`Updated to v${lv}`:'Updated'],['old','⚠️','#FFF4E5',lv?old:'…','On an old version'],['place','📍','#EAF3FF',new Set(A.filter(a=>a.pc&&a.place).map(a=>a.place)).size,'Places (agents on a PC)']]
+    ['new','🆕','#F1EDFF',A.filter(isNew).length,'New users (first login)'],['latest','✅','#E9F8F1',lv?onLatest:'…',lv?`Updated to ${dv(lv)}`:'Updated'],['old','⚠️','#FFF4E5',lv?old:'…','On an old version'],['place','📍','#EAF3FF',new Set(A.filter(a=>a.pc&&a.place).map(a=>a.place)).size,'Places (agents on a PC)']]
     .map(([k,i,bg,n,l])=>`<div class="stat${G===k?' on':''}" data-g="${k}" title="Show these agents below"><i style="background:${bg}">${i}</i><div><b>${n}</b><span>${l}</span></div></div>`).join('');
   drawGroup();
   const rec=A.filter(a=>a.seen).sort((a,b)=>parseSeen(b.seen)-parseSeen(a.seen)).slice(0,6);
-  $('recent').className='';$('recent').innerHTML=rec.length?rec.map(a=>`<div class="msg"><div class="dot"></div><div class="tx"><b>${esc(a.name||a.id)}</b><p>${esc(a.id)} · ${esc(a.pc||'-')} · v${esc(a.ver||'?')} · ${esc(a.seen)}</p></div></div>`).join(''):'<p class="muted">No agent has logged in yet.</p>';
+  $('recent').className='';$('recent').innerHTML=rec.length?rec.map(a=>`<div class="msg"><div class="dot"></div><div class="tx"><b>${esc(a.name||a.id)}</b><p>${esc(a.id)} · ${esc(a.pc||'-')} · ${esc(dv(a.ver))} · ${esc(a.seen)}</p></div></div>`).join(''):'<p class="muted">No agent has logged in yet.</p>';
   const lm=D.messages.find(m=>m.show);$('lastmsg').className='';
   $('lastmsg').innerHTML=lm?`<div class="pv"><div class="hd">🔔 Message from BC Cloud</div><div class="bd"><b>${esc(lm.title||'Notice')}</b><p>${esc(lm.text)}</p>${lm.poster?'<div class="poster">Poster attached</div>':''}</div></div>`:'<p class="muted">No notification is showing right now.</p>';
   drawMsgs();drawAgents();
@@ -423,7 +425,7 @@ function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value;
   $('tb').innerHTML=L.map((a,i)=>{const bl=/blocked/i.test(a.status);
     return `<tr><td><div class="id">${esc(a.id)}</div><div class="nm">${esc(a.name)}</div></td><td>${esc(a.mobile||'-')}</td>
     <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span>${a.pwdefault?'<div class="nm">Default password</div>':''}</td><td>${esc(a.pc||'-')}</td>
-    <td>${esc(a.seen||'-')}${a.ver?`<div class="nm">v${esc(a.ver)}</div>`:''}</td>
+    <td>${esc(a.seen||'-')}${a.ver?`<div class="nm">${esc(dv(a.ver))}</div>`:''}</td>
     <td><div class="acts" data-id="${esc(a.id)}">${bl?'<button class="sm green" data-a="unblock">Unblock</button>':'<button class="sm red" data-a="block">Block</button>'}
     ${a.pc?'<button class="sm ghost" data-a="resetpc">Reset PC</button>':''}<button class="sm ghost" data-a="newpass">New password</button><button class="sm ghost" data-a="edit">Edit</button>
     ${a.wa?`<a class="btn" href="${esc(a.wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="sm redo" data-a="delete">Delete</button></div></td></tr>`}).join('')+

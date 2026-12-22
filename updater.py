@@ -40,7 +40,8 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.9.0"
+APP_VERSION = "25.9.0"        # build version: the number updates compare (always goes up)
+DISPLAY_VERSION = "1.0.0"     # version shown to agents (restarted at 1.0.0 after the trials)
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -1162,6 +1163,12 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
 # ---------------------------------------------------------------------------
 # Self-update of BC Cloud.exe
 # ---------------------------------------------------------------------------
+
+def display_version(app: dict | None) -> str:
+    """Version name of a BC Cloud in the update list, as agents see it."""
+    app = app or {}
+    return app.get("display") or app.get("version", "-")
+
 
 def app_update_available(m: Manifest) -> bool:
     v = (m.app or {}).get("version", "")

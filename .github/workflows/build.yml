@@ -29,12 +29,14 @@ jobs:
       - name: Read app version
         id: ver
         shell: bash
-        run: echo "v=$(python -c 'import updater; print(updater.APP_VERSION)')" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "v=$(python -c 'import updater; print(updater.APP_VERSION)')" >> "$GITHUB_OUTPUT"
+          echo "d=$(python -c 'import updater; print(updater.DISPLAY_VERSION)')" >> "$GITHUB_OUTPUT"
       - name: Publish release with the exe
         uses: softprops/action-gh-release@v2
         with:
           tag_name: app-v${{ steps.ver.outputs.v }}
-          name: BC Cloud ${{ steps.ver.outputs.v }}
+          name: BC Cloud ${{ steps.ver.outputs.d }} (build ${{ steps.ver.outputs.v }})
           target_commitish: ${{ github.sha }}
           files: |
             dist/BC Cloud.exe

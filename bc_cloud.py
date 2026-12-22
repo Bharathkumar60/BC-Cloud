@@ -249,7 +249,7 @@ class App(tk.Tk):
                  justify="left", font=("Segoe UI", 10)).pack(side="left", padx=4)
         tk.Button(header, text="↻", command=self.check_now, bg="white", fg=C["blue"], bd=0,
                   font=("Segoe UI", 16), cursor="hand2", activebackground="white").pack(side="right", padx=(8, 14))
-        tk.Label(header, text="v " + up.APP_VERSION, bg="white", fg=C["blue"],
+        tk.Label(header, text="v " + up.DISPLAY_VERSION, bg="white", fg=C["blue"],
                  font=("Segoe UI Semibold", 10)).pack(side="right", padx=(0, 18))
         self.bell_btn = tk.Button(header, text="🔔", command=lambda: (self.open_messages(), self.poll_messages()), bg="white", fg=C["navy"], bd=0,
                                   font=("Segoe UI Emoji", 13), cursor="hand2", activebackground="white")
@@ -709,8 +709,9 @@ class App(tk.Tk):
         src = {"online": "Online (GitHub)", "cache": "Offline - last saved list", "bundled": "Offline - built-in list"}
         info = [("Package list", src.get(self.manifest.source, "-") if self.manifest else "Checking..."),
                 ("Last updated", (self.manifest.raw.get("updated", "-") if self.manifest else "-")),
-                ("BC Cloud version", up.APP_VERSION),
-                ("Latest BC Cloud", (self.manifest.app.get("version", "-") if self.manifest else "-"))]
+                ("BC Cloud version", up.DISPLAY_VERSION),
+                ("Build version", up.APP_VERSION),
+                ("Latest BC Cloud", (up.display_version(self.manifest.app) if self.manifest else "-"))]
         for a, b in info:
             f = self.card(pady=3)
             tk.Label(f, text=a, bg="white", fg=C["text"], font=("Segoe UI Semibold", 10)).pack(side="left", padx=12, pady=8)
@@ -721,10 +722,11 @@ class App(tk.Tk):
     def show_settings(self) -> None:
         self.clear()
         self.heading("Settings", "BC Cloud preferences")
-        latest = self.manifest.app.get("version", "-") if self.manifest else "Checking..."
-        for a, b in (("BC Cloud version", f"{up.APP_VERSION}  (latest {latest})"),
+        latest = up.display_version(self.manifest.app) if self.manifest else "Checking..."
+        for a, b in (("BC Cloud version", f"{up.DISPLAY_VERSION}  (latest {latest})"),
+                     ("Build version", up.APP_VERSION),
                      ("Automatic updates", "On · BC Cloud updates itself"),
-                     ("Update check", "When opened and every hour"), ("Logs folder", str(up.LOGS))):
+                     ("Update check", "Every 10 minutes, also when closed (icon by the clock)"), ("Logs folder", str(up.LOGS))):
             f = self.card(pady=3)
             tk.Label(f, text=a, bg="white", fg=C["text"], font=("Segoe UI Semibold", 10)).pack(side="left", padx=12, pady=8)
             tk.Label(f, text=b, bg="white", fg=C["muted"]).pack(side="right", padx=12)
@@ -751,7 +753,7 @@ class App(tk.Tk):
         if self.logo:
             tk.Label(f, image=self.logo, bg="white").pack(pady=(35, 6))
         tk.Label(f, text="BC Cloud", bg="white", fg=C["navy"], font=("Segoe UI", 25, "bold")).pack()
-        tk.Label(f, text=f"Version {up.APP_VERSION} • Developed by {DEVELOPER}", bg="white", fg=C["muted"]).pack(pady=4)
+        tk.Label(f, text=f"Version {up.DISPLAY_VERSION} (build {up.APP_VERSION}) • Developed by {DEVELOPER}", bg="white", fg=C["muted"]).pack(pady=4)
 
     # ------------------------------------------------------------------ worker plumbing
     def _pump(self) -> None:
@@ -1006,7 +1008,7 @@ class App(tk.Tk):
             self.set_status("Up to date", "green")
         if up.app_update_available(m):
             auto = getattr(sys, "frozen", False) and auto_update_allowed(m.app["version"])
-            self.show_update_card(m.app["version"], auto)
+            self.show_update_card(up.display_version(m.app), auto)
             if auto:
                 self.after(5000, lambda: self.update_self(auto=True))
                 return                                   # the new version installs the rest

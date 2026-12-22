@@ -30,7 +30,7 @@ SERVICES = {
 
 
 def _run(cmd, timeout=30):
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout,
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL,
                           creationflags=NO_WINDOW, check=False, env=up.child_env())
 
 

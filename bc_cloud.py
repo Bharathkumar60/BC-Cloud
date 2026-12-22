@@ -1209,7 +1209,7 @@ def make_shortcut(force: bool = False) -> None:
     env.update(BCC_LNK=str(SHORTCUT), BCC_EXE=str(INSTALLED_EXE), BCC_DIR=str(INSTALL_DIR))
     try:
         subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps],
-                       capture_output=True, timeout=60, env=env, check=False,
+                       capture_output=True, stdin=subprocess.DEVNULL, timeout=60, env=env, check=False,
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except Exception as e:  # noqa: BLE001
         up.log.warning("shortcut: %s", e)

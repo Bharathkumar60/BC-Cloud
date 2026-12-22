@@ -40,7 +40,7 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.6.1"
+APP_VERSION = "25.6.2"
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -784,7 +784,7 @@ def msi_strip_selfreg(msi: Path) -> bool:
     env["BCC_MSI"] = str(msi)
     try:
         p = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
-                            "-Command", ps], capture_output=True, text=True, timeout=120, env=env,
+                            "-Command", ps], capture_output=True, text=True, timeout=120, env=env, stdin=subprocess.DEVNULL,
                            creationflags=NO_WINDOW, check=False)
         log.info("strip SelfReg %s: exit %s %s", msi, p.returncode, (p.stderr or "").strip()[:300])
         return p.returncode == 0
@@ -900,16 +900,33 @@ def extract_zip(archive: Path, dest: Path) -> Path:
     return dest
 
 
-def run(cmd: list[str], timeout: int, cwd: Optional[Path] = None) -> int:
+PS_HOST_FAILED = (-65536, 4294901760)            # 0xFFFF0000: powershell.exe could not start its host
+
+
+def run(cmd: list[str], timeout: int, cwd: Optional[Path] = None, output: Optional[Path] = None) -> int:
+    """Run a program hidden. stdin is an empty pipe (powershell.exe fails with 0xFFFF0000 when it gets
+    no usable stdin from a windowless parent); stdout/stderr go to `output` when given."""
+    cmd = list(cmd)
+    if cmd and Path(cmd[0]).name.lower() in ("powershell.exe", "powershell"):
+        extra = [a for a in ("-NonInteractive", "-InputFormat", "None") if a not in cmd]
+        cmd = cmd[:1] + extra + cmd[1:]
     log.info("run: %s", subprocess.list2cmdline(cmd))
+    out = None
     try:
-        p = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=cwd,
+        if output:
+            output.parent.mkdir(parents=True, exist_ok=True)
+            out = open(output, "ab")
+        p = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=out or subprocess.DEVNULL,
+                           stderr=subprocess.STDOUT if out else subprocess.DEVNULL, cwd=cwd,
                            timeout=timeout, creationflags=NO_WINDOW, check=False, env=child_env())
         log.info("exit %s", p.returncode)
         return p.returncode
     except subprocess.TimeoutExpired:
         log.error("timed out after %ss", timeout)
         return -1
+    finally:
+        if out:
+            out.close()
 
 
 def stop_things(pkg: Package) -> None:
@@ -994,7 +1011,10 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
             if not pkg.install_cmd:
                 return Result(False, "Manifest has no install_cmd for this zip package", reboot)
             folder = extract_zip(installer, DOWNLOADS / f"{pkg.id}-{pkg.version}")
-            rc = run(list(pkg.install_cmd), INSTALL_TIMEOUT, cwd=folder)
+            out_log = LOGS / f"{pkg.id}-install.log"
+            rc = run(list(pkg.install_cmd), INSTALL_TIMEOUT, cwd=folder, output=out_log)
+            if rc in PS_HOST_FAILED:                 # give it a real console via cmd.exe and try once more
+                rc = run(["cmd.exe", "/c", *pkg.install_cmd], INSTALL_TIMEOUT, cwd=folder, output=out_log)
         else:
             if pkg.kind() == "msi" and pkg.strip_selfreg:
                 fixed = installer.with_name(installer.stem + "-fixed.msi")
@@ -1015,6 +1035,8 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
         if rc not in OK_EXIT_CODES:
             hint = " (installer did not finish in time; is silent_args set?)" if rc == -1 else ""
             if rc == 1603 and pkg.kind() == "msi":
+                hint = f". Log: {LOGS / (pkg.id + '-install.log')}"
+            if pkg.kind() == "zip":
                 hint = f". Log: {LOGS / (pkg.id + '-install.log')}"
             return Result(False, f"Installer returned code {rc}{hint}", reboot)
         reboot |= rc in REBOOT_EXIT_CODES

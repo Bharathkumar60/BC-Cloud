@@ -137,7 +137,7 @@ function createIds() {
       var hasAgent = (col.name && r[col.name - 1]) || (col.csp && r[col.csp - 1]);
       var id = r[col['User ID'] - 1], pw = r[col.Password - 1], s = r[col.Status - 1];
       if (hasAgent && !id) { id = 'BC' + (++maxNo); made++; }
-      if (hasAgent && id && !pw) pw = defaultPass_() ? DEFAULT_MARK : newPassword_();
+      if (hasAgent && id && !pw) pw = defaultPass_() ? DEFAULT_MARK : NEW_MARK + newPassword_();
       if (hasAgent && !s) s = 'ACTIVE';
       ids.push([id]); pws.push([pw]); st.push([s]);
     });
@@ -271,6 +271,7 @@ function doPost(e) {
       if (!a || !eff || String(b.password || '') !== eff) {
         cache.put(key, String(fails + 1), 900);
         cache.put(pcKey, String(pcFails + 1), 3600);     // one PC guessing many User IDs
+        if (a && !eff) return out_({ ok: false, relogin: true, message: 'No password is set for this User ID yet. Ask BC Cloud admin for your password.' });
         return out_({ ok: false, relogin: true, message: 'Wrong User ID or password' });
       }
       if (a.status === 'BLOCKED') return out_({ ok: false, relogin: true, message: 'This User ID is blocked. Contact BC Cloud support.' });
@@ -471,6 +472,7 @@ function adminChangePass(t, oldPass, newPass) {
 function waLink_(mobile, name, id, pw) {
   var isDef = pw === DEFAULT_MARK || String(pw).indexOf(NEW_MARK) === 0;
   pw = pw === DEFAULT_MARK ? defaultPass_() : plainPass_(pw);
+  if (!pw) return '';                 // no password to send yet: press New password first
   var m = String(mobile || '').replace(/\D/g, '');
   if (m.length < 10) return '';
   var t = 'Namaste ' + name + ', BC Cloud login details:\nUser ID: ' + id + '\nPassword: ' + pw +
@@ -621,7 +623,7 @@ function adminAddAgent(t, f) {
         var m = /^BC(\d+)$/i.exec(r[0]); if (m) maxNo = Math.max(maxNo, +m[1]); });
       id = 'BC' + (maxNo + 1);
     }
-    var row = sh.getLastRow() + 1, pw = defaultPass_() ? DEFAULT_MARK : newPassword_();
+    var row = sh.getLastRow() + 1, pw = defaultPass_() ? DEFAULT_MARK : NEW_MARK + newPassword_();   // first login: choose own
     if (col.name) sh.getRange(row, col.name).setValue(name);
     if (col.csp) sh.getRange(row, col.csp).setNumberFormat('@').setValue(csp);
     if (col.mobile) sh.getRange(row, col.mobile).setNumberFormat('@').setValue(mobile);
@@ -629,7 +631,7 @@ function adminAddAgent(t, f) {
     sh.getRange(row, col['User ID']).setNumberFormat('@').setValue(id);
     sh.getRange(row, col.Password).setNumberFormat('@').setValue(pw);
     sh.getRange(row, col.Status).setValue('ACTIVE');
-    var out = { id: id, password: pw === DEFAULT_MARK ? 'default (must change)' : pw, wa: waLink_(mobile, name, id, pw) };
+    var out = { id: id, password: pw === DEFAULT_MARK ? 'default (must change)' : plainPass_(pw), wa: waLink_(mobile, name, id, pw) };
   } finally { lock.releaseLock(); }
   try { makeWhatsAppLinks(); } catch (e) {}      // outside the lock: logins never wait for this
   return out;

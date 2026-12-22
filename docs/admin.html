@@ -220,7 +220,7 @@ table thead{display:none}table tr{display:grid;padding:8px 0;border-bottom:1px s
         <div class="scroll"><table><thead><tr><th>Agent</th><th>Mobile</th><th>Status</th><th>PC</th><th>Last seen</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table></div>
         <div id="res"></div>
       </div>
-      <form class="card" id="dpf" style="max-width:720px">
+      <form class="card" id="dpf" style="max-width:720px;display:none"><!-- not used: the admin gives each agent a New password. Remove display:none to bring it back. -->
         <h2>Default password for agents</h2>
         <p class="muted" id="dps">One password that every new agent uses for the first login. BC Cloud then makes them choose their own password.
           Agents who already logged in on a PC keep their own password. The default is kept only in your Google script, not on GitHub.</p>
@@ -468,7 +468,7 @@ function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value;
   const more=L.length>250;L=L.slice(0,250);
   $('tb').innerHTML=L.map((a,i)=>{const bl=/blocked/i.test(a.status);
     return `<tr><td><div class="id">${esc(a.id)}</div><div class="nm">${esc(a.name)}</div></td><td>${esc(a.mobile||'-')}</td>
-    <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span>${a.pwdefault?'<div class="nm">Default password</div>':''}</td><td>${esc(a.pc||'-')}</td>
+    <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span>${a.pwdefault?'<div class="nm" style="color:#D93848">No password yet: press New password</div>':''}</td><td>${esc(a.pc||'-')}</td>
     <td>${isLive(a)?'<span class="pill ok">Online now</span><br>':''}${esc(seenAt(a)?fmtT(seenAt(a)):(a.seen||'-'))}${a.ver?`<div class="nm">${esc(dv(a.ver))}</div>`:''}</td>
     <td><div class="acts" data-id="${esc(a.id)}">${bl?'<button class="sm green" data-a="unblock">Unblock</button>':'<button class="sm red" data-a="block">Block</button>'}
     ${a.locked?'<button class="sm red" data-a="unlock" title="Locked for 15 minutes after many wrong passwords">🔓 Unlock</button>':''}${a.pc?'<button class="sm ghost" data-a="resetpc">Reset PC</button>':''}<button class="sm ghost" data-a="newpass">New password</button><button class="sm ghost" data-a="edit">Edit</button>

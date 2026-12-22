@@ -26,7 +26,8 @@ import auth
 import lockui
 
 DEVELOPER = "Bharath Kumar"
-CHECK_EVERY_MS = 60 * 60 * 1000              # re-check the server (new BC Cloud, drivers) every hour
+CHECK_EVERY_MS = 10 * 60 * 1000              # re-check the update list (new BC Cloud, drivers) every 10 minutes
+VERIFY_EVERY_S = 60 * 60                     # full login re-check with the server at most once an hour
 MESSAGES_EVERY_MS = 3 * 60 * 1000            # look for new admin messages every 3 minutes
 
 KIOSK_URLS = {
@@ -115,8 +116,12 @@ def load_image(name: str, shrink: int = 1):
 
 
 class App(tk.Tk):
-    def __init__(self) -> None:
+    def __init__(self, hidden: bool = False) -> None:
         super().__init__()
+        self.hidden = hidden                       # True = running only as the icon by the clock
+        self.tray = None
+        if hidden:
+            self.withdraw()
         self.title("BC Cloud")
         self.icon = load_image("link_bc.png")
         set_window_icon(self)
@@ -156,6 +161,68 @@ class App(tk.Tk):
         self.after(100, self._pump)
         self.after(400, self._periodic_check)
         self.after(MESSAGES_EVERY_MS, self._periodic_messages)
+        self.protocol("WM_DELETE_WINDOW", self.hide_to_tray)
+        self._start_tray()
+        self.after(1000, self._watch_show_flag)
+
+    # ------------------------------------------------------------------ icon by the clock (tray)
+    def _start_tray(self) -> None:
+        """BC Cloud icon near the clock. Closing the window only hides it there, so updates and
+        admin messages keep coming. Clicking the icon opens the window again."""
+        if os.name != "nt":
+            return
+        try:
+            import pystray
+            from PIL import Image
+            img = Image.open(resource_path("link_bc.png"))
+            menu = pystray.Menu(pystray.MenuItem("Open BC Cloud", lambda: self.events.put(("call", self.show_window)),
+                                                 default=True))
+            self.tray = pystray.Icon("BC Cloud", img, "BC Cloud is running", menu)
+            self.tray.run_detached()
+        except Exception as e:  # noqa: BLE001
+            up.log.warning("tray icon: %s", e)
+            self.tray = None
+
+    def hide_to_tray(self) -> None:
+        if self.tray is None:
+            self.iconify()                         # no tray icon: minimise instead of closing
+            return
+        self.withdraw()
+        self.hidden = True
+        if not getattr(self, "_told_tray", False):
+            self._told_tray = True
+            try:
+                self.tray.notify("BC Cloud keeps running here and will tell you about updates. "
+                                 "Click this icon to open it.", "BC Cloud")
+            except Exception:  # noqa: BLE001
+                pass
+
+    def show_window(self, _=None) -> None:
+        self.hidden = False
+        self.deiconify()
+        self.state("normal")
+        self.lift()
+        self.attributes("-topmost", True)
+        self.after(300, lambda: self.attributes("-topmost", False))
+        self.focus_force()
+
+    def _watch_show_flag(self) -> None:
+        """Someone double-clicked the desktop icon while BC Cloud was already running: show this window."""
+        try:
+            if SHOW_FLAG.exists():
+                SHOW_FLAG.unlink()
+                self.show_window()
+        except OSError:
+            pass
+        self.after(700, self._watch_show_flag)
+
+    def _stop_tray(self) -> None:
+        if self.tray is not None:
+            try:
+                self.tray.stop()
+            except Exception:  # noqa: BLE001
+                pass
+            self.tray = None
 
     # ------------------------------------------------------------------ shell
     def _styles(self) -> None:
@@ -738,6 +805,12 @@ class App(tk.Tk):
         s_ = self.session or auth.load()
         up.apply_testers(m, s_.user_id if s_ else "")
         apps = up.list_installed_apps()
+        if getattr(sys, "frozen", False):
+            try:
+                make_shortcut()
+                make_quick_link_shortcuts()
+            except Exception as e:  # noqa: BLE001
+                up.log.warning("desktop icons: %s", e)
         self.events.put(("checked", m, {p.id: up.package_status(p, apps) for p in m.packages}))
 
     # ------------------------------------------------------------------ login (User ID + password + PC lock)
@@ -752,6 +825,10 @@ class App(tk.Tk):
             if not self.overlay:
                 self.events.put(("auth", None, ""))
             return
+        import time as _tm
+        if _tm.time() - self.session.last_ok < VERIFY_EVERY_S and getattr(self, "_verified_once", False):
+            return
+        self._verified_once = True
         self._verify_session()
 
     def _periodic_messages(self) -> None:
@@ -842,7 +919,7 @@ class App(tk.Tk):
             self.overlay = None
             self._compact(False)
             self.route(self.page)
-            if up.my_devices() is None and self.manifest and not getattr(self, "_asked_devices", False):
+            if up.my_devices() is None and self.manifest and not self.hidden and not getattr(self, "_asked_devices", False):
                 self._asked_devices = True
                 self.after(900, lambda: self.choose_devices(first_time=True))
         self.messages = auth.cached_messages()
@@ -936,7 +1013,7 @@ class App(tk.Tk):
         else:
             self.hide_update_card()
         self.route(self.page)
-        if up.my_devices() is None and not self.locked() and not getattr(self, "_asked_devices", False):
+        if up.my_devices() is None and not self.locked() and not self.hidden and not getattr(self, "_asked_devices", False):
             self._asked_devices = True
             self.after(700, lambda: self.choose_devices(first_time=True))
             return
@@ -944,8 +1021,23 @@ class App(tk.Tk):
             self.auto_install_all = False
             self.after(600, lambda: self.run_install(pending, ask=False))
             return
+        if self.hidden and pending:
+            key = sorted(f"{p.id}={p.version}" for p in pending)
+            try:
+                last = json.loads(NOTIFY_FILE.read_text())
+            except Exception:  # noqa: BLE001
+                last = {}
+            import time as _t
+            if last.get("key") != key or _t.time() - last.get("t", 0) > 12 * 3600:
+                try:
+                    NOTIFY_FILE.write_text(json.dumps({"key": key, "t": _t.time()}))
+                except OSError:
+                    pass
+                self.show_window()                 # updates waiting: open the window from the clock icon
         mandatory = [p for p in pending if p.mandatory]
         if mandatory:
+            if self.hidden:
+                self.show_window()
             self.after(600, lambda: self.run_install(mandatory, ask=False))
 
     # ------------------------------------------------------------------ install / uninstall
@@ -1056,7 +1148,7 @@ class App(tk.Tk):
     def _install_done(self, results) -> None:
         failed = [(p, r) for p, r in results if not r.ok]
         self.flush_report()
-        if any(r.ok for _, r in results):
+        if any(r.ok for _, r in results) and not self.hidden:
             self.after(1500, self.ask_rating)
         reboot = any(r.reboot for _, r in results)
         if self.install_win and self.install_win.winfo_exists():
@@ -1163,7 +1255,8 @@ class App(tk.Tk):
 
         def work():
             try:
-                r = up.self_update(self.manifest, lambda s: self.events.put(("status", s, "orange")))
+                r = up.self_update(self.manifest, lambda s: self.events.put(("status", s, "orange")),
+                                   relaunch_args="--tray" if self.hidden else "")
             except Exception as e:  # noqa: BLE001
                 r = up.Result(False, f"BC Cloud update failed: {e}")
             self.events.put(("call", self._self_updated, r))
@@ -1198,6 +1291,7 @@ class App(tk.Tk):
 
     def _self_updated(self, r: up.Result) -> None:
         if r.ok:
+            self._stop_tray()
             self.destroy()
         else:
             messagebox.showwarning("BC Cloud", r.message)
@@ -1219,6 +1313,7 @@ PUBLIC_DESKTOP = Path(os.environ.get("PUBLIC", r"C:\Users\Public")) / "Desktop"
 SHORTCUT = PUBLIC_DESKTOP / "BC Cloud.lnk"
 MAIN_MUTEX = "Local\\BCCloudMainWindow"
 NOTIFY_FILE = up.ROOT / "notified.json"
+SHOW_FLAG = up.ROOT / "show_window.flag"
 
 
 def _mutex(create: bool) -> bool:
@@ -1265,8 +1360,8 @@ def make_shortcut(force: bool = False) -> None:
         up.log.warning("shortcut: %s", e)
 
 
-QUICK_LINKS_DONE = up.ROOT / "quick_links_done.json"
-QUICK_LINK_OLD_NAMES = {"SBI Kiosk": ["SBI Unify"]}  # earlier desktop names, renamed in place
+QUICK_LINKS_STAMP = up.ROOT / "quick_links.json"     # desktop icons BC Cloud made: name -> url|icon
+QUICK_LINK_OLD_NAMES = ("SBI Unify",)               # earlier desktop names, removed when found
 
 
 def _link_shortcut(lnk: Path, url: str, ico: Path) -> bool:
@@ -1287,47 +1382,53 @@ def _link_shortcut(lnk: Path, url: str, ico: Path) -> bool:
 
 
 def make_quick_link_shortcuts() -> None:
-    """Dashboard Quick Links as desktop icons with their own logos.
-    Each is made once per PC: one the agent deletes stays deleted. An older .url copy is swapped for a .lnk."""
+    """Dashboard Quick Links as desktop icons with their own logos, always present (like the BC Cloud icon).
+    Old or renamed ones that BC Cloud made are removed, so there is always exactly one of each."""
     if os.name != "nt":
         return
     try:
-        done = set(json.loads(QUICK_LINKS_DONE.read_text("utf-8")))
+        stamp = json.loads(QUICK_LINKS_STAMP.read_text("utf-8"))
     except (OSError, ValueError):
-        done = set()
+        stamp = {}
     icons = up.ROOT / "icons"
-    changed = False
+    want = {}
     for png, label, url in QUICK_LINKS:
-        name = QUICK_LINK_DESKTOP.get(label, label)
-        names = [name] + QUICK_LINK_OLD_NAMES.get(name, [])
+        want[QUICK_LINK_DESKTOP.get(label, label)] = (png, url)
+    # remove what BC Cloud made earlier under names it no longer uses, and the old .url copies
+    for n in set(stamp) | set(QUICK_LINK_OLD_NAMES) | set(want):
+        for ext in (".url", ".lnk"):
+            f = PUBLIC_DESKTOP / f"{n}{ext}"
+            if (n not in want or ext == ".url") and f.exists():
+                try:
+                    f.unlink()
+                except OSError as e:
+                    up.log.warning("remove old shortcut %s: %s", f.name, e)
+    new_stamp = {}
+    for name, (png, url) in want.items():
         lnk = PUBLIC_DESKTOP / f"{name}.lnk"
-        olds = [p for n in names for p in (PUBLIC_DESKTOP / f"{n}.url", PUBLIC_DESKTOP / f"{n}.lnk") if p != lnk]
-        if done.intersection(names) and not any(p.exists() for p in olds):
-            continue  # already made (or deleted by the agent)
+        ico = icons / png.replace(".png", ".ico")
+        src = resource_path(ico.name)
+        mark = f"{url}|{src.stat().st_size if src.exists() else 0}"
+        if lnk.exists() and stamp.get(name) == mark and ico.exists():
+            new_stamp[name] = mark
+            continue
         try:
             icons.mkdir(parents=True, exist_ok=True)
-            ico = icons / png.replace(".png", ".ico")
-            src = resource_path(ico.name)
             if src.exists():
                 shutil.copy2(src, ico)
             try:
                 up.repair_dotnet_config()
             except Exception:  # noqa: BLE001
                 pass
+            if lnk.exists():
+                lnk.unlink()
             if _link_shortcut(lnk, url, ico):
-                for p in olds:
-                    if p.exists():
-                        p.unlink()
-            elif not any(p.exists() for p in olds):
-                lines = ["[InternetShortcut]", f"URL={url}", f"IconFile={ico}", "IconIndex=0"]
-                (PUBLIC_DESKTOP / f"{name}.url").write_text("\r\n".join(lines) + "\r\n", encoding="utf-8")
-            done.add(name)
-            changed = True
+                new_stamp[name] = mark
         except OSError as e:
             up.log.warning("quick link shortcut %s: %s", name, e)
-    if changed:
+    if new_stamp != stamp:
         try:
-            QUICK_LINKS_DONE.write_text(json.dumps(sorted(done)), encoding="utf-8")
+            QUICK_LINKS_STAMP.write_text(json.dumps(new_stamp), encoding="utf-8")
         except OSError:
             pass
 
@@ -1420,139 +1521,44 @@ def register_background_check() -> None:
         return
     exe = install_self()
     tr = f'"{exe}" --background'
+    tr_logon = f'"{exe}" --tray'
     no_window = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     for name in OLD_TASKS:
         subprocess.run(["schtasks", "/Delete", "/F", "/TN", name], capture_output=True, timeout=30,
                        creationflags=no_window, check=False)
-    for name, extra in ((TASK_LOGON, ["/SC", "ONLOGON", "/DELAY", "0001:00"]),
-                        (TASK_TIMER, ["/SC", "MINUTE", "/MO", "10"])):
+    for name, cmd, extra in ((TASK_LOGON, tr_logon, ["/SC", "ONLOGON", "/DELAY", "0000:20"]),
+                             (TASK_TIMER, tr, ["/SC", "MINUTE", "/MO", "10"])):
         try:
-            subprocess.run(["schtasks", "/Create", "/F", "/TN", name, "/TR", tr, "/RL", "HIGHEST", *extra],
+            subprocess.run(["schtasks", "/Create", "/F", "/TN", name, "/TR", cmd, "/RL", "HIGHEST", *extra],
                            capture_output=True, timeout=30, creationflags=no_window, check=False)
         except Exception as e:  # noqa: BLE001
             up.log.warning("schtasks %s: %s", name, e)
 
 
-def background_check() -> None:
-    """Runs without the main window. BC Cloud updates itself silently; for bank software
-    a pop-up appears at the bottom-right of the screen with an Update now button."""
-    up.setup_logging()
-    if _mutex(False):
-        return                                   # main window is open, it shows updates itself
-    if getattr(sys, "frozen", False):
-        make_shortcut()                          # desktop icon deleted? put it back
-    m = up.load_manifest(resource_path("manifest-v2.json"))
-    if m.source != "online":
-        return
-    url = auth.lock_url(m.raw)
-    if url:
-        s = auth.load()
-        if not s:
-            return                               # not logged in on this PC: no pop-ups
-        import time as _tm
-        try:
-            if _tm.time() - s.last_ok > 6 * 3600:
-                auth.verify(url, s)              # full login check a few times a day
-            else:
-                auth.fetch_messages(url)         # otherwise only the quick notice poll
-        except auth.AuthError as e:
-            if e.relogin:
-                auth.logout()
-            return
-        except auth.Offline:
-            pass
-    if up.app_update_available(m) and getattr(sys, "frozen", False):
-        try:
-            if up.self_update(m, relaunch_args="--background").ok:
-                return                           # the new version runs this check again
-        except Exception as e:  # noqa: BLE001
-            up.log.warning("background self-update failed: %s", e)
-    s_ = auth.load()
-    up.apply_testers(m, s_.user_id if s_ else "")
-    apps = up.list_installed_apps()
-    if url:
-        fresh = lockui.not_popped(auth.cached_messages())
-        if fresh:
-            lockui.show_fullscreen(fresh, C)         # waits until the agent closes it with ✕
-    pending = []
-    for p in m.packages:
-        st = up.package_status(p, apps)
-        if st.needs_action and up.wanted(p, st, up.my_devices()):
-            pending.append(p)
-    if not pending:
-        return
-    import json
-    import time as _t
-    key = sorted(f"{p.id}={p.version}" for p in pending)
-    try:
-        last = json.loads(NOTIFY_FILE.read_text())
-    except Exception:  # noqa: BLE001
-        last = {}
-    if last.get("key") == key and _t.time() - last.get("t", 0) < 12 * 3600:
-        return                                   # same updates already shown in the last 12 hours
-    NOTIFY_FILE.write_text(json.dumps({"key": key, "t": _t.time()}))
-    show_popup(pending)
-
-
-def _open_main(*args: str) -> None:
-    if getattr(sys, "frozen", False):
-        subprocess.Popen([sys.executable, *args], close_fds=True, env=up.child_env())
-
-
-def show_popup(pending: list[up.Package]) -> None:
-    root = tk.Tk()
-    root.overrideredirect(True)
-    root.attributes("-topmost", True)
-    root.configure(bg=C["navy"])
-    w, h = 380, 112 + 18 * min(len(pending) + (len(pending) > 4), 5)
-    x = root.winfo_screenwidth() - w - 16
-    y = root.winfo_screenheight() - h - 56
-    root.geometry(f"{w}x{h}+{x}+{y}")
-    inner = tk.Frame(root, bg="white")
-    inner.pack(fill="both", expand=True, padx=2, pady=2)
-    top = tk.Frame(inner, bg="white")
-    top.pack(fill="x", padx=12, pady=(10, 2))
-    icon = load_image("link_bc.png", 2)
-    if icon:
-        tk.Label(top, image=icon, bg="white").pack(side="left", padx=(0, 8))
-    tk.Label(top, text=f"BC Cloud: {len(pending)} update(s) available", bg="white", fg=C["text"],
-             font=("Segoe UI Semibold", 11)).pack(side="left")
-    tk.Button(top, text="✕", command=root.destroy, bg="white", fg=C["muted"], bd=0, relief="flat",
-              cursor="hand2").pack(side="right")
-    names = "\n".join(f"• {p.name}  →  {p.version}" for p in pending[:4])
-    if len(pending) > 4:
-        names += f"\n• and {len(pending) - 4} more"
-    tk.Label(inner, text=names, bg="white", fg=C["muted"], justify="left", font=("Segoe UI", 9)).pack(
-        anchor="w", padx=14, pady=4)
-    btns = tk.Frame(inner, bg="white")
-    btns.pack(fill="x", padx=12, pady=(4, 10), side="bottom")
-
-    def open_app():
-        root.destroy()
-        _open_main("--install-all")
-
-    tk.Button(btns, text="Update now", command=open_app, bg=C["blue"], fg="white", bd=0, relief="flat",
-              padx=14, pady=5, font=("Segoe UI Semibold", 9), cursor="hand2").pack(side="right")
-    tk.Button(btns, text="Later", command=root.destroy, bg="white", fg=C["blue"], bd=0, relief="flat",
-              padx=10, pady=5, font=("Segoe UI Semibold", 9), cursor="hand2").pack(side="right", padx=6)
-    root.bell()
-    root.after(10 * 60 * 1000, root.destroy)     # close by itself after 10 minutes
-    root.mainloop()
-
-
 if __name__ == "__main__":
-    if "--after-update" in sys.argv:
+    after_update = "--after-update" in sys.argv
+    in_background = "--background" in sys.argv or "--tray" in sys.argv   # started by Windows, not by the agent
+    if after_update:
         threading.Thread(target=up.cleanup_after_update, daemon=True).start()
-    if "--background" in sys.argv:
-        background_check()
-    else:
+    up.setup_logging()
+    if not in_background:
         if os.name == "nt" and getattr(sys, "frozen", False) and not INSTALLED_EXE.exists():
             auth.logout()           # BC Cloud is new on this PC (or was removed): ask for the login again
         if run_installed_copy():
             sys.exit(0)
-        set_app_id()
-        _mutex(True)
-        app = App()
-        if "--install-all" in sys.argv:
-            app.auto_install_all = True
-        app.mainloop()
+    if not after_update and _mutex(False):
+        # BC Cloud is already running (maybe only as the clock icon)
+        if not in_background:
+            try:
+                SHOW_FLAG.write_text("1")          # ask it to show its window
+            except OSError:
+                pass
+        sys.exit(0)
+    if in_background:
+        up.log.info("started in the background (icon by the clock)")
+    set_app_id()
+    _mutex(True)
+    app = App(hidden=in_background)
+    if "--install-all" in sys.argv:
+        app.auto_install_all = True
+    app.mainloop()

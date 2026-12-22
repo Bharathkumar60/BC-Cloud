@@ -9,6 +9,19 @@ import auth, lockui, bc_cloud
 u32 = ctypes.windll.user32
 hidden = sys.argv[1] == "hidden"
 app = bc_cloud.App(hidden=hidden)
+import traceback
+_orig_fs = lockui.show_fullscreen
+def _spy(*a, **k):
+    log.append("show_fullscreen called from: " + " <- ".join(f"{f.name}:{f.lineno}" for f in traceback.extract_stack()[-6:-1]))
+    r = _orig_fs(*a, **k)
+    for w in fs():
+        if not getattr(w, "_spied", False):
+            w._spied = True
+            w.bind("<ButtonPress-1>", lambda e: log.append(f"press seen by {e.widget} at {e.x_root},{e.y_root}"), add="+")
+            w.bind("<Destroy>", lambda e, w=w: log.append("fullscreen destroyed") if e.widget is w else None, add="+")
+    return r
+lockui.show_fullscreen = _spy
+bc_cloud.lockui.show_fullscreen = _spy
 app.lock_url = "https://script.google.com/macros/s/TEST/exec"
 log = []
 
@@ -16,7 +29,7 @@ def click(w):
     x = w.winfo_rootx() + w.winfo_width() // 2; y = w.winfo_rooty() + w.winfo_height() // 2
     u32.SetCursorPos(x, y); time.sleep(0.2)
     u32.mouse_event(2, 0, 0, 0, 0); time.sleep(0.05); u32.mouse_event(4, 0, 0, 0, 0)
-    log.append(f"clicked {x},{y}")
+    log.append(f"clicked {x},{y} widget-under={app.winfo_containing(x, y)}")
 
 def fs():
     return [w for w in app.winfo_children() if isinstance(w, __import__('tkinter').Toplevel) and w.title() == "BC Cloud message"]

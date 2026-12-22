@@ -10,3 +10,4 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install playwright certifi
       - run: python ci/test_kiosk.py
+      - run: python ci/test_kiosk_open.py

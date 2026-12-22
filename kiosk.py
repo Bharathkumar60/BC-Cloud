@@ -26,6 +26,8 @@ import updater as up
 DIR = up.ROOT / "kiosk"
 PROFILE = DIR / "profile"
 LNK = DIR / "SBI Kiosk.lnk"
+OPEN_FLAG = DIR / "open.flag"          # desktop icon asks the running BC Cloud to open the window
+OPEN_CMD = DIR / "open.cmd"
 BLOCKED_LOG = up.LOGS / "kiosk_blocked.log"
 PROXY_PORT = 47831                     # 127.0.0.1 only
 DEFAULT_URL = "https://fi.sbi.bank.in/unifyapp/login/"
@@ -52,7 +54,8 @@ def settings(m: "up.Manifest", user_id: str) -> dict | None:
     mode = "allow" if k.get("mode") == "allow" else "block"
     allow = [str(a).strip() for a in (k.get("allow") or DEFAULT_ALLOW) if str(a).strip()]
     block = [str(a).strip().lower() for a in (k.get("block") or DEFAULT_BLOCK) if str(a).strip()]
-    return {"url": str(k.get("url") or DEFAULT_URL), "mode": mode, "allow": allow, "block": block}
+    return {"url": str(k.get("url") or DEFAULT_URL), "mode": mode, "allow": allow, "block": block,
+            "restart_l1": bool(k.get("restart_l1"))}
 
 
 def browser() -> Path | None:
@@ -144,6 +147,20 @@ def clean() -> bool:
         return False
 
 
+def _write_open_cmd() -> None:
+    """Run by the desktop icon (as the agent, minimized): ask BC Cloud to restart the fingerprint service and open
+    the window. If BC Cloud does not answer within 20 s, open the window directly, so the portal always opens."""
+    OPEN_CMD.write_text(
+        "@echo off\r\n"
+        f'type nul > "{OPEN_FLAG}"\r\n'
+        "for /l %%i in (1,1,20) do (\r\n"
+        f'  if not exist "{OPEN_FLAG}" exit /b\r\n'
+        "  ping -n 2 127.0.0.1 >nul\r\n"
+        ")\r\n"
+        f'del "{OPEN_FLAG}" 2>nul\r\n'
+        f'start "" "{LNK}"\r\n', encoding="ascii")
+
+
 def make_shortcut(cfg: dict, desktop_lnk: Path, ico: Path) -> bool:
     """Desktop icon (and BC Cloud's own copy) that opens the kiosk window."""
     exe = browser()
@@ -151,17 +168,21 @@ def make_shortcut(cfg: dict, desktop_lnk: Path, ico: Path) -> bool:
         return False
     DIR.mkdir(parents=True, exist_ok=True)
     clean()
+    if cfg.get("restart_l1"):
+        _write_open_cmd()
     a = " ".join(_quote(x) for x in args(cfg))
     while len(a) > 1000 and cfg.get("block"):          # a .lnk holds about 1000 characters of arguments
         cfg = dict(cfg, block=cfg["block"][:-1])
         a = " ".join(_quote(x) for x in args(cfg))
         up.log.warning("kiosk shortcut: block list shortened to %d sites", len(cfg["block"]))
-    ps = ("foreach($p in @($env:BCC_LNK,$env:BCC_LNK2)){$s=(New-Object -ComObject WScript.Shell).CreateShortcut($p);"
+    ps = ("foreach($p in @($env:BCC_LNK2,$env:BCC_LNK)){$s=(New-Object -ComObject WScript.Shell).CreateShortcut($p);"
           "$s.TargetPath=$env:BCC_EXE;$s.Arguments=$env:BCC_ARGS;$s.WorkingDirectory=$env:BCC_DIR;"
-          "$s.IconLocation=$env:BCC_ICO+',0';$s.Description='SBI Kiosk (bank pages only, cleared after use)';$s.Save()}")
+          "if($p -eq $env:BCC_LNK -and $env:BCC_CMD){$s.TargetPath=$env:windir+'\\System32\\cmd.exe';"
+          "$s.Arguments='/c \"'+$env:BCC_CMD+'\"';$s.WindowStyle=7};"
+          "$s.IconLocation=$env:BCC_ICO+',0';$s.Description='SBI Kiosk (cleared after use)';$s.Save()}")
     env = up.child_env()
     env.update(BCC_LNK=str(desktop_lnk), BCC_LNK2=str(LNK), BCC_EXE=str(exe), BCC_ARGS=a, BCC_DIR=str(exe.parent),
-               BCC_ICO=str(ico))
+               BCC_ICO=str(ico), BCC_CMD=str(OPEN_CMD) if cfg.get("restart_l1") else "")
     try:
         subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps],
                        capture_output=True, stdin=subprocess.DEVNULL, timeout=60, env=env, check=False,
@@ -179,6 +200,57 @@ def open_window() -> bool:
     subprocess.Popen([os.path.join(os.environ.get("windir", r"C:\Windows"), "explorer.exe"), str(LNK)],
                      close_fds=True, env=up.child_env())
     return True
+
+
+L1_MATCH = ("$_.DisplayName -match 'L1 ?RD|L1 AVDM|RD ?Service|RDService' -or "
+            "$_.Name -match 'L1RD|AVDM|RDSERVICE|RDSrv'")
+
+
+def restart_l1(timeout: int = 25) -> list[str]:
+    """Restart the running fingerprint (L1 RD) services: Idemia / Morpho, Mantra, ... Never waits longer than
+    timeout; the window opens anyway."""
+    ps = (f"Get-Service | Where-Object {{ $_.Status -eq 'Running' -and ({L1_MATCH}) }} | ForEach-Object {{ "
+          "Restart-Service -Name $_.Name -Force -ErrorAction SilentlyContinue; $_.Name }")
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps],
+                           capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=timeout, check=False,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        names = [x.strip() for x in (r.stdout or "").splitlines() if x.strip()]
+        up.log.info("kiosk window: restarted fingerprint service %s", ", ".join(names) or "(none running)")
+        return names
+    except subprocess.TimeoutExpired:
+        up.log.warning("kiosk window: fingerprint service restart took over %d s; opening anyway", timeout)
+    except OSError as e:
+        up.log.warning("kiosk window: fingerprint restart: %s", e)
+    return []
+
+
+_opening = threading.Lock()
+
+
+def handle_open(cfg: dict | None) -> bool:
+    """Open the kiosk window; first restart the fingerprint service, but never while a window is already open
+    (that could break a transaction)."""
+    if not _opening.acquire(blocking=False):
+        return True                                   # already opening (double click)
+    try:
+        if cfg and cfg.get("restart_l1") and not in_use():
+            restart_l1()
+        return open_window()
+    finally:
+        _opening.release()
+
+
+def watch_open_requests(get_cfg) -> None:
+    """Thread: the desktop icon writes OPEN_FLAG; BC Cloud (administrator) takes it, restarts the service, opens."""
+    while True:
+        try:
+            if OPEN_FLAG.exists():
+                OPEN_FLAG.unlink()                    # tells the icon's script that BC Cloud has it
+                threading.Thread(target=handle_open, args=(get_cfg(),), daemon=True).start()
+        except OSError:
+            pass
+        time.sleep(1)
 
 
 # ---------------------------------------------------------------------- refusing proxy

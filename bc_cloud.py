@@ -166,6 +166,7 @@ class App(tk.Tk):
         self._start_tray()
         if os.name == "nt":
             kiosk.start_proxy()                      # refuses non-bank sites in the SBI Kiosk window
+            threading.Thread(target=kiosk.watch_open_requests, args=(load_kiosk_cfg,), daemon=True).start()
             self.after(5000, self._kiosk_tick)
         self.after(1000, self._watch_show_flag)
 
@@ -819,11 +820,10 @@ class App(tk.Tk):
     def open_link(self, url: str) -> None:
         """Quick links: SBI Kiosk opens in the locked kiosk window when this agent has it."""
         if os.name == "nt" and load_kiosk_cfg() and url.rstrip("/") == load_kiosk_cfg()["url"].rstrip("/"):
-            try:
-                if kiosk.open_window():
-                    return
-            except OSError as e:
-                up.log.warning("kiosk window: %s", e)
+            if kiosk.LNK.exists():
+                self.set_status("Opening SBI Kiosk…", "orange")
+                threading.Thread(target=kiosk.handle_open, args=(load_kiosk_cfg(),), daemon=True).start()
+                return
         webbrowser.open(url)
 
     # ------------------------------------------------------------------ check

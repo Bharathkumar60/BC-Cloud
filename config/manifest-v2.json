@@ -3,9 +3,9 @@
   "schema_version": 2,
   "updated": "2026-12-21",
   "app": {
-    "version": "25.8.1",
+    "version": "25.8.2",
     "url": "https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/app-download/BC.Cloud.exe",
-    "sha256": "2d4dc8a313f44a9682f8b236f046244ef5aab0a1c73ea87317e6ebd81f5ae8fd"
+    "sha256": "7bade0264bfc46abd0b0f1671ec0b9bc86c0fef8040ea441032c8ba946cd6b31"
   },
   "banks": [
     {

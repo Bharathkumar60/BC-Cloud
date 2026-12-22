@@ -40,8 +40,8 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.9.0"        # build version: the number updates compare (always goes up)
-DISPLAY_VERSION = "1.0.0"     # version shown to agents (restarted at 1.0.0 after the trials)
+APP_VERSION = "25.9.1"        # build version: the number updates compare (always goes up)
+DISPLAY_VERSION = "1.0.1"     # version shown to agents (restarted at 1.0.0 after the trials)
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"

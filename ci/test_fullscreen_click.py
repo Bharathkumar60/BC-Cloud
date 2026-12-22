@@ -6,6 +6,8 @@ os.environ["PROGRAMDATA"] = tempfile.mkdtemp()
 import updater as up
 up.load_manifest = lambda *a, **k: up.Manifest({}, [], [], {}, "none")
 import auth, lockui, bc_cloud
+auth.fetch_messages = lambda url: auth.cached_messages()      # offline: no real messages from the live server
+auth.verify = lambda url, s: s
 u32 = ctypes.windll.user32
 hidden = sys.argv[1] == "hidden"
 app = bc_cloud.App(hidden=hidden)

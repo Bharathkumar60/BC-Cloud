@@ -195,6 +195,16 @@ function findAgent_(userId) {
   return null;
 }
 
+/** Column "First Login": the day an agent's BC Cloud first locked to a PC (added on first use). */
+function firstLoginCol_(sh, col) {
+  if (col['First Login']) return col['First Login'];
+  var heads = sh.getRange(col.header, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
+  for (var i = 0; i < heads.length; i++) if (norm_(heads[i]) === 'firstlogin') return (col['First Login'] = i + 1);
+  var c = sh.getLastColumn() + 1;
+  sh.getRange(col.header, c).setValue('First Login').setFontWeight('bold').setBackground('#073B82').setFontColor('#FFFFFF');
+  return (col['First Login'] = c);
+}
+
 function touch_(a, version, extra) {
   a.sh.getRange(a.row, a.col['Last Seen']).setValue(new Date());
   if (version) a.sh.getRange(a.row, a.col['BC Cloud Version']).setValue(String(version));
@@ -253,6 +263,8 @@ function doPost(e) {
       if (a.pc && a.pc !== mid) return out_({ ok: false, relogin: true, message: 'This User ID is locked to another PC (' + (a.pcName || 'unknown') + '). Ask BC Cloud support to reset the PC.' });
       touch_(a, b.app_version, function () {
         if (!a.pc) {
+          var fc = firstLoginCol_(a.sh, a.col);
+          if (!a.sh.getRange(a.row, fc).getDisplayValue()) a.sh.getRange(a.row, fc).setValue(new Date());
           a.sh.getRange(a.row, a.col['PC ID']).setNumberFormat('@').setValue(mid);
           a.sh.getRange(a.row, a.col['PC Name']).setValue(String(b.pc_name || '').slice(0, 60));
         }
@@ -442,12 +454,14 @@ function adminData(t) {
   var sh = agentsSheet_(), col = layout_(sh), n = sh.getLastRow() - col.header, agents = [];
   if (n > 0) {
     var v = sh.getRange(col.header + 1, 1, n, sh.getLastColumn()).getDisplayValues();
+    var heads = sh.getRange(col.header, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
+    heads.forEach(function (h, i) { if (norm_(h) === 'firstlogin') col['First Login'] = i + 1; });
     v.forEach(function (r) {
       var g = function (k) { return col[k] ? String(r[col[k] - 1]).trim() : ''; };
       if (!g('User ID')) return;
       agents.push({ id: g('User ID'), name: g('name'), csp: g('csp'), mobile: g('mobile'), bank: g('bank'), status: g('Status'),
                     pc: g('PC Name') || (g('PC ID') ? 'yes' : ''), seen: g('Last Seen'), ver: g('BC Cloud Version'),
-                    pwdefault: g('Password') === DEFAULT_MARK,
+                    pwdefault: g('Password') === DEFAULT_MARK, first: g('First Login'),
                     place: col.place.map(function (c) { return String(r[c - 1]).trim(); }).filter(String).join(', '),
                     wa: waLink_(g('mobile'), g('name'), g('User ID'), g('Password')) });
     });

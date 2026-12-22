@@ -1,0 +1,663 @@
+/**
+ * BC Cloud login + messages, run from your own Google Sheet.
+ *
+ * The sheet is the admin page:
+ *   - Agents tab: one row per agent. Columns User ID, Password, Status, PC ID, PC Name,
+ *     Last Seen and BC Cloud Version are added for you.
+ *       Block an agent  -> Status = BLOCKED
+ *       Agent changed PC -> clear the PC ID cell (menu: BC Cloud > Reset PC for selected rows)
+ *       New password     -> type it in the Password cell (the old login stops working)
+ *   - Messages tab: Date, Title, Message, Poster link, Show (YES/NO). Every BC Cloud shows
+ *     rows with Show = YES under the bell icon and pops up new ones once.
+ *
+ * Admin page: https://bharathkumar60.github.io/BC-Cloud/admin.html (log in with ADMIN_USER /
+ * ADMIN_PASS from Project Settings > Script properties; run setupAdmin once to create them).
+ *
+ * BC Cloud calls this script as a web app (Deploy > New deployment > Web app,
+ * Execute as: Me, Who has access: Anyone).
+ */
+
+var AGENT_COLS = ['User ID', 'Password', 'Status', 'PC ID', 'PC Name', 'Last Seen', 'BC Cloud Version'];
+var MSG_HEADERS = ['Date', 'Title', 'Message', 'Poster link', 'Show'];
+var MAX_FAILS = 10;               // wrong passwords per User ID per 15 minutes
+
+// ------------------------------------------------------------------ menu
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('BC Cloud')
+    .addItem('1. Set up sheet', 'setupSheet')
+    .addItem('2. Create IDs and passwords for new rows', 'createIds')
+    .addSeparator()
+    .addItem('Reset PC for selected rows', 'resetPcSelected')
+    .addItem('Block selected rows', 'blockSelected')
+    .addItem('Unblock selected rows', 'unblockSelected')
+    .addSeparator()
+    .addItem('Make WhatsApp links', 'makeWhatsAppLinks')
+    .addToUi();
+}
+
+/** Message box in the sheet; ignored when run from the script editor. */
+function alert_(msg) {
+  try { SpreadsheetApp.getUi().alert('BC Cloud', msg, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { Logger.log(msg); }
+}
+
+function props_() { return PropertiesService.getScriptProperties(); }
+
+function secret_() {
+  var s = props_().getProperty('SECRET');
+  if (!s) {
+    s = Utilities.getUuid() + Utilities.getUuid();
+    props_().setProperty('SECRET', s);
+  }
+  return s;
+}
+
+/** The agents tab: one named "Agents", else the first tab. */
+function agentsSheet_() {
+  var ss = SpreadsheetApp.getActive();
+  var name = props_().getProperty('AGENTS_SHEET');
+  return (name && ss.getSheetByName(name)) || ss.getSheetByName('Agents') || ss.getSheets()[0];
+}
+
+function norm_(s) { return String(s || '').toLowerCase().replace(/[^a-z]/g, ''); }
+
+/** Finds the heading row and the column of each field (1-based, 0 = missing). */
+function layout_(sh) {
+  var lastCol = Math.max(sh.getLastColumn(), 1);
+  var top = sh.getRange(1, 1, Math.min(10, Math.max(sh.getLastRow(), 1)), lastCol).getDisplayValues();
+  var hdr = 0;
+  for (var r = 0; r < top.length && !hdr; r++) {
+    for (var c = 0; c < top[r].length; c++) {
+      var k = norm_(top[r][c]);
+      if (k === 'userid' || k.indexOf('name') >= 0 || k.indexOf('csp') >= 0 || k.indexOf('kiosk') >= 0) { hdr = r + 1; break; }
+    }
+  }
+  if (!hdr) hdr = 1;
+  var heads = sh.getRange(hdr, 1, 1, lastCol).getDisplayValues()[0];
+  var col = { header: hdr, name: 0, csp: 0, mobile: 0, bank: 0, place: [] };
+  AGENT_COLS.forEach(function (h) { col[h] = 0; });
+  heads.forEach(function (h, i) {
+    var k = norm_(h);
+    if (/district|mandal|village|city|town|state|location|place|address|branch/.test(k) && col.place.length < 3) col.place.push(i + 1);
+    AGENT_COLS.forEach(function (want) { if (!col[want] && k === norm_(want)) col[want] = i + 1; });
+    if (!col.mobile && (k.indexOf('mobile') >= 0 || k.indexOf('phone') >= 0 || k.indexOf('contact') >= 0)) col.mobile = i + 1;
+    else if (!col.bank && k.indexOf('bank') >= 0) col.bank = i + 1;
+    else if (!col.name && k.indexOf('name') >= 0 && k.indexOf('branch') < 0 && k.indexOf('district') < 0 && k.indexOf('village') < 0) col.name = i + 1;
+    else if (!col.csp && (k.indexOf('csp') >= 0 || k.indexOf('kiosk') >= 0) && k.indexOf('name') < 0) col.csp = i + 1;
+  });
+  return col;
+}
+
+function setupSheet() {
+  var ss = SpreadsheetApp.getActive();
+  var sh = agentsSheet_();
+  if (sh.getLastRow() === 0) {                     // brand-new sheet: name the tab and add the agent columns
+    if (!ss.getSheetByName('Agents')) sh.setName('Agents');
+    sh.getRange(1, 1, 1, 4).setValues([['Name', 'CSP Code', 'Mobile', 'Bank']])
+      .setFontWeight('bold').setBackground('#073B82').setFontColor('#FFFFFF');
+    sh.setFrozenRows(1);
+    sh.getRange(2, 2, 1000, 2).setNumberFormat('@');
+  }
+  props_().setProperty('AGENTS_SHEET', sh.getName());
+  var col = layout_(sh);
+  var next = sh.getLastColumn() + 1;
+  AGENT_COLS.forEach(function (h) {
+    if (!col[h]) { sh.getRange(col.header, next).setValue(h).setFontWeight('bold').setBackground('#073B82').setFontColor('#FFFFFF'); next++; }
+  });
+  var m = ss.getSheetByName('Messages');
+  if (!m) {
+    m = ss.insertSheet('Messages');
+    m.getRange(1, 1, 1, MSG_HEADERS.length).setValues([MSG_HEADERS]).setFontWeight('bold').setBackground('#073B82').setFontColor('#FFFFFF');
+    m.getRange(2, 1, 1, 5).setValues([[new Date(), 'Welcome', 'BC Cloud messages will appear here.', '', 'NO']]);
+    m.setColumnWidth(3, 420); m.setColumnWidth(4, 260); m.setFrozenRows(1);
+  }
+  secret_();
+  alert_('Sheet is ready. Agents tab: "' + sh.getName() + '".\nNext: BC Cloud > Create IDs and passwords for new rows.');
+}
+
+function newPassword_() {
+  var a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', p = '';
+  for (var i = 0; i < 8; i++) p += a.charAt(Math.floor(Math.random() * a.length));
+  return p;
+}
+
+function createIds() {
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var sh = agentsSheet_(), col = layout_(sh);
+    if (!col['User ID']) { setupSheet(); col = layout_(sh); }
+    var first = col.header + 1, n = sh.getLastRow() - col.header;
+    if (n < 1) return;
+    var data = sh.getRange(first, 1, n, sh.getLastColumn()).getDisplayValues();
+    var maxNo = 10000, made = 0;
+    data.forEach(function (r) { var m = /^BC(\d+)$/i.exec(r[col['User ID'] - 1]); if (m) maxNo = Math.max(maxNo, +m[1]); });
+    var ids = [], pws = [], st = [];
+    data.forEach(function (r) {
+      var hasAgent = (col.name && r[col.name - 1]) || (col.csp && r[col.csp - 1]);
+      var id = r[col['User ID'] - 1], pw = r[col.Password - 1], s = r[col.Status - 1];
+      if (hasAgent && !id) { id = 'BC' + (++maxNo); made++; }
+      if (hasAgent && id && !pw) pw = defaultPass_() ? DEFAULT_MARK : newPassword_();
+      if (hasAgent && !s) s = 'ACTIVE';
+      ids.push([id]); pws.push([pw]); st.push([s]);
+    });
+    sh.getRange(first, col['User ID'], n, 1).setNumberFormat('@').setValues(ids);
+    sh.getRange(first, col.Password, n, 1).setNumberFormat('@').setValues(pws);
+    sh.getRange(first, col.Status, n, 1).setValues(st);
+    alert_(made + ' new User IDs created.');
+  } finally { lock.releaseLock(); }
+}
+
+function forSelected_(fn) {
+  var sh = agentsSheet_(), col = layout_(sh);
+  if (SpreadsheetApp.getActiveSheet().getName() !== sh.getName()) {
+    SpreadsheetApp.getUi().alert('Select rows on the "' + sh.getName() + '" tab first.'); return;
+  }
+  var rl = SpreadsheetApp.getActiveRangeList(); if (!rl) return;
+  rl.getRanges().forEach(function (rg) {
+    for (var r = rg.getRow(); r < rg.getRow() + rg.getNumRows(); r++) if (r > col.header) fn(sh, col, r);
+  });
+}
+function resetPcSelected() { forSelected_(function (sh, col, r) { sh.getRange(r, col['PC ID']).clearContent(); sh.getRange(r, col['PC Name']).clearContent(); }); }
+function blockSelected() { forSelected_(function (sh, col, r) { sh.getRange(r, col.Status).setValue('BLOCKED'); }); }
+function unblockSelected() { forSelected_(function (sh, col, r) { sh.getRange(r, col.Status).setValue('ACTIVE'); }); }
+
+// ------------------------------------------------------------------ web app (BC Cloud calls this)
+
+var DEFAULT_MARK = '*DEFAULT*';   // Password cell value: agent uses the default password and must change it
+
+var DEFAULT_PASS_CACHE_ = null;
+function defaultPass_() {
+  if (DEFAULT_PASS_CACHE_ === null) DEFAULT_PASS_CACHE_ = String(props_().getProperty('DEFAULT_PASS') || '');
+  return DEFAULT_PASS_CACHE_;
+}
+/** The password that really works for this agent (the default one while the cell says *DEFAULT*). */
+function effPass_(a) { return a.password === DEFAULT_MARK ? defaultPass_() : a.password; }
+
+function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+function token_(userId, machineId, password) {
+  var sig = Utilities.computeHmacSha256Signature(String(userId).toUpperCase() + '|' + machineId + '|' + password, secret_());
+  return sig.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+
+function findAgent_(userId) {
+  var sh = agentsSheet_(), col = layout_(sh);
+  if (!col['User ID']) return null;
+  var n = sh.getLastRow() - col.header;
+  if (n < 1) return null;
+  var ids = sh.getRange(col.header + 1, col['User ID'], n, 1).getDisplayValues();
+  var want = String(userId).trim().toUpperCase();
+  for (var i = 0; i < n; i++) {
+    if (String(ids[i][0]).trim().toUpperCase() === want) {
+      var row = col.header + 1 + i;
+      var v = sh.getRange(row, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
+      var g = function (k) { return col[k] ? String(v[col[k] - 1]).trim() : ''; };
+      return { sh: sh, col: col, row: row, id: g('User ID'), password: g('Password'), status: g('Status').toUpperCase(),
+               pc: g('PC ID'), pcName: g('PC Name'), name: g('name'), bank: (g('bank') || 'SBI').toUpperCase() };
+    }
+  }
+  return null;
+}
+
+/** Column "First Login": the day an agent's BC Cloud first locked to a PC (added on first use). */
+function firstLoginCol_(sh, col) {
+  if (col['First Login']) return col['First Login'];
+  var heads = sh.getRange(col.header, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
+  for (var i = 0; i < heads.length; i++) if (norm_(heads[i]) === 'firstlogin') return (col['First Login'] = i + 1);
+  var c = sh.getLastColumn() + 1;
+  sh.getRange(col.header, c).setValue('First Login').setFontWeight('bold').setBackground('#073B82').setFontColor('#FFFFFF');
+  return (col['First Login'] = c);
+}
+
+function touch_(a, version, extra) {
+  a.sh.getRange(a.row, a.col['Last Seen']).setValue(new Date());
+  if (version) a.sh.getRange(a.row, a.col['BC Cloud Version']).setValue(String(version));
+  if (extra) extra();
+}
+
+function messages_() {
+  var m = SpreadsheetApp.getActive().getSheetByName('Messages');
+  if (!m || m.getLastRow() < 2) return [];
+  var rows = m.getRange(2, 1, m.getLastRow() - 1, 5).getValues(), out = [];
+  rows.forEach(function (r, i) {
+    if (String(r[4]).trim().toUpperCase() !== 'YES' || (!r[2] && !r[3] && !r[1])) return;
+    var img = String(r[3] || '').trim(), mm = /\/d\/([A-Za-z0-9_-]{20,})|[?&]id=([A-Za-z0-9_-]{20,})/.exec(img);
+    if (mm && img.indexOf('drive.google.com') >= 0) img = 'https://drive.google.com/uc?export=download&id=' + (mm[1] || mm[2]);
+    var date = r[0] instanceof Date ? Utilities.formatDate(r[0], Session.getScriptTimeZone(), 'dd-MM-yyyy') : String(r[0] || '');
+    var id = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(r[0]) + '|' + r[1] + '|' + r[2] + '|' + r[3])).slice(0, 12);
+    out.push({ id: id, date: date, title: String(r[1] || ''), text: String(r[2] || ''), image: img });
+  });
+  return out.reverse();          // newest (lowest in the sheet) first
+}
+
+/** Admin notices for the quick poll; kept 60 s in the cache so hundreds of PCs do not read the sheet. */
+function cachedMessages_() {
+  var c = CacheService.getScriptCache(), v = c.get('messages');
+  if (v) return JSON.parse(v);
+  var m = messages_();
+  try { c.put('messages', JSON.stringify(m), 60); } catch (e) {}
+  return m;
+}
+
+function doGet() { return out_({ ok: true, service: 'BC Cloud' }); }
+
+function doPost(e) {
+  var b = {};
+  try { b = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, message: 'Bad request' }); }
+  if (/^admin/.test(String(b.action || ''))) return out_(adminApi_(b));
+  var mid = String(b.machine_id || '');
+  if (!/^[a-f0-9]{64}$/.test(mid)) return out_({ ok: false, message: 'Bad request' });
+  if (b.action === 'messages') {                         // quick poll every 3 minutes, no lock, no sheet
+    var uid = String(b.user_id || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 30);
+    if (uid) CacheService.getScriptCache().put('hb_' + uid, String(Date.now()) + '|' + String(b.app_version || '').slice(0, 20), 21600);
+    return out_({ ok: true, messages: cachedMessages_() });
+  }
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(20000); } catch (err) { return out_({ ok: false, retry: true, message: 'Server busy, try again' }); }
+  try {
+    var a = findAgent_(b.user_id || '');
+
+    if (b.action === 'login') {
+      var cache = CacheService.getScriptCache(), key = 'fail_' + String(b.user_id || '').toUpperCase();
+      var pcKey = 'failpc_' + mid, fails = +(cache.get(key) || 0), pcFails = +(cache.get(pcKey) || 0);
+      if (fails >= MAX_FAILS || pcFails >= 20) return out_({ ok: false, message: 'Too many wrong tries. Wait 15 minutes.' });
+      var eff = a ? effPass_(a) : '';
+      if (!a || !eff || String(b.password || '') !== eff) {
+        cache.put(key, String(fails + 1), 900);
+        cache.put(pcKey, String(pcFails + 1), 3600);     // one PC guessing many User IDs
+        return out_({ ok: false, relogin: true, message: 'Wrong User ID or password' });
+      }
+      if (a.status === 'BLOCKED') return out_({ ok: false, relogin: true, message: 'This User ID is blocked. Contact BC Cloud support.' });
+      if (a.pc && a.pc !== mid) return out_({ ok: false, relogin: true, message: 'This User ID is locked to another PC (' + (a.pcName || 'unknown') + '). Ask BC Cloud support to reset the PC.' });
+      touch_(a, b.app_version, function () {
+        if (!a.pc) {
+          var fc = firstLoginCol_(a.sh, a.col);
+          if (!a.sh.getRange(a.row, fc).getDisplayValue()) a.sh.getRange(a.row, fc).setValue(new Date());
+          a.sh.getRange(a.row, a.col['PC ID']).setNumberFormat('@').setValue(mid);
+          a.sh.getRange(a.row, a.col['PC Name']).setValue(String(b.pc_name || '').slice(0, 60));
+        }
+      });
+      return out_({ ok: true, token: token_(a.id, mid, eff), user_id: a.id, name: a.name, bank: a.bank,
+                    must_change: a.password === DEFAULT_MARK, messages: messages_() });
+    }
+
+    if (b.action === 'changepass') {
+      if (!a) return out_({ ok: false, relogin: true, message: 'User ID not found. Please log in again.' });
+      if (a.status === 'BLOCKED') return out_({ ok: false, relogin: true, message: 'This User ID is blocked. Contact BC Cloud support.' });
+      if (a.pc !== mid || String(b.token || '') !== token_(a.id, mid, effPass_(a)))
+        return out_({ ok: false, relogin: true, message: 'Please log in again.' });
+      if (b.old_password !== undefined && String(b.old_password) !== effPass_(a))
+        return out_({ ok: false, message: 'Current password is wrong.' });
+      var np = String(b.new_password || '');
+      if (np.length < 6) return out_({ ok: false, message: 'New password must have at least 6 characters.' });
+      if (np === defaultPass_() || np === DEFAULT_MARK) return out_({ ok: false, message: 'Choose your own password, not the default one.' });
+      if (np.toUpperCase() === a.id.toUpperCase()) return out_({ ok: false, message: 'Password must not be the same as the User ID.' });
+      a.sh.getRange(a.row, a.col.Password).setNumberFormat('@').setValue(np);
+      return out_({ ok: true, token: token_(a.id, mid, np), user_id: a.id, name: a.name, bank: a.bank });
+    }
+
+    if (b.action === 'check') {
+      if (!a) return out_({ ok: false, relogin: true, message: 'User ID not found. Please log in again.' });
+      if (a.status === 'BLOCKED') return out_({ ok: false, relogin: true, message: 'This User ID is blocked. Contact BC Cloud support.' });
+      if (a.pc !== mid) return out_({ ok: false, relogin: true, message: 'This User ID was moved to another PC. Please log in again.' });
+      if (String(b.token || '') !== token_(a.id, mid, effPass_(a))) return out_({ ok: false, relogin: true, message: 'Password changed. Please log in again.' });
+      touch_(a, b.app_version);
+      return out_({ ok: true, user_id: a.id, name: a.name, bank: a.bank, must_change: a.password === DEFAULT_MARK, messages: messages_() });
+    }
+    if (b.action === 'report') {
+      if (!a || a.pc !== mid || String(b.token || '') !== token_(a.id, mid, effPass_(a)))
+        return out_({ ok: false, relogin: true, message: 'Please log in again.' });
+      var evs = (b.events || []).slice(0, 50), rows = [];
+      evs.forEach(function (ev) {
+        var t = +ev.t ? new Date(+ev.t * 1000) : new Date();
+        var r = Math.max(0, Math.min(5, +ev.rating || 0));
+        rows.push([t, a.id, a.name, String(b.pc_name || a.pcName || '').slice(0, 60), String(ev.type || '').slice(0, 20),
+                   String(ev.item || '').slice(0, 80), String(ev.ver || '').slice(0, 40),
+                   ev.type === 'rating' ? '' : (ev.ok ? 'OK' : 'FAILED'), r || '', String(ev.detail || '').slice(0, 200)]);
+      });
+      if (rows.length) {
+        var act = activitySheet_();
+        act.getRange(act.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
+      }
+      return out_({ ok: true, saved: rows.length });
+    }
+    return out_({ ok: false, message: 'Unknown action' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+var ACTIVITY_HEADERS = ['Time', 'User ID', 'Name', 'PC Name', 'Event', 'Item', 'Version', 'Result', 'Rating', 'Details'];
+
+/** Sheet "Activity": one row per open / install / uninstall / rating sent by BC Cloud. */
+function activitySheet_() {
+  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName('Activity');
+  if (!sh) {
+    sh = ss.insertSheet('Activity');
+    sh.getRange(1, 1, 1, ACTIVITY_HEADERS.length).setValues([ACTIVITY_HEADERS]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+/** Admin report: per agent opens / installs / failures / uninstalls / last use / ratings, plus recent events. */
+function adminReport(t) {
+  needAdmin_(t);
+  var sh = SpreadsheetApp.getActive().getSheetByName('Activity');
+  var per = {}, recent = [], tz = Session.getScriptTimeZone(), counts = {};
+  if (sh && sh.getLastRow() > 1) {
+    var n = sh.getLastRow() - 1, start = Math.max(2, sh.getLastRow() - 20000 + 1);
+    var v = sh.getRange(start, 1, sh.getLastRow() - start + 1, ACTIVITY_HEADERS.length).getValues();
+    v.forEach(function (r) {
+      var id = String(r[1] || '').toUpperCase();
+      if (!id) return;
+      var p = per[id] || (per[id] = { id: id, name: r[2], pc: r[3], opens: 0, installs: 0, failed: 0, uninstalls: 0,
+                                       ratings: 0, ratingSum: 0, lastRating: '', last: 0, items: {} });
+      var ts = r[0] instanceof Date ? r[0].getTime() : 0, ev = String(r[4]);
+      if (ts > p.last) { p.last = ts; p.pc = r[3] || p.pc; p.name = r[2] || p.name; }
+      if (ev === 'open') p.opens++;
+      else if (ev === 'install') {
+        if (r[7] === 'OK') { p.installs++; p.items[r[5]] = 1; counts[r[5]] = (counts[r[5]] || 0) + 1; } else p.failed++;
+      } else if (ev === 'uninstall') p.uninstalls++;
+      else if (ev === 'rating' && +r[8]) { p.ratings++; p.ratingSum += +r[8]; p.lastRating = +r[8]; }
+    });
+    v.slice(-150).reverse().forEach(function (r) {
+      recent.push({ ts: r[0] instanceof Date ? r[0].getTime() : 0,
+                    time: r[0] instanceof Date ? Utilities.formatDate(r[0], tz, 'dd-MM-yyyy HH:mm') : String(r[0]),
+                    id: r[1], name: r[2], event: r[4], item: r[5], ver: r[6], result: r[7], rating: r[8], detail: r[9] });
+    });
+  }
+  var agents = Object.keys(per).map(function (k) {
+    var p = per[k];
+    return { id: p.id, name: p.name, pc: p.pc, opens: p.opens, installs: p.installs, failed: p.failed,
+             uninstalls: p.uninstalls, items: Object.keys(p.items).join(', '), lastRating: p.lastRating,
+             avgRating: p.ratings ? Math.round(p.ratingSum / p.ratings * 10) / 10 : '',
+             lastTs: p.last, last: p.last ? Utilities.formatDate(new Date(p.last), tz, 'dd-MM-yyyy HH:mm') : '' };
+  }).sort(function (x, y) { return y.lastTs - x.lastTs; });                 // last used on top
+  recent.sort(function (x, y) { return y.ts - x.ts; });
+  return { agents: agents, recent: recent, items: counts };
+}
+
+/** Adds a WhatsApp column with a "Send" link per agent: opens WhatsApp with the agent's
+    User ID and password ready to send. Run again after adding agents. */
+function makeWhatsAppLinks() {
+  var sh = agentsSheet_(), col = layout_(sh), n = sh.getLastRow() - col.header;
+  if (n < 1) return;
+  var headCol = 0, heads = sh.getRange(col.header, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
+  heads.forEach(function (h, i) { if (norm_(h) === 'whatsapp') headCol = i + 1; });
+  if (!headCol) {
+    headCol = sh.getLastColumn() + 1;
+    sh.getRange(col.header, headCol).setValue('WhatsApp').setFontWeight('bold').setBackground('#18A66C').setFontColor('#FFFFFF');
+  }
+  var L = function (c) { var s = ''; while (c > 0) { var m = (c - 1) % 26; s = String.fromCharCode(65 + m) + s; c = Math.floor((c - 1) / 26); } return s; };
+  var f = [];
+  for (var r = col.header + 1; r <= col.header + n; r++) {
+    var mob = L(col.mobile) + r, id = L(col['User ID']) + r, pw = L(col.Password) + r, nm = L(col.name) + r;
+    var pwx = 'IF(' + pw + '="' + DEFAULT_MARK + '","(default password: ask BC Cloud admin)",' + pw + ')';
+    f.push(['=IF(LEN(' + mob + ')<10,"",HYPERLINK("https://wa.me/91"&RIGHT(' + mob + ',10)&"?text="&ENCODEURL("Namaste "&' + nm + '&", BC Cloud login details:"&CHAR(10)&"User ID: "&' + id + '&CHAR(10)&"Password: "&' + pwx + '&CHAR(10)&CHAR(10)&"BC Cloud open chesi ee ID tho login avvandi. Ee ID mee PC ki matrame pani chestundi. Evariki share cheyakandi."),"Send"))']);
+  }
+  sh.getRange(col.header + 1, headCol, n, 1).setFormulas(f);
+}
+
+// ------------------------------------------------------------------ admin page (docs/admin.html)
+// One login for the admin: post messages, add agents, block / unblock, reset PC, new password.
+// The admin User ID and password are in Project Settings > Script properties (ADMIN_USER, ADMIN_PASS).
+
+function setupAdmin() {
+  var p = props_();
+  if (!p.getProperty('ADMIN_USER')) p.setProperty('ADMIN_USER', 'ADMIN');
+  if (!p.getProperty('ADMIN_PASS')) p.setProperty('ADMIN_PASS', newPassword_() + newPassword_().slice(0, 2));
+  Logger.log('ADMINLOGIN ' + p.getProperty('ADMIN_USER') + ' ' + p.getProperty('ADMIN_PASS'));
+}
+
+/** Admin login token: changes every 12 hours, so a copied token stops working within a day,
+    and at once when the admin password changes. */
+function adminToken_(slot) {
+  var p = props_(), u = p.getProperty('ADMIN_USER'), pw = p.getProperty('ADMIN_PASS');
+  if (!u || !pw) return '';
+  if (slot === undefined) slot = Math.floor(Date.now() / 43200000);
+  return token_('ADMIN', 'admin|' + slot, u.toUpperCase() + '|' + pw);
+}
+
+function needAdmin_(t) {
+  var now = Math.floor(Date.now() / 43200000), good = adminToken_(now);
+  t = String(t || '');
+  if (!good || (t !== good && t !== adminToken_(now - 1))) throw new Error('Please log in again.');
+}
+
+function adminLogin(user, pass) {
+  var cache = CacheService.getScriptCache(), fails = +(cache.get('fail_ADMINPAGE') || 0);
+  if (fails >= 5) throw new Error('Too many wrong tries. Wait 15 minutes.');
+  var p = props_();
+  if (!p.getProperty('ADMIN_PASS') || String(user || '').trim().toUpperCase() !== String(p.getProperty('ADMIN_USER')).toUpperCase()
+      || String(pass || '') !== p.getProperty('ADMIN_PASS')) {
+    cache.put('fail_ADMINPAGE', String(fails + 1), 900);
+    throw new Error('Wrong admin ID or password');
+  }
+  return adminToken_();
+}
+
+/** Admin changes their own password from the admin page; returns a fresh login token. */
+function adminChangePass(t, oldPass, newPass) {
+  needAdmin_(t);
+  var p = props_();
+  if (String(oldPass || '') !== p.getProperty('ADMIN_PASS')) throw new Error('Current password is wrong');
+  newPass = String(newPass || '');
+  if (newPass.length < 8) throw new Error('New password must have at least 8 characters');
+  p.setProperty('ADMIN_PASS', newPass);
+  return adminToken_();
+}
+
+function waLink_(mobile, name, id, pw) {
+  var isDef = pw === DEFAULT_MARK;
+  if (isDef) pw = defaultPass_();
+  var m = String(mobile || '').replace(/\D/g, '');
+  if (m.length < 10) return '';
+  var t = 'Namaste ' + name + ', BC Cloud login details:\nUser ID: ' + id + '\nPassword: ' + pw +
+          '\n\nBC Cloud open chesi ee ID tho login avvandi. Ee ID mee PC ki matrame pani chestundi. Evariki share cheyakandi.' +
+          (isDef ? '\nModati login lo mee sontha password pettukovali.' : '');
+  return 'https://wa.me/91' + m.slice(-10) + '?text=' + encodeURIComponent(t);
+}
+
+function adminData(t) {
+  needAdmin_(t);
+  var sh = agentsSheet_(), col = layout_(sh), n = sh.getLastRow() - col.header, agents = [];
+  if (n > 0) {
+    var v = sh.getRange(col.header + 1, 1, n, sh.getLastColumn()).getDisplayValues();
+    var heads = sh.getRange(col.header, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
+    heads.forEach(function (h, i) { if (norm_(h) === 'firstlogin') col['First Login'] = i + 1; });
+    // real times (not the sheet's display text, whose day/month order depends on the sheet's locale)
+    var tz = Session.getScriptTimeZone();
+    var rawCol = function (k) { return col[k] ? sh.getRange(col.header + 1, col[k], n, 1).getValues() : null; };
+    var seenRaw = rawCol('Last Seen'), firstRaw = rawCol('First Login');
+    var ts = function (raw, i) { var x = raw && raw[i][0]; return x instanceof Date ? x.getTime() : 0; };
+    var fmt = function (t) { return t ? Utilities.formatDate(new Date(t), tz, 'dd-MM-yyyy HH:mm') : ''; };
+    // live heartbeats (BC Cloud polls every 3 minutes, also when it only runs by the clock)
+    var hb = {};
+    try {
+      var keys = v.map(function (r) { return col['User ID'] ? 'hb_' + String(r[col['User ID'] - 1]).trim().toUpperCase() : ''; })
+                  .filter(function (k) { return k.length > 3; });
+      for (var c = 0; c < keys.length; c += 500) { var got = CacheService.getScriptCache().getAll(keys.slice(c, c + 500)); for (var k in got) hb[k] = got[k]; }
+    } catch (e) {}
+    v.forEach(function (r, i) {
+      var g = function (k) { return col[k] ? String(r[col[k] - 1]).trim() : ''; };
+      if (!g('User ID')) return;
+      var live = String(hb['hb_' + g('User ID').toUpperCase()] || '').split('|');
+      agents.push({ id: g('User ID'), name: g('name'), csp: g('csp'), mobile: g('mobile'), bank: g('bank'), status: g('Status'),
+                    pc: g('PC Name') || (g('PC ID') ? 'yes' : ''), ver: g('BC Cloud Version'),
+                    seenTs: ts(seenRaw, i), seen: ts(seenRaw, i) ? fmt(ts(seenRaw, i)) : g('Last Seen'),
+                    firstTs: ts(firstRaw, i), first: ts(firstRaw, i) ? fmt(ts(firstRaw, i)) : g('First Login'),
+                    liveTs: +live[0] || 0, liveVer: live[1] || '',
+                    pwdefault: g('Password') === DEFAULT_MARK,
+                    place: col.place.map(function (c) { return String(r[c - 1]).trim(); }).filter(String).join(', '),
+                    wa: waLink_(g('mobile'), g('name'), g('User ID'), g('Password')) });
+    });
+  }
+  var msgs = [], m = SpreadsheetApp.getActive().getSheetByName('Messages');
+  if (m && m.getLastRow() > 1) {
+    m.getRange(2, 1, m.getLastRow() - 1, 5).getDisplayValues().forEach(function (r, i) {
+      msgs.push({ row: i + 2, date: r[0], title: r[1], text: r[2], poster: r[3], show: String(r[4]).toUpperCase() === 'YES' });
+    });
+  }
+  return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_() };
+}
+
+function adminAction(t, action, userId) {
+  needAdmin_(t);
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var a = findAgent_(userId);
+    if (!a) throw new Error('User ID not found');
+    if (action === 'block') a.sh.getRange(a.row, a.col.Status).setValue('BLOCKED');
+    else if (action === 'unblock') a.sh.getRange(a.row, a.col.Status).setValue('ACTIVE');
+    else if (action === 'delete') a.sh.deleteRow(a.row);
+    else if (action === 'resetpc') { a.sh.getRange(a.row, a.col['PC ID']).clearContent(); a.sh.getRange(a.row, a.col['PC Name']).clearContent(); }
+    else if (action === 'newpass') {
+      var pw = newPassword_();
+      a.sh.getRange(a.row, a.col.Password).setNumberFormat('@').setValue(pw);
+      var mob = a.col.mobile ? a.sh.getRange(a.row, a.col.mobile).getDisplayValue() : '';
+      return { password: pw, wa: waLink_(mob, a.name, a.id, pw) };
+    } else throw new Error('Unknown action');
+    return {};
+  } finally { lock.releaseLock(); }
+}
+
+function adminEditAgent(t, userId, f) {
+  needAdmin_(t);
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var a = findAgent_(userId);
+    if (!a) throw new Error('User ID not found');
+    var name = String(f.name || '').trim();
+    if (!name) throw new Error('Name is needed');
+    if (a.col.name) a.sh.getRange(a.row, a.col.name).setValue(name);
+    if (a.col.mobile && f.mobile !== undefined) a.sh.getRange(a.row, a.col.mobile).setNumberFormat('@').setValue(String(f.mobile || '').replace(/\D/g, ''));
+    if (a.col.bank && f.bank) a.sh.getRange(a.row, a.col.bank).setValue(String(f.bank).toUpperCase());
+    return {};
+  } finally { lock.releaseLock(); }
+}
+
+function msgRow_(row) {
+  var m = SpreadsheetApp.getActive().getSheetByName('Messages');
+  row = +row;
+  if (!m || row < 2 || row > m.getLastRow()) throw new Error('Message not found. Refresh and try again.');
+  return { m: m, row: row };
+}
+
+function adminEditMessage(t, row, f) {
+  needAdmin_(t);
+  var x = msgRow_(row), title = String(f.title || '').trim(), text = String(f.text || '').trim(), poster = String(f.poster || '').trim();
+  if (!title && !text && !poster) throw new Error('Type a message or a poster link');
+  if (poster && !/^https:\/\//.test(poster)) throw new Error('Poster link must start with https://');
+  x.m.getRange(x.row, 2, 1, 3).setValues([[title, text, poster]]);
+  CacheService.getScriptCache().remove('messages');
+  return {};
+}
+
+function adminDeleteMessage(t, row) {
+  needAdmin_(t);
+  var x = msgRow_(row);
+  x.m.deleteRow(x.row);
+  CacheService.getScriptCache().remove('messages');
+  return {};
+}
+
+function adminAddAgent(t, f) {
+  needAdmin_(t);
+  var name = String(f.name || '').trim(), csp = String(f.csp || '').trim().toUpperCase(), mobile = String(f.mobile || '').replace(/\D/g, '');
+  if (!name) throw new Error('Name is needed');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = agentsSheet_(), col = layout_(sh);
+    var id = csp;
+    if (id && findAgent_(id)) throw new Error('User ID ' + id + ' already exists');
+    if (!id) {
+      var maxNo = 10000, n = sh.getLastRow() - col.header;
+      if (n > 0) sh.getRange(col.header + 1, col['User ID'], n, 1).getDisplayValues().forEach(function (r) {
+        var m = /^BC(\d+)$/i.exec(r[0]); if (m) maxNo = Math.max(maxNo, +m[1]); });
+      id = 'BC' + (maxNo + 1);
+    }
+    var row = sh.getLastRow() + 1, pw = defaultPass_() ? DEFAULT_MARK : newPassword_();
+    if (col.name) sh.getRange(row, col.name).setValue(name);
+    if (col.csp) sh.getRange(row, col.csp).setNumberFormat('@').setValue(csp);
+    if (col.mobile) sh.getRange(row, col.mobile).setNumberFormat('@').setValue(mobile);
+    if (col.bank) sh.getRange(row, col.bank).setValue(String(f.bank || 'SBI').toUpperCase());
+    sh.getRange(row, col['User ID']).setNumberFormat('@').setValue(id);
+    sh.getRange(row, col.Password).setNumberFormat('@').setValue(pw);
+    sh.getRange(row, col.Status).setValue('ACTIVE');
+    var out = { id: id, password: pw === DEFAULT_MARK ? 'default (must change)' : pw, wa: waLink_(mobile, name, id, pw) };
+  } finally { lock.releaseLock(); }
+  try { makeWhatsAppLinks(); } catch (e) {}      // outside the lock: logins never wait for this
+  return out;
+}
+
+function adminPostMessage(t, f) {
+  needAdmin_(t);
+  var title = String(f.title || '').trim(), text = String(f.text || '').trim(), poster = String(f.poster || '').trim();
+  if (!title && !text && !poster) throw new Error('Type a message or a poster link');
+  if (poster && !/^https:\/\//.test(poster)) throw new Error('Poster link must start with https://');
+  var ss = SpreadsheetApp.getActive(), m = ss.getSheetByName('Messages');
+  if (!m) { m = ss.insertSheet('Messages'); m.appendRow(MSG_HEADERS); }
+  m.appendRow([new Date(), title, text, poster, 'YES']);
+  CacheService.getScriptCache().remove('messages');
+  return {};
+}
+
+function adminShowMessage(t, row, show) {
+  needAdmin_(t);
+  var m = SpreadsheetApp.getActive().getSheetByName('Messages');
+  row = +row;
+  if (!m || row < 2 || row > m.getLastRow()) throw new Error('Message not found');
+  m.getRange(row, 5).setValue(show ? 'YES' : 'NO');
+  CacheService.getScriptCache().remove('messages');
+  return {};
+}
+
+/** The admin page (docs/admin.html on GitHub Pages) posts {action: 'admin…', token, …} here. */
+/** Admin sets the default password (kept only in Script properties, never in GitHub).
+ *  Agents who never logged in (no PC yet) and have no own password switch to it; others keep theirs. */
+function adminSetDefaultPass(t, pass) {
+  needAdmin_(t);
+  pass = String(pass || '');
+  if (pass.length < 6) throw new Error('Default password must have at least 6 characters');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    props_().setProperty('DEFAULT_PASS', pass);
+    DEFAULT_PASS_CACHE_ = pass;
+    var sh = agentsSheet_(), col = layout_(sh), n = sh.getLastRow() - col.header, moved = 0, kept = 0, already = 0;
+    if (n > 0) {
+      var v = sh.getRange(col.header + 1, 1, n, sh.getLastColumn()).getDisplayValues();
+      var pws = v.map(function (r) { return [r[col.Password - 1]]; });
+      v.forEach(function (r, i) {
+        if (!String(r[col['User ID'] - 1]).trim()) return;
+        if (pws[i][0] === DEFAULT_MARK) { already++; return; }
+        if (String(r[col['PC ID'] - 1]).trim()) { kept++; return; }    // already logged in: keeps own password
+        pws[i][0] = DEFAULT_MARK; moved++;
+      });
+      sh.getRange(col.header + 1, col.Password, n, 1).setNumberFormat('@').setValues(pws);
+    }
+    return { moved: moved, kept: kept, already: already };
+  } finally { lock.releaseLock(); }
+}
+
+function adminApi_(b) {
+  try {
+    switch (b.action) {
+      case 'adminLogin': return { ok: true, token: adminLogin(b.user, b.pass) };
+      case 'adminData': return { ok: true, data: adminData(b.token) };
+      case 'adminSetDefaultPass': return { ok: true, data: adminSetDefaultPass(b.token, b.pass) };
+      case 'adminAction': return { ok: true, data: adminAction(b.token, b.op, b.user_id) };
+      case 'adminAddAgent': return { ok: true, data: adminAddAgent(b.token, b.agent || {}) };
+      case 'adminPostMessage': return { ok: true, data: adminPostMessage(b.token, b.msg || {}) };
+      case 'adminShowMessage': return { ok: true, data: adminShowMessage(b.token, b.row, !!b.show) };
+      case 'adminEditAgent': return { ok: true, data: adminEditAgent(b.token, b.user_id, b.agent || {}) };
+      case 'adminEditMessage': return { ok: true, data: adminEditMessage(b.token, b.row, b.msg || {}) };
+      case 'adminDeleteMessage': return { ok: true, data: adminDeleteMessage(b.token, b.row) };
+      case 'adminReport': return { ok: true, data: adminReport(b.token) };
+      case 'adminChangePass': return { ok: true, token: adminChangePass(b.token, b.old_pass, b.new_pass) };
+    }
+    return { ok: false, message: 'Unknown action' };
+  } catch (e) {
+    return { ok: false, message: String((e && e.message) || e) };
+  }
+}

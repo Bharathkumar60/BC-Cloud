@@ -309,7 +309,8 @@ function stars(n){n=+n||0;return n?'<span style="color:#F5A623">'+'★'.repeat(M
 function loadReport(say){$('rtb').innerHTML='<tr><td colspan="8" class="muted">Loading…</td></tr>';
   return call('adminReport').then(d=>{R=d;drawReport();if(say)toast('Updated')}).catch(()=>{})}
 // "22-12-2026 15:51" -> date + 3:51 PM (Indian time from the script)
-function when(t){const m=/^(\d\d-\d\d-\d{4}) (\d\d):(\d\d)/.exec(t||'');if(!m)return esc(t||'-');const h=+m[2];
+function when(t,ts){if(ts){const f=fmtT(ts).split(', ');return `${f[0]}<div class="muted">${f[1]}</div>`}
+  const m=/^(\d\d-\d\d-\d{4}) (\d\d):(\d\d)/.exec(t||'');if(!m)return esc(t||'-');const h=+m[2];
   return `${m[1]}<div class="muted">${(h%12)||12}:${m[3]} ${h<12?'AM':'PM'}</div>`}
 function placeOf(id){const a=D&&D.agents?D.agents.find(x=>String(x.id).toUpperCase()===String(id).toUpperCase()):null;return a&&a.place?a.place:'-'}
 function drawReport(){if(!R)return;const A=R.agents,q=$('rq').value.trim().toLowerCase();
@@ -317,16 +318,27 @@ function drawReport(){if(!R)return;const A=R.agents,q=$('rq').value.trim().toLow
   const avg=rated.length?(rated.reduce((t,a)=>t+ +a.avgRating,0)/rated.length).toFixed(1):'-';
   $('rstats').innerHTML=[['📊','#EAF3FF',A.length,'Agents using BC Cloud'],['🖥️','#E9F8F1',sum('opens'),'Times opened'],['⬇️','#E8F9FD',sum('installs'),'Installs done'],['⭐','#FFF6E0',avg,'Average rating']]
     .map(([i,bg,n,l])=>`<div class="stat"><i style="background:${bg}">${i}</i><div><b>${n}</b><span>${l}</span></div></div>`).join('');
-  const rows=A.filter(a=>!q||[a.id,a.name,a.pc,placeOf(a.id)].join(' ').toLowerCase().includes(q));
-  $('rtb').innerHTML=rows.length?rows.map(a=>`<tr><td><b>${esc(a.name||a.id)}</b><div class="muted">${esc(a.id)} · ${esc(a.pc||'-')}</div></td><td>${esc(placeOf(a.id))}</td><td>${a.opens}</td><td>${a.installs}</td><td>${a.failed?'<span style="color:#D93848">'+a.failed+'</span>':0}</td><td>${a.uninstalls}</td><td>${stars(a.lastRating)}${a.avgRating?'<div class="muted">avg '+a.avgRating+'</div>':''}</td><td>${when(a.last)}</td><td class="muted" style="max-width:260px">${esc(a.items||'-')}</td></tr>`).join(''):'<tr><td colspan="9" class="muted">No activity yet. Agents on BC Cloud 25.7 or newer send it.</td></tr>';
-  $('rev').innerHTML=R.recent.map(e=>`<tr><td>${when(e.time)}</td><td>${esc(e.name||e.id)}<div class="muted">${esc(e.id)}</div></td><td>${esc(placeOf(e.id))}</td><td>${esc(e.event)}</td><td>${esc(e.item)} ${esc(e.ver)}</td><td>${e.event==='rating'?stars(e.rating):(e.result==='FAILED'?'<span style="color:#D93848" title="'+esc(e.detail)+'">Failed</span>':esc(e.result))}</td></tr>`).join('')}
+  const rows=A.slice().sort((x,y)=>(y.lastTs||parseSeen(y.last))-(x.lastTs||parseSeen(x.last))).filter(a=>!q||[a.id,a.name,a.pc,placeOf(a.id)].join(' ').toLowerCase().includes(q));
+  $('rtb').innerHTML=rows.length?rows.map(a=>`<tr><td><b>${esc(a.name||a.id)}</b><div class="muted">${esc(a.id)} · ${esc(a.pc||'-')}</div></td><td>${esc(placeOf(a.id))}</td><td>${a.opens}</td><td>${a.installs}</td><td>${a.failed?'<span style="color:#D93848">'+a.failed+'</span>':0}</td><td>${a.uninstalls}</td><td>${stars(a.lastRating)}${a.avgRating?'<div class="muted">avg '+a.avgRating+'</div>':''}</td><td>${when(a.last,a.lastTs)}</td><td class="muted" style="max-width:260px">${esc(a.items||'-')}</td></tr>`).join(''):'<tr><td colspan="9" class="muted">No activity yet. Agents on BC Cloud 25.7 or newer send it.</td></tr>';
+  $('rev').innerHTML=R.recent.slice().sort((x,y)=>(y.ts||0)-(x.ts||0)).map(e=>`<tr><td>${when(e.time,e.ts)}</td><td>${esc(e.name||e.id)}<div class="muted">${esc(e.id)}</div></td><td>${esc(placeOf(e.id))}</td><td>${esc(e.event)}</td><td>${esc(e.item)} ${esc(e.ver)}</td><td>${e.event==='rating'?stars(e.rating):(e.result==='FAILED'?'<span style="color:#D93848" title="'+esc(e.detail)+'">Failed</span>':esc(e.result))}</td></tr>`).join('')}
 $('rq').addEventListener('input',drawReport);$('rrefresh').onclick=()=>loadReport(true);
 document.querySelector('nav button[data-v="report"]').addEventListener('click',()=>{if(!R)loadReport()});
 
 function load(say){if(say||!GH.rel)loadGH();return call('adminData').then(d=>{D=d;$('dpb').textContent=d.defaultSet?'Change default password':'Save default password';drawAll();if(say)toast('Updated')}).catch(()=>{})}
 
-function parseSeen(s){if(!s)return 0;const m=/(\d+)\/(\d+)\/(\d+)/.exec(s);const t=Date.parse(s);if(!isNaN(t))return t;return m?new Date(+m[3],+m[1]-1,+m[2]).getTime():0}
-function isToday(s){const t=parseSeen(s);if(!t)return false;const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()}
+// Times: the server sends real timestamps (seenTs/firstTs); the text is only a fallback. Everything in Indian time.
+const IST=5.5*3600e3;
+function parseSeen(s){if(!s)return 0;if(typeof s==='number')return s;s=String(s);
+  let m=/^(\d{1,2})-(\d{1,2})-(\d{4})(?:[ ,]+(\d{1,2}):(\d{2}))?/.exec(s);           // dd-MM-yyyy HH:mm (server, IST)
+  if(m)return Date.UTC(+m[3],+m[2]-1,+m[1],+(m[4]||0),+(m[5]||0))-IST;
+  m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ ,]+(\d{1,2}):(\d{2}))?/.exec(s);             // sheet text: 22/12/2026 or 12/22/2026
+  if(m){let d=+m[1],mo=+m[2];if(mo>12){[d,mo]=[mo,d]}return Date.UTC(+m[3],mo-1,d,+(m[4]||0),+(m[5]||0))-IST}
+  const t=Date.parse(s);return isNaN(t)?0:t}
+const seenAt=a=>a.seenTs||parseSeen(a.seen),firstAt=a=>a.firstTs||parseSeen(a.first);
+const istDay=t=>new Date(t+IST).toISOString().slice(0,10);
+function isToday(t){return !!t&&istDay(t)===istDay(Date.now())}
+function fmtT(t){if(!t)return '-';const d=new Date(t+IST),h=d.getUTCHours();const p=n=>String(n).padStart(2,'0');
+  return `${p(d.getUTCDate())}-${p(d.getUTCMonth()+1)}-${d.getUTCFullYear()}, ${(h%12)||12}:${p(d.getUTCMinutes())} ${h<12?'AM':'PM'}`}
 let G='today',GH={};
 const TEST_IDS=['1A6813','RDTEST'];          // admin's own test logins: not counted as new users
 const isNew=a=>a.pc&&!TEST_IDS.includes(String(a.id).toUpperCase());
@@ -354,35 +366,35 @@ function drawGroup(){const q=$('gq').value.trim().toLowerCase();$('gq').style.di
   const lv=GH.latest;
   if(G==='new'){let L=D.agents.filter(isNew);const total=L.length;
     if(q)L=L.filter(a=>(a.id+' '+a.name+' '+a.mobile+' '+a.pc+' '+(a.place||'')).toLowerCase().includes(q));
-    L.sort((a,b)=>parseSeen(b.first)-parseSeen(a.first)||parseSeen(b.seen)-parseSeen(a.seen));
+    L.sort((a,b)=>firstAt(b)-firstAt(a)||seenAt(b)-seenAt(a));
     $('gth').innerHTML='<tr><th>Agent</th><th>Mobile</th><th>Place</th><th>PC</th><th>First login</th><th>Version</th></tr>';
     $('gc').textContent=`${total} agents started using BC Cloud on a PC (test IDs ${TEST_IDS.join(', ')} not counted). First-login dates are recorded from 22 Dec 2026.`;
-    $('gtb').innerHTML=L.slice(0,200).map(a=>`<tr><td><div class="id">${esc(a.id)}</div><div class="nm">${esc(a.name)}</div></td><td>${esc(a.mobile||'-')}</td><td>${esc(a.place||'-')}</td><td>${esc(a.pc)}</td><td>${esc(a.first||'before 22 Dec')}</td><td>${esc(dv(a.ver))}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">No new users yet.</td></tr>';return}
-  let L=D.agents.filter(a=>G==='all'||(G==='pc'&&a.pc)||(G==='today'&&isToday(a.seen))||(G==='blocked'&&/blocked/i.test(a.status))||
+    $('gtb').innerHTML=L.slice(0,200).map(a=>`<tr><td><div class="id">${esc(a.id)}</div><div class="nm">${esc(a.name)}</div></td><td>${esc(a.mobile||'-')}</td><td>${esc(a.place||'-')}</td><td>${esc(a.pc)}</td><td>${esc(firstAt(a)?fmtT(firstAt(a)):(a.first||'before 22 Dec'))}</td><td>${esc(dv(a.ver))}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">No new users yet.</td></tr>';return}
+  let L=D.agents.filter(a=>G==='all'||(G==='pc'&&a.pc)||(G==='today'&&isToday(seenAt(a)))||(G==='blocked'&&/blocked/i.test(a.status))||
     (G==='latest'&&a.pc&&a.ver===lv)||(G==='old'&&a.pc&&a.ver!==lv));
   const total=L.length;
   if(q)L=L.filter(a=>(a.id+' '+a.name+' '+a.mobile+' '+a.pc+' '+a.csp+' '+(a.place||'')).toLowerCase().includes(q));
-  L.sort((a,b)=>parseSeen(b.seen)-parseSeen(a.seen)||String(a.name).localeCompare(String(b.name)));
+  L.sort((a,b)=>seenAt(b)-seenAt(a)||String(a.name).localeCompare(String(b.name)));
   $('gth').innerHTML=AH;
   $('gc').textContent=`${total} agents`+(q?` · ${L.length} match`:'')+(L.length>200?' · showing first 200, search to find others':'');
   $('gtb').innerHTML=L.slice(0,200).map(a=>{const bl=/blocked/i.test(a.status);
     return `<tr><td><div class="id">${esc(a.id)}</div><div class="nm">${esc(a.name)}</div></td><td>${esc(a.mobile||'-')}</td>
     <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span></td><td>${esc(a.pc||'-')}</td><td>${esc(a.place||'-')}</td>
-    <td>${esc(a.seen||'-')}${a.ver?`<div class="nm">${esc(dv(a.ver))}</div>`:''}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">No agents in this group.</td></tr>';
+    <td>${esc(seenAt(a)?fmtT(seenAt(a)):(a.seen||'-'))}${a.ver?`<div class="nm">${esc(dv(a.ver))}</div>`:''}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">No agents in this group.</td></tr>';
 }
 $('stats').addEventListener('click',ev=>{const c=ev.target.closest('.stat');if(!c)return;G=c.dataset.g;
   document.querySelectorAll('#stats .stat').forEach(x=>x.classList.toggle('on',x===c));$('gq').value='';drawGroup()});
 $('gq').addEventListener('input',drawGroup);
 function drawAll(){
-  const A=D.agents,blocked=A.filter(a=>/blocked/i.test(a.status)).length,onpc=A.filter(a=>a.pc).length,today=A.filter(a=>isToday(a.seen)).length;
+  const A=D.agents,blocked=A.filter(a=>/blocked/i.test(a.status)).length,onpc=A.filter(a=>a.pc).length,today=A.filter(a=>isToday(seenAt(a))).length;
   $('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const lv=GH.latest,onLatest=A.filter(a=>a.pc&&lv&&a.ver===lv).length,old=A.filter(a=>a.pc&&lv&&a.ver!==lv).length;
   $('stats').innerHTML=[['all','👥','#EAF3FF',A.length,'Total agents'],['pc','💻','#E9F8F1',onpc,'Logged in on a PC'],['today','🟢','#E8F9FD',today,'Online today'],['blocked','⛔','#FFECEE',blocked,'Blocked'],
     ['new','🆕','#F1EDFF',A.filter(isNew).length,'New users (first login)'],['latest','✅','#E9F8F1',lv?onLatest:'…',lv?`Updated to ${dv(lv)}`:'Updated'],['old','⚠️','#FFF4E5',lv?old:'…','On an old version'],['place','📍','#EAF3FF',new Set(A.filter(a=>a.pc&&a.place).map(a=>a.place)).size,'Places (agents on a PC)']]
     .map(([k,i,bg,n,l])=>`<div class="stat${G===k?' on':''}" data-g="${k}" title="Show these agents below"><i style="background:${bg}">${i}</i><div><b>${n}</b><span>${l}</span></div></div>`).join('');
   drawGroup();
-  const rec=A.filter(a=>a.seen).sort((a,b)=>parseSeen(b.seen)-parseSeen(a.seen)).slice(0,6);
-  $('recent').className='';$('recent').innerHTML=rec.length?rec.map(a=>`<div class="msg"><div class="dot"></div><div class="tx"><b>${esc(a.name||a.id)}</b><p>${esc(a.id)} · ${esc(a.pc||'-')} · ${esc(dv(a.ver))} · ${esc(a.seen)}</p></div></div>`).join(''):'<p class="muted">No agent has logged in yet.</p>';
+  const rec=A.filter(a=>seenAt(a)).sort((a,b)=>seenAt(b)-seenAt(a)).slice(0,6);
+  $('recent').className='';$('recent').innerHTML=rec.length?rec.map(a=>`<div class="msg"><div class="dot"></div><div class="tx"><b>${esc(a.name||a.id)}</b><p>${esc(a.id)} · ${esc(a.pc||'-')} · ${esc(dv(a.ver))} · ${esc(fmtT(seenAt(a)))}</p></div></div>`).join(''):'<p class="muted">No agent has logged in yet.</p>';
   const lm=D.messages.find(m=>m.show);$('lastmsg').className='';
   $('lastmsg').innerHTML=lm?`<div class="pv"><div class="hd">🔔 Message from BC Cloud</div><div class="bd"><b>${esc(lm.title||'Notice')}</b><p>${esc(lm.text)}</p>${lm.poster?'<div class="poster">Poster attached</div>':''}</div></div>`:'<p class="muted">No notification is showing right now.</p>';
   drawMsgs();drawAgents();
@@ -449,7 +461,7 @@ function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value;
   $('tb').innerHTML=L.map((a,i)=>{const bl=/blocked/i.test(a.status);
     return `<tr><td><div class="id">${esc(a.id)}</div><div class="nm">${esc(a.name)}</div></td><td>${esc(a.mobile||'-')}</td>
     <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span>${a.pwdefault?'<div class="nm">Default password</div>':''}</td><td>${esc(a.pc||'-')}</td>
-    <td>${esc(a.seen||'-')}${a.ver?`<div class="nm">${esc(dv(a.ver))}</div>`:''}</td>
+    <td>${esc(seenAt(a)?fmtT(seenAt(a)):(a.seen||'-'))}${a.ver?`<div class="nm">${esc(dv(a.ver))}</div>`:''}</td>
     <td><div class="acts" data-id="${esc(a.id)}">${bl?'<button class="sm green" data-a="unblock">Unblock</button>':'<button class="sm red" data-a="block">Block</button>'}
     ${a.pc?'<button class="sm ghost" data-a="resetpc">Reset PC</button>':''}<button class="sm ghost" data-a="newpass">New password</button><button class="sm ghost" data-a="edit">Edit</button>
     ${a.wa?`<a class="btn" href="${esc(a.wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="sm redo" data-a="delete">Delete</button>${NEWPW[a.id]?`<span class="npw" title="New password (shown only on this page)"><code>${esc(NEWPW[a.id])}</code><button class="sm green" data-copy="${esc(NEWPW[a.id])}">Copy</button></span>`:''}</div></td></tr>`}).join('')+

@@ -358,7 +358,8 @@ function adminReport(t) {
       else if (ev === 'rating' && +r[8]) { p.ratings++; p.ratingSum += +r[8]; p.lastRating = +r[8]; }
     });
     v.slice(-150).reverse().forEach(function (r) {
-      recent.push({ time: r[0] instanceof Date ? Utilities.formatDate(r[0], tz, 'dd-MM-yyyy HH:mm') : String(r[0]),
+      recent.push({ ts: r[0] instanceof Date ? r[0].getTime() : 0,
+                    time: r[0] instanceof Date ? Utilities.formatDate(r[0], tz, 'dd-MM-yyyy HH:mm') : String(r[0]),
                     id: r[1], name: r[2], event: r[4], item: r[5], ver: r[6], result: r[7], rating: r[8], detail: r[9] });
     });
   }
@@ -367,8 +368,9 @@ function adminReport(t) {
     return { id: p.id, name: p.name, pc: p.pc, opens: p.opens, installs: p.installs, failed: p.failed,
              uninstalls: p.uninstalls, items: Object.keys(p.items).join(', '), lastRating: p.lastRating,
              avgRating: p.ratings ? Math.round(p.ratingSum / p.ratings * 10) / 10 : '',
-             last: p.last ? Utilities.formatDate(new Date(p.last), tz, 'dd-MM-yyyy HH:mm') : '' };
-  }).sort(function (x, y) { return y.opens - x.opens; });
+             lastTs: p.last, last: p.last ? Utilities.formatDate(new Date(p.last), tz, 'dd-MM-yyyy HH:mm') : '' };
+  }).sort(function (x, y) { return y.lastTs - x.lastTs; });                 // last used on top
+  recent.sort(function (x, y) { return y.ts - x.ts; });
   return { agents: agents, recent: recent, items: counts };
 }
 
@@ -460,12 +462,20 @@ function adminData(t) {
     var v = sh.getRange(col.header + 1, 1, n, sh.getLastColumn()).getDisplayValues();
     var heads = sh.getRange(col.header, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
     heads.forEach(function (h, i) { if (norm_(h) === 'firstlogin') col['First Login'] = i + 1; });
-    v.forEach(function (r) {
+    // real times (not the sheet's display text, whose day/month order depends on the sheet's locale)
+    var tz = Session.getScriptTimeZone();
+    var rawCol = function (k) { return col[k] ? sh.getRange(col.header + 1, col[k], n, 1).getValues() : null; };
+    var seenRaw = rawCol('Last Seen'), firstRaw = rawCol('First Login');
+    var ts = function (raw, i) { var x = raw && raw[i][0]; return x instanceof Date ? x.getTime() : 0; };
+    var fmt = function (t) { return t ? Utilities.formatDate(new Date(t), tz, 'dd-MM-yyyy HH:mm') : ''; };
+    v.forEach(function (r, i) {
       var g = function (k) { return col[k] ? String(r[col[k] - 1]).trim() : ''; };
       if (!g('User ID')) return;
       agents.push({ id: g('User ID'), name: g('name'), csp: g('csp'), mobile: g('mobile'), bank: g('bank'), status: g('Status'),
-                    pc: g('PC Name') || (g('PC ID') ? 'yes' : ''), seen: g('Last Seen'), ver: g('BC Cloud Version'),
-                    pwdefault: g('Password') === DEFAULT_MARK, first: g('First Login'),
+                    pc: g('PC Name') || (g('PC ID') ? 'yes' : ''), ver: g('BC Cloud Version'),
+                    seenTs: ts(seenRaw, i), seen: ts(seenRaw, i) ? fmt(ts(seenRaw, i)) : g('Last Seen'),
+                    firstTs: ts(firstRaw, i), first: ts(firstRaw, i) ? fmt(ts(firstRaw, i)) : g('First Login'),
+                    pwdefault: g('Password') === DEFAULT_MARK,
                     place: col.place.map(function (c) { return String(r[c - 1]).trim(); }).filter(String).join(', '),
                     wa: waLink_(g('mobile'), g('name'), g('User ID'), g('Password')) });
     });

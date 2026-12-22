@@ -208,6 +208,12 @@ table thead{display:none}table tr{display:grid;padding:8px 0;border-bottom:1px s
         <div class="scroll"><table><thead><tr><th>Agent</th><th>Mobile</th><th>Status</th><th>PC</th><th>Last seen</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table></div>
         <div id="res"></div>
       </div>
+      <form class="card" id="dpf" style="max-width:720px">
+        <h2>Default password for agents</h2>
+        <p class="muted" id="dps">One password that every new agent uses for the first login. BC Cloud then makes them choose their own password.
+          Agents who already logged in on a PC keep their own password. The default is kept only in your Google script, not on GitHub.</p>
+        <div class="toolbar"><input id="dpw" type="password" autocomplete="new-password" placeholder="Default password (at least 6 characters)"><button type="submit" id="dpb">Save default password</button></div>
+      </form>
     </section>
 
     <section data-p="report" hidden>
@@ -301,7 +307,7 @@ function drawReport(){if(!R)return;const A=R.agents,q=$('rq').value.trim().toLow
 $('rq').addEventListener('input',drawReport);$('rrefresh').onclick=()=>loadReport(true);
 document.querySelector('nav button[data-v="report"]').addEventListener('click',()=>{if(!R)loadReport()});
 
-function load(say){return call('adminData').then(d=>{D=d;drawAll();if(say)toast('Updated')}).catch(()=>{})}
+function load(say){return call('adminData').then(d=>{D=d;$('dpb').textContent=d.defaultSet?'Change default password':'Save default password';drawAll();if(say)toast('Updated')}).catch(()=>{})}
 
 function parseSeen(s){if(!s)return 0;const m=/(\d+)\/(\d+)\/(\d+)/.exec(s);const t=Date.parse(s);if(!isNaN(t))return t;return m?new Date(+m[3],+m[1]-1,+m[2]).getTime():0}
 function isToday(s){const t=parseSeen(s);if(!t)return false;const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()}
@@ -362,7 +368,7 @@ function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value;
   const more=L.length>250;L=L.slice(0,250);
   $('tb').innerHTML=L.map((a,i)=>{const bl=/blocked/i.test(a.status);
     return `<tr><td><div class="id">${esc(a.id)}</div><div class="nm">${esc(a.name)}</div></td><td>${esc(a.mobile||'-')}</td>
-    <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span></td><td>${esc(a.pc||'-')}</td>
+    <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span>${a.pwdefault?'<div class="nm">Default password</div>':''}</td><td>${esc(a.pc||'-')}</td>
     <td>${esc(a.seen||'-')}${a.ver?`<div class="nm">v${esc(a.ver)}</div>`:''}</td>
     <td><div class="acts" data-id="${esc(a.id)}">${bl?'<button class="sm green" data-a="unblock">Unblock</button>':'<button class="sm red" data-a="block">Block</button>'}
     ${a.pc?'<button class="sm ghost" data-a="resetpc">Reset PC</button>':''}<button class="sm ghost" data-a="newpass">New password</button><button class="sm ghost" data-a="edit">Edit</button>
@@ -396,6 +402,11 @@ $('addb').onclick=()=>{const agent={name:$('an').value,csp:$('ac').value,mobile:
   call('adminAddAgent',{agent}).then(r=>{$('ares').innerHTML=`<div class="result"><div class="muted">Agent created</div><div class="big">User ID: ${esc(r.id)} &nbsp; Password: ${esc(r.password)}</div>${r.wa?`<a class="btn" href="${esc(r.wa)}" target="_blank" rel="noopener">Send on WhatsApp</a>`:'<span class="muted">Add a mobile number to get a WhatsApp link.</span>'}</div>`;
     $('an').value=$('ac').value=$('am').value='';load()}).catch(()=>{}).finally(()=>$('addb').disabled=false)};
 
+$('dpf').addEventListener('submit',async ev=>{ev.preventDefault();const p=$('dpw').value;
+  if(p.length<6)return toast('Use at least 6 characters');
+  if(!await ask('Save default password?','Agents who have not logged in yet will use this password for their first login, then choose their own. Agents already using BC Cloud keep their password.','Save'))return;
+  $('dpb').disabled=true;call('adminSetDefaultPass',{pass:p}).then(r=>{$('dpw').value='';
+    toast(`Saved. ${r.moved+r.already} agents use the default, ${r.kept} keep their own password.`);load()}).catch(()=>{}).finally(()=>$('dpb').disabled=false)});
 $('pf').addEventListener('submit',ev=>{ev.preventDefault();const o=$('op').value,n=$('np').value;
   if(n.length<8)return toast('New password must have at least 8 characters');if(n!==$('np2').value)return toast('The two new passwords are not the same');
   $('pb').disabled=true;post({action:'adminChangePass',token:T,old_pass:o,new_pass:n}).then(j=>{T=j.token;try{sessionStorage.setItem('bct',T)}catch(e){}

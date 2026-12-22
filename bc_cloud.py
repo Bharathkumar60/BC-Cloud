@@ -672,6 +672,8 @@ class App(tk.Tk):
         self.button(row, "Open Logs", self.open_log, False).pack(side="left")
         if self.session:
             self.button(row, "Log out", self.logout, False).pack(side="left", padx=8)
+            self.button(row, "Change password", lambda: lockui.change_password_dialog(
+                self, C, self.lock_url, self.session, lambda s2: setattr(self, "session", s2)), False).pack(side="left")
 
     def show_about(self) -> None:
         self.clear()
@@ -819,6 +821,11 @@ class App(tk.Tk):
         if session is None:
             self.session = None
             self.show_login(message)
+            return
+        if getattr(session, "must_change", False):     # default password: choose an own one before using BC Cloud
+            self.session = None
+            self.show_login()
+            self.overlay.ask_new(session)
             return
         self.session = session
         if not getattr(self, "_open_sent", False):

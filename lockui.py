@@ -150,6 +150,17 @@ class LoginOverlay(tk.Frame):
         self.btn.bind("<Enter>", lambda e: self.btn.config(bg=colors["blue2"]) if str(self.btn["state"]) == "normal" else None)
         self.btn.bind("<Leave>", lambda e: self.btn.config(bg=colors["blue"]))
         self.pw.bind("<Return>", lambda e: self.submit())
+        # second step after a login with the default password: choose an own password
+        self.form2 = tk.Frame(box, bg="white")
+        self.np1 = self._field(self.form2, "New password", "🔑", secret=True)
+        self.np2 = self._field(self.form2, "New password again", "🔑", secret=True)
+        self.btn2 = tk.Button(self.form2, text="Save password", command=self.submit_new, bg=colors["blue"], fg="white",
+                              activebackground=colors["blue2"], activeforeground="white", bd=0, relief="flat",
+                              font=("Segoe UI Semibold", 10), cursor="hand2", pady=5)
+        self.btn2.pack(fill="x", pady=(2, 0))
+        self.np1.bind("<Return>", lambda e: self.np2.focus_set())
+        self.np2.bind("<Return>", lambda e: self.submit_new())
+        self._pending = None
         self.uid.bind("<Return>", lambda e: self.pw.focus_set())
         tk.Label(self, text="Developed by Bharath Kumar", bg="white", fg="#9AA9BD",
                  font=("Segoe UI", 7)).pack(side="bottom", pady=(0, 8))
@@ -204,14 +215,49 @@ class LoginOverlay(tk.Frame):
 
     def checking(self) -> None:
         self.form.pack_forget()
+        self.form2.pack_forget()
         self.info.config(text="Checking your login…", fg=self.C["muted"])
 
     def ask(self, message: str = "") -> None:
+        self.form2.pack_forget()
         self.info.config(text=message or "Log in with your BC Cloud User ID and password",
                          fg=self.C["red"] if message else self.C["muted"])
         self.form.pack(fill="x")
         self.btn.config(state="normal", text="Log in", bg=self.C["blue"])
         (self.pw if self.uid.get() else self.uid).focus_set()
+
+    def ask_new(self, session, message: str = "") -> None:
+        """Logged in with the default password: the agent must choose an own password first."""
+        self._pending = session
+        self.form.pack_forget()
+        self.info.config(text=message or "Welcome! Choose your own password (at least 6 characters). "
+                         "Do not share it with anyone.", fg=self.C["red"] if message else self.C["text"])
+        self.form2.pack(fill="x")
+        self.btn2.config(state="normal", text="Save password", bg=self.C["blue"])
+        self.np1.focus_set()
+
+    def submit_new(self) -> None:
+        a, b, s = self.np1.get(), self.np2.get(), self._pending
+        if not s:
+            return self.ask()
+        err = new_password_problem(a, b, s.user_id)
+        if err:
+            return self.ask_new(s, err)
+        self.btn2.config(state="disabled", text="Saving…", bg=self.C["blue2"])
+        url = self.app.lock_url
+
+        def work():
+            try:
+                s2 = auth.change_password(url, s, a)
+                self.app.events.put(("auth", s2, ""))
+            except auth.AuthError as e:
+                if e.relogin:
+                    self.app.events.put(("auth", None, str(e)))
+                else:
+                    self.app.events.put(("call", self.ask_new, s, str(e)))
+            except auth.Offline:
+                self.app.events.put(("call", self.ask_new, s, "No internet. Connect to the internet and try again."))
+        threading.Thread(target=work, daemon=True).start()
 
     def submit(self) -> None:
         uid, pw = self.uid.get().strip(), self.pw.get()
@@ -230,6 +276,71 @@ class LoginOverlay(tk.Frame):
             except auth.Offline:
                 self.app.events.put(("auth", None, "No internet. Connect to the internet and try again."))
         threading.Thread(target=work, daemon=True).start()
+
+
+def new_password_problem(a: str, b: str, user_id: str = "") -> str:
+    if len(a) < 6:
+        return "Password must have at least 6 characters."
+    if a != b:
+        return "The two passwords are not the same. Type them again."
+    if user_id and a.strip().upper() == user_id.strip().upper():
+        return "Password must not be the same as the User ID."
+    return ""
+
+
+def change_password_dialog(parent, colors: dict, url: str, session, on_done=None) -> None:
+    """Settings > Change password: current password + new password twice."""
+    C = colors
+    w = tk.Toplevel(parent)
+    w.title("Change password")
+    w.configure(bg="white")
+    w.resizable(False, False)
+    w.transient(parent)
+    w.grab_set()
+    w.geometry(f"340x300+{parent.winfo_rootx() + 180}+{parent.winfo_rooty() + 90}")
+    tk.Label(w, text="Change your BC Cloud password", bg="white", fg=C["text"],
+             font=("Segoe UI Semibold", 11)).pack(pady=(16, 4))
+    info = tk.Label(w, text="At least 6 characters. Do not share it.", bg="white", fg=C["muted"],
+                    font=("Segoe UI", 8), wraplength=290)
+    info.pack(pady=(0, 8))
+    ents = []
+    for label in ("Current password", "New password", "New password again"):
+        tk.Label(w, text=label, bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(anchor="w", padx=26)
+        e = tk.Entry(w, show="•", font=("Segoe UI", 10), relief="solid", bd=1)
+        e.pack(fill="x", padx=26, pady=(0, 6), ipady=3)
+        ents.append(e)
+    btn = tk.Button(w, text="Save password", bg=C["blue"], fg="white", bd=0, relief="flat",
+                    font=("Segoe UI Semibold", 10), cursor="hand2", pady=5)
+    btn.pack(fill="x", padx=26, pady=(6, 0))
+
+    def say(t, bad=True):
+        info.config(text=t, fg=C["red"] if bad else C["green"])
+        btn.config(state="normal", text="Save password")
+
+    def go():
+        old, a, b = (e.get() for e in ents)
+        err = "Type your current password." if not old else new_password_problem(a, b, session.user_id)
+        if err:
+            return say(err)
+        btn.config(state="disabled", text="Saving…")
+
+        def work():
+            try:
+                s2 = auth.change_password(url, session, a, old)
+                parent.events.put(("call", done, s2))
+            except auth.AuthError as e:
+                parent.events.put(("call", say, str(e)))
+            except auth.Offline:
+                parent.events.put(("call", say, "No internet. Connect to the internet and try again."))
+        threading.Thread(target=work, daemon=True).start()
+
+    def done(s2):
+        if on_done:
+            on_done(s2)
+        say("Password changed.", bad=False)
+        w.after(1200, w.destroy)
+    btn.config(command=go)
+    ents[0].focus_set()
 
 
 # ---------------------------------------------------------------- messages window

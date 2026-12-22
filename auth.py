@@ -38,6 +38,7 @@ class Session:
     bank: str = ""
     last_ok: float = 0.0
     login_at: float = 0.0        # when the password was last typed on this PC
+    must_change: bool = False    # logged in with the default password: choose an own one first
 
 
 class AuthError(Exception):
@@ -81,7 +82,7 @@ def load() -> Optional[Session]:
         if d.get("machine_id") != machine_id() or not d.get("token"):
             return None                      # copied from another PC
         return Session(d["token"], d.get("user_id", ""), d.get("name", ""), d.get("bank", ""),
-                       float(d.get("last_ok", 0)), float(d.get("login_at", 0)))
+                       float(d.get("last_ok", 0)), float(d.get("login_at", 0)), bool(d.get("must_change")))
     except (OSError, ValueError, KeyError):
         return None
 
@@ -90,7 +91,8 @@ def save(s: Session) -> None:
     up.ROOT.mkdir(parents=True, exist_ok=True)
     tmp = AUTH_FILE.with_suffix(".tmp")
     tmp.write_text(json.dumps({"token": s.token, "user_id": s.user_id, "name": s.name, "bank": s.bank,
-                               "last_ok": s.last_ok, "login_at": s.login_at, "machine_id": machine_id()}), encoding="utf-8")
+                               "last_ok": s.last_ok, "login_at": s.login_at, "must_change": s.must_change,
+                               "machine_id": machine_id()}), encoding="utf-8")
     os.replace(tmp, AUTH_FILE)
 
 
@@ -147,9 +149,20 @@ def cached_messages() -> list:
 def login(url: str, user_id: str, password: str) -> Session:
     d = _call(url, {"action": "login", "user_id": user_id.strip(), "password": password, "pc_name": pc_name()})
     s = Session(d["token"], d.get("user_id", user_id.strip()), d.get("name", ""), d.get("bank", ""), time.time(),
-                time.time())
+                time.time(), bool(d.get("must_change")))
     save(s)
     _remember_messages(d)
+    return s
+
+
+def change_password(url: str, s: Session, new_password: str, old_password: Optional[str] = None) -> Session:
+    """Set the agent's own password. Raises AuthError (with the server's reason) or Offline."""
+    body = {"action": "changepass", "user_id": s.user_id, "token": s.token, "new_password": new_password}
+    if old_password is not None:
+        body["old_password"] = old_password
+    d = _call(url, body)
+    s.token, s.must_change, s.last_ok, s.login_at = d["token"], False, time.time(), time.time()
+    save(s)
     return s
 
 
@@ -157,6 +170,7 @@ def verify(url: str, s: Session) -> Session:
     """Ask the sheet whether this PC may still use BC Cloud. Raises AuthError or Offline."""
     d = _call(url, {"action": "check", "user_id": s.user_id, "token": s.token})
     s.name, s.bank, s.last_ok = d.get("name", s.name), d.get("bank", s.bank), time.time()
+    s.must_change = bool(d.get("must_change"))
     save(s)
     _remember_messages(d)
     return s

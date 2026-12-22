@@ -98,6 +98,19 @@ class AuthTests(unittest.TestCase):
         self.assertEqual(auth.load().token, "t" * 64)
         self.assertEqual(auth.cached_messages(), msgs)
 
+    def test_default_password_must_change(self):
+        with reply({"ok": True, "token": "a" * 64, "user_id": "BC1", "must_change": True}):
+            s = auth.login(URL, "BC1", "default")
+        self.assertTrue(s.must_change)
+        self.assertTrue(auth.load().must_change)
+        with reply({"ok": True, "token": "b" * 64, "user_id": "BC1"}) as m:
+            s = auth.change_password(URL, s, "mine123")
+        sent = json.loads(m.call_args[0][0].data)
+        self.assertEqual((sent["action"], sent["new_password"], sent["token"]), ("changepass", "mine123", "a" * 64))
+        self.assertNotIn("old_password", sent)
+        self.assertFalse(auth.load().must_change)
+        self.assertEqual(auth.load().token, "b" * 64)
+
     def test_wrong_password_raises(self):
         with reply({"ok": False, "relogin": True, "message": "Wrong User ID or password"}):
             with self.assertRaises(auth.AuthError) as e:

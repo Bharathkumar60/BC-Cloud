@@ -40,7 +40,7 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.5.2"
+APP_VERSION = "25.6.0"
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -145,6 +145,9 @@ class Package:
     mandatory: bool = False               # True = install automatically without a click
     strip_selfreg: bool = False           # MSI: drop the SelfReg table (TCS PeriServices: IEShims.dll fails
                                           # to register -> error 1904 -> 1603 when installed silently)
+    testers: list[str] = field(default_factory=list)  # trial: only these User IDs get trial_url
+    trial_url: str = ""
+    group: str = ""                       # optional device type, e.g. "Passbook printer": the agent picks theirs
     notes: str = ""
 
     @classmethod
@@ -177,6 +180,44 @@ class Manifest:
         if bank_id in ("", "all"):
             return list(self.packages)
         return [p for p in self.packages if bank_id in p.banks or "common" in p.banks]
+
+
+MY_DEVICES_FILE = ROOT / "my_devices.json"
+
+
+def my_devices() -> set[str] | None:
+    """Optional packages (printers, Micro ATM, ...) the agent said they have. None = not chosen yet."""
+    try:
+        d = json.loads(MY_DEVICES_FILE.read_text("utf-8"))
+        return {str(x) for x in d.get("ids", [])}
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def save_my_devices(ids: Iterable[str]) -> None:
+    try:
+        ROOT.mkdir(parents=True, exist_ok=True)
+        MY_DEVICES_FILE.write_text(json.dumps({"ids": sorted(set(ids))}), encoding="utf-8")
+    except OSError as e:
+        log.warning("my devices: %s", e)
+
+
+def apply_testers(m: "Manifest", user_id: str) -> None:
+    """A package on trial (testers list) shows as 'coming soon' for everyone else."""
+    uid = (user_id or "").strip().upper()
+    for p in m.packages:
+        if not p.testers:
+            continue
+        if uid in {t.strip().upper() for t in p.testers}:
+            p.url = p.url or p.trial_url          # url stays empty in the list, so older versions show "coming soon"
+        else:
+            p.url = ""
+
+
+def wanted(pkg: Package, status: "Status | None", chosen: set[str] | None) -> bool:
+    """Does this PC need this package? Required ones always; optional ones when the agent picked
+    them or they are already installed."""
+    return pkg.required or pkg.id in (chosen or set()) or bool(status and status.installed)
 
 
 def parse_manifest(data: dict, source: str) -> Manifest:

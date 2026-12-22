@@ -153,7 +153,8 @@
         "Mantra.*L1",
         "Mantra.*Registered\\s*Device"
       ],
-      "notes": "Only for agents with a Mantra fingerprint device. Update all skips it unless already installed."
+      "notes": "Only for agents with a Mantra fingerprint device. Update all skips it unless already installed.",
+      "group": "Fingerprint device"
     },
     {
       "id": "tvs-speed40plus",
@@ -163,9 +164,9 @@
         "sbi"
       ],
       "required": false,
-      "version": "1.0.0.2",
+      "version": "1.1.0",
       "url": "",
-      "sha256": "73514f07d7dbf4c720d6ce0867a79b64e7bd31a5bd121cedf689313508216af9",
+      "sha256": "f86c746b579fd68b252a80d1987f496df7d8a3677296478e6ece2d8e53318c62",
       "installer_type": "zip",
       "uninstall_first": false,
       "install_cmd": [
@@ -179,10 +180,104 @@
       "match": [
         "^Compuprint SP40"
       ],
-      "detect_registry": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Print\\Environments\\Windows x64\\Drivers\\Version-3\\Compuprint SP40Plus",
-      "notes": "Compuprint SP40Plus driver (TVS Speed 40 Plus is the same printer). Windows sets up the printer when its USB cable is plugged in. Optional: only for agents with this printer.",
-      "detect_driver_inf": "sp40plus10_64.inf",
-      "coming_soon_url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-printer-2026-12-21/TVS-Speed40Plus-Driver.zip"
+      "detect_registry": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Print\\Printers\\Compuprint SP40PlusT",
+      "notes": "Compuprint USB virtual COM port driver + SP40Plus driver + printer 'Compuprint SP40PlusT' on the printer's COM port (as in the TCS video). PeriServices untouched.",
+      "group": "Passbook printer",
+      "testers": [
+        "1A6813",
+        "RDTEST"
+      ],
+      "trial_url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-printers-2026-12-22/TVS-Speed40Plus-Printer-1.1.zip"
+    },
+    {
+      "id": "epson-plq20",
+      "name": "Epson PLQ20/22CS Passbook Printer",
+      "category": "Driver",
+      "banks": [
+        "sbi"
+      ],
+      "required": false,
+      "group": "Passbook printer",
+      "version": "",
+      "url": "",
+      "installer_type": "zip",
+      "uninstall_first": false,
+      "match": [
+        "EPSON PLQ-2[02]"
+      ],
+      "notes": "Coming soon."
+    },
+    {
+      "id": "epson-plq50",
+      "name": "Epson PLQ50 Passbook Printer",
+      "category": "Driver",
+      "banks": [
+        "sbi"
+      ],
+      "required": false,
+      "group": "Passbook printer",
+      "version": "",
+      "url": "",
+      "installer_type": "zip",
+      "uninstall_first": false,
+      "match": [
+        "EPSON PLQ-22",
+        "EPSON Scan for Business"
+      ],
+      "notes": "Epson setup window opens: click Next / Finish. Then PLQ20W32.dll + settings.ini are copied to C:\\TCSKioskPinpad\\bin (field installation manual).",
+      "sha256": "7e797699d435bb4bfee4bf54e00dcda9c55c9b86524a4ad4edc6711fe4dbb95d",
+      "install_cmd": [
+        "powershell.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "install.ps1"
+      ],
+      "testers": [
+        "1A6813",
+        "RDTEST"
+      ],
+      "trial_url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-printers-2026-12-22/Epson-PLQ50-Driver.zip"
+    },
+    {
+      "id": "ingenico-micro-old",
+      "name": "Ingenico Micro ATM (Old)",
+      "category": "Driver",
+      "banks": [
+        "sbi"
+      ],
+      "required": false,
+      "group": "Micro ATM",
+      "version": "",
+      "url": "",
+      "installer_type": "zip",
+      "uninstall_first": false,
+      "match": [
+        "Ingenico"
+      ],
+      "exclude": [
+        "MOVE ?2500"
+      ],
+      "notes": "Coming soon."
+    },
+    {
+      "id": "ingenico-move2500",
+      "name": "Ingenico MOVE2500 Micro ATM",
+      "category": "Driver",
+      "banks": [
+        "sbi"
+      ],
+      "required": false,
+      "group": "Micro ATM",
+      "version": "",
+      "url": "",
+      "installer_type": "zip",
+      "uninstall_first": false,
+      "match": [
+        "MOVE ?2500"
+      ],
+      "notes": "Coming soon."
     }
   ]
 }

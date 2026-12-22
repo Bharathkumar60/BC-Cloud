@@ -141,3 +141,24 @@ class AuthTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_trial_packages_and_my_devices(tmp_path, monkeypatch):
+    import updater as up
+    monkeypatch.setattr(up, "MY_DEVICES_FILE", tmp_path / "my.json")
+    data = {"packages": [
+        {"id": "req", "name": "Req", "url": "https://x/req.exe"},
+        {"id": "prn", "name": "Printer", "required": False, "group": "Passbook printer",
+         "trial_url": "https://x/p.zip", "testers": ["1A6813"]}]}
+    m = up.parse_manifest(data, "x")
+    up.apply_testers(m, "other")
+    assert m.packages[1].url == ""
+    m = up.parse_manifest(data, "x")
+    up.apply_testers(m, "1a6813")
+    assert m.packages[1].url == "https://x/p.zip"
+    assert up.my_devices() is None
+    up.save_my_devices(["prn"])
+    assert up.my_devices() == {"prn"}
+    assert up.wanted(m.packages[0], None, set())
+    assert not up.wanted(m.packages[1], None, set())
+    assert up.wanted(m.packages[1], None, {"prn"})

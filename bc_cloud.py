@@ -262,6 +262,25 @@ class App(tk.Tk):
             return []
         return self.manifest.for_bank(bank if bank is not None else self.bank.get())
 
+    def my_packages(self) -> list[up.Package]:
+        """What this PC needs: required software + the devices the agent picked (or already has)."""
+        chosen = up.my_devices()
+        return [p for p in self.packages() if up.wanted(p, self.statuses.get(p.id), chosen)]
+
+    def choose_devices(self, first_time: bool = False) -> None:
+        if not self.manifest:
+            return
+        opts = [p for p in self.packages("all") if not p.required and p.group]
+        if not opts:
+            return
+        chosen = up.my_devices()
+        if chosen is None:
+            chosen = {p.id for p in opts if self.statuses.get(p.id) and self.statuses[p.id].installed}
+        res = lockui.choose_devices(self, C, opts, chosen, first_time)
+        if res is not None:
+            up.save_my_devices(res)
+            self.route(self.page)
+
     def status_text(self, pkg: up.Package) -> str:
         st = self.statuses.get(pkg.id)
         return STATUS_TEXT.get(st.state, st.state) if st else "Checking..."
@@ -293,7 +312,7 @@ class App(tk.Tk):
 
         cards = tk.Frame(self.content, bg=C["bg"])
         cards.pack(fill="x", pady=(0, 8))
-        pk = self.packages()
+        pk = self.my_packages()
         states = [self.statuses[p.id].state for p in pk if p.id in self.statuses]
         stats = [(sum(s in ("Up to date", "Newer than server") for s in states), "Installed", "green", "✓"),
                  (1 if self.busy and self.install_win else 0, "Installing", "blue", "⇩"),
@@ -329,6 +348,7 @@ class App(tk.Tk):
         tk.Label(top, text="Bank:", bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(side="right")
         sel_btns = tk.Frame(top, bg="white")
         sel_btns.pack(side="right", padx=(0, 14))
+        self.button(sel_btns, "My devices", self.choose_devices, False).pack(side="left", padx=3, pady=(4, 1))
         self.button(sel_btns, "Install selected", self.install_selected, True).pack(side="left", padx=3, pady=(4, 1))
         self.button(sel_btns, "Uninstall selected", self.uninstall_selected, False).pack(side="left", padx=3, pady=(4, 1))
 
@@ -591,7 +611,7 @@ class App(tk.Tk):
     def show_system(self) -> None:
         self.clear()
         self.heading("System Check", "Check software, drivers and required services")
-        for p in self.packages():
+        for p in self.my_packages():
             st = self.status_text(p)
             if st == "Not Installed" and not p.required:
                 continue
@@ -638,6 +658,7 @@ class App(tk.Tk):
         row = tk.Frame(self.content, bg=C["bg"])
         row.pack(anchor="w", pady=8)
         self.button(row, "Check for updates", self.check_now, True).pack(side="left", padx=(0, 8))
+        self.button(row, "My devices", self.choose_devices, False).pack(side="left", padx=(0, 8))
         self.button(row, "Open Logs", self.open_log, False).pack(side="left")
         if self.session:
             self.button(row, "Log out", self.logout, False).pack(side="left", padx=8)
@@ -700,6 +721,8 @@ class App(tk.Tk):
         self.events.put(("status", "Checking...", "orange"))
         m = up.load_manifest(resource_path("manifest-v2.json"))
         self._check_login(m)
+        s_ = self.session or auth.load()
+        up.apply_testers(m, s_.user_id if s_ else "")
         apps = up.list_installed_apps()
         self.events.put(("checked", m, {p.id: up.package_status(p, apps) for p in m.packages}))
 
@@ -796,6 +819,9 @@ class App(tk.Tk):
             self.overlay = None
             self._compact(False)
             self.route(self.page)
+            if up.my_devices() is None and self.manifest and not getattr(self, "_asked_devices", False):
+                self._asked_devices = True
+                self.after(900, lambda: self.choose_devices(first_time=True))
         self.messages = auth.cached_messages()
         self.refresh_bell()
         self.after(800, self.show_new_messages)
@@ -806,7 +832,7 @@ class App(tk.Tk):
         if on:
             if not getattr(self, "_full_geo", None):
                 self._full_geo = self.geometry()
-            w, h = 380, 330
+            w, h = 320, 286
             self.minsize(w, h)
             self.geometry(f"{w}x{h}+{(self.winfo_screenwidth() - w) // 2}+{(self.winfo_screenheight() - h) // 2}")
             self.resizable(False, False)
@@ -844,8 +870,9 @@ class App(tk.Tk):
 
     def _on_checked(self, m: up.Manifest, statuses: dict) -> None:
         self.manifest, self.statuses = m, statuses
+        chosen = up.my_devices()
         pending = [p for p in self.packages() if statuses.get(p.id) and statuses[p.id].needs_action
-                   and (p.required or statuses[p.id].state != "Not installed")]
+                   and up.wanted(p, statuses[p.id], chosen)]
         if m.source != "online":
             self.set_status("Offline", "orange")
         elif pending:
@@ -864,6 +891,10 @@ class App(tk.Tk):
         else:
             self.hide_update_card()
         self.route(self.page)
+        if up.my_devices() is None and not self.locked() and not getattr(self, "_asked_devices", False):
+            self._asked_devices = True
+            self.after(700, lambda: self.choose_devices(first_time=True))
+            return
         if getattr(self, "auto_install_all", False) and pending:
             self.auto_install_all = False
             self.after(600, lambda: self.run_install(pending, ask=False))
@@ -874,8 +905,7 @@ class App(tk.Tk):
 
     # ------------------------------------------------------------------ install / uninstall
     def install_all(self) -> None:
-        pkgs = [p for p in self.packages() if self.statuses.get(p.id) and self.statuses[p.id].needs_action
-                and (p.required or self.statuses[p.id].state != "Not installed")]
+        pkgs = [p for p in self.my_packages() if self.statuses.get(p.id) and self.statuses[p.id].needs_action]
         if not pkgs:
             messagebox.showinfo("BC Cloud", "All managed software is already up to date.")
             return
@@ -995,7 +1025,7 @@ class App(tk.Tk):
                     side="right", padx=8)
 
     def _ticked(self) -> list[up.Package]:
-        return [p for p in self.packages() if p.id in self.selected]
+        return [p for p in self.my_packages() if p.id in self.selected]
 
     def install_selected(self) -> None:
         pk = [p for p in self._ticked() if self.status_text(p) in ("Not Installed", "Update Available")]
@@ -1317,6 +1347,8 @@ def background_check() -> None:
                 return                           # the new version runs this check again
         except Exception as e:  # noqa: BLE001
             up.log.warning("background self-update failed: %s", e)
+    s_ = auth.load()
+    up.apply_testers(m, s_.user_id if s_ else "")
     apps = up.list_installed_apps()
     if url:
         fresh = lockui.not_popped(auth.cached_messages())
@@ -1325,7 +1357,7 @@ def background_check() -> None:
     pending = []
     for p in m.packages:
         st = up.package_status(p, apps)
-        if st.needs_action and (p.required or st.state != "Not installed"):
+        if st.needs_action and up.wanted(p, st, up.my_devices()):
             pending.append(p)
     if not pending:
         return

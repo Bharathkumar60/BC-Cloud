@@ -258,8 +258,11 @@ class App(tk.Tk):
         self.bell_btn = tk.Button(header, text="🔔", command=lambda: (self.open_messages(), self.poll_messages()), bg="white", fg=C["navy"], bd=0,
                                   font=("Segoe UI Emoji", 13), cursor="hand2", activebackground="white")
         self.bell_btn.pack(side="right", padx=(0, 8))
-        self.user_btn = tk.Button(header, text="", command=self.logout, bg="white", fg=C["navy"], bd=0,
+        self.user_btn = tk.Button(header, text="", command=self.user_menu, bg="white", fg=C["navy"], bd=0,
                                   font=("Segoe UI Semibold", 9), cursor="hand2", activebackground="white")
+        self.pw_btn = tk.Button(header, text="🔑 Change password", command=self.change_password, bg="#EAF3FF",
+                                fg=C["blue"], bd=0, font=("Segoe UI Semibold", 9), cursor="hand2", padx=8, pady=3,
+                                activebackground="#D8E8FB")
         self.top_status = tk.Label(header, text="● Ready", bg=C["green_bg"], fg=C["green"],
                                    font=("Segoe UI Semibold", 9), padx=10, pady=4)
         self.top_status.pack(side="right", padx=10)
@@ -747,8 +750,7 @@ class App(tk.Tk):
         self.button(row, "Open Logs", self.open_log, False).pack(side="left")
         if self.session:
             self.button(row, "Log out", self.logout, False).pack(side="left", padx=8)
-            self.button(row, "Change password", lambda: lockui.change_password_dialog(
-                self, C, self.lock_url, self.session, lambda s2: setattr(self, "session", s2)), False).pack(side="left")
+            self.button(row, "Change password", self.change_password, False).pack(side="left")
 
     def show_about(self) -> None:
         self.clear()
@@ -917,9 +919,9 @@ class App(tk.Tk):
             self._open_sent = True
             auth.queue_event("open", "BC Cloud", up.APP_VERSION)
         self.flush_report()
-        who = f"{session.name}  ·  {session.user_id}" if session.name else session.user_id
-        self.user_btn.config(text=f"👤 {who}  ·  Log out")
+        self.user_btn.config(text=f"👤 {session.user_id}  ▾")      # full name is in the menu
         self.user_btn.pack(side="right", padx=(0, 10), after=self.bell_btn)
+        self.pw_btn.pack(side="right", padx=(0, 6), after=self.user_btn)
         if self.overlay:
             self.overlay.destroy()
             self.overlay = None
@@ -981,7 +983,27 @@ class App(tk.Tk):
             auth.logout()
             self.session = None
             self.user_btn.pack_forget()
+            self.pw_btn.pack_forget()
             self.show_login("")
+
+    def change_password(self) -> None:
+        if self.session and self.lock_url:
+            lockui.change_password_dialog(self, C, self.lock_url, self.session,
+                                          lambda s2: setattr(self, "session", s2))
+
+    def user_menu(self) -> None:
+        m = tk.Menu(self, tearoff=0, font=("Segoe UI", 10))
+        if self.session:
+            m.add_command(label=f"{self.session.name or ''}  {self.session.user_id}".strip(), state="disabled")
+            m.add_separator()
+        m.add_command(label="🔑  Change password", command=self.change_password)
+        m.add_separator()
+        m.add_command(label="Log out", command=self.logout)
+        x, y = self.user_btn.winfo_rootx(), self.user_btn.winfo_rooty() + self.user_btn.winfo_height()
+        try:
+            m.tk_popup(x, y)
+        finally:
+            m.grab_release()
 
     # ------------------------------------------------------------------ bell / messages
     def refresh_bell(self) -> None:

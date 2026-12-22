@@ -72,10 +72,10 @@ def args(cfg: dict) -> list[str]:
     if cfg.get("mode") == "allow":                 # only the allow list opens; the rest goes to the refusing proxy
         bypass = ";".join(cfg["allow"] + LOCAL)
         net = [f"--proxy-server=http://127.0.0.1:{PROXY_PORT}", f"--proxy-bypass-list={bypass}"]
-    else:                                          # everything opens except the block list (name never resolves)
-        # "*name" = the site and all its subdomains; kept short because a desktop shortcut holds ~1000 characters
-        rules = ",".join(f"MAP *{h} ~NOTFOUND" for h in cfg.get("block") or DEFAULT_BLOCK)
-        net = [f"--host-resolver-rules={rules}"]
+    else:                                          # everything opens except the block list
+        # BC Cloud serves a proxy script that sends only the blocked sites to its refusing proxy. (A host-resolver
+        # rule would do the same but makes Edge show a warning bar with the whole list on top of the bank page.)
+        net = [f"--proxy-pac-url=http://127.0.0.1:{PROXY_PORT}/kiosk.pac"]
     return [f"--app={cfg['url']}", f"--user-data-dir={PROFILE}", *net,
             "--disable-popup-blocking", "--no-first-run", "--no-default-browser-check", "--disable-sync", "--disable-extensions",
             "--disable-background-mode", "--start-maximized"]
@@ -276,12 +276,30 @@ PAGE = (b"<html><body style='font-family:Segoe UI;padding:40px'><h2>Not allowed 
         b"<p>Only bank pages open here. Use your normal browser for other sites.</p></body></html>")
 
 
+_get_cfg = lambda: None                      # set by start_proxy: the current kiosk settings
+
+
+def pac(block: list[str]) -> bytes:
+    """Proxy script for the kiosk window: blocked sites -> refusing proxy, everything else direct."""
+    names = json.dumps(sorted({b.strip().lower().lstrip("*.") for b in block if b.strip()}))
+    return ("function FindProxyForURL(url, host) {\n  host = host.toLowerCase();\n  var b = " + names + ";\n"
+            "  for (var i = 0; i < b.length; i++)\n"
+            "    if (host == b[i] || dnsDomainIs(host, '.' + b[i])) return 'PROXY 127.0.0.1:" + str(PROXY_PORT) + "';\n"
+            "  return 'DIRECT';\n}\n").encode()
+
+
 def _serve(c: socket.socket) -> None:
     try:
         c.settimeout(10)
         head = c.recv(2048).split(b"\r\n", 1)[0].decode("latin-1", "replace")
         parts = head.split(" ")
         host = ""
+        if len(parts) >= 2 and parts[0].upper() == "GET" and parts[1].split("?")[0] == "/kiosk.pac":
+            cfg = _get_cfg() or {}
+            body = pac(cfg.get("block") or DEFAULT_BLOCK)
+            c.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: application/x-ns-proxy-autoconfig\r\nCache-Control: no-store\r\n"
+                      b"Content-Length: " + str(len(body)).encode() + b"\r\nConnection: close\r\n\r\n" + body)
+            return
         if len(parts) >= 2:
             target = parts[1]
             if parts[0].upper() == "CONNECT":
@@ -304,8 +322,11 @@ def _serve(c: socket.socket) -> None:
             pass
 
 
-def start_proxy() -> bool:
+def start_proxy(get_cfg=None) -> bool:
     """Refuse every site the kiosk window may not open (127.0.0.1 only). False if the port is taken."""
+    global _get_cfg
+    if get_cfg:
+        _get_cfg = get_cfg
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
         s.bind(("127.0.0.1", PROXY_PORT))

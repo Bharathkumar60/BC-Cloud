@@ -21,12 +21,14 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 
 m = up.parse_manifest(json.load(open("config/manifest-v2.json")), "online")
 m.raw["kiosk_window"].pop("testers", None)
+m.raw["kiosk_window"]["mode"] = "block"
 check("every agent gets the kiosk window", kiosk.settings(m, "BC10001") is not None)
 m.raw["kiosk_window"]["off_for"] = ["bc10002"]
 check("can be switched off for one agent", kiosk.settings(m, "BC10002") is None)
 cfg = kiosk.settings(m, "1A6813")
 check("block mode", cfg["mode"] == "block")
 cfg["url"] = "https://www.sbi.co.in/"
+check("blocking proxy started", kiosk.start_proxy(lambda: cfg))
 exe = kiosk.browser(); print("browser", exe)
 desk = up.ROOT / "test-desktop"; desk.mkdir(parents=True, exist_ok=True)
 check("shortcuts made", kiosk.make_shortcut(cfg, desk / "SBI Kiosk.lnk", up.ROOT / "x.ico"))
@@ -34,7 +36,7 @@ r = subprocess.run(["powershell", "-NoProfile", "-Command",
                     f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{kiosk.LNK}');$s.Arguments"],
                    capture_output=True, text=True)
 print("lnk args length", len(r.stdout.strip()))
-check("shortcut keeps the whole block list", "chatgpt.com" in r.stdout and "--host-resolver-rules" in r.stdout)
+check("shortcut uses the blocking proxy script, no warning-bar flag", "kiosk.pac" in r.stdout and "host-resolver" not in r.stdout)
 
 # start exactly like the shortcut does (arguments read back from the .lnk)
 proc = subprocess.Popen(f'"{exe}" {r.stdout.strip()} --remote-debugging-port=9333')
@@ -45,6 +47,15 @@ with sync_playwright() as p:
     pg = ctx.pages[0] if ctx.pages else ctx.new_page()
     pg.wait_for_load_state("domcontentloaded", timeout=60000)
     print("first page:", pg.url)
+    time.sleep(3)
+    gap = pg.evaluate("window.outerHeight - window.innerHeight")
+    print("window frame above the page (px):", gap)
+    check("no warning bar above the page", gap < 60)
+    try:
+        from PIL import ImageGrab
+        os.makedirs("shots", exist_ok=True); ImageGrab.grab().save("shots/kiosk-top.png")
+    except Exception as e:
+        print("screenshot:", e)
     check("bank page opens", "sbi" in pg.url and "chrome-error" not in pg.url)
     def opens(url):
         q = ctx.new_page()

@@ -165,7 +165,7 @@ class App(tk.Tk):
         self.protocol("WM_DELETE_WINDOW", self.hide_to_tray)
         self._start_tray()
         if os.name == "nt":
-            kiosk.start_proxy()                      # refuses non-bank sites in the SBI Kiosk window
+            kiosk.start_proxy(load_kiosk_cfg)        # blocked sites in the SBI Kiosk window are refused here
             threading.Thread(target=kiosk.watch_open_requests, args=(load_kiosk_cfg,), daemon=True).start()
             self.after(5000, self._kiosk_tick)
         self.after(1000, self._watch_show_flag)

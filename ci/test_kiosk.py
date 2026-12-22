@@ -48,7 +48,13 @@ with sync_playwright() as p:
     pg.wait_for_load_state("domcontentloaded", timeout=60000)
     print("first page:", pg.url)
     time.sleep(3)
-    gap = pg.evaluate("window.outerHeight - window.innerHeight")
+    gap = 999
+    for _ in range(10):
+        try:
+            pg.wait_for_load_state("load", timeout=30000)
+            gap = pg.evaluate("window.outerHeight - window.innerHeight"); break
+        except Exception as e:
+            print("   retry:", str(e)[:80]); time.sleep(3)
     print("window frame above the page (px):", gap)
     check("no warning bar above the page", gap < 60)
     try:

@@ -179,7 +179,7 @@ table thead{display:none}table tr{display:grid;padding:8px 0;border-bottom:1px s
       <div class="card" id="grp" style="margin-bottom:22px">
         <div class="top" style="margin:0 0 12px"><div><h2 id="gt">Agents</h2><div class="muted" id="gc"></div></div>
           <input id="gq" placeholder="Search name, User ID, mobile or PC" style="max-width:320px"></div>
-        <div class="scroll" style="max-height:440px;overflow:auto"><table><thead><tr><th>Agent</th><th>Mobile</th><th>Status</th><th>PC</th><th>Last seen</th></tr></thead><tbody id="gtb"></tbody></table></div>
+        <div class="scroll" style="max-height:440px;overflow:auto"><table><thead id="gth"></thead><tbody id="gtb"></tbody></table></div>
       </div>
       <div class="two">
         <div class="card"><h2>Recently online</h2><p class="muted">Agents whose BC Cloud checked in most recently.</p><div id="recent" class="loading">Loading…</div></div>
@@ -314,22 +314,42 @@ function drawReport(){if(!R)return;const A=R.agents,q=$('rq').value.trim().toLow
 $('rq').addEventListener('input',drawReport);$('rrefresh').onclick=()=>loadReport(true);
 document.querySelector('nav button[data-v="report"]').addEventListener('click',()=>{if(!R)loadReport()});
 
-function load(say){return call('adminData').then(d=>{D=d;$('dpb').textContent=d.defaultSet?'Change default password':'Save default password';drawAll();if(say)toast('Updated')}).catch(()=>{})}
+function load(say){if(say||!GH.rel)loadGH();return call('adminData').then(d=>{D=d;$('dpb').textContent=d.defaultSet?'Change default password':'Save default password';drawAll();if(say)toast('Updated')}).catch(()=>{})}
 
 function parseSeen(s){if(!s)return 0;const m=/(\d+)\/(\d+)\/(\d+)/.exec(s);const t=Date.parse(s);if(!isNaN(t))return t;return m?new Date(+m[3],+m[1]-1,+m[2]).getTime():0}
 function isToday(s){const t=parseSeen(s);if(!t)return false;const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()}
-let G='today';
-const GT={all:'All agents',pc:'Logged in on a PC',today:'Online today',blocked:'Blocked agents'};
-function drawGroup(){const q=$('gq').value.trim().toLowerCase();
-  let L=D.agents.filter(a=>G==='all'||(G==='pc'&&a.pc)||(G==='today'&&isToday(a.seen))||(G==='blocked'&&/blocked/i.test(a.status)));
+let G='today',GH={};
+const GT={all:'All agents',pc:'Logged in on a PC',today:'Online today',blocked:'Blocked agents',latest:'Updated to the latest version',old:'Still on an old version',dl:'Downloads per BC Cloud version',place:'Agents on a PC by place'};
+function loadGH(){
+  fetch('https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/main/config/manifest-v2.json?'+Date.now()).then(r=>r.json()).then(m=>{GH.latest=(m.app||{}).version||'';drawAll()}).catch(()=>{});
+  const all=[];const page=n=>fetch(`https://api.github.com/repos/Bharathkumar60/BC-Cloud/releases?per_page=100&page=${n}`).then(r=>r.json()).then(L=>{
+    if(!Array.isArray(L))throw 0;all.push(...L);return L.length===100&&n<5?page(n+1):all});
+  page(1).then(L=>{GH.rel=L.filter(r=>/^app-v/.test(r.tag_name)).map(r=>({v:r.tag_name.slice(5),d:(r.assets||[]).filter(a=>/^BC\.Cloud\.exe$/i.test(a.name)).reduce((n,a)=>n+a.download_count,0),at:r.published_at}));
+    GH.downloads=GH.rel.reduce((n,r)=>n+r.d,0);drawAll()}).catch(()=>{GH.downloads='-';drawAll()});
+}
+const AH='<tr><th>Agent</th><th>Mobile</th><th>Status</th><th>PC</th><th>Place</th><th>Last seen</th></tr>';
+function drawGroup(){const q=$('gq').value.trim().toLowerCase();$('gq').style.display=G==='dl'?'none':'';
+  $('gt').textContent=GT[G];
+  if(G==='dl'){const R=(GH.rel||[]).filter(r=>r.d);$('gth').innerHTML='<tr><th>Version</th><th>Released</th><th>Downloads</th></tr>';
+    $('gc').textContent=`${GH.downloads??0} downloads of BC.Cloud.exe from the GitHub link. Counts downloads, not people; automatic updates are not counted.`;
+    $('gtb').innerHTML=R.map(r=>`<tr><td><b>v${esc(r.v)}</b></td><td>${esc((r.at||'').slice(0,10))}</td><td>${r.d}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">No downloads yet.</td></tr>';return}
+  if(G==='place'){const M={};D.agents.filter(a=>a.pc).forEach(a=>{const k=a.place||'(no place in the agent list)';(M[k]=M[k]||[]).push(a)});
+    let K=Object.keys(M).sort((x,y)=>M[y].length-M[x].length);if(q)K=K.filter(k=>k.toLowerCase().includes(q)||M[k].some(a=>(a.id+' '+a.name).toLowerCase().includes(q)));
+    $('gth').innerHTML='<tr><th>Place</th><th>Agents on a PC</th><th>Who</th></tr>';
+    $('gc').textContent='Place comes from the district / mandal / village columns of your agent list.';
+    $('gtb').innerHTML=K.map(k=>`<tr><td><b>${esc(k)}</b></td><td>${M[k].length}</td><td class="nm">${M[k].slice(0,8).map(a=>esc(a.name||a.id)).join(', ')}${M[k].length>8?' …':''}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">No agent is on a PC yet.</td></tr>';return}
+  const lv=GH.latest;
+  let L=D.agents.filter(a=>G==='all'||(G==='pc'&&a.pc)||(G==='today'&&isToday(a.seen))||(G==='blocked'&&/blocked/i.test(a.status))||
+    (G==='latest'&&a.pc&&a.ver===lv)||(G==='old'&&a.pc&&a.ver!==lv));
   const total=L.length;
-  if(q)L=L.filter(a=>(a.id+' '+a.name+' '+a.mobile+' '+a.pc+' '+a.csp).toLowerCase().includes(q));
+  if(q)L=L.filter(a=>(a.id+' '+a.name+' '+a.mobile+' '+a.pc+' '+a.csp+' '+(a.place||'')).toLowerCase().includes(q));
   L.sort((a,b)=>parseSeen(b.seen)-parseSeen(a.seen)||String(a.name).localeCompare(String(b.name)));
-  $('gt').textContent=GT[G];$('gc').textContent=`${total} agents`+(q?` · ${L.length} match`:'')+(L.length>200?' · showing first 200, search to find others':'');
+  $('gth').innerHTML=AH;
+  $('gc').textContent=`${total} agents`+(q?` · ${L.length} match`:'')+(L.length>200?' · showing first 200, search to find others':'');
   $('gtb').innerHTML=L.slice(0,200).map(a=>{const bl=/blocked/i.test(a.status);
     return `<tr><td><div class="id">${esc(a.id)}</div><div class="nm">${esc(a.name)}</div></td><td>${esc(a.mobile||'-')}</td>
-    <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span></td><td>${esc(a.pc||'-')}</td>
-    <td>${esc(a.seen||'-')}${a.ver?`<div class="nm">v${esc(a.ver)}</div>`:''}</td></tr>`}).join('')||'<tr><td colspan="5" class="muted">No agents in this group.</td></tr>';
+    <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span></td><td>${esc(a.pc||'-')}</td><td>${esc(a.place||'-')}</td>
+    <td>${esc(a.seen||'-')}${a.ver?`<div class="nm">v${esc(a.ver)}</div>`:''}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">No agents in this group.</td></tr>';
 }
 $('stats').addEventListener('click',ev=>{const c=ev.target.closest('.stat');if(!c)return;G=c.dataset.g;
   document.querySelectorAll('#stats .stat').forEach(x=>x.classList.toggle('on',x===c));$('gq').value='';drawGroup()});
@@ -337,7 +357,9 @@ $('gq').addEventListener('input',drawGroup);
 function drawAll(){
   const A=D.agents,blocked=A.filter(a=>/blocked/i.test(a.status)).length,onpc=A.filter(a=>a.pc).length,today=A.filter(a=>isToday(a.seen)).length;
   $('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  $('stats').innerHTML=[['all','👥','#EAF3FF',A.length,'Total agents'],['pc','💻','#E9F8F1',onpc,'Logged in on a PC'],['today','🟢','#E8F9FD',today,'Online today'],['blocked','⛔','#FFECEE',blocked,'Blocked']]
+  const lv=GH.latest,onLatest=A.filter(a=>a.pc&&lv&&a.ver===lv).length,old=A.filter(a=>a.pc&&lv&&a.ver!==lv).length;
+  $('stats').innerHTML=[['all','👥','#EAF3FF',A.length,'Total agents'],['pc','💻','#E9F8F1',onpc,'Logged in on a PC'],['today','🟢','#E8F9FD',today,'Online today'],['blocked','⛔','#FFECEE',blocked,'Blocked'],
+    ['dl','⬇️','#F1EDFF',GH.downloads??'…','Downloads (GitHub link)'],['latest','✅','#E9F8F1',lv?onLatest:'…',lv?`Updated to v${lv}`:'Updated'],['old','⚠️','#FFF4E5',lv?old:'…','On an old version'],['place','📍','#EAF3FF',new Set(A.filter(a=>a.pc&&a.place).map(a=>a.place)).size,'Places (agents on a PC)']]
     .map(([k,i,bg,n,l])=>`<div class="stat${G===k?' on':''}" data-g="${k}" title="Show these agents below"><i style="background:${bg}">${i}</i><div><b>${n}</b><span>${l}</span></div></div>`).join('');
   drawGroup();
   const rec=A.filter(a=>a.seen).sort((a,b)=>parseSeen(b.seen)-parseSeen(a.seen)).slice(0,6);

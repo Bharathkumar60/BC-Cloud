@@ -74,10 +74,11 @@ function layout_(sh) {
   }
   if (!hdr) hdr = 1;
   var heads = sh.getRange(hdr, 1, 1, lastCol).getDisplayValues()[0];
-  var col = { header: hdr, name: 0, csp: 0, mobile: 0, bank: 0 };
+  var col = { header: hdr, name: 0, csp: 0, mobile: 0, bank: 0, place: [] };
   AGENT_COLS.forEach(function (h) { col[h] = 0; });
   heads.forEach(function (h, i) {
     var k = norm_(h);
+    if (/district|mandal|village|city|town|state|location|place|address|branch/.test(k) && col.place.length < 3) col.place.push(i + 1);
     AGENT_COLS.forEach(function (want) { if (!col[want] && k === norm_(want)) col[want] = i + 1; });
     if (!col.mobile && (k.indexOf('mobile') >= 0 || k.indexOf('phone') >= 0 || k.indexOf('contact') >= 0)) col.mobile = i + 1;
     else if (!col.bank && k.indexOf('bank') >= 0) col.bank = i + 1;
@@ -447,6 +448,7 @@ function adminData(t) {
       agents.push({ id: g('User ID'), name: g('name'), csp: g('csp'), mobile: g('mobile'), bank: g('bank'), status: g('Status'),
                     pc: g('PC Name') || (g('PC ID') ? 'yes' : ''), seen: g('Last Seen'), ver: g('BC Cloud Version'),
                     pwdefault: g('Password') === DEFAULT_MARK,
+                    place: col.place.map(function (c) { return String(r[c - 1]).trim(); }).filter(String).join(', '),
                     wa: waLink_(g('mobile'), g('name'), g('User ID'), g('Password')) });
     });
   }

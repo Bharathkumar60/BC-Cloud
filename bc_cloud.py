@@ -457,7 +457,11 @@ class App(tk.Tk):
             tk.Label(f, text=st, bg="white", fg=C["green"] if st == "Up to date" else
                      (C["orange"] if st == "Update Available" else C["red"]), font=("Segoe UI Semibold", 9)).pack(
                 side="left", padx=10)
-            self.button(f, "Install / Update", lambda p=p: self.run_install([p]), True).pack(side="right", padx=10, pady=8)
+            if p.url:
+                self.button(f, "Install / Update", lambda p=p: self.run_install([p]), True).pack(side="right", padx=10, pady=8)
+            else:
+                tk.Label(f, text="Coming soon", bg=C["line"], fg=C["muted"], padx=10, pady=5,
+                         font=("Segoe UI Semibold", 9)).pack(side="right", padx=10, pady=8)
 
     def show_device(self, name: str) -> None:
         pid, svc_key = DEVICE_PAGES[name]
@@ -577,7 +581,11 @@ class App(tk.Tk):
         items = [p for p in self.packages("all") if not p.required]
         for p in items:
             f = self.card()
-            self.button(f, "Install / Update", lambda p=p: self.run_install([p]), True).pack(side="right", padx=12)
+            if p.url:
+                self.button(f, "Install / Update", lambda p=p: self.run_install([p]), True).pack(side="right", padx=12)
+            else:
+                tk.Label(f, text="Coming soon", bg=C["line"], fg=C["muted"], padx=10, pady=5,
+                         font=("Segoe UI Semibold", 9)).pack(side="right", padx=12)
             left = tk.Frame(f, bg="white")
             left.pack(side="left", fill="x", expand=True)
             tk.Label(left, text=p.name, bg="white", fg=C["text"], font=("Segoe UI Semibold", 10)).pack(

@@ -40,7 +40,7 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.7.0"
+APP_VERSION = "25.7.1"
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -929,6 +929,70 @@ def run(cmd: list[str], timeout: int, cwd: Optional[Path] = None, output: Option
             out.close()
 
 
+MIN_MACHINE_CONFIG = """<?xml version="1.0" encoding="UTF-8" ?>
+<configuration>
+</configuration>
+"""
+
+
+def _netfx_config_dirs() -> list[tuple[Path, str]]:
+    win = Path(os.environ.get("SystemRoot", r"C:\Windows"))
+    return [(win / "Microsoft.NET" / "Framework64" / "v4.0.30319" / "Config", "amd64"),
+            (win / "Microsoft.NET" / "Framework" / "v4.0.30319" / "Config", "x86")]
+
+
+def _winsxs_machine_config(arch: str) -> Optional[Path]:
+    """Find a Windows-shipped machine.config(.default) in the component store."""
+    sxs = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "WinSxS"
+    best = None
+    try:
+        for d in os.scandir(sxs):
+            n = d.name.lower()
+            if not (d.is_dir() and n.startswith(arch + "_") and "netfx4" in n and "machine" in n):
+                continue
+            for f in ("machine.config.default", "machine.config"):
+                p = Path(d.path) / f
+                if p.is_file() and p.stat().st_size > 1000:
+                    best = p              # later (newer) versions sort last
+    except OSError as e:
+        log.warning("WinSxS scan: %s", e)
+    return best
+
+
+def repair_dotnet_config() -> list[str]:
+    """PowerShell 5.1 cannot start ("type initializer for System.Net.ServicePointManager",
+    exit 0xFFFF0000) when .NET's machine.config is missing. Put it back from
+    machine.config.default, the other Framework folder, or the Windows component store."""
+    fixed = []
+    if not IS_WINDOWS:
+        return fixed
+    dirs = _netfx_config_dirs()
+    for cfg_dir, arch in dirs:
+        target = cfg_dir / "machine.config"
+        if not cfg_dir.is_dir() or target.is_file():
+            continue
+        sources = [cfg_dir / "machine.config.default"]
+        sources += [d / "machine.config" for d, _ in dirs if d != cfg_dir]
+        sxs = _winsxs_machine_config(arch)
+        if sxs:
+            sources.append(sxs)
+        try:
+            for src in sources:
+                if src.is_file() and src.stat().st_size > 1000:
+                    shutil.copy2(src, target)
+                    if not (cfg_dir / "machine.config.default").exists():
+                        shutil.copy2(src, cfg_dir / "machine.config.default")
+                    log.warning("restored %s from %s", target, src)
+                    break
+            else:
+                target.write_text(MIN_MACHINE_CONFIG, encoding="utf-8")
+                log.warning("restored %s with a minimal file", target)
+            fixed.append(str(target))
+        except OSError as e:
+            log.error("cannot restore %s: %s", target, e)
+    return fixed
+
+
 def stop_things(pkg: Package) -> None:
     for svc in pkg.stop_services:
         run(["sc.exe", "stop", svc], 60)
@@ -1012,9 +1076,14 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
                 return Result(False, "Manifest has no install_cmd for this zip package", reboot)
             folder = extract_zip(installer, DOWNLOADS / f"{pkg.id}-{pkg.version}")
             out_log = LOGS / f"{pkg.id}-install.log"
+            if any("powershell" in a.lower() for a in pkg.install_cmd[:1]):
+                repair_dotnet_config()
             rc = run(list(pkg.install_cmd), INSTALL_TIMEOUT, cwd=folder, output=out_log)
             if rc in PS_HOST_FAILED:                 # give it a real console via cmd.exe and try once more
-                rc = run(["cmd.exe", "/c", *pkg.install_cmd], INSTALL_TIMEOUT, cwd=folder, output=out_log)
+                if repair_dotnet_config():
+                    rc = run(list(pkg.install_cmd), INSTALL_TIMEOUT, cwd=folder, output=out_log)
+                else:
+                    rc = run(["cmd.exe", "/c", *pkg.install_cmd], INSTALL_TIMEOUT, cwd=folder, output=out_log)
         else:
             if pkg.kind() == "msi" and pkg.strip_selfreg:
                 fixed = installer.with_name(installer.stem + "-fixed.msi")

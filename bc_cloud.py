@@ -46,6 +46,8 @@ QUICK_LINKS = (
     ("link_bc.png", "BC Cloud", "https://www.bccloud.in/"),
     ("link_b.png", "SBI BC Portal", "http://sbibc.csccloud.in/vle/login.jsp"),
 )
+# desktop name for each quick link ("BC Cloud" is already the app's own icon, so the website gets another name)
+QUICK_LINK_DESKTOP = {"SBI Unify": "SBI Unify", "BC Cloud": "BC Cloud Website", "SBI BC Portal": "SBI BC Portal"}
 
 # V24.1 palette
 C = {
@@ -1263,6 +1265,45 @@ def make_shortcut(force: bool = False) -> None:
         up.log.warning("shortcut: %s", e)
 
 
+QUICK_LINKS_DONE = up.ROOT / "quick_links_done.json"
+
+
+def make_quick_link_shortcuts() -> None:
+    """Dashboard Quick Links as desktop icons (internet shortcuts with their own icons).
+    Each is made once per PC: one the agent deletes stays deleted."""
+    if os.name != "nt":
+        return
+    try:
+        done = set(json.loads(QUICK_LINKS_DONE.read_text("utf-8")))
+    except (OSError, ValueError):
+        done = set()
+    icons = up.ROOT / "icons"
+    changed = False
+    for png, label, url in QUICK_LINKS:
+        name = QUICK_LINK_DESKTOP.get(label, label)
+        if name in done:
+            continue
+        try:
+            icons.mkdir(parents=True, exist_ok=True)
+            ico = icons / png.replace(".png", ".ico")
+            src = resource_path(ico.name)
+            if src.exists():
+                shutil.copy2(src, ico)
+            lines = ["[InternetShortcut]", f"URL={url}"]
+            if ico.exists():
+                lines += [f"IconFile={ico}", "IconIndex=0"]
+            (PUBLIC_DESKTOP / f"{name}.url").write_text("\r\n".join(lines) + "\r\n", encoding="utf-8")
+            done.add(name)
+            changed = True
+        except OSError as e:
+            up.log.warning("quick link shortcut %s: %s", name, e)
+    if changed:
+        try:
+            QUICK_LINKS_DONE.write_text(json.dumps(sorted(done)), encoding="utf-8")
+        except OSError:
+            pass
+
+
 def install_self() -> Path:
     """Keep BC Cloud in C:\\Program Files\\BC Cloud (only administrators can delete it there; there is no
     uninstaller) and put the desktop icon there. Returns the exe the scheduled checks should run."""
@@ -1290,6 +1331,7 @@ def install_self() -> Path:
     except OSError as e:
         up.log.warning("install to Program Files: %s", e)    # e.g. that copy is running right now
     make_shortcut()
+    make_quick_link_shortcuts()
     return INSTALLED_EXE if INSTALLED_EXE.exists() else cur
 
 

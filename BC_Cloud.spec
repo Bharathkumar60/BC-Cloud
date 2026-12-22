@@ -2,7 +2,8 @@
 a = Analysis(
     ["bc_cloud.py"],
     datas=[("config/manifest-v2.json", "."), ("BC_Cloud.ico", "."), ("bc_cloud_logo.png", "."), ("netfx_machine.config", "."),
-           ("link_bc.png", "."), ("link_b.png", "."), ("link_sbi.png", ".")],
+           ("link_bc.png", "."), ("link_b.png", "."), ("link_sbi.png", "."),
+           ("link_bc.ico", "."), ("link_b.ico", "."), ("link_sbi.ico", ".")],
     hiddenimports=["updater", "tools", "auth", "lockui", "PIL.Image", "PIL.ImageTk", "certifi"],
 )
 pyz = PYZ(a.pure)

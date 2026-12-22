@@ -216,6 +216,10 @@ class App(tk.Tk):
             pass
         self.after(700, self._watch_show_flag)
 
+    def destroy(self) -> None:
+        self._stop_tray()                          # the tray icon thread would keep the process alive
+        super().destroy()
+
     def _stop_tray(self) -> None:
         if self.tray is not None:
             try:

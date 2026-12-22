@@ -4,8 +4,8 @@ sys.path.insert(0, os.getcwd())
 import updater as up
 up.log.addHandler(logging.StreamHandler(sys.stdout)); up.log.setLevel(logging.INFO)
 ps = lambda c: subprocess.run(["powershell", "-NoProfile", "-Command", c], capture_output=True, text=True)
-r = ps("Add-PrinterPort -Name 'COM1:' -ErrorAction SilentlyContinue; Add-Printer -Name 'Compuprint SP40PlusT' -DriverName 'Generic / Text Only' -PortName 'COM1:'; "
-       "Add-Printer -Name 'Other Printer' -DriverName 'Generic / Text Only' -PortName 'COM1:'; Get-Printer | Select Name,DriverName | Format-Table | Out-String")
+r = ps("Add-PrinterPort -Name 'COM1:' -ErrorAction SilentlyContinue; Add-Printer -Name 'Compuprint SP40PlusT' -DriverName 'Microsoft Print To PDF' -PortName 'COM1:'; "
+       "Add-Printer -Name 'Other Printer' -DriverName 'Microsoft Print To PDF' -PortName 'COM1:'; Get-Printer | Select Name,DriverName | Format-Table | Out-String")
 print(r.stdout, r.stderr)
 d = next(p for p in json.load(open("config/manifest-v2.json", encoding="utf-8"))["packages"] if p["id"] == "tvs-speed40plus")
 pkg = up.Package.from_dict(d)

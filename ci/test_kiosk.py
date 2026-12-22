@@ -29,7 +29,7 @@ cfg = kiosk.settings(m, "1A6813")
 check("block mode", cfg["mode"] == "block")
 cfg["url"] = "https://www.sbi.co.in/"
 check("blocking proxy started", kiosk.start_proxy(lambda: cfg))
-kiosk.LOCATION_SITES.append("https://www.sbi.co.in:443")
+kiosk.LOCATION_SITES += ["https://[*.]sbi.co.in:443", "https://[*.]sbi.bank.in:443"]  # the test page redirects between these
 kiosk.clean()
 exe = kiosk.browser(); print("browser", exe)
 desk = up.ROOT / "test-desktop"; desk.mkdir(parents=True, exist_ok=True)

@@ -328,7 +328,7 @@ document.querySelector('nav button[data-v="report"]').addEventListener('click',(
 
 // keep the numbers live: refresh every minute while this page is open and in front
 setInterval(()=>{if(T&&!document.hidden&&$('dlg').style.display!=='grid'&&!$('eb')?.offsetParent)load()},60000);
-function load(say){if(say||!GH.rel)loadGH();return call('adminData').then(d=>{D=d;$('dpb').textContent=d.defaultSet?'Change default password':'Save default password';$('dpst').innerHTML=d.defaultSet?'<b style="color:#18A66C">✓ Default password is saved.</b>':'<b style="color:#D93848">✗ Default password is NOT saved yet. New agents cannot log in until you save it.</b>';const up=!!d.posterUpload;$('mpu').disabled=!up;$('mpu').textContent=up?'📷 Upload poster from PC':'📷 Upload from PC (waiting for Google Drive permission)';drawAll();if(say)toast('Updated')}).catch(()=>{})}
+function load(say){if(say||!GH.rel)loadGH();loadLatest();return call('adminData').then(d=>{D=d;(d.agents||[]).forEach(a=>{if(a.liveVer&&a.liveTs>(a.seenTs||0))a.ver=a.liveVer});$('dpb').textContent=d.defaultSet?'Change default password':'Save default password';$('dpst').innerHTML=d.defaultSet?'<b style="color:#18A66C">✓ Default password is saved.</b>':'<b style="color:#D93848">✗ Default password is NOT saved yet. New agents cannot log in until you save it.</b>';const up=!!d.posterUpload;$('mpu').disabled=!up;$('mpu').textContent=up?'📷 Upload poster from PC':'📷 Upload from PC (waiting for Google Drive permission)';drawAll();if(say)toast('Updated')}).catch(()=>{})}
 
 // Times: the server sends real timestamps (seenTs/firstTs); the text is only a fallback. Everything in Indian time.
 const IST=5.5*3600e3;
@@ -349,8 +349,9 @@ const isNew=a=>a.pc&&!TEST_IDS.includes(String(a.id).toUpperCase());
 // agents see 1.0.0 etc.; the number BC Cloud reports is its build (25.x)
 function dv(v){if(!v)return '-';if(v===GH.latest&&GH.display)return 'v'+GH.display;return parseInt(v)>=25?'build '+v:'v'+v}
 const GT={all:'All agents',pc:'Logged in on a PC',today:'Online today',blocked:'Blocked agents',latest:'Updated to the latest version',old:'Still on an old version',dl:'Downloads per BC Cloud version',new:'New users: first login on a PC',place:'Agents on a PC by place'};
+// newest BC Cloud in the update list, read again on every refresh (the page may stay open across releases)
+function loadLatest(){fetch('https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/main/config/manifest-v2.json?'+Date.now()).then(r=>r.json()).then(m=>{const v=(m.app||{}).version||'';if(v&&(v!==GH.latest)){GH.latest=v;GH.display=(m.app||{}).display||'';if(D)drawAll()}}).catch(()=>{})}
 function loadGH(){
-  fetch('https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/main/config/manifest-v2.json?'+Date.now()).then(r=>r.json()).then(m=>{GH.latest=(m.app||{}).version||'';GH.display=(m.app||{}).display||'';drawAll()}).catch(()=>{});
   const all=[];const page=n=>fetch(`https://api.github.com/repos/Bharathkumar60/BC-Cloud/releases?per_page=100&page=${n}`).then(r=>r.json()).then(L=>{
     if(!Array.isArray(L))throw 0;all.push(...L);return L.length===100&&n<5?page(n+1):all});
   page(1).then(L=>{GH.rel=L.filter(r=>/^app-v/.test(r.tag_name)).map(r=>({v:r.tag_name.slice(5),d:(r.assets||[]).filter(a=>/^BC\.Cloud\.exe$/i.test(a.name)).reduce((n,a)=>n+a.download_count,0),at:r.published_at}));

@@ -478,6 +478,7 @@ function adminData(t) {
     try {
       var keys = v.map(function (r) { return col['User ID'] ? 'hb_' + String(r[col['User ID'] - 1]).trim().toUpperCase() : ''; })
                   .filter(function (k) { return k.length > 3; });
+      keys = keys.concat(keys.map(function (k) { return 'fail_' + k.slice(3); }));    // wrong-password locks too
       for (var c = 0; c < keys.length; c += 500) { var got = CacheService.getScriptCache().getAll(keys.slice(c, c + 500)); for (var k in got) hb[k] = got[k]; }
     } catch (e) {}
     v.forEach(function (r, i) {
@@ -489,6 +490,7 @@ function adminData(t) {
                     seenTs: ts(seenRaw, i), seen: ts(seenRaw, i) ? fmt(ts(seenRaw, i)) : g('Last Seen'),
                     firstTs: ts(firstRaw, i), first: ts(firstRaw, i) ? fmt(ts(firstRaw, i)) : g('First Login'),
                     liveTs: +live[0] || 0, liveVer: live[1] || '',
+                    locked: +(hb['fail_' + g('User ID').toUpperCase()] || 0) >= MAX_FAILS,
                     pwdefault: g('Password') === DEFAULT_MARK,
                     place: col.place.map(function (c) { return String(r[c - 1]).trim(); }).filter(String).join(', '),
                     wa: waLink_(g('mobile'), g('name'), g('User ID'), g('Password')) });
@@ -503,15 +505,26 @@ function adminData(t) {
   return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD };
 }
 
+/** End the "Too many wrong tries" wait for these User IDs and PCs. */
+function clearFails_(ids, pcs) {
+  var keys = [];
+  (ids || []).forEach(function (id) { if (id) keys.push('fail_' + String(id).trim().toUpperCase()); });
+  (pcs || []).forEach(function (pc) { if (pc) keys.push('failpc_' + String(pc).trim()); });
+  var cache = CacheService.getScriptCache();
+  for (var c = 0; c < keys.length; c += 500) cache.removeAll(keys.slice(c, c + 500));
+}
+
 function adminAction(t, action, userId) {
   needAdmin_(t);
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var a = findAgent_(userId);
     if (!a) throw new Error('User ID not found');
+    if (action !== 'block' && action !== 'delete') clearFails_([a.id], [a.pc]);   // a fresh start also ends a wrong-password lock
     if (action === 'block') a.sh.getRange(a.row, a.col.Status).setValue('BLOCKED');
     else if (action === 'unblock') a.sh.getRange(a.row, a.col.Status).setValue('ACTIVE');
     else if (action === 'delete') a.sh.deleteRow(a.row);
+    else if (action === 'unlock') clearFails_([a.id], [a.pc]);
     else if (action === 'resetpc') { a.sh.getRange(a.row, a.col['PC ID']).clearContent(); a.sh.getRange(a.row, a.col['PC Name']).clearContent(); }
     else if (action === 'newpass') {
       var pw = newPassword_();
@@ -647,6 +660,8 @@ function adminSetDefaultPass(t, pass) {
         pws[i][0] = DEFAULT_MARK; moved++;
       });
       sh.getRange(col.header + 1, col.Password, n, 1).setNumberFormat('@').setValues(pws);
+      // agents who tried the default before it was saved are locked out: let them try again now
+      clearFails_(v.map(function (r) { return r[col['User ID'] - 1]; }), v.map(function (r) { return r[col['PC ID'] - 1]; }));
     }
     return { moved: moved, kept: kept, already: already };
   } finally { lock.releaseLock(); }

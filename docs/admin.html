@@ -468,12 +468,13 @@ function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value;
     <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span>${a.pwdefault?'<div class="nm">Default password</div>':''}</td><td>${esc(a.pc||'-')}</td>
     <td>${isLive(a)?'<span class="pill ok">Online now</span><br>':''}${esc(seenAt(a)?fmtT(seenAt(a)):(a.seen||'-'))}${a.ver?`<div class="nm">${esc(dv(a.ver))}</div>`:''}</td>
     <td><div class="acts" data-id="${esc(a.id)}">${bl?'<button class="sm green" data-a="unblock">Unblock</button>':'<button class="sm red" data-a="block">Block</button>'}
-    ${a.pc?'<button class="sm ghost" data-a="resetpc">Reset PC</button>':''}<button class="sm ghost" data-a="newpass">New password</button><button class="sm ghost" data-a="edit">Edit</button>
+    ${a.locked?'<button class="sm red" data-a="unlock" title="Locked for 15 minutes after many wrong passwords">🔓 Unlock</button>':''}${a.pc?'<button class="sm ghost" data-a="resetpc">Reset PC</button>':''}<button class="sm ghost" data-a="newpass">New password</button><button class="sm ghost" data-a="edit">Edit</button>
     ${a.wa?`<a class="btn" href="${esc(a.wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="sm redo" data-a="delete">Delete</button>${NEWPW[a.id]?`<span class="npw" title="New password (shown only on this page)"><code>${esc(NEWPW[a.id])}</code><button class="sm green" data-copy="${esc(NEWPW[a.id])}">Copy</button></span>`:''}</div></td></tr>`}).join('')+
     (more?'<tr><td colspan="6" class="muted">Showing 250. Search to find others.</td></tr>':'');
 }
 const ACT={block:['Block this agent?','BC Cloud stops working on their PC until you unblock.','Block',1],
   unblock:['Unblock this agent?','They can use BC Cloud again.','Unblock'],
+  unlock:['Unlock this agent?','They typed a wrong password too many times. Unlock lets them try again now, without waiting 15 minutes.','Unlock'],
   resetpc:['Reset PC?','Use this when the agent moves to a new PC. They log in again on the new PC.','Reset PC'],
   newpass:['Make a new password?','The old password stops working. Send the new one to the agent.','Make password'],
   delete:['Delete this agent?','The agent is removed from the list and BC Cloud stops working on their PC. This cannot be undone.','Delete',1]};

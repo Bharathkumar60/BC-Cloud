@@ -40,8 +40,8 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.9.6"        # build version: the number updates compare (always goes up)
-DISPLAY_VERSION = "1.0.5"     # version shown to agents (restarted at 1.0.0 after the trials)
+APP_VERSION = "25.9.7"        # build version: the number updates compare (always goes up)
+DISPLAY_VERSION = "1.0.6"     # version shown to agents (restarted at 1.0.0 after the trials)
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -1175,6 +1175,33 @@ def app_update_available(m: Manifest) -> bool:
     return bool(v) and bool((m.app or {}).get("url")) and compare_versions(APP_VERSION, v) < 0
 
 
+def _app_pkg(a: dict) -> Package:
+    return Package(id="bc-cloud", name=APP_NAME, version=a["version"], url=a["url"], sha256=a.get("sha256", ""))
+
+
+def _download_app(m: Manifest) -> tuple[Optional[dict], Optional[Path]]:
+    """Download the newest BC Cloud.exe. The update list held in memory can be hours old while a newer
+    build was released, so read the list again first, and once more if the file does not match it.
+    The SHA-256 check itself always stays."""
+    a = m.app
+    last: Exception | None = None
+    for attempt in range(2):
+        fresh = load_manifest()
+        if fresh.source == "online" and fresh.app.get("version"):
+            a = fresh.app
+            if compare_versions(APP_VERSION, a["version"]) >= 0:
+                return None, None                  # a newer list says this BC Cloud is current
+        try:
+            return a, download(_app_pkg(a))
+        except RuntimeError as e:
+            last = e
+            log.warning("self-update download (try %d) failed: %s", attempt + 1, e)
+            if "SHA-256" not in str(e):
+                break
+            time.sleep(20)                         # a release that is just being published: wait and read again
+    raise RuntimeError(str(last))
+
+
 def self_update(m: Manifest, report: Callable[[str], None] = lambda s: None,
                 relaunch_args: str = "") -> Result:
     """Download the new BC Cloud.exe and swap it in. Windows lets a running exe be renamed, so the
@@ -1182,11 +1209,10 @@ def self_update(m: Manifest, report: Callable[[str], None] = lambda s: None,
     The caller then closes this window."""
     if not getattr(sys, "frozen", False):
         return Result(False, "Self-update only works in the built .exe")
-    a = m.app
-    pkg = Package(id="bc-cloud", name=APP_NAME, version=a["version"], url=a["url"],
-                  sha256=a.get("sha256", ""))
     report("Downloading new BC Cloud")
-    new_exe = download(pkg)
+    a, new_exe = _download_app(m)
+    if a is None:
+        return Result(False, "")                   # nothing to do: already the newest
     cur = Path(sys.executable)
     old = cur.with_name(cur.stem + ".old")
     report("Installing new BC Cloud")

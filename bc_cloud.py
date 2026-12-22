@@ -909,7 +909,11 @@ class App(tk.Tk):
         if not self.overlay:
             self._compact(True)
             self.overlay = lockui.LoginOverlay(self, C, self.logo, resource_path("bc_cloud_logo.png"))
+            if self.update_card is not None:
+                self.show_update_card(*self._upd_args)           # thin line on the login card
         self.overlay.lift()
+        if self.update_card is not None:
+            self.update_card.lift()
         if checking:
             self.overlay.checking()
         else:
@@ -939,6 +943,8 @@ class App(tk.Tk):
             self.overlay = None
             self._compact(False)
             self.route(self.page)
+            if self.update_card is not None:
+                self.show_update_card(*self._upd_args)           # back to the full card
             if up.my_devices() is None and self.manifest and not self.hidden and not getattr(self, "_asked_devices", False):
                 self._asked_devices = True
                 self.after(900, lambda: self.choose_devices(first_time=True))
@@ -1303,8 +1309,24 @@ class App(tk.Tk):
         self._worker(work)
 
     def show_update_card(self, version: str, auto: bool) -> None:
-        """Phone-style update notice at the bottom-right of the window."""
+        """Phone-style update notice at the bottom-right of the window. On the small login card it is one
+        thin line at the very bottom, so it never covers the User ID and Password boxes."""
         self.hide_update_card()
+        self._upd_args = (version, auto)
+        if self.overlay:
+            bar = tk.Frame(self, bg=C["blue"])
+            bar.place(relx=0, rely=1, anchor="sw", relwidth=1, height=26)
+            self.update_msg = tk.Label(bar, text=f"⬆  Updating BC Cloud to {version}…" if auto
+                                       else f"⬆  BC Cloud {version} is ready", bg=C["blue"], fg="white",
+                                       font=("Segoe UI", 8))
+            self.update_msg.pack(side="left", padx=(10, 0), fill="y")
+            if not auto:
+                tk.Button(bar, text="Update now", command=lambda: self.update_self(auto=True), bg="white",
+                          fg=C["blue"], bd=0, relief="flat", font=("Segoe UI Semibold", 8), cursor="hand2",
+                          padx=8).pack(side="right", padx=6, pady=3)
+            bar.lift()
+            self.update_card = bar
+            return
         card = tk.Frame(self, bg="white", highlightbackground="#C9D8EC", highlightthickness=1)
         card.place(relx=1, rely=1, x=-18, y=-18, anchor="se", width=330)
         row = tk.Frame(card, bg="white")
@@ -1333,8 +1355,20 @@ class App(tk.Tk):
         if r.ok:
             self._stop_tray()
             self.destroy()
-        else:
-            messagebox.showwarning("BC Cloud", r.message)
+            return
+        if not r.message:                              # a fresh update list says this is the newest BC Cloud
+            self.hide_update_card()
+            self.set_status("Up to date", "green")
+            return
+        # no pop-up over the agent's work: say it on the card, the 10-minute check tries again by itself
+        up.log.warning("self-update failed: %s", r.message)
+        self.set_status("Update will retry", "orange")
+        if self.update_card is not None and getattr(self, "update_msg", None) is not None:
+            try:
+                self.update_msg.config(text="Update did not finish. BC Cloud will try again by itself in a few minutes.",
+                                       fg=C["orange"])
+            except tk.TclError:
+                pass
 
     def open_log(self) -> None:
         if hasattr(os, "startfile"):

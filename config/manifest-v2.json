@@ -294,23 +294,10 @@
   "kiosk_window": {
     "url": "https://fi.sbi.bank.in/unifyapp/login/",
     "allow": [
-      "*.sbi.bank.in",
-      "sbi.bank.in",
-      "*.sbi.co.in",
-      "sbi.co.in",
-      "*.onlinesbi.sbi",
-      "*.sbi",
-      "fonts.googleapis.com",
-      "fonts.gstatic.com",
-      "*.smartscreen.microsoft.com"
+      "*"
     ],
     "mode": "block",
     "off_for": [],
-    "testers": [
-      "1A6813",
-      "RDTEST",
-      "1A681P39"
-    ],
     "restart_l1": true
   }
 }

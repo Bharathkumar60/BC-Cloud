@@ -7,10 +7,15 @@ jobs:
       fail-fast: false
       matrix:
         mode: [open, hidden]
+        code: [old, new]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: python -m pip install certifi pillow pystray
+      - if: matrix.code == 'old'
+        run: git checkout a37eac6 -- lockui.py
       - run: python ci/test_fullscreen_click.py ${{ matrix.mode }}

@@ -416,8 +416,10 @@ class MessagesWindow(tk.Toplevel):
 
 # ---------------------------------------------------------------- pop-up without the main window
 
-def rich_text(parent, text: str, bg: str, fg: str, size: int, width_px: int, bold_color: str | None = None):
-    """Read-only text where **words** show in bold (the stars are hidden). Height fits the text."""
+def rich_text(parent, text: str, bg: str, fg: str, size: int, width_px: int, bold_color: str | None = None,
+              max_lines: int = 0):
+    """Read-only text where **words** show in bold (the stars are hidden). Height fits the text, up to
+    max_lines (then it scrolls with the mouse wheel). Sized once: no resize loop."""
     import re
     import tkinter.font as tkfont
     f = tkfont.Font(family="Segoe UI", size=size)
@@ -428,15 +430,24 @@ def rich_text(parent, text: str, bg: str, fg: str, size: int, width_px: int, bol
         if part:
             t.insert("end", part, ("b",) if i % 2 else ())
     t.configure(state="disabled")
+    # first guess from the text itself, then one exact pass once Tk has laid it out
+    est = sum(max(1, -(-f.measure(line) // max(1, width_px))) for line in str(text or "").replace("**", "").split("\n"))
+    cap = max_lines or 10 ** 6
+    t.configure(height=max(1, min(cap, est)))
 
-    def fit(_=None):
+    def fit():
         try:
+            if not t.winfo_exists():
+                return
             n = t.count("1.0", "end", "displaylines")
-            t.configure(height=max(1, (n[0] if isinstance(n, tuple) else n or 1)))
+            n = n[0] if isinstance(n, tuple) else (n or 1)
+            want = max(1, min(cap, n))
+            if int(t.cget("height")) != want:
+                t.configure(height=want)
         except tk.TclError:
             pass
-    t.bind("<Configure>", fit)
-    t.after(10, fit)
+    t.after(150, fit)
+    t.bind("<MouseWheel>", lambda e: (t.yview_scroll(-1 if e.delta > 0 else 1, "units"), "break")[1])
     return t
 
 
@@ -475,8 +486,9 @@ def _fullscreen_all(win, colors: dict, messages: list, close) -> None:
                      font=("Segoe UI", 20 if len(texts) == 1 else 16, "bold"), wraplength=tw,
                      justify="left").pack(anchor="w")
             if m.get("text"):
+                lines = max(6, (sh - 330) // 24)          # the card always fits on the screen; longer text scrolls
                 rich_text(left, m["text"], "white", colors["text"], 12 if len(texts) == 1 else 11, tw,
-                          colors["navy"]).pack(anchor="w", fill="x", pady=(8, 0))
+                          colors["navy"], max_lines=lines).pack(anchor="w", fill="x", pady=(8, 0))
     if posters:
         box = tk.Frame(body, bg="#EEF3FA", highlightbackground="#C9D8EC", highlightthickness=1)
         box.pack(side="right" if side else "top", padx=(28, 0) if side else 0, pady=(0, 0) if side else (16, 0),
@@ -534,6 +546,7 @@ def _fullscreen_all(win, colors: dict, messages: list, close) -> None:
     xb = tk.Button(win, text="✕", command=close, bg=bg, fg="white", activebackground="#C62828",
                    activeforeground="white", bd=0, relief="flat", font=("Segoe UI", 28), cursor="hand2", width=3)
     xb.place(relx=1, x=-10, y=6, anchor="ne")
+    xb.bind("<ButtonPress-1>", lambda e: close())     # close on press (not only on release)
     tk.Label(win, text="Press ✕ or Esc to close", bg=bg, fg="#9FB6DA", font=("Segoe UI", 9)).place(
         relx=1, x=-96, y=30, anchor="ne")
     xb.lift()
@@ -553,7 +566,7 @@ def _fit_image(path: Path, width: int, height: int):
 
 
 def show_fullscreen(messages: list, colors: dict, master=None, on_done=None) -> None:
-    """New admin messages cover the whole screen, all on one screen (posters beside the text). ✕ or Esc closes."""
+    """The newest admin message covers the screen (poster beside the text). ✕, Esc, or 10 minutes close it."""
     if not messages:
         return
     own = master is None
@@ -563,17 +576,41 @@ def show_fullscreen(messages: list, colors: dict, master=None, on_done=None) -> 
     win.geometry(f"{win.winfo_screenwidth()}x{win.winfo_screenheight()}+0+0")
     win.attributes("-topmost", True)
     win.protocol("WM_DELETE_WINDOW", lambda: None)       # Alt+F4 does nothing: use the ✕
-    mark(messages, seen=True, popped=True)
+    mark(messages, seen=True, popped=True)        # all of them count as shown; older ones stay under the bell
+    newest = messages[-1:]                        # only the newest message covers the screen
+    state = {"open": True}
 
     def close(_=None):
-        if not win.winfo_exists():
+        if not state["open"]:
             return
-        win.destroy()
+        state["open"] = False
+        try:
+            win.unbind_all("<Escape>")
+        except tk.TclError:
+            pass
+        try:
+            win.destroy()
+        except tk.TclError:
+            pass
         if on_done:
             on_done()
-    _fullscreen_all(win, colors, messages[:6], close)
-    win.bind("<Escape>", close)
+    _fullscreen_all(win, colors, newest, close)
+    win.bind_all("<Escape>", close)               # Esc works wherever the keyboard focus is
     win.focus_force()
+
+    def keep_on_top():                            # stay in front and keep the keyboard, so ✕ and Esc always work
+        if not state["open"]:
+            return
+        try:
+            win.lift()
+            win.attributes("-topmost", True)
+            if win.focus_get() is None:
+                win.focus_force()
+        except (tk.TclError, KeyError):
+            pass
+        win.after(1500, keep_on_top)
+    win.after(1500, keep_on_top)
+    win.after(10 * 60 * 1000, close)              # never trap a PC: closes by itself after 10 minutes
     try:
         win.bell()
     except tk.TclError:

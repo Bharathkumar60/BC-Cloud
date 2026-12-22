@@ -34,7 +34,10 @@ def step(n=0):
     wins = fs()
     log.append(f"step {n}: fullscreen windows={len(wins)} grab={app.grab_current()} max main-loop gap={LAG['max']:.2f}s")
     if not wins:
-        print("\n".join(log)); print("RESULT PASS" if n == 1 else "RESULT FAIL"); (sys.stdout.flush(), os._exit)[1](0 if n == 1 else 1)
+        log.append(f"closed after {n} click(s)")
+        RES["clicks"] = n
+        app.after(500, after_close, 0)
+        return
     if n >= 4:
         print("\n".join(log)); print("RESULT FAIL (X did not close)"); (sys.stdout.flush(), os._exit)[1](1)
     if n == 0:
@@ -45,6 +48,40 @@ def step(n=0):
         print("Z B64:" + base64.b64encode(b.getvalue()).decode(), flush=True)
     click(xbtn(wins[0]))
     app.after(1500, lambda: step(n + 1))
+
+RES = {}
+def after_close(k):
+    # the 3-minute poll runs again: a closed message must not come back
+    app._messages_arrived()
+    app.after(800, lambda: check_back(k))
+def check_back(k):
+    back = len(fs())
+    log.append(f"poll {k + 1}: message back on screen = {back}")
+    if back:
+        RES["back"] = True
+        for w in fs(): w.destroy()
+    if k < 2:
+        app.after(500, after_close, k + 1)
+    else:
+        esc_test()
+def esc_test():
+    # a new message arrives; focus another window (main window), then press Esc
+    msgs = json.loads(auth.MESSAGES_FILE.read_text(encoding="utf-8"))
+    msgs.append({"id": "esc1", "date": "22-12-2026", "title": "Esc test", "text": "Press Esc", "image": ""})
+    auth.MESSAGES_FILE.write_text(json.dumps(msgs), encoding="utf-8")
+    app._messages_arrived()
+    def press():
+        if not hidden:
+            app.focus_force()
+        u32.keybd_event(0x1B, 0, 0, 0); time.sleep(0.05); u32.keybd_event(0x1B, 0, 2, 0)
+        app.after(1200, esc_done)
+    app.after(1500, press)
+def esc_done():
+    left = len(fs())
+    log.append(f"after Esc: fullscreen windows={left}")
+    ok = RES.get("clicks") == 1 and not RES.get("back") and left == 0 and LAG["max"] < 2
+    log.append(f"max main-loop gap {LAG['max']:.2f}s")
+    print("\n".join(log)); print("RESULT PASS" if ok else "RESULT FAIL"); sys.stdout.flush(); os._exit(0 if ok else 1)
 
 def start():
     from PIL import Image, ImageDraw

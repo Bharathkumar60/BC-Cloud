@@ -233,10 +233,10 @@ table thead{display:none}table tr{display:grid;padding:8px 0;border-bottom:1px s
       <div class="stats" id="rstats"></div>
       <div class="card">
         <div class="toolbar"><input id="rq" placeholder="Search by name, User ID or PC"></div>
-        <div class="scroll"><table><thead><tr><th>Agent</th><th>Opened</th><th>Installed</th><th>Failed</th><th>Uninstalled</th><th>Rating</th><th>Last used</th><th>Installed items</th></tr></thead><tbody id="rtb"><tr><td colspan="8" class="muted">Loading…</td></tr></tbody></table></div>
+        <div class="scroll"><table><thead><tr><th>Agent</th><th>Location</th><th>Opened</th><th>Installed</th><th>Failed</th><th>Uninstalled</th><th>Rating</th><th>Last used</th><th>Installed items</th></tr></thead><tbody id="rtb"><tr><td colspan="9" class="muted">Loading…</td></tr></tbody></table></div>
       </div>
       <div class="card"><h2>Latest activity</h2><p class="muted">Newest first, last 150 events.</p>
-        <div class="scroll"><table><thead><tr><th>Time</th><th>Agent</th><th>Event</th><th>Item</th><th>Result</th></tr></thead><tbody id="rev"></tbody></table></div>
+        <div class="scroll"><table><thead><tr><th>Date &amp; time</th><th>Agent</th><th>Location</th><th>Event</th><th>Item</th><th>Result</th></tr></thead><tbody id="rev"></tbody></table></div>
       </div>
     </section>
 
@@ -308,14 +308,18 @@ let R=null;
 function stars(n){n=+n||0;return n?'<span style="color:#F5A623">'+'★'.repeat(Math.round(n))+'</span><span style="color:#C9D3E0">'+'★'.repeat(5-Math.round(n))+'</span>':'<span class="muted">-</span>'}
 function loadReport(say){$('rtb').innerHTML='<tr><td colspan="8" class="muted">Loading…</td></tr>';
   return call('adminReport').then(d=>{R=d;drawReport();if(say)toast('Updated')}).catch(()=>{})}
+// "22-12-2026 15:51" -> date + 3:51 PM (Indian time from the script)
+function when(t){const m=/^(\d\d-\d\d-\d{4}) (\d\d):(\d\d)/.exec(t||'');if(!m)return esc(t||'-');const h=+m[2];
+  return `${m[1]}<div class="muted">${(h%12)||12}:${m[3]} ${h<12?'AM':'PM'}</div>`}
+function placeOf(id){const a=D&&D.agents?D.agents.find(x=>String(x.id).toUpperCase()===String(id).toUpperCase()):null;return a&&a.place?a.place:'-'}
 function drawReport(){if(!R)return;const A=R.agents,q=$('rq').value.trim().toLowerCase();
   const sum=k=>A.reduce((t,a)=>t+(+a[k]||0),0),rated=A.filter(a=>a.avgRating);
   const avg=rated.length?(rated.reduce((t,a)=>t+ +a.avgRating,0)/rated.length).toFixed(1):'-';
   $('rstats').innerHTML=[['📊','#EAF3FF',A.length,'Agents using BC Cloud'],['🖥️','#E9F8F1',sum('opens'),'Times opened'],['⬇️','#E8F9FD',sum('installs'),'Installs done'],['⭐','#FFF6E0',avg,'Average rating']]
     .map(([i,bg,n,l])=>`<div class="stat"><i style="background:${bg}">${i}</i><div><b>${n}</b><span>${l}</span></div></div>`).join('');
-  const rows=A.filter(a=>!q||[a.id,a.name,a.pc].join(' ').toLowerCase().includes(q));
-  $('rtb').innerHTML=rows.length?rows.map(a=>`<tr><td><b>${esc(a.name||a.id)}</b><div class="muted">${esc(a.id)} · ${esc(a.pc||'-')}</div></td><td>${a.opens}</td><td>${a.installs}</td><td>${a.failed?'<span style="color:#D93848">'+a.failed+'</span>':0}</td><td>${a.uninstalls}</td><td>${stars(a.lastRating)}${a.avgRating?'<div class="muted">avg '+a.avgRating+'</div>':''}</td><td>${esc(a.last)}</td><td class="muted" style="max-width:260px">${esc(a.items||'-')}</td></tr>`).join(''):'<tr><td colspan="8" class="muted">No activity yet. Agents on BC Cloud 25.7 or newer send it.</td></tr>';
-  $('rev').innerHTML=R.recent.map(e=>`<tr><td>${esc(e.time)}</td><td>${esc(e.name||e.id)}<div class="muted">${esc(e.id)}</div></td><td>${esc(e.event)}</td><td>${esc(e.item)} ${esc(e.ver)}</td><td>${e.event==='rating'?stars(e.rating):(e.result==='FAILED'?'<span style="color:#D93848" title="'+esc(e.detail)+'">Failed</span>':esc(e.result))}</td></tr>`).join('')}
+  const rows=A.filter(a=>!q||[a.id,a.name,a.pc,placeOf(a.id)].join(' ').toLowerCase().includes(q));
+  $('rtb').innerHTML=rows.length?rows.map(a=>`<tr><td><b>${esc(a.name||a.id)}</b><div class="muted">${esc(a.id)} · ${esc(a.pc||'-')}</div></td><td>${esc(placeOf(a.id))}</td><td>${a.opens}</td><td>${a.installs}</td><td>${a.failed?'<span style="color:#D93848">'+a.failed+'</span>':0}</td><td>${a.uninstalls}</td><td>${stars(a.lastRating)}${a.avgRating?'<div class="muted">avg '+a.avgRating+'</div>':''}</td><td>${when(a.last)}</td><td class="muted" style="max-width:260px">${esc(a.items||'-')}</td></tr>`).join(''):'<tr><td colspan="9" class="muted">No activity yet. Agents on BC Cloud 25.7 or newer send it.</td></tr>';
+  $('rev').innerHTML=R.recent.map(e=>`<tr><td>${when(e.time)}</td><td>${esc(e.name||e.id)}<div class="muted">${esc(e.id)}</div></td><td>${esc(placeOf(e.id))}</td><td>${esc(e.event)}</td><td>${esc(e.item)} ${esc(e.ver)}</td><td>${e.event==='rating'?stars(e.rating):(e.result==='FAILED'?'<span style="color:#D93848" title="'+esc(e.detail)+'">Failed</span>':esc(e.result))}</td></tr>`).join('')}
 $('rq').addEventListener('input',drawReport);$('rrefresh').onclick=()=>loadReport(true);
 document.querySelector('nav button[data-v="report"]').addEventListener('click',()=>{if(!R)loadReport()});
 

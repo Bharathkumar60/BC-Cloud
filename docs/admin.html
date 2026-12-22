@@ -127,6 +127,8 @@ aside .tag,aside .bottom span{display:none}aside img{height:30px}nav{display:fle
 aside .bottom{margin:0 0 0 auto;border:0;padding:0}aside .bottom button{margin:0;width:auto}main{padding:18px 14px}.grid2{grid-template-columns:1fr}
 table thead{display:none}table tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}table td{border:0;padding:4px 12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.npw{display:inline-flex;align-items:center;gap:6px;margin-left:10px;padding:3px 4px 3px 10px;border:1.5px solid #D93848;border-radius:8px;background:#FFF5F6}
+.npw code{font-size:14px;font-weight:700;letter-spacing:.5px;color:#1B2B45}
 </style>
 </head>
 <body>
@@ -432,6 +434,7 @@ $('ml').addEventListener('click',async ev=>{const b=ev.target.closest('button[da
   b.disabled=true;call('adminShowMessage',{row:m.row,show:!m.show}).then(()=>{toast(m.show?'Hidden from agents':'Showing again');load()}).catch(()=>{b.disabled=false})});
 
 // agents
+const NEWPW={};   // passwords made on this page just now: shown in the agent's row with Copy (not stored anywhere)
 $('q').addEventListener('input',drawAgents);$('f').addEventListener('change',drawAgents);
 function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value;
   let L=D.agents.filter(a=>(!q||(a.id+' '+a.name+' '+a.mobile+' '+a.pc+' '+a.csp).toLowerCase().includes(q))&&
@@ -444,7 +447,7 @@ function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value;
     <td>${esc(a.seen||'-')}${a.ver?`<div class="nm">${esc(dv(a.ver))}</div>`:''}</td>
     <td><div class="acts" data-id="${esc(a.id)}">${bl?'<button class="sm green" data-a="unblock">Unblock</button>':'<button class="sm red" data-a="block">Block</button>'}
     ${a.pc?'<button class="sm ghost" data-a="resetpc">Reset PC</button>':''}<button class="sm ghost" data-a="newpass">New password</button><button class="sm ghost" data-a="edit">Edit</button>
-    ${a.wa?`<a class="btn" href="${esc(a.wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="sm redo" data-a="delete">Delete</button></div></td></tr>`}).join('')+
+    ${a.wa?`<a class="btn" href="${esc(a.wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="sm redo" data-a="delete">Delete</button>${NEWPW[a.id]?`<span class="npw" title="New password (shown only on this page)"><code>${esc(NEWPW[a.id])}</code><button class="sm green" data-copy="${esc(NEWPW[a.id])}">Copy</button></span>`:''}</div></td></tr>`}).join('')+
     (more?'<tr><td colspan="6" class="muted">Showing 250. Search to find others.</td></tr>':'');
 }
 const ACT={block:['Block this agent?','BC Cloud stops working on their PC until you unblock.','Block',1],
@@ -452,14 +455,17 @@ const ACT={block:['Block this agent?','BC Cloud stops working on their PC until 
   resetpc:['Reset PC?','Use this when the agent moves to a new PC. They log in again on the new PC.','Reset PC'],
   newpass:['Make a new password?','The old password stops working. Send the new one to the agent.','Make password'],
   delete:['Delete this agent?','The agent is removed from the list and BC Cloud stops working on their PC. This cannot be undone.','Delete',1]};
-$('tb').addEventListener('click',async ev=>{const b=ev.target.closest('button[data-a]');if(!b)return;
+$('tb').addEventListener('click',async ev=>{const c=ev.target.closest('button[data-copy]');
+  if(c){const v=c.dataset.copy;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).catch(()=>{const t=document.createElement('textarea');t.value=v;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()})
+    .finally(()=>{c.textContent='Copied ✓';setTimeout(()=>{if(c.isConnected)c.textContent='Copy'},1500)});return}
+  const b=ev.target.closest('button[data-a]');if(!b)return;
   const op=b.dataset.a,id=b.parentElement.dataset.id;
   if(op==='edit')return openEdit(D.agents.find(a=>a.id===id));
   const [t,x,y,d]=ACT[op];
   if(!await ask(t+' ('+id+')',x,y,d))return;b.disabled=true;
   call('adminAction',{op,user_id:id}).then(r=>{const res=$('res');res.innerHTML='';
-    if(r&&r.password){res.innerHTML=`<div class="result"><div class="muted">New password for ${esc(id)}</div><div class="big">${esc(r.password)}</div>${r.wa?`<a class="btn" href="${esc(r.wa)}" target="_blank" rel="noopener">Send on WhatsApp</a>`:''}</div>`;res.scrollIntoView({behavior:'smooth'})}
-    toast('Done');load()}).catch(()=>{b.disabled=false})});
+    if(r&&r.password){NEWPW[id]=r.password;drawAgents()}
+    toast(r&&r.password?'New password is in the agent\'s row':'Done');load()}).catch(()=>{b.disabled=false})});
 
 // edit agent
 let editId='';

@@ -695,6 +695,8 @@ class App(tk.Tk):
         row.pack(anchor="w", pady=8)
         self.button(row, "Open SBI Kiosk (NEW)", lambda: self.open_link(KIOSK_URLS["SBI Kiosk (NEW)"]),
                     False).pack(side="left", padx=(0, 8))
+        self.button(row, "SBI Kiosk in normal browser", lambda: webbrowser.open(KIOSK_URLS["SBI Kiosk (NEW)"]),
+                    False).pack(side="left", padx=(0, 8))
         self.button(row, "Open SBI Kiosk (OLD)", lambda: webbrowser.open(KIOSK_URLS["SBI Kiosk (OLD)"]),
                     False).pack(side="left")
 

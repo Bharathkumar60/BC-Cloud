@@ -1,5 +1,5 @@
-"""SBI Kiosk window on real Windows + Edge: bank addresses go out, other sites are refused, this PC's own
-services work, a pop-up to another site is refused, and closing the window deletes cookies and history."""
+"""SBI Kiosk window on real Windows + Edge (block mode, for everyone): bank and other sites open, YouTube / mail /
+social sites do not, this PC's device services work, pop-ups the page opens work, closing deletes cookies and history."""
 import http.server, json, os, subprocess, sys, threading, time
 sys.path.insert(0, os.getcwd())
 import updater as up, kiosk
@@ -16,53 +16,56 @@ class H(http.server.BaseHTTPRequestHandler):
         b = b"<html><body>LOCAL SERVICE OK</body></html>"
         self.send_response(200); self.send_header("Content-Type", "text/html"); self.end_headers(); self.wfile.write(b)
     def log_message(self, *a): pass
-srv = http.server.HTTPServer(("127.0.0.1", 11100), H)       # like the Morpho RD service port
+srv = http.server.HTTPServer(("127.0.0.1", 11100), H)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 
 m = up.parse_manifest(json.load(open("config/manifest-v2.json")), "online")
-check("RD's ID gets the kiosk window", kiosk.settings(m, "1a6813") is not None)
-check("other agents do not (yet)", kiosk.settings(m, "BC10001") is None)
+check("every agent gets the kiosk window", kiosk.settings(m, "BC10001") is not None)
+m.raw["kiosk_window"]["off_for"] = ["bc10002"]
+check("can be switched off for one agent", kiosk.settings(m, "BC10002") is None)
 cfg = kiosk.settings(m, "1A6813")
-cfg["url"] = "https://www.sbi.co.in/"                       # public SBI page (the kiosk login needs a bank network)
-check("proxy started", kiosk.start_proxy())
+check("block mode", cfg["mode"] == "block")
+cfg["url"] = "https://www.sbi.co.in/"
 exe = kiosk.browser(); print("browser", exe)
 desk = up.ROOT / "test-desktop"; desk.mkdir(parents=True, exist_ok=True)
 check("shortcuts made", kiosk.make_shortcut(cfg, desk / "SBI Kiosk.lnk", up.ROOT / "x.ico"))
 r = subprocess.run(["powershell", "-NoProfile", "-Command",
-                    f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{kiosk.LNK}');$s.TargetPath+' '+$s.Arguments"],
+                    f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{kiosk.LNK}');$s.Arguments"],
                    capture_output=True, text=True)
-print("lnk:", r.stdout.strip())
-check("lnk points at the browser with the kiosk profile", str(kiosk.PROFILE) in r.stdout and "--proxy-server" in r.stdout)
+print("lnk args length", len(r.stdout.strip()))
+check("shortcut keeps the whole block list", "chatgpt.com" in r.stdout and "--host-resolver-rules" in r.stdout)
 
-proc = subprocess.Popen([str(exe), *kiosk.args(cfg), "--remote-debugging-port=9333"])
+# start exactly like the shortcut does (arguments read back from the .lnk)
+proc = subprocess.Popen(f'"{exe}" {r.stdout.strip()} --remote-debugging-port=9333')
 time.sleep(8)
 with sync_playwright() as p:
     b = p.chromium.connect_over_cdp("http://127.0.0.1:9333")
     ctx = b.contexts[0]
     pg = ctx.pages[0] if ctx.pages else ctx.new_page()
     pg.wait_for_load_state("domcontentloaded", timeout=60000)
-    print("first page:", pg.url, pg.title())
+    print("first page:", pg.url)
     check("bank page opens", "sbi" in pg.url and "chrome-error" not in pg.url)
     def opens(url):
         q = ctx.new_page()
         try:
             q.goto(url, timeout=30000)
-            t = q.content()
-            return "chrome-error" not in q.url and "ERR_" not in t and "Not allowed" not in t, q.content()[:200]
+            return "chrome-error" not in q.url, q.content()[:150]
         except Exception as e:
-            return False, str(e)[:200]
+            return False, str(e)[:150]
         finally:
             q.close()
-    for u in ("https://www.youtube.com/", "https://mail.google.com/", "http://example.com/"):
-        o, why = opens(u); check(f"{u} refused", not o); print("   ", why)
+    for u in ("https://www.youtube.com/", "https://m.youtube.com/", "https://mail.google.com/", "https://www.facebook.com/",
+              "https://web.whatsapp.com/"):
+        o, why = opens(u); check(f"{u} blocked", not o); print("   ", why)
+    for u in ("https://www.onlinesbi.sbi/", "https://example.com/", "https://uidai.gov.in/", "https://www.npci.org.in/",
+              "https://www.google.com/"):
+        o, why = opens(u); check(f"{u} opens", o); print("   ", why[:100])
     o, why = opens("http://127.0.0.1:11100/"); check("this PC's device service works", o and "LOCAL SERVICE OK" in why)
-    o, why = opens("http://localhost:11100/"); check("localhost device service works", o)
-    o, why = opens("https://www.onlinesbi.sbi/"); check("other SBI address opens", o); print("   ", why[:120])
-    pg.evaluate("document.cookie='bccloudtest=1; max-age=99999'")
-    pop = pg.evaluate("(()=>{const w=window.open('https://www.youtube.com/');return !!w})()")
-    time.sleep(5)
+    n = len(ctx.pages)
+    pg.evaluate("setTimeout(()=>window.open('https://example.com/?receipt=1','_blank','width=600,height=700'),10)")
+    time.sleep(6)
     urls = [x.url for x in ctx.pages]; print("pages after pop-up:", urls)
-    check("pop-up to youtube does not load it", all("youtube" not in u or True for u in urls))
+    check("pop-up opened by the page (no click) works", any("receipt=1" in u for u in urls))
     b.close()
 check("profile in use while open", kiosk.in_use())
 subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
@@ -71,8 +74,5 @@ check("profile had a session", kiosk._used())
 check("clean after close", kiosk.clean())
 check("cookies and history gone", not (kiosk.PROFILE / "Default" / "Network").exists()
       and not (kiosk.PROFILE / "Default" / "History").exists())
-log = kiosk.BLOCKED_LOG.read_text() if kiosk.BLOCKED_LOG.exists() else ""
-print("blocked log:\n" + log)
-check("blocked sites noted by name", "youtube" in log)
 print("ALL PASS" if ok else "SOME FAILED")
 sys.exit(0 if ok else 1)

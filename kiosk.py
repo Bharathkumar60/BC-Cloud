@@ -31,6 +31,11 @@ PROXY_PORT = 47831                     # 127.0.0.1 only
 DEFAULT_URL = "https://fi.sbi.bank.in/unifyapp/login/"
 DEFAULT_ALLOW = ["*.sbi.bank.in", "sbi.bank.in", "*.sbi.co.in", "sbi.co.in", "*.onlinesbi.sbi", "*.sbi"]
 LOCAL = ["localhost", "127.0.0.1", "[::1]"]   # bank page talks to device services here
+# "block" mode: every site opens (so whatever the bank portal needs keeps working) except these
+DEFAULT_BLOCK = ["youtube.com", "youtu.be", "googlevideo.com", "mail.google.com", "gmail.com", "facebook.com",
+                 "instagram.com", "whatsapp.com", "twitter.com", "x.com", "netflix.com", "hotstar.com",
+                 "primevideo.com", "jiocinema.com", "outlook.live.com", "mail.yahoo.com", "telegram.org",
+                 "snapchat.com", "sharechat.com", "dream11.com", "chatgpt.com"]
 
 
 def settings(m: "up.Manifest", user_id: str) -> dict | None:
@@ -42,8 +47,12 @@ def settings(m: "up.Manifest", user_id: str) -> dict | None:
     testers = {str(t).strip().upper() for t in k.get("testers") or []}
     if testers and (user_id or "").strip().upper() not in testers:
         return None
+    if (user_id or "").strip().upper() in {str(t).strip().upper() for t in k.get("off_for") or []}:
+        return None
+    mode = "allow" if k.get("mode") == "allow" else "block"
     allow = [str(a).strip() for a in (k.get("allow") or DEFAULT_ALLOW) if str(a).strip()]
-    return {"url": str(k.get("url") or DEFAULT_URL), "allow": allow}
+    block = [str(a).strip().lower() for a in (k.get("block") or DEFAULT_BLOCK) if str(a).strip()]
+    return {"url": str(k.get("url") or DEFAULT_URL), "mode": mode, "allow": allow, "block": block}
 
 
 def browser() -> Path | None:
@@ -57,9 +66,14 @@ def browser() -> Path | None:
 
 
 def args(cfg: dict) -> list[str]:
-    bypass = ";".join(cfg["allow"] + LOCAL)
-    return [f"--app={cfg['url']}", f"--user-data-dir={PROFILE}",
-            f"--proxy-server=http://127.0.0.1:{PROXY_PORT}", f"--proxy-bypass-list={bypass}",
+    if cfg.get("mode") == "allow":                 # only the allow list opens; the rest goes to the refusing proxy
+        bypass = ";".join(cfg["allow"] + LOCAL)
+        net = [f"--proxy-server=http://127.0.0.1:{PROXY_PORT}", f"--proxy-bypass-list={bypass}"]
+    else:                                          # everything opens except the block list (name never resolves)
+        # "*name" = the site and all its subdomains; kept short because a desktop shortcut holds ~1000 characters
+        rules = ",".join(f"MAP *{h} ~NOTFOUND" for h in cfg.get("block") or DEFAULT_BLOCK)
+        net = [f"--host-resolver-rules={rules}"]
+    return [f"--app={cfg['url']}", f"--user-data-dir={PROFILE}", *net,
             "--no-first-run", "--no-default-browser-check", "--disable-sync", "--disable-extensions",
             "--disable-background-mode", "--start-maximized"]
 
@@ -80,7 +94,9 @@ def _seed_profile() -> None:
     (PROFILE / "Default").mkdir(parents=True, exist_ok=True)
     (PROFILE / "Local State").write_text(json.dumps({"background_mode": {"enabled": False}}), "utf-8")
     prefs = {"credentials_enable_service": False, "credentials_enable_autosignin": False,
-             "profile": {"password_manager_enabled": False},
+             "profile": {"password_manager_enabled": False,
+                         # receipts and other windows the bank portal opens must never be stopped
+                         "default_content_setting_values": {"popups": 1}},
              "autofill": {"enabled": False, "profile_enabled": False, "credit_card_enabled": False},
              "browser": {"has_seen_welcome_page": True}, "translate": {"enabled": False}}
     (PROFILE / "Default" / "Preferences").write_text(json.dumps(prefs), "utf-8")
@@ -136,6 +152,10 @@ def make_shortcut(cfg: dict, desktop_lnk: Path, ico: Path) -> bool:
     DIR.mkdir(parents=True, exist_ok=True)
     clean()
     a = " ".join(_quote(x) for x in args(cfg))
+    while len(a) > 1000 and cfg.get("block"):          # a .lnk holds about 1000 characters of arguments
+        cfg = dict(cfg, block=cfg["block"][:-1])
+        a = " ".join(_quote(x) for x in args(cfg))
+        up.log.warning("kiosk shortcut: block list shortened to %d sites", len(cfg["block"]))
     ps = ("foreach($p in @($env:BCC_LNK,$env:BCC_LNK2)){$s=(New-Object -ComObject WScript.Shell).CreateShortcut($p);"
           "$s.TargetPath=$env:BCC_EXE;$s.Arguments=$env:BCC_ARGS;$s.WorkingDirectory=$env:BCC_DIR;"
           "$s.IconLocation=$env:BCC_ICO+',0';$s.Description='SBI Kiosk (bank pages only, cleared after use)';$s.Save()}")

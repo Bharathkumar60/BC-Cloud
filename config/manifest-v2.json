@@ -191,7 +191,12 @@
       ],
       "detect_registry": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Print\\Printers\\Compuprint SP40PlusT",
       "notes": "Compuprint USB virtual COM port driver + SP40Plus driver + printer 'Compuprint SP40PlusT' on the printer's COM port (as in the TCS video). PeriServices untouched.",
-      "group": "Passbook printer"
+      "group": "Passbook printer",
+      "uninstall_ps": "$ErrorActionPreference='Continue'; $n='Compuprint SP40PlusT'; if (Get-Printer -Name $n -ErrorAction SilentlyContinue) { Remove-Printer -Name $n; Write-Output \"Printer $n removed\" }; Start-Sleep -Seconds 3; if (Get-PrinterDriver -Name $n -ErrorAction SilentlyContinue) { Remove-PrinterDriver -Name $n -ErrorAction SilentlyContinue; Write-Output \"Driver $n removed\" }; if (Get-Printer -Name $n -ErrorAction SilentlyContinue) { Write-Output 'Printer still there'; exit 1 }; exit 0",
+      "uninstall_infs": [
+        "sp40plus10_64.inf",
+        "mdcomvirt.inf"
+      ]
     },
     {
       "id": "epson-plq20",
@@ -247,7 +252,8 @@
       "detect_paths": [
         "C:\\TCSKioskPinpad\\bin\\PLQ20W32.dll",
         "%ProgramFiles(x86)%\\EPSON\\PLQ-Driver"
-      ]
+      ],
+      "uninstall_args": "/NODISP"
     },
     {
       "id": "ingenico-micro-old",

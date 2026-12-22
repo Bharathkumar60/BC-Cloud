@@ -40,7 +40,7 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.8.0"
+APP_VERSION = "25.8.1"
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -143,6 +143,8 @@ class Package:
     delete_services: list[str] = field(default_factory=list)  # leftover services removed before install
     detect_registry: str = ""             # e.g. HKLM\SYSTEM\...\Drivers\Version-3\<printer driver>; exists = installed
     detect_paths: list[str] = field(default_factory=list)   # files/folders that ALL exist = installed (%VARS% allowed)
+    uninstall_ps: str = ""                # for packages with no Apps-list entry: PowerShell that removes them
+    uninstall_infs: list[str] = field(default_factory=list)  # driver packages (original inf names) to delete after it
     mandatory: bool = False               # True = install automatically without a click
     strip_selfreg: bool = False           # MSI: drop the SelfReg table (TCS PeriServices: IEShims.dll fails
                                           # to register -> error 1904 -> 1603 when installed silently)
@@ -1235,9 +1237,35 @@ def wait_until_removed(pkg: Package, app: InstalledApp, timeout: int = 300) -> b
     return False
 
 
+def uninstall_scripted(pkg: Package) -> Result:
+    """Packages our own script installed (e.g. a printer + its drivers): run the manifest's removal
+    PowerShell, then delete the listed driver packages from the Windows driver store."""
+    out_log = LOGS / f"{pkg.id}-uninstall.log"
+    repair_dotnet_config()
+    rc = run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", pkg.uninstall_ps],
+             UNINSTALL_TIMEOUT, output=out_log)
+    if rc != 0:
+        return Result(False, f"Uninstall returned code {rc}. Log: {out_log}")
+    reboot = False
+    for inf in pkg.uninstall_infs:
+        for oem in driver_published_names(inf):
+            r = run(["pnputil.exe", "/delete-driver", oem, "/uninstall", "/force"], UNINSTALL_TIMEOUT, output=out_log)
+            reboot |= r == 3010
+            if r not in (0, 3010):
+                log.warning("pnputil delete %s (%s) -> %s", oem, inf, r)
+    _DRIVER_CACHE["t"] = 0.0
+    if package_status(pkg).installed:
+        return Result(False, f"{pkg.name} is still installed after uninstall. Log: {out_log}", reboot)
+    _save_state(pkg.id, "")
+    return Result(True, "Uninstalled", reboot)
+
+
 def uninstall_package(pkg: Package) -> Result:
     """Silently remove every installed copy of a package."""
     try:
+        if pkg.uninstall_ps:
+            stop_things(pkg)
+            return uninstall_scripted(pkg)
         entries = find_installed(pkg, list_installed_apps())
         if not entries and pkg.detect_driver_inf:
             stop_things(pkg)

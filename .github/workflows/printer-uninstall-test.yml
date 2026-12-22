@@ -1,0 +1,16 @@
+name: Test printer install and uninstall
+on: workflow_dispatch
+jobs:
+  test:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pkg: [tvs-speed40plus, epson-plq50]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install certifi
+      - run: python ci/test_printer_uninstall.py ${{ matrix.pkg }}

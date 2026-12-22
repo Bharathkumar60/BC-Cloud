@@ -99,6 +99,12 @@ with sync_playwright() as p:
 check("profile in use while open", kiosk.in_use())
 subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
 time.sleep(5)
+try:
+    pj = json.load(open(kiosk.PROFILE / "Default" / "Preferences", encoding="utf-8"))
+    ex = pj.get("profile", {}).get("content_settings", {}).get("exceptions", {})
+    print("geo after run:", {k: v for k, v in ex.items() if "geo" in k})
+except Exception as e:
+    print("prefs read:", e)
 check("profile had a session", kiosk._used())
 check("clean after close", kiosk.clean())
 check("cookies and history gone", not (kiosk.PROFILE / "Default" / "Network").exists()

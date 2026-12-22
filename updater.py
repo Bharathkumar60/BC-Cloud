@@ -280,13 +280,20 @@ def load_manifest(bundled_path: Optional[Path] = None, url: Optional[str] = None
         sep = "&" if "?" in url else "?"
         data = json.loads(_http_get(f"{url}{sep}t={int(time.time())}").decode("utf-8-sig"))
         m = parse_manifest(data, "online")
-        ROOT.mkdir(parents=True, exist_ok=True)
-        tmp = CACHED_MANIFEST.with_suffix(".tmp")
-        tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
-        os.replace(tmp, CACHED_MANIFEST)
-        return m
     except Exception as e:  # noqa: BLE001 - fall back to offline copies
         log.warning("online manifest failed: %s", e)
+    else:
+        # keep a copy for offline use; if saving it fails (file in use by a second BC Cloud, antivirus,
+        # rights) the fresh online list is still used. Falling back to the old copy here made a PC keep
+        # offering an old build whose SHA-256 no longer matched the file online.
+        try:
+            ROOT.mkdir(parents=True, exist_ok=True)
+            tmp = CACHED_MANIFEST.with_name(f"{CACHED_MANIFEST.stem}.{os.getpid()}.tmp")
+            tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+            os.replace(tmp, CACHED_MANIFEST)
+        except OSError as e:
+            log.warning("could not save the update list copy: %s", e)
+        return m
     for path, src in ((CACHED_MANIFEST, "cache"), (bundled_path, "bundled")):
         try:
             if path and Path(path).exists():

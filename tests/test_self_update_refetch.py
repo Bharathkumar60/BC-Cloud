@@ -33,3 +33,16 @@ def test_offline_uses_held_list(monkeypatch):
     monkeypatch.setattr(up, "download", lambda pkg, *a, **k: pkg.version)
     a, exe = up._download_app(_m("98.5.0", "c" * 64))
     assert exe == "98.5.0"
+
+
+def test_fresh_list_used_when_cache_save_fails(monkeypatch, tmp_path):
+    import json
+    monkeypatch.setattr(up, "CACHED_MANIFEST", tmp_path / "manifest.cache.json")
+    (tmp_path / "manifest.cache.json").write_text(json.dumps({"app": {"version": "1.0.0"}}))
+    monkeypatch.setattr(up, "_http_get", lambda *a, **k: json.dumps({"app": {"version": "99.0.0"}}).encode())
+
+    def boom(*a, **k):
+        raise PermissionError("in use")
+    monkeypatch.setattr(up.os, "replace", boom)
+    m = up.load_manifest()
+    assert m.source == "online" and m.app["version"] == "99.0.0"

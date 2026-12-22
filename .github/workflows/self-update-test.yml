@@ -1,0 +1,17 @@
+name: Test an old BC Cloud updating itself
+on:
+  workflow_dispatch:
+    inputs:
+      old:
+        description: "old build to start from"
+        default: "25.9.2"
+jobs:
+  test:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cache: [none, stale]
+    steps:
+      - uses: actions/checkout@v4
+      - run: powershell -ExecutionPolicy Bypass -File ci/test_self_update.ps1 -Old "${{ github.event.inputs.old }}" -Cache ${{ matrix.cache }}

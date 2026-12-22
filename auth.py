@@ -178,7 +178,11 @@ def verify(url: str, s: Session) -> Session:
 
 def fetch_messages(url: str) -> list:
     """Quick poll for admin notices (no login check). Raises Offline / AuthError."""
-    d = _call(url, {"action": "messages"})
+    s = load()
+    body = {"action": "messages"}
+    if s:
+        body["user_id"] = s.user_id               # "online now" heartbeat for the admin page (cache only)
+    d = _call(url, body)
     _remember_messages(d)
     return cached_messages()
 

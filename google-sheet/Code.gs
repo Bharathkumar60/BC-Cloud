@@ -247,7 +247,11 @@ function doPost(e) {
   if (/^admin/.test(String(b.action || ''))) return out_(adminApi_(b));
   var mid = String(b.machine_id || '');
   if (!/^[a-f0-9]{64}$/.test(mid)) return out_({ ok: false, message: 'Bad request' });
-  if (b.action === 'messages') return out_({ ok: true, messages: cachedMessages_() });   // quick poll, no lock
+  if (b.action === 'messages') {                         // quick poll every 3 minutes, no lock, no sheet
+    var uid = String(b.user_id || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 30);
+    if (uid) CacheService.getScriptCache().put('hb_' + uid, String(Date.now()) + '|' + String(b.app_version || '').slice(0, 20), 21600);
+    return out_({ ok: true, messages: cachedMessages_() });
+  }
   var lock = LockService.getScriptLock();
   try { lock.waitLock(20000); } catch (err) { return out_({ ok: false, retry: true, message: 'Server busy, try again' }); }
   try {
@@ -468,13 +472,22 @@ function adminData(t) {
     var seenRaw = rawCol('Last Seen'), firstRaw = rawCol('First Login');
     var ts = function (raw, i) { var x = raw && raw[i][0]; return x instanceof Date ? x.getTime() : 0; };
     var fmt = function (t) { return t ? Utilities.formatDate(new Date(t), tz, 'dd-MM-yyyy HH:mm') : ''; };
+    // live heartbeats (BC Cloud polls every 3 minutes, also when it only runs by the clock)
+    var hb = {};
+    try {
+      var keys = v.map(function (r) { return col['User ID'] ? 'hb_' + String(r[col['User ID'] - 1]).trim().toUpperCase() : ''; })
+                  .filter(function (k) { return k.length > 3; });
+      for (var c = 0; c < keys.length; c += 500) { var got = CacheService.getScriptCache().getAll(keys.slice(c, c + 500)); for (var k in got) hb[k] = got[k]; }
+    } catch (e) {}
     v.forEach(function (r, i) {
       var g = function (k) { return col[k] ? String(r[col[k] - 1]).trim() : ''; };
       if (!g('User ID')) return;
+      var live = String(hb['hb_' + g('User ID').toUpperCase()] || '').split('|');
       agents.push({ id: g('User ID'), name: g('name'), csp: g('csp'), mobile: g('mobile'), bank: g('bank'), status: g('Status'),
                     pc: g('PC Name') || (g('PC ID') ? 'yes' : ''), ver: g('BC Cloud Version'),
                     seenTs: ts(seenRaw, i), seen: ts(seenRaw, i) ? fmt(ts(seenRaw, i)) : g('Last Seen'),
                     firstTs: ts(firstRaw, i), first: ts(firstRaw, i) ? fmt(ts(firstRaw, i)) : g('First Login'),
+                    liveTs: +live[0] || 0, liveVer: live[1] || '',
                     pwdefault: g('Password') === DEFAULT_MARK,
                     place: col.place.map(function (c) { return String(r[c - 1]).trim(); }).filter(String).join(', '),
                     wa: waLink_(g('mobile'), g('name'), g('User ID'), g('Password')) });

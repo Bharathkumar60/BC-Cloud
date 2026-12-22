@@ -324,6 +324,8 @@ function drawReport(){if(!R)return;const A=R.agents,q=$('rq').value.trim().toLow
 $('rq').addEventListener('input',drawReport);$('rrefresh').onclick=()=>loadReport(true);
 document.querySelector('nav button[data-v="report"]').addEventListener('click',()=>{if(!R)loadReport()});
 
+// keep the numbers live: refresh every minute while this page is open and in front
+setInterval(()=>{if(T&&!document.hidden&&$('dlg').style.display!=='grid'&&!$('eb')?.offsetParent)load()},60000);
 function load(say){if(say||!GH.rel)loadGH();return call('adminData').then(d=>{D=d;$('dpb').textContent=d.defaultSet?'Change default password':'Save default password';drawAll();if(say)toast('Updated')}).catch(()=>{})}
 
 // Times: the server sends real timestamps (seenTs/firstTs); the text is only a fallback. Everything in Indian time.
@@ -334,7 +336,7 @@ function parseSeen(s){if(!s)return 0;if(typeof s==='number')return s;s=String(s)
   m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ ,]+(\d{1,2}):(\d{2}))?/.exec(s);             // sheet text: 22/12/2026 or 12/22/2026
   if(m){let d=+m[1],mo=+m[2];if(mo>12){[d,mo]=[mo,d]}return Date.UTC(+m[3],mo-1,d,+(m[4]||0),+(m[5]||0))-IST}
   const t=Date.parse(s);return isNaN(t)?0:t}
-const seenAt=a=>a.seenTs||parseSeen(a.seen),firstAt=a=>a.firstTs||parseSeen(a.first);
+const seenAt=a=>Math.max(a.liveTs||0,a.seenTs||parseSeen(a.seen)),isLive=a=>Date.now()-(a.liveTs||0)<7*60e3,firstAt=a=>a.firstTs||parseSeen(a.first);
 const istDay=t=>new Date(t+IST).toISOString().slice(0,10);
 function isToday(t){return !!t&&istDay(t)===istDay(Date.now())}
 function fmtT(t){if(!t)return '-';const d=new Date(t+IST),h=d.getUTCHours();const p=n=>String(n).padStart(2,'0');
@@ -380,7 +382,7 @@ function drawGroup(){const q=$('gq').value.trim().toLowerCase();$('gq').style.di
   $('gtb').innerHTML=L.slice(0,200).map(a=>{const bl=/blocked/i.test(a.status);
     return `<tr><td><div class="id">${esc(a.id)}</div><div class="nm">${esc(a.name)}</div></td><td>${esc(a.mobile||'-')}</td>
     <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span></td><td>${esc(a.pc||'-')}</td><td>${esc(a.place||'-')}</td>
-    <td>${esc(seenAt(a)?fmtT(seenAt(a)):(a.seen||'-'))}${a.ver?`<div class="nm">${esc(dv(a.ver))}</div>`:''}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">No agents in this group.</td></tr>';
+    <td>${isLive(a)?'<span class="pill ok">Online now</span><br>':''}${esc(seenAt(a)?fmtT(seenAt(a)):(a.seen||'-'))}${a.ver?`<div class="nm">${esc(dv(a.ver))}</div>`:''}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">No agents in this group.</td></tr>';
 }
 $('stats').addEventListener('click',ev=>{const c=ev.target.closest('.stat');if(!c)return;G=c.dataset.g;
   document.querySelectorAll('#stats .stat').forEach(x=>x.classList.toggle('on',x===c));$('gq').value='';drawGroup()});
@@ -389,12 +391,12 @@ function drawAll(){
   const A=D.agents,blocked=A.filter(a=>/blocked/i.test(a.status)).length,onpc=A.filter(a=>a.pc).length,today=A.filter(a=>isToday(seenAt(a))).length;
   $('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const lv=GH.latest,onLatest=A.filter(a=>a.pc&&lv&&a.ver===lv).length,old=A.filter(a=>a.pc&&lv&&a.ver!==lv).length;
-  $('stats').innerHTML=[['all','👥','#EAF3FF',A.length,'Total agents'],['pc','💻','#E9F8F1',onpc,'Logged in on a PC'],['today','🟢','#E8F9FD',today,'Online today'],['blocked','⛔','#FFECEE',blocked,'Blocked'],
+  $('stats').innerHTML=[['all','👥','#EAF3FF',A.length,'Total agents'],['pc','💻','#E9F8F1',onpc,'Logged in on a PC'],['today','🟢','#E8F9FD',today,`Online today · ${A.filter(isLive).length} online now`],['blocked','⛔','#FFECEE',blocked,'Blocked'],
     ['new','🆕','#F1EDFF',A.filter(isNew).length,'New users (first login)'],['latest','✅','#E9F8F1',lv?onLatest:'…',lv?`Updated to ${dv(lv)}`:'Updated'],['old','⚠️','#FFF4E5',lv?old:'…','On an old version'],['place','📍','#EAF3FF',new Set(A.filter(a=>a.pc&&a.place).map(a=>a.place)).size,'Places (agents on a PC)']]
     .map(([k,i,bg,n,l])=>`<div class="stat${G===k?' on':''}" data-g="${k}" title="Show these agents below"><i style="background:${bg}">${i}</i><div><b>${n}</b><span>${l}</span></div></div>`).join('');
   drawGroup();
   const rec=A.filter(a=>seenAt(a)).sort((a,b)=>seenAt(b)-seenAt(a)).slice(0,6);
-  $('recent').className='';$('recent').innerHTML=rec.length?rec.map(a=>`<div class="msg"><div class="dot"></div><div class="tx"><b>${esc(a.name||a.id)}</b><p>${esc(a.id)} · ${esc(a.pc||'-')} · ${esc(dv(a.ver))} · ${esc(fmtT(seenAt(a)))}</p></div></div>`).join(''):'<p class="muted">No agent has logged in yet.</p>';
+  $('recent').className='';$('recent').innerHTML=rec.length?rec.map(a=>`<div class="msg"><div class="dot"></div><div class="tx"><b>${esc(a.name||a.id)}</b>${isLive(a)?' <span class="pill ok">Online now</span>':''}<p>${esc(a.id)} · ${esc(a.pc||'-')} · ${esc(dv(a.ver))} · ${esc(fmtT(seenAt(a)))}</p></div></div>`).join(''):'<p class="muted">No agent has logged in yet.</p>';
   const lm=D.messages.find(m=>m.show);$('lastmsg').className='';
   $('lastmsg').innerHTML=lm?`<div class="pv"><div class="hd">🔔 Message from BC Cloud</div><div class="bd"><b>${esc(lm.title||'Notice')}</b><p>${esc(lm.text)}</p>${lm.poster?'<div class="poster">Poster attached</div>':''}</div></div>`:'<p class="muted">No notification is showing right now.</p>';
   drawMsgs();drawAgents();
@@ -461,7 +463,7 @@ function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value;
   $('tb').innerHTML=L.map((a,i)=>{const bl=/blocked/i.test(a.status);
     return `<tr><td><div class="id">${esc(a.id)}</div><div class="nm">${esc(a.name)}</div></td><td>${esc(a.mobile||'-')}</td>
     <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span>${a.pwdefault?'<div class="nm">Default password</div>':''}</td><td>${esc(a.pc||'-')}</td>
-    <td>${esc(seenAt(a)?fmtT(seenAt(a)):(a.seen||'-'))}${a.ver?`<div class="nm">${esc(dv(a.ver))}</div>`:''}</td>
+    <td>${isLive(a)?'<span class="pill ok">Online now</span><br>':''}${esc(seenAt(a)?fmtT(seenAt(a)):(a.seen||'-'))}${a.ver?`<div class="nm">${esc(dv(a.ver))}</div>`:''}</td>
     <td><div class="acts" data-id="${esc(a.id)}">${bl?'<button class="sm green" data-a="unblock">Unblock</button>':'<button class="sm red" data-a="block">Block</button>'}
     ${a.pc?'<button class="sm ghost" data-a="resetpc">Reset PC</button>':''}<button class="sm ghost" data-a="newpass">New password</button><button class="sm ghost" data-a="edit">Edit</button>
     ${a.wa?`<a class="btn" href="${esc(a.wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="sm redo" data-a="delete">Delete</button>${NEWPW[a.id]?`<span class="npw" title="New password (shown only on this page)"><code>${esc(NEWPW[a.id])}</code><button class="sm green" data-copy="${esc(NEWPW[a.id])}">Copy</button></span>`:''}</div></td></tr>`}).join('')+

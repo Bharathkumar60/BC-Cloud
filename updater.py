@@ -953,7 +953,7 @@ def _netfx_config_dirs() -> list[tuple[Path, str]]:
 
 def _winsxs_machine_config(arch: str) -> Optional[Path]:
     """Find the full Windows-shipped machine.config.default in the component store."""
-    sxs = Path(os.environ.get("SystemRoot", r"C:\\Windows")) / "WinSxS"
+    sxs = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "WinSxS"
     found = []
     try:
         for d in os.scandir(sxs):

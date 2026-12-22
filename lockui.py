@@ -411,7 +411,7 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
     groups: dict[str, list] = {}
     for p in options:
         groups.setdefault(p.group, []).append(p)
-    w, h = 440, 150 + 34 * len(options) + 34 * len(groups)
+    w, h = 440, 180 + 34 * len(options) + 34 * len(groups)
     d.geometry(f"{w}x{h}+{parent.winfo_rootx() + (parent.winfo_width() - w) // 2}"
                f"+{parent.winfo_rooty() + max(0, (parent.winfo_height() - h) // 2)}")
     tk.Label(d, text="My devices", bg="white", fg=colors["navy"], font=("Segoe UI Semibold", 14)).pack(
@@ -420,9 +420,28 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
              "updates only these, plus the software every BC point needs.", bg="white", fg=colors["muted"],
              font=("Segoe UI", 9), wraplength=390, justify="left").pack(anchor="w", padx=22, pady=(2, 8))
     vars_ = {}
+    radios = {}                                       # group -> (StringVar, {choice: [ids]})
     for g, items in groups.items():
         tk.Label(d, text=g.upper(), bg="white", fg=colors["blue"], font=("Segoe UI Semibold", 8)).pack(
             anchor="w", padx=22, pady=(8, 2))
+        brands: dict[str, list] = {}
+        for p in items:
+            if p.brand:
+                brands.setdefault(p.brand, []).append(p.id)
+        if len(brands) >= 2:                          # e.g. fingerprint: Morpho / Mantra / Both
+            choices = dict(brands)
+            choices["Both"] = [i for ids in brands.values() for i in ids]
+            cur = next((c for c, ids in sorted(choices.items(), key=lambda kv: -len(kv[1]))
+                        if ids and set(ids) <= chosen), "")
+            var = tk.StringVar(value=cur)
+            radios[g] = (var, choices)
+            row = tk.Frame(d, bg="white")
+            row.pack(fill="x", padx=22)
+            for c in choices:
+                tk.Radiobutton(row, text=c, value=c, variable=var, bg="white", activebackground="white",
+                               fg=colors["text"], font=("Segoe UI", 10), cursor="hand2", bd=0, highlightthickness=0,
+                               selectcolor="white").pack(side="left", padx=(0, 18), pady=1)
+            continue
         for p in items:
             v = tk.BooleanVar(value=p.id in chosen)
             vars_[p.id] = v
@@ -434,10 +453,18 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
             if not p.url:
                 tk.Label(row, text="coming soon", bg="#FFF4E0", fg="#B26A00", font=("Segoe UI", 7),
                          padx=5).pack(side="left", padx=6)
+    err = tk.Label(d, text="", bg="white", fg=colors["red"], font=("Segoe UI", 9))
+    err.pack(anchor="w", padx=22, pady=(6, 0))
     out = {}
 
     def save():
-        out["v"] = {i for i, v in vars_.items() if v.get()}
+        ids = {i for i, v in vars_.items() if v.get()}
+        for g, (var, choices) in radios.items():
+            if not var.get():
+                err.config(text=f"Choose your {g.lower()}.")
+                return
+            ids |= set(choices[var.get()])
+        out["v"] = ids
         d.destroy()
     btns = tk.Frame(d, bg="white")
     btns.pack(fill="x", side="bottom", padx=22, pady=14)
@@ -447,8 +474,11 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
     if not first_time:
         tk.Button(btns, text="Cancel", command=d.destroy, bg="white", fg=colors["blue"], bd=0, relief="flat",
                   padx=12, pady=6, font=("Segoe UI Semibold", 10), cursor="hand2").pack(side="right", padx=6)
-    else:
-        d.protocol("WM_DELETE_WINDOW", save)            # closing = keep what is ticked
+    # first time: closing without Save asks again at the next start (and Dashboard has "My devices")
+    d.update_idletasks()
+    h = d.winfo_reqheight() + 10
+    d.geometry(f"{w}x{h}+{parent.winfo_rootx() + (parent.winfo_width() - w) // 2}"
+               f"+{parent.winfo_rooty() + max(0, (parent.winfo_height() - h) // 2)}")
     d.grab_set()
     parent.wait_window(d)
     return out.get("v")

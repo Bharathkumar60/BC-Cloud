@@ -40,7 +40,7 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.6.0"
+APP_VERSION = "25.6.1"
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -147,6 +147,8 @@ class Package:
                                           # to register -> error 1904 -> 1603 when installed silently)
     testers: list[str] = field(default_factory=list)  # trial: only these User IDs get trial_url
     trial_url: str = ""
+    brand: str = ""                       # inside a group: Morpho / Mantra -> one, the other or both
+    default_on: bool = False              # optional, but counted as picked until the agent chooses
     group: str = ""                       # optional device type, e.g. "Passbook printer": the agent picks theirs
     notes: str = ""
 
@@ -217,7 +219,8 @@ def apply_testers(m: "Manifest", user_id: str) -> None:
 def wanted(pkg: Package, status: "Status | None", chosen: set[str] | None) -> bool:
     """Does this PC need this package? Required ones always; optional ones when the agent picked
     them or they are already installed."""
-    return pkg.required or pkg.id in (chosen or set()) or bool(status and status.installed)
+    picked = pkg.default_on if chosen is None else pkg.id in chosen
+    return pkg.required or picked or bool(status and status.installed)
 
 
 def parse_manifest(data: dict, source: str) -> Manifest:

@@ -84,7 +84,11 @@
       ],
       "start_services": [
         "Idemia_L1RD_Service"
-      ]
+      ],
+      "required": false,
+      "group": "Fingerprint device",
+      "brand": "Morpho",
+      "default_on": true
     },
     {
       "id": "morphoagent",
@@ -103,7 +107,11 @@
       ],
       "kill_processes": [
         "MorphoAgent.exe"
-      ]
+      ],
+      "required": false,
+      "group": "Fingerprint device",
+      "brand": "Morpho",
+      "default_on": true
     },
     {
       "id": "periservices",
@@ -154,7 +162,8 @@
         "Mantra.*Registered\\s*Device"
       ],
       "notes": "Only for agents with a Mantra fingerprint device. Update all skips it unless already installed.",
-      "group": "Fingerprint device"
+      "group": "Fingerprint device",
+      "brand": "Mantra"
     },
     {
       "id": "tvs-speed40plus",
@@ -164,9 +173,9 @@
         "sbi"
       ],
       "required": false,
-      "version": "1.1.0",
+      "version": "1.2.0",
       "url": "",
-      "sha256": "f86c746b579fd68b252a80d1987f496df7d8a3677296478e6ece2d8e53318c62",
+      "sha256": "9f04848e5705fa74d3ddd1fdee40ae9e6e9df3e8467f16419fb56defb996ff10",
       "installer_type": "zip",
       "uninstall_first": false,
       "install_cmd": [
@@ -187,7 +196,7 @@
         "1A6813",
         "RDTEST"
       ],
-      "trial_url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-printers-2026-12-22/TVS-Speed40Plus-Printer-1.1.zip"
+      "trial_url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-tvs-1.2/TVS-Speed40Plus-Printer-1.2.zip"
     },
     {
       "id": "epson-plq20",

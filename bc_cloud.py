@@ -54,7 +54,7 @@ C = {
     "green": "#18A66C", "green_bg": "#E9F8F1", "orange": "#E99A16", "orange_bg": "#FFF4DD",
     "red": "#E74C55", "red_bg": "#FFECEE",
 }
-NAV = (("⌂", "Dashboard"), ("⇩", "Software"), ("▣", "Drivers"), ("⚒", "Device Tools"), ("▤", "Kiosk Portals"),
+NAV = (("⌂", "Dashboard"), ("⇩", "Software"), ("▣", "Drivers"), ("⚒", "Device Tools"),
        ("◎", "Browser & Cookies"), ("✓", "System Check"), ("⚙", "Settings"), ("ⓘ", "About"))
 DEVICE_PAGES = {"GPS Device": ("ch341", "gps"), "Morpho RD": ("l1rd", "l1rd"),
                 "MorphoAgent": ("morphoagent", "morphoagent"), "PeriServices": ("periservices", "periservices")}
@@ -276,6 +276,8 @@ class App(tk.Tk):
         chosen = up.my_devices()
         if chosen is None:
             chosen = {p.id for p in opts if self.statuses.get(p.id) and self.statuses[p.id].installed}
+            if not any(p.brand and p.id in chosen for p in opts):
+                chosen |= {p.id for p in opts if p.default_on}
         res = lockui.choose_devices(self, C, opts, chosen, first_time)
         if res is not None:
             up.save_my_devices(res)

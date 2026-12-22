@@ -121,7 +121,9 @@ button.redo{background:#fff;color:var(--red);border:1px solid #f3c2c6}button.red
 #dlg .box{background:#fff;border-radius:16px;padding:24px;max-width:400px;width:100%}
 #dlg .box p{margin:8px 0 20px}#dlg .row{display:flex;gap:10px;justify-content:flex-end}
 .loading{padding:40px;text-align:center;color:var(--muted)}
-@media(max-width:980px){.two{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#stats{grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}#stats .stat{flex-direction:column;align-items:flex-start;gap:8px;padding:12px 14px}#stats .stat i{width:32px;height:32px;font-size:16px;border-radius:9px}#stats .stat b{font-size:22px}#stats .stat span{font-size:12px;line-height:1.3}
+@media(max-width:1180px){#stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:980px){.two{grid-template-columns:1fr}#stats,.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){#app{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px}
 aside .tag,aside .bottom span{display:none}aside img{height:30px}nav{display:flex;width:100%;overflow-x:auto;gap:4px}nav button{width:auto;white-space:nowrap;flex:none}
 aside .bottom{margin:0 0 0 auto;border:0;padding:0}aside .bottom button{margin:0;width:auto}main{padding:18px 14px}.grid2{grid-template-columns:1fr}

@@ -35,3 +35,4 @@ jobs:
           name: ${{ inputs.title }}
           target_commitish: main
           files: out/*
+          make_latest: "false"

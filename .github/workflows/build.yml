@@ -39,4 +39,5 @@ jobs:
           files: |
             dist/BC Cloud.exe
             screens/*.png
+          make_latest: "true"
           body: Download "BC Cloud.exe" and run it as administrator. It updates itself after this.

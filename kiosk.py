@@ -92,6 +92,10 @@ def _grant_users(path: Path) -> None:
                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
+# sites that get the PC's location without asking (the bank portal asks on every login otherwise)
+LOCATION_SITES = ["https://fi.sbi.bank.in:443"]
+
+
 def _seed_profile() -> None:
     """Fresh profile with background running, password saving and autofill switched off."""
     (PROFILE / "Default").mkdir(parents=True, exist_ok=True)
@@ -99,7 +103,10 @@ def _seed_profile() -> None:
     prefs = {"credentials_enable_service": False, "credentials_enable_autosignin": False,
              "profile": {"password_manager_enabled": False,
                          # receipts and other windows the bank portal opens must never be stopped
-                         "default_content_setting_values": {"popups": 1}},
+                         "default_content_setting_values": {"popups": 1},
+                         "content_settings": {"exceptions": {
+                             k: {f"{o},*": {"setting": 1} for o in LOCATION_SITES}
+                             for k in ("geolocation", "geolocation_with_options")}}},
              "autofill": {"enabled": False, "profile_enabled": False, "credit_card_enabled": False},
              "browser": {"has_seen_welcome_page": True}, "translate": {"enabled": False}}
     (PROFILE / "Default" / "Preferences").write_text(json.dumps(prefs), "utf-8")
@@ -138,7 +145,8 @@ def clean() -> bool:
         if _used():
             shutil.rmtree(PROFILE, ignore_errors=True)
             up.log.info("kiosk window closed: its cookies and history were deleted")
-        if not (PROFILE / "Default" / "Preferences").exists():
+        pf = PROFILE / "Default" / "Preferences"
+        if not pf.exists() or not all(o in pf.read_text("utf-8", "replace") for o in LOCATION_SITES):
             _seed_profile()
             _grant_users(DIR)
         return True

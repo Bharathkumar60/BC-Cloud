@@ -29,6 +29,8 @@ cfg = kiosk.settings(m, "1A6813")
 check("block mode", cfg["mode"] == "block")
 cfg["url"] = "https://www.sbi.co.in/"
 check("blocking proxy started", kiosk.start_proxy(lambda: cfg))
+kiosk.LOCATION_SITES.append("https://www.sbi.co.in:443")
+kiosk.clean()
 exe = kiosk.browser(); print("browser", exe)
 desk = up.ROOT / "test-desktop"; desk.mkdir(parents=True, exist_ok=True)
 check("shortcuts made", kiosk.make_shortcut(cfg, desk / "SBI Kiosk.lnk", up.ROOT / "x.ico"))
@@ -63,6 +65,12 @@ with sync_playwright() as p:
     except Exception as e:
         print("screenshot:", e)
     check("bank page opens", "sbi" in pg.url and "chrome-error" not in pg.url)
+    loc = pg.evaluate("navigator.permissions.query({name:'geolocation'}).then(r=>r.state)")
+    print("location permission on", pg.url, "=", loc)
+    check("bank site has location allowed (no prompt)", loc == "granted")
+    q = ctx.new_page(); q.goto("https://example.com/")
+    other = q.evaluate("navigator.permissions.query({name:'geolocation'}).then(r=>r.state)"); q.close()
+    check("other sites still ask for location", other != "granted")
     def opens(url):
         q = ctx.new_page()
         try:

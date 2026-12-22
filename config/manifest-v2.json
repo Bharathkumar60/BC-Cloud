@@ -226,7 +226,7 @@
       "required": false,
       "group": "Passbook printer",
       "version": "",
-      "url": "",
+      "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-epson-1.1/Epson-PLQ50-Driver-1.1.zip",
       "installer_type": "zip",
       "uninstall_first": false,
       "match": [
@@ -244,11 +244,6 @@
         "-File",
         "install.ps1"
       ],
-      "testers": [
-        "1A6813",
-        "RDTEST"
-      ],
-      "trial_url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-epson-1.1/Epson-PLQ50-Driver-1.1.zip",
       "detect_paths": [
         "C:\\TCSKioskPinpad\\bin\\PLQ20W32.dll",
         "%ProgramFiles(x86)%\\EPSON\\PLQ-Driver"

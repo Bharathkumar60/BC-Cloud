@@ -763,6 +763,13 @@ class App(tk.Tk):
 
     # ------------------------------------------------------------------ worker plumbing
     def _pump(self) -> None:
+        now = time.time()
+        if now - getattr(self, "_alive_t", 0) > 30:          # "I am not frozen" mark for the watchdog
+            self._alive_t = now
+            try:
+                ALIVE_FILE.write_text(f"{now:.0f} {os.getpid()}")
+            except OSError:
+                pass
         try:
             while True:
                 kind, *args = self.events.get_nowait()
@@ -866,13 +873,17 @@ class App(tk.Tk):
         """New admin messages cover the whole screen until closed with ✕."""
         if self.locked() or getattr(self, "fs_open", False):
             return
-        fresh = lockui.not_popped(self.messages)
+        shown = getattr(self, "_shown_ids", set())       # also kept in memory: a message never pops twice
+        fresh = [m for m in lockui.not_popped(self.messages) if m.get("id") not in shown]
         if not fresh:
             return
+        self._shown_ids = shown | {m.get("id") for m in fresh}
         self.fs_open = True
+        up.log.info("message on screen: %s", ", ".join(str(m.get("id")) for m in fresh))
 
         def done():
             self.fs_open = False
+            up.log.info("message closed")
             self.refresh_bell()
         lockui.show_fullscreen(fresh, C, master=self, on_done=done)
 
@@ -1343,6 +1354,8 @@ SHORTCUT = PUBLIC_DESKTOP / "BC Cloud.lnk"
 MAIN_MUTEX = "Local\\BCCloudMainWindow"
 NOTIFY_FILE = up.ROOT / "notified.json"
 SHOW_FLAG = up.ROOT / "show_window.flag"
+ALIVE_FILE = up.ROOT / "alive.txt"           # written every 30 s by a working BC Cloud window
+FROZEN_AFTER_S = 20 * 60                     # longer than any normal wait (dialogs, installs)
 
 
 def _mutex(create: bool) -> bool:
@@ -1564,6 +1577,25 @@ def register_background_check() -> None:
             up.log.warning("schtasks %s: %s", name, e)
 
 
+def kill_if_frozen() -> bool:
+    """Watchdog, run by the 10-minute task: a BC Cloud that has not marked itself alive for 20 minutes
+    is frozen. End it, so this start can take over. True if one was ended."""
+    if os.name != "nt":
+        return False
+    try:
+        t, pid = ALIVE_FILE.read_text().split()[:2]
+        age = time.time() - float(t)
+        if age <= FROZEN_AFTER_S or int(pid) == os.getpid():
+            return False
+        up.log.warning("BC Cloud (pid %s) frozen for %.0f s: restarting it", pid, age)
+        subprocess.run(["taskkill", "/F", "/T", "/PID", pid], capture_output=True, timeout=30,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=False)
+        time.sleep(3)
+        return True
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+
+
 if __name__ == "__main__":
     after_update = "--after-update" in sys.argv
     in_background = "--background" in sys.argv or "--tray" in sys.argv   # started by Windows, not by the agent
@@ -1575,6 +1607,8 @@ if __name__ == "__main__":
             auth.logout()           # BC Cloud is new on this PC (or was removed): ask for the login again
         if run_installed_copy():
             sys.exit(0)
+    if not after_update and _mutex(False) and in_background:
+        kill_if_frozen()
     if not after_update and _mutex(False):
         # BC Cloud is already running (maybe only as the clock icon)
         if not in_background:

@@ -24,7 +24,7 @@ def _spy(*a, **k):
     return r
 lockui.show_fullscreen = _spy
 bc_cloud.lockui.show_fullscreen = _spy
-app.lock_url = "https://script.google.com/macros/s/TEST/exec"
+app.lock_url = "https://bc-cloud-test.invalid/exec"     # offline: no real messages from the server
 log = []
 
 def click(w):
@@ -94,7 +94,15 @@ def esc_test():
 def esc_done():
     left = len(fs())
     log.append(f"after Esc: fullscreen windows={left}")
-    ok = RES.get("clicks") == 1 and not RES.get("back") and left == 0 and LAG["max"] < 2
+    import subprocess as sp
+    dummy = sp.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
+    bc_cloud.ALIVE_FILE.write_text(f"{time.time() - 3600:.0f} {dummy.pid}")
+    killed = bc_cloud.kill_if_frozen(); time.sleep(1)
+    log.append(f"watchdog: frozen process ended={killed} exit={dummy.poll()}")
+    bc_cloud.ALIVE_FILE.write_text(f"{time.time():.0f} {dummy.pid}")
+    log.append(f"watchdog leaves a live one alone: {not bc_cloud.kill_if_frozen()}")
+    ok = (RES.get("clicks") == 1 and not RES.get("back") and left == 0 and LAG["max"] < 2
+          and killed and dummy.poll() is not None)
     log.append(f"max main-loop gap {LAG['max']:.2f}s")
     print("\n".join(log)); print("RESULT PASS" if ok else "RESULT FAIL"); sys.stdout.flush(); os._exit(0 if ok else 1)
 

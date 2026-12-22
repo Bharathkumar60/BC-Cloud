@@ -479,7 +479,7 @@ const ACT={block:['Block this agent?','BC Cloud stops working on their PC until 
   unblock:['Unblock this agent?','They can use BC Cloud again.','Unblock'],
   unlock:['Unlock this agent?','They typed a wrong password too many times. Unlock lets them try again now, without waiting 15 minutes.','Unlock'],
   resetpc:['Reset PC?','Use this when the agent moves to a new PC. They log in again on the new PC.','Reset PC'],
-  newpass:['Make a new password?','The old password stops working. Send the new one to the agent.','Make password'],
+  newpass:['Make a new password?','The old password stops working. Send the new one to the agent. At the first login with it, BC Cloud makes them choose their own password.','Make password'],
   delete:['Delete this agent?','The agent is removed from the list and BC Cloud stops working on their PC. This cannot be undone.','Delete',1]};
 $('tb').addEventListener('click',async ev=>{const c=ev.target.closest('button[data-copy]');
   if(c){const v=c.dataset.copy;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).catch(()=>{const t=document.createElement('textarea');t.value=v;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()})

@@ -173,7 +173,11 @@ function defaultPass_() {
   return DEFAULT_PASS_CACHE_;
 }
 /** The password that really works for this agent (the default one while the cell says *DEFAULT*). */
-function effPass_(a) { return a.password === DEFAULT_MARK ? defaultPass_() : a.password; }
+var NEW_MARK = '*NEW*';          // Password cell starts with this: admin gave a new password, agent must choose own
+function effPass_(a) { return a.password === DEFAULT_MARK ? defaultPass_() : plainPass_(a.password); }
+function plainPass_(pw) { pw = String(pw || ''); return pw.indexOf(NEW_MARK) === 0 ? pw.slice(NEW_MARK.length) : pw; }
+/** Must the agent choose an own password (default password, or one the admin just gave)? */
+function mustChange_(a) { return a.password === DEFAULT_MARK || String(a.password).indexOf(NEW_MARK) === 0; }
 
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
@@ -280,7 +284,7 @@ function doPost(e) {
         }
       });
       return out_({ ok: true, token: token_(a.id, mid, eff), user_id: a.id, name: a.name, bank: a.bank,
-                    must_change: a.password === DEFAULT_MARK, messages: messages_() });
+                    must_change: mustChange_(a), messages: messages_() });
     }
 
     if (b.action === 'changepass') {
@@ -293,6 +297,8 @@ function doPost(e) {
       var np = String(b.new_password || '');
       if (np.length < 6) return out_({ ok: false, message: 'New password must have at least 6 characters.' });
       if (np === defaultPass_() || np === DEFAULT_MARK) return out_({ ok: false, message: 'Choose your own password, not the default one.' });
+      if (mustChange_(a) && np === effPass_(a)) return out_({ ok: false, message: 'Choose a new password of your own, not the one you were given.' });
+      if (np.indexOf('*') === 0) return out_({ ok: false, message: 'Password must not start with *' });
       if (np.toUpperCase() === a.id.toUpperCase()) return out_({ ok: false, message: 'Password must not be the same as the User ID.' });
       a.sh.getRange(a.row, a.col.Password).setNumberFormat('@').setValue(np);
       return out_({ ok: true, token: token_(a.id, mid, np), user_id: a.id, name: a.name, bank: a.bank });
@@ -304,7 +310,7 @@ function doPost(e) {
       if (a.pc !== mid) return out_({ ok: false, relogin: true, message: 'This User ID was moved to another PC. Please log in again.' });
       if (String(b.token || '') !== token_(a.id, mid, effPass_(a))) return out_({ ok: false, relogin: true, message: 'Password changed. Please log in again.' });
       touch_(a, b.app_version);
-      return out_({ ok: true, user_id: a.id, name: a.name, bank: a.bank, must_change: a.password === DEFAULT_MARK, messages: messages_() });
+      return out_({ ok: true, user_id: a.id, name: a.name, bank: a.bank, must_change: mustChange_(a), messages: messages_() });
     }
     if (b.action === 'report') {
       if (!a || a.pc !== mid || String(b.token || '') !== token_(a.id, mid, effPass_(a)))
@@ -395,7 +401,7 @@ function makeWhatsAppLinks() {
   var f = [];
   for (var r = col.header + 1; r <= col.header + n; r++) {
     var mob = L(col.mobile) + r, id = L(col['User ID']) + r, pw = L(col.Password) + r, nm = L(col.name) + r;
-    var pwx = 'IF(' + pw + '="' + DEFAULT_MARK + '","(default password: ask BC Cloud admin)",' + pw + ')';
+    var pwx = 'IF(' + pw + '="' + DEFAULT_MARK + '","(default password: ask BC Cloud admin)",IF(LEFT(' + pw + ',5)="' + NEW_MARK + '",MID(' + pw + ',6,99),' + pw + '))';
     f.push(['=IF(LEN(' + mob + ')<10,"",HYPERLINK("https://wa.me/91"&RIGHT(' + mob + ',10)&"?text="&ENCODEURL("Namaste "&' + nm + '&", BC Cloud login details:"&CHAR(10)&"User ID: "&' + id + '&CHAR(10)&"Password: "&' + pwx + '&CHAR(10)&CHAR(10)&"BC Cloud open chesi ee ID tho login avvandi. Ee ID mee PC ki matrame pani chestundi. Evariki share cheyakandi."),"Send"))']);
   }
   sh.getRange(col.header + 1, headCol, n, 1).setFormulas(f);
@@ -463,8 +469,8 @@ function adminChangePass(t, oldPass, newPass) {
 }
 
 function waLink_(mobile, name, id, pw) {
-  var isDef = pw === DEFAULT_MARK;
-  if (isDef) pw = defaultPass_();
+  var isDef = pw === DEFAULT_MARK || String(pw).indexOf(NEW_MARK) === 0;
+  pw = pw === DEFAULT_MARK ? defaultPass_() : plainPass_(pw);
   var m = String(mobile || '').replace(/\D/g, '');
   if (m.length < 10) return '';
   var t = 'Namaste ' + name + ', BC Cloud login details:\nUser ID: ' + id + '\nPassword: ' + pw +
@@ -541,9 +547,9 @@ function adminAction(t, action, userId) {
     else if (action === 'resetpc') { a.sh.getRange(a.row, a.col['PC ID']).clearContent(); a.sh.getRange(a.row, a.col['PC Name']).clearContent(); }
     else if (action === 'newpass') {
       var pw = newPassword_();
-      a.sh.getRange(a.row, a.col.Password).setNumberFormat('@').setValue(pw);
+      a.sh.getRange(a.row, a.col.Password).setNumberFormat('@').setValue(NEW_MARK + pw);   // first login: choose own
       var mob = a.col.mobile ? a.sh.getRange(a.row, a.col.mobile).getDisplayValue() : '';
-      return { password: pw, wa: waLink_(mob, a.name, a.id, pw) };
+      return { password: pw, wa: waLink_(mob, a.name, a.id, NEW_MARK + pw) };
     } else throw new Error('Unknown action');
     return {};
   } finally { lock.releaseLock(); }

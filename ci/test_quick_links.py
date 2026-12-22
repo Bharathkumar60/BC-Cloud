@@ -1,4 +1,4 @@
-"""CI: desktop Quick Link shortcuts (.lnk with own icon), rename of SBI Unify -> SBI Kiosk, deleted stays deleted."""
+"""CI: desktop Quick Link shortcuts (.lnk with own icon), rename of SBI Unify -> SBI Kiosk, always one of each (deleted ones come back)."""
 import json, os, subprocess, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -13,7 +13,7 @@ bc.PUBLIC_DESKTOP = desk; bc.QUICK_LINKS_DONE = up.ROOT / "done.json"
 bc.QUICK_LINKS_DONE.write_text(json.dumps(["BC Cloud Website", "SBI BC Portal", "SBI Unify"]))
 bc.make_quick_link_shortcuts()
 files = sorted(os.listdir(desk)); print("after upgrade:", files)
-ok = files == ["SBI BC Portal.lnk", "SBI Kiosk.lnk"]
+ok = files == ["BC Cloud Website.lnk", "SBI BC Portal.lnk", "SBI Kiosk.lnk"]   # always one of each, old SBI Unify gone
 for f in files:
     r = subprocess.run(["powershell", "-NoProfile", "-Command",
         f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{desk / f}'); $s.TargetPath; $s.Arguments; $s.IconLocation"],
@@ -25,5 +25,5 @@ desk2 = tmp / "desk2"; desk2.mkdir(); bc.PUBLIC_DESKTOP = desk2; bc.QUICK_LINKS_
 bc.make_quick_link_shortcuts(); f2 = sorted(os.listdir(desk2)); print("fresh:", f2)
 ok = ok and f2 == ["BC Cloud Website.lnk", "SBI BC Portal.lnk", "SBI Kiosk.lnk"]
 (desk2 / "SBI Kiosk.lnk").unlink(); bc.make_quick_link_shortcuts(); f3 = sorted(os.listdir(desk2)); print("after delete:", f3)
-ok = ok and "SBI Kiosk.lnk" not in f3
+ok = ok and "SBI Kiosk.lnk" in f3   # a deleted shortcut comes back
 print("RESULT", "PASS" if ok else "FAIL"); sys.exit(0 if ok else 1)

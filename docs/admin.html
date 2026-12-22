@@ -326,7 +326,7 @@ document.querySelector('nav button[data-v="report"]').addEventListener('click',(
 
 // keep the numbers live: refresh every minute while this page is open and in front
 setInterval(()=>{if(T&&!document.hidden&&$('dlg').style.display!=='grid'&&!$('eb')?.offsetParent)load()},60000);
-function load(say){if(say||!GH.rel)loadGH();return call('adminData').then(d=>{D=d;$('dpb').textContent=d.defaultSet?'Change default password':'Save default password';drawAll();if(say)toast('Updated')}).catch(()=>{})}
+function load(say){if(say||!GH.rel)loadGH();return call('adminData').then(d=>{D=d;$('dpb').textContent=d.defaultSet?'Change default password':'Save default password';const up=!!d.posterUpload;$('mpu').disabled=!up;$('mpu').textContent=up?'📷 Upload poster from PC':'📷 Upload from PC (waiting for Google Drive permission)';drawAll();if(say)toast('Updated')}).catch(()=>{})}
 
 // Times: the server sends real timestamps (seenTs/firstTs); the text is only a fallback. Everything in Indian time.
 const IST=5.5*3600e3;
@@ -410,7 +410,7 @@ function pv(){$('pvt').textContent=$('mt').value||'Title';$('pvx').textContent=$
   if(UP.link&&$('mp').value.trim()===UP.link){$('pvi').hidden=false;if($('pvi').getAttribute('src')!==UP.data)$('pvi').src=UP.data;return}
   const src=posterSrc($('mp').value);$('pvi').hidden=!src;if(src&&$('pvi').getAttribute('src')!==src)$('pvi').src=src}
 ['mt','mx','mp'].forEach(i=>$(i).addEventListener('input',pv));
-$('pvi').onerror=()=>{$('pvi').hidden=true};
+$('pvi').onerror=()=>{$('pvi').hidden=true;if($('mp').value.trim())toast('Poster cannot be opened. Use a Google Drive image shared as "Anyone with the link", or Upload poster from PC.')};
 function setEdit(m){editRow=m?m.row:0;$('editbar').hidden=!m;$('ctitle').textContent=m?'Edit notification':'New notification';
   $('send').textContent=m?'Save changes':'Send to all agents';$('mt').value=m?m.title:'';$('mx').value=m?m.text:'';$('mp').value=m?m.poster:'';pv();
   if(m)window.scrollTo({top:0,behavior:'smooth'})}
@@ -445,9 +445,12 @@ function drawMsgs(){const l=$('ml'),f=$('mf').value;l.className='';
     <b>${esc(m.title||'(no title)')}</b>${m.text?`<p>${esc(m.text)}</p>`:''}</div>
     <div class="mf"><button class="sm ghost" data-m="edit" data-i="${i}">Edit</button>
     <button class="sm ${m.show?'ghost':'green'}" data-m="show" data-i="${i}">${m.show?'Hide':'Show again'}</button>
+    <button class="sm green" data-m="resend" data-i="${i}">Resend</button>
     <button class="sm redo" data-m="del" data-i="${i}">Delete</button></div></div>`}).join('')+'</div>'}
 $('ml').addEventListener('click',async ev=>{const b=ev.target.closest('button[data-m]');if(!b)return;const m=D.messages[+b.dataset.i];
   if(b.dataset.m==='edit')return setEdit(m);
+  if(b.dataset.m==='resend'){if(!await ask('Resend to all agents?','It pops up again on every BC Cloud, also where it was already closed, as the newest message.','Resend'))return;
+    b.disabled=true;return call('adminResendMessage',{row:m.row}).then(()=>{toast('Sent again to all agents');load()}).catch(()=>{b.disabled=false})}
   if(b.dataset.m==='del'){if(!await ask('Delete this notification?','It is removed from every agent\'s bell. This cannot be undone.','Delete',1))return;
     b.disabled=true;return call('adminDeleteMessage',{row:m.row}).then(()=>{toast('Deleted');if(editRow===m.row)setEdit(null);load()}).catch(()=>{b.disabled=false})}
   b.disabled=true;call('adminShowMessage',{row:m.row,show:!m.show}).then(()=>{toast(m.show?'Hidden from agents':'Showing again');load()}).catch(()=>{b.disabled=false})});

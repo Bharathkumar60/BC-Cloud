@@ -40,7 +40,7 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.9.5"        # build version: the number updates compare (always goes up)
+APP_VERSION = "25.9.6"        # build version: the number updates compare (always goes up)
 DISPLAY_VERSION = "1.0.5"     # version shown to agents (restarted at 1.0.0 after the trials)
 
 # Change these two lines if the repository moves.

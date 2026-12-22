@@ -543,13 +543,15 @@ def _fullscreen_all(win, colors: dict, messages: list, close) -> None:
         if len(posters) > 1:
             show(0)
     # big X (top right) + Esc: one close for everything on this screen
-    xb = tk.Button(win, text="✕", command=close, bg=bg, fg="white", activebackground="#C62828",
+    xb = tk.Button(win, text="✕  15", command=close, bg=bg, fg="white", activebackground="#C62828",
                    activeforeground="white", bd=0, relief="flat", font=("Segoe UI", 28), cursor="hand2", width=3)
     xb.place(relx=1, x=-10, y=6, anchor="ne")
     xb.bind("<ButtonPress-1>", lambda e: close())     # close on press (not only on release)
-    tk.Label(win, text="Press ✕ or Esc to close", bg=bg, fg="#9FB6DA", font=("Segoe UI", 9)).place(
-        relx=1, x=-96, y=30, anchor="ne")
+    xb.configure(width=5, font=("Segoe UI", 22))
+    tk.Label(win, text="Closes by itself · ✕ or Esc closes now · it stays under the 🔔 bell", bg=bg, fg="#9FB6DA",
+             font=("Segoe UI", 9)).place(relx=1, x=-14, y=64, anchor="ne")
     xb.lift()
+    win._xbtn = xb
 
 
 def _fit_image(path: Path, width: int, height: int):
@@ -565,8 +567,11 @@ def _fit_image(path: Path, width: int, height: int):
         return None
 
 
+AUTO_CLOSE_S = 15                                  # the message screen closes by itself after this
+
+
 def show_fullscreen(messages: list, colors: dict, master=None, on_done=None) -> None:
-    """The newest admin message covers the screen (poster beside the text). ✕, Esc, or 10 minutes close it."""
+    """The newest admin message covers the screen (poster beside the text). ✕, Esc, or 15 seconds close it."""
     if not messages:
         return
     own = master is None
@@ -577,7 +582,7 @@ def show_fullscreen(messages: list, colors: dict, master=None, on_done=None) -> 
     win.attributes("-topmost", True)
     win.protocol("WM_DELETE_WINDOW", lambda: None)       # Alt+F4 does nothing: use the ✕
     mark(messages, seen=True, popped=True)        # all of them count as shown; older ones stay under the bell
-    newest = messages[-1:]                        # only the newest message covers the screen
+    newest = messages[:1]                         # only the newest message covers the screen (server sends newest first)
     state = {"open": True}
 
     def close(_=None):
@@ -610,7 +615,21 @@ def show_fullscreen(messages: list, colors: dict, master=None, on_done=None) -> 
             pass
         win.after(1500, keep_on_top)
     win.after(1500, keep_on_top)
-    win.after(10 * 60 * 1000, close)              # never trap a PC: closes by itself after 10 minutes
+    left = {"s": AUTO_CLOSE_S}
+
+    def countdown():                              # 15, 14, 13 … shown in the ✕ button, then it closes
+        if not state["open"]:
+            return
+        left["s"] -= 1
+        if left["s"] <= 0:
+            close()
+            return
+        try:
+            win._xbtn.configure(text=f"✕  {left['s']}")
+        except (tk.TclError, AttributeError):
+            pass
+        win.after(1000, countdown)
+    win.after(1000, countdown)
     try:
         win.bell()
     except tk.TclError:

@@ -163,6 +163,7 @@ function unblockSelected() { forSelected_(function (sh, col, r) { sh.getRange(r,
 
 // ------------------------------------------------------------------ web app (BC Cloud calls this)
 
+var POSTER_UPLOAD = true;          // false in the copy deployed before Drive access is allowed
 var DEFAULT_MARK = '*DEFAULT*';   // Password cell value: agent uses the default password and must change it
 
 var DEFAULT_PASS_CACHE_ = null;
@@ -499,7 +500,7 @@ function adminData(t) {
       msgs.push({ row: i + 2, date: r[0], title: r[1], text: r[2], poster: r[3], show: String(r[4]).toUpperCase() === 'YES' });
     });
   }
-  return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_() };
+  return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD };
 }
 
 function adminAction(t, action, userId) {
@@ -558,6 +559,17 @@ function adminDeleteMessage(t, row) {
   needAdmin_(t);
   var x = msgRow_(row);
   x.m.deleteRow(x.row);
+  CacheService.getScriptCache().remove('messages');
+  return {};
+}
+
+/** Resend: the message moves to the bottom (newest) with today's date, so every BC Cloud shows it again,
+    also where it was already closed. */
+function adminResendMessage(t, row) {
+  needAdmin_(t);
+  var x = msgRow_(row), v = x.m.getRange(x.row, 1, 1, 5).getValues()[0];
+  x.m.deleteRow(x.row);
+  x.m.appendRow([new Date(), v[1], v[2], v[3], 'YES']);
   CacheService.getScriptCache().remove('messages');
   return {};
 }
@@ -677,6 +689,7 @@ function adminApi_(b) {
       case 'adminShowMessage': return { ok: true, data: adminShowMessage(b.token, b.row, !!b.show) };
       case 'adminEditAgent': return { ok: true, data: adminEditAgent(b.token, b.user_id, b.agent || {}) };
       case 'adminEditMessage': return { ok: true, data: adminEditMessage(b.token, b.row, b.msg || {}) };
+      case 'adminResendMessage': return { ok: true, data: adminResendMessage(b.token, b.row) };
       case 'adminDeleteMessage': return { ok: true, data: adminDeleteMessage(b.token, b.row) };
       case 'adminReport': return { ok: true, data: adminReport(b.token) };
       case 'adminUploadPoster': return { ok: true, data: adminUploadPoster(b.token, b.data) };

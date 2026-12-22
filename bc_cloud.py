@@ -24,6 +24,7 @@ import updater as up
 import tools
 import auth
 import lockui
+import kiosk
 
 DEVELOPER = "Bharath Kumar"
 CHECK_EVERY_MS = 10 * 60 * 1000              # re-check the update list (new BC Cloud, drivers) every 10 minutes
@@ -163,6 +164,9 @@ class App(tk.Tk):
         self.after(MESSAGES_EVERY_MS, self._periodic_messages)
         self.protocol("WM_DELETE_WINDOW", self.hide_to_tray)
         self._start_tray()
+        if os.name == "nt":
+            kiosk.start_proxy()                      # refuses non-bank sites in the SBI Kiosk window
+            self.after(5000, self._kiosk_tick)
         self.after(1000, self._watch_show_flag)
 
     # ------------------------------------------------------------------ icon by the clock (tray)
@@ -501,7 +505,7 @@ class App(tk.Tk):
             tx = tk.Label(c, text=label, bg="#F7FAFE", fg=C["text"], font=("Segoe UI Semibold", 8), cursor="hand2")
             tx.pack(side="left", padx=(0, 7))
             for w in (c, ic, tx):
-                w.bind("<Button-1>", lambda e, u=url: webbrowser.open(u))
+                w.bind("<Button-1>", lambda e, u=url: self.open_link(u))
 
         bottom = tk.Frame(self.content, bg=C["bg"])
         bottom.pack(fill="x", pady=(5, 0))
@@ -649,7 +653,7 @@ class App(tk.Tk):
             f.grid(row=i // 2, column=i % 2, sticky="ew", padx=(0, 8) if i % 2 == 0 else 0, pady=4)
             wrap.grid_columnconfigure(i % 2, weight=1)
             tk.Label(f, text=name, bg="white", fg=C["text"], font=("Segoe UI Semibold", 9)).pack(side="left", padx=12, pady=8)
-            self.button(f, "Open", lambda u=url: webbrowser.open(u), False).pack(side="right", padx=10, pady=6)
+            self.button(f, "Open", lambda u=url: self.open_link(u), False).pack(side="right", padx=10, pady=6)
 
     def show_community(self) -> None:
         self.clear()
@@ -689,7 +693,7 @@ class App(tk.Tk):
         self.button(f, "Clear Cookies & Cache", self.clear_cookies, True).pack(anchor="w", padx=14, pady=(0, 14))
         row = tk.Frame(self.content, bg=C["bg"])
         row.pack(anchor="w", pady=8)
-        self.button(row, "Open SBI Kiosk (NEW)", lambda: webbrowser.open(KIOSK_URLS["SBI Kiosk (NEW)"]),
+        self.button(row, "Open SBI Kiosk (NEW)", lambda: self.open_link(KIOSK_URLS["SBI Kiosk (NEW)"]),
                     False).pack(side="left", padx=(0, 8))
         self.button(row, "Open SBI Kiosk (OLD)", lambda: webbrowser.open(KIOSK_URLS["SBI Kiosk (OLD)"]),
                     False).pack(side="left")
@@ -804,6 +808,22 @@ class App(tk.Tk):
     def _on_call(self, fn, *args) -> None:
         fn(*args)
 
+    def _kiosk_tick(self) -> None:
+        """Every 30 s: once the SBI Kiosk window is closed, delete its cookies and history."""
+        if load_kiosk_cfg() or kiosk.PROFILE.exists():
+            threading.Thread(target=kiosk.clean, daemon=True).start()
+        self.after(30000, self._kiosk_tick)
+
+    def open_link(self, url: str) -> None:
+        """Quick links: SBI Kiosk opens in the locked kiosk window when this agent has it."""
+        if os.name == "nt" and load_kiosk_cfg() and url.rstrip("/") == load_kiosk_cfg()["url"].rstrip("/"):
+            try:
+                if kiosk.open_window():
+                    return
+            except OSError as e:
+                up.log.warning("kiosk window: %s", e)
+        webbrowser.open(url)
+
     # ------------------------------------------------------------------ check
     def _periodic_check(self) -> None:
         if not self.busy:
@@ -819,6 +839,8 @@ class App(tk.Tk):
         self._check_login(m)
         s_ = self.session or auth.load()
         up.apply_testers(m, s_.user_id if s_ else "")
+        if m.source in ("online", "cache"):
+            save_kiosk_cfg(kiosk.settings(m, s_.user_id if s_ else ""))
         apps = up.list_installed_apps()
         if getattr(sys, "frozen", False):
             try:
@@ -1457,6 +1479,32 @@ def _link_shortcut(lnk: Path, url: str, ico: Path) -> bool:
     return lnk.exists()
 
 
+KIOSK_CFG_FILE = up.ROOT / "kiosk_window.json"
+
+
+def load_kiosk_cfg() -> dict | None:
+    """SBI Kiosk window settings for this PC's agent (from the update list), None = normal browser."""
+    try:
+        d = json.loads(KIOSK_CFG_FILE.read_text("utf-8"))
+        return d if isinstance(d, dict) and d.get("url") else None
+    except (OSError, ValueError):
+        return None
+
+
+def save_kiosk_cfg(cfg: dict | None) -> None:
+    if cfg == load_kiosk_cfg():
+        return
+    try:
+        if cfg:
+            up.ROOT.mkdir(parents=True, exist_ok=True)
+            KIOSK_CFG_FILE.write_text(json.dumps(cfg), encoding="utf-8")
+        else:
+            KIOSK_CFG_FILE.unlink(missing_ok=True)
+        up.log.info("SBI Kiosk window: %s", "on" if cfg else "off")
+    except OSError as e:
+        up.log.warning("kiosk settings: %s", e)
+
+
 def make_quick_link_shortcuts() -> None:
     """Dashboard Quick Links as desktop icons with their own logos, always present (like the BC Cloud icon).
     Old or renamed ones that BC Cloud made are removed, so there is always exactly one of each."""
@@ -1480,11 +1528,18 @@ def make_quick_link_shortcuts() -> None:
                 except OSError as e:
                     up.log.warning("remove old shortcut %s: %s", f.name, e)
     new_stamp = {}
+    kcfg = load_kiosk_cfg()
+    kexe = kiosk.browser() if kcfg else None
     for name, (png, url) in want.items():
         lnk = PUBLIC_DESKTOP / f"{name}.lnk"
         ico = icons / png.replace(".png", ".ico")
         src = resource_path(ico.name)
         mark = f"{url}|{src.stat().st_size if src.exists() else 0}"
+        as_kiosk = bool(kexe) and url.rstrip("/") == kcfg["url"].rstrip("/")
+        if as_kiosk:
+            mark += "|kiosk|" + json.dumps(kcfg, sort_keys=True) + "|" + str(kexe)
+            if not kiosk.LNK.exists():
+                stamp.pop(name, None)
         if lnk.exists() and stamp.get(name) == mark and ico.exists():
             new_stamp[name] = mark
             continue
@@ -1498,7 +1553,7 @@ def make_quick_link_shortcuts() -> None:
                 pass
             if lnk.exists():
                 lnk.unlink()
-            if _link_shortcut(lnk, url, ico):
+            if (kiosk.make_shortcut(kcfg, lnk, ico) if as_kiosk else _link_shortcut(lnk, url, ico)):
                 new_stamp[name] = mark
         except OSError as e:
             up.log.warning("quick link shortcut %s: %s", name, e)

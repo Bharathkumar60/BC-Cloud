@@ -1,0 +1,234 @@
+"""SBI Kiosk window: the bank's site in its own Edge (or Chrome) window, apart from the agent's normal browser.
+
+* Own profile folder: cookies, history, cache and typed data live only there. BC Cloud deletes the folder as
+  soon as the window is closed, so every opening starts clean. The agent's normal Edge / Chrome is untouched.
+* Only bank addresses open: everything not in the allow list is sent to a proxy address on this PC that
+  refuses it. If BC Cloud is not running, nothing answers there, so other sites still do not open.
+  Addresses on this PC (Morpho / Mantra RD service, PeriServices, printers) always work.
+* Password saving and autofill are off in that profile. BC Cloud never reads what is typed on the bank
+  pages; the refusing proxy only notes the NAME of a blocked site (to learn what the bank page needs).
+* Launched by a desktop .lnk that starts the browser directly, so the browser runs as the agent
+  (not elevated like BC Cloud). BC Cloud opens the same .lnk through explorer.exe.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import socket
+import subprocess
+import threading
+import time
+from pathlib import Path
+
+import updater as up
+
+DIR = up.ROOT / "kiosk"
+PROFILE = DIR / "profile"
+LNK = DIR / "SBI Kiosk.lnk"
+BLOCKED_LOG = up.LOGS / "kiosk_blocked.log"
+PROXY_PORT = 47831                     # 127.0.0.1 only
+DEFAULT_URL = "https://fi.sbi.bank.in/unifyapp/login/"
+DEFAULT_ALLOW = ["*.sbi.bank.in", "sbi.bank.in", "*.sbi.co.in", "sbi.co.in", "*.onlinesbi.sbi", "*.sbi"]
+LOCAL = ["localhost", "127.0.0.1", "[::1]"]   # bank page talks to device services here
+
+
+def settings(m: "up.Manifest", user_id: str) -> dict | None:
+    """The kiosk window settings from the update list, or None when this agent does not get it yet.
+    "kiosk_window": {"url": ..., "allow": [...], "testers": [...]} (no testers = everyone)."""
+    k = (m.raw or {}).get("kiosk_window") if m else None
+    if not isinstance(k, dict) or k.get("off"):
+        return None
+    testers = {str(t).strip().upper() for t in k.get("testers") or []}
+    if testers and (user_id or "").strip().upper() not in testers:
+        return None
+    allow = [str(a).strip() for a in (k.get("allow") or DEFAULT_ALLOW) if str(a).strip()]
+    return {"url": str(k.get("url") or DEFAULT_URL), "allow": allow}
+
+
+def browser() -> Path | None:
+    for base in (os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"),
+                 os.environ.get("ProgramFiles", r"C:\Program Files")):
+        for rel in (r"Microsoft\Edge\Application\msedge.exe", r"Google\Chrome\Application\chrome.exe"):
+            p = Path(base) / rel
+            if p.exists():
+                return p
+    return None
+
+
+def args(cfg: dict) -> list[str]:
+    bypass = ";".join(cfg["allow"] + LOCAL)
+    return [f"--app={cfg['url']}", f"--user-data-dir={PROFILE}",
+            f"--proxy-server=http://127.0.0.1:{PROXY_PORT}", f"--proxy-bypass-list={bypass}",
+            "--no-first-run", "--no-default-browser-check", "--disable-sync", "--disable-extensions",
+            "--disable-background-mode", "--start-maximized"]
+
+
+def _quote(a: str) -> str:
+    return f'"{a}"' if " " in a or ";" in a else a
+
+
+def _grant_users(path: Path) -> None:
+    """The browser runs as the agent, BC Cloud as administrator: let normal users write the kiosk folder."""
+    subprocess.run(["icacls", str(path), "/grant", "*S-1-5-32-545:(OI)(CI)M", "/T", "/C", "/Q"],
+                   capture_output=True, stdin=subprocess.DEVNULL, timeout=60, check=False,
+                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+
+def _seed_profile() -> None:
+    """Fresh profile with background running, password saving and autofill switched off."""
+    (PROFILE / "Default").mkdir(parents=True, exist_ok=True)
+    (PROFILE / "Local State").write_text(json.dumps({"background_mode": {"enabled": False}}), "utf-8")
+    prefs = {"credentials_enable_service": False, "credentials_enable_autosignin": False,
+             "profile": {"password_manager_enabled": False},
+             "autofill": {"enabled": False, "profile_enabled": False, "credit_card_enabled": False},
+             "browser": {"has_seen_welcome_page": True}, "translate": {"enabled": False}}
+    (PROFILE / "Default" / "Preferences").write_text(json.dumps(prefs), "utf-8")
+
+
+def in_use() -> bool:
+    """Chromium keeps PROFILE\\lockfile open while any window of this profile runs."""
+    lock = PROFILE / "lockfile"
+    if not lock.exists():
+        return False
+    try:
+        lock.unlink()
+        return False
+    except OSError:
+        return True
+
+
+def _used() -> bool:
+    """Anything in the profile besides the two files BC Cloud puts there = a session ran."""
+    if not PROFILE.exists():
+        return False
+    for f in PROFILE.iterdir():
+        if f.name == "Local State":
+            continue
+        if f.name != "Default" or any(x.name != "Preferences" for x in f.iterdir()):
+            return True
+    return False
+
+
+def clean() -> bool:
+    """Delete everything the last kiosk session left (cookies, history, cache) and start a fresh profile.
+    Does nothing while the window is open. Returns True when the profile is fresh."""
+    if in_use():
+        return False
+    try:
+        if _used():
+            shutil.rmtree(PROFILE, ignore_errors=True)
+            up.log.info("kiosk window closed: its cookies and history were deleted")
+        if not (PROFILE / "Default" / "Preferences").exists():
+            _seed_profile()
+            _grant_users(DIR)
+        return True
+    except OSError as e:
+        up.log.warning("kiosk clean: %s", e)
+        return False
+
+
+def make_shortcut(cfg: dict, desktop_lnk: Path, ico: Path) -> bool:
+    """Desktop icon (and BC Cloud's own copy) that opens the kiosk window."""
+    exe = browser()
+    if not exe:
+        return False
+    DIR.mkdir(parents=True, exist_ok=True)
+    clean()
+    a = " ".join(_quote(x) for x in args(cfg))
+    ps = ("foreach($p in @($env:BCC_LNK,$env:BCC_LNK2)){$s=(New-Object -ComObject WScript.Shell).CreateShortcut($p);"
+          "$s.TargetPath=$env:BCC_EXE;$s.Arguments=$env:BCC_ARGS;$s.WorkingDirectory=$env:BCC_DIR;"
+          "$s.IconLocation=$env:BCC_ICO+',0';$s.Description='SBI Kiosk (bank pages only, cleared after use)';$s.Save()}")
+    env = up.child_env()
+    env.update(BCC_LNK=str(desktop_lnk), BCC_LNK2=str(LNK), BCC_EXE=str(exe), BCC_ARGS=a, BCC_DIR=str(exe.parent),
+               BCC_ICO=str(ico))
+    try:
+        subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps],
+                       capture_output=True, stdin=subprocess.DEVNULL, timeout=60, env=env, check=False,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except Exception as e:  # noqa: BLE001
+        up.log.warning("kiosk shortcut: %s", e)
+    return desktop_lnk.exists() and LNK.exists()
+
+
+def open_window() -> bool:
+    """From BC Cloud (administrator): open the .lnk through explorer.exe so the browser runs as the agent."""
+    if not LNK.exists():
+        return False
+    clean()
+    subprocess.Popen([os.path.join(os.environ.get("windir", r"C:\Windows"), "explorer.exe"), str(LNK)],
+                     close_fds=True, env=up.child_env())
+    return True
+
+
+# ---------------------------------------------------------------------- refusing proxy
+_seen: dict[str, float] = {}
+
+
+def _note_blocked(host: str) -> None:
+    host = host.lower()[:120]
+    now = time.time()
+    if now - _seen.get(host, 0) < 3600:
+        return
+    _seen[host] = now
+    try:
+        BLOCKED_LOG.parent.mkdir(parents=True, exist_ok=True)
+        with open(BLOCKED_LOG, "a", encoding="utf-8") as f:
+            f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} blocked {host}\n")
+    except OSError:
+        pass
+    up.log.info("kiosk window: blocked %s", host)
+
+
+PAGE = (b"<html><body style='font-family:Segoe UI;padding:40px'><h2>Not allowed in the SBI Kiosk window</h2>"
+        b"<p>Only bank pages open here. Use your normal browser for other sites.</p></body></html>")
+
+
+def _serve(c: socket.socket) -> None:
+    try:
+        c.settimeout(10)
+        head = c.recv(2048).split(b"\r\n", 1)[0].decode("latin-1", "replace")
+        parts = head.split(" ")
+        host = ""
+        if len(parts) >= 2:
+            target = parts[1]
+            if parts[0].upper() == "CONNECT":
+                host = target.rsplit(":", 1)[0]
+            elif "://" in target:
+                host = target.split("://", 1)[1].split("/", 1)[0].split(":", 1)[0]
+        if host:
+            _note_blocked(host.strip("[]"))
+        if parts and parts[0].upper() == "CONNECT":
+            c.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+        else:
+            c.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Type: text/html\r\nContent-Length: "
+                      + str(len(PAGE)).encode() + b"\r\nConnection: close\r\n\r\n" + PAGE)
+    except OSError:
+        pass
+    finally:
+        try:
+            c.close()
+        except OSError:
+            pass
+
+
+def start_proxy() -> bool:
+    """Refuse every site the kiosk window may not open (127.0.0.1 only). False if the port is taken."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        s.bind(("127.0.0.1", PROXY_PORT))
+        s.listen(32)
+    except OSError as e:
+        up.log.warning("kiosk proxy: %s", e)
+        s.close()
+        return False
+
+    def loop():
+        while True:
+            try:
+                c, _ = s.accept()
+            except OSError:
+                return
+            threading.Thread(target=_serve, args=(c,), daemon=True).start()
+    threading.Thread(target=loop, daemon=True, name="kiosk-proxy").start()
+    return True

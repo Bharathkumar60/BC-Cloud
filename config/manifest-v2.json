@@ -290,5 +290,20 @@
       ],
       "notes": "Coming soon."
     }
-  ]
+  ],
+  "kiosk_window": {
+    "url": "https://fi.sbi.bank.in/unifyapp/login/",
+    "allow": [
+      "*.sbi.bank.in",
+      "sbi.bank.in",
+      "*.sbi.co.in",
+      "sbi.co.in",
+      "*.onlinesbi.sbi",
+      "*.sbi"
+    ],
+    "testers": [
+      "1A6813",
+      "RDTEST"
+    ]
+  }
 }

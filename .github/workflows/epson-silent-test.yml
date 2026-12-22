@@ -1,0 +1,35 @@
+name: Test Epson silent install
+on: workflow_dispatch
+jobs:
+  test:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        args: ["/NODISP", "/NODISP /NOLA", "/S", "-s", "/NOLA"]
+    steps:
+      - shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-printers-2026-12-22/Epson-PLQ50-Driver.zip -OutFile e.zip
+          Expand-Archive e.zip -DestinationPath e
+          $setup = Get-ChildItem e -Recurse -Filter Setup.exe | Select -First 1
+          "setup: $($setup.FullName)  args: ${{ matrix.args }}"
+          $p = Start-Process $setup.FullName -ArgumentList '${{ matrix.args }}' -WorkingDirectory $setup.DirectoryName -PassThru
+          $done = $p.WaitForExit(180000)
+          "exited: $done code: $(if ($done) { $p.ExitCode })"
+          Start-Sleep 5
+          Get-Process | ? { $_.Name -match 'setup|sures|_IS|EP' } | ft Name,Id,MainWindowTitle -AutoSize | Out-String -Width 200
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width,$b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size)
+          $bmp.Save("$PWD\screen.png")
+          "PLQ-Driver: " + (Test-Path "${env:ProgramFiles(x86)}\EPSON\PLQ-Driver")
+          "ScanForBusiness: " + (Test-Path "${env:ProgramFiles(x86)}\EPSON\EPSON Scan for Business")
+          Get-ChildItem HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall, HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall | % { $_.GetValue('DisplayName') } | ? { $_ -match 'EPSON|PLQ' }
+          Get-Process | ? { $_.Name -match 'setup|sures' } | Stop-Process -Force -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screen-${{ strategy.job-index }}
+          path: screen.png

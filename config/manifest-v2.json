@@ -247,7 +247,11 @@
         "1A6813",
         "RDTEST"
       ],
-      "trial_url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-printers-2026-12-22/Epson-PLQ50-Driver.zip"
+      "trial_url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-printers-2026-12-22/Epson-PLQ50-Driver.zip",
+      "detect_paths": [
+        "C:\\TCSKioskPinpad\\bin\\PLQ20W32.dll",
+        "%ProgramFiles(x86)%\\EPSON\\PLQ-Driver"
+      ]
     },
     {
       "id": "ingenico-micro-old",

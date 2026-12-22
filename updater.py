@@ -40,7 +40,7 @@ from typing import Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.7.1"
+APP_VERSION = "25.7.2"
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -142,6 +142,7 @@ class Package:
     detect_driver_inf: str = ""           # driver package, e.g. ch341ser.inf: version read from the Windows driver store
     delete_services: list[str] = field(default_factory=list)  # leftover services removed before install
     detect_registry: str = ""             # e.g. HKLM\SYSTEM\...\Drivers\Version-3\<printer driver>; exists = installed
+    detect_paths: list[str] = field(default_factory=list)   # files/folders that ALL exist = installed (%VARS% allowed)
     mandatory: bool = False               # True = install automatically without a click
     strip_selfreg: bool = False           # MSI: drop the SelfReg table (TCS PeriServices: IEShims.dll fails
                                           # to register -> error 1904 -> 1603 when installed silently)
@@ -397,6 +398,10 @@ def file_version(path: str) -> str:
     return f"{fi.ms >> 16}.{fi.ms & 0xFFFF}.{fi.ls >> 16}.{fi.ls & 0xFFFF}"
 
 
+def paths_exist(paths: list[str]) -> bool:
+    return bool(paths) and all(os.path.exists(os.path.expandvars(p)) for p in paths)
+
+
 def registry_key_exists(path: str) -> bool:
     if not IS_WINDOWS or not path:
         return False
@@ -540,6 +545,8 @@ def _package_status(pkg: Package, apps: list[InstalledApp]) -> Status:
     if not installed and entries:
         installed = entries[0].version or "?"
     if not installed and pkg.detect_registry and registry_key_exists(pkg.detect_registry):
+        installed = "?"
+    if not installed and paths_exist(pkg.detect_paths):
         installed = "?"
     if not installed:
         return Status(pkg, "", "Not installed", entries)
@@ -1130,7 +1137,8 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
         if not reg_version and pkg.detect_driver_inf:
             reg_version = driver_store().get(pkg.detect_driver_inf.lower(), "")
         reg_version = reg_version or (entries[0].version if entries else "")
-        if not entries and not reg_version and pkg.detect_registry and registry_key_exists(pkg.detect_registry):
+        if not entries and not reg_version and (
+                (pkg.detect_registry and registry_key_exists(pkg.detect_registry)) or paths_exist(pkg.detect_paths)):
             _save_state(pkg.id, pkg.version)
             return Result(True, "Installed", reboot)
         if entries and not reg_version:

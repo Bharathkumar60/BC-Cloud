@@ -42,12 +42,12 @@ KIOSK_URLS = {
     "Axis Bank Kiosk": "https://cscaxiskbs.in/",
 }
 QUICK_LINKS = (
-    ("link_sbi.png", "SBI Unify", "https://fi.sbi.bank.in/unifyapp/login/"),
+    ("link_sbi.png", "SBI Kiosk", "https://fi.sbi.bank.in/unifyapp/login/"),
     ("link_bc.png", "BC Cloud", "https://www.bccloud.in/"),
     ("link_b.png", "SBI BC Portal", "http://sbibc.csccloud.in/vle/login.jsp"),
 )
 # desktop name for each quick link ("BC Cloud" is already the app's own icon, so the website gets another name)
-QUICK_LINK_DESKTOP = {"SBI Unify": "SBI Unify", "BC Cloud": "BC Cloud Website", "SBI BC Portal": "SBI BC Portal"}
+QUICK_LINK_DESKTOP = {"SBI Kiosk": "SBI Kiosk", "BC Cloud": "BC Cloud Website", "SBI BC Portal": "SBI BC Portal"}
 
 # V24.1 palette
 C = {
@@ -1266,11 +1266,29 @@ def make_shortcut(force: bool = False) -> None:
 
 
 QUICK_LINKS_DONE = up.ROOT / "quick_links_done.json"
+QUICK_LINK_OLD_NAMES = {"SBI Kiosk": ["SBI Unify"]}  # earlier desktop names, renamed in place
+
+
+def _link_shortcut(lnk: Path, url: str, ico: Path) -> bool:
+    """Desktop .lnk that opens url in the default browser with our own icon.
+    (.url files often show the browser's icon instead of IconFile, so a real .lnk is used.)"""
+    ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:BCC_LNK);"
+          "$s.TargetPath=$env:windir+'\\explorer.exe';$s.Arguments='\"'+$env:BCC_URL+'\"';"
+          "$s.IconLocation=$env:BCC_ICO+',0';$s.Description=$env:BCC_URL;$s.Save()")
+    env = up.child_env()
+    env.update(BCC_LNK=str(lnk), BCC_URL=url, BCC_ICO=str(ico))
+    try:
+        subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps],
+                       capture_output=True, stdin=subprocess.DEVNULL, timeout=60, env=env, check=False,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except Exception as e:  # noqa: BLE001
+        up.log.warning("quick link shortcut %s: %s", lnk.name, e)
+    return lnk.exists()
 
 
 def make_quick_link_shortcuts() -> None:
-    """Dashboard Quick Links as desktop icons (internet shortcuts with their own icons).
-    Each is made once per PC: one the agent deletes stays deleted."""
+    """Dashboard Quick Links as desktop icons with their own logos.
+    Each is made once per PC: one the agent deletes stays deleted. An older .url copy is swapped for a .lnk."""
     if os.name != "nt":
         return
     try:
@@ -1281,18 +1299,28 @@ def make_quick_link_shortcuts() -> None:
     changed = False
     for png, label, url in QUICK_LINKS:
         name = QUICK_LINK_DESKTOP.get(label, label)
-        if name in done:
-            continue
+        names = [name] + QUICK_LINK_OLD_NAMES.get(name, [])
+        lnk = PUBLIC_DESKTOP / f"{name}.lnk"
+        olds = [p for n in names for p in (PUBLIC_DESKTOP / f"{n}.url", PUBLIC_DESKTOP / f"{n}.lnk") if p != lnk]
+        if done.intersection(names) and not any(p.exists() for p in olds):
+            continue  # already made (or deleted by the agent)
         try:
             icons.mkdir(parents=True, exist_ok=True)
             ico = icons / png.replace(".png", ".ico")
             src = resource_path(ico.name)
             if src.exists():
                 shutil.copy2(src, ico)
-            lines = ["[InternetShortcut]", f"URL={url}"]
-            if ico.exists():
-                lines += [f"IconFile={ico}", "IconIndex=0"]
-            (PUBLIC_DESKTOP / f"{name}.url").write_text("\r\n".join(lines) + "\r\n", encoding="utf-8")
+            try:
+                up.repair_dotnet_config()
+            except Exception:  # noqa: BLE001
+                pass
+            if _link_shortcut(lnk, url, ico):
+                for p in olds:
+                    if p.exists():
+                        p.unlink()
+            elif not any(p.exists() for p in olds):
+                lines = ["[InternetShortcut]", f"URL={url}", f"IconFile={ico}", "IconIndex=0"]
+                (PUBLIC_DESKTOP / f"{name}.url").write_text("\r\n".join(lines) + "\r\n", encoding="utf-8")
             done.add(name)
             changed = True
         except OSError as e:

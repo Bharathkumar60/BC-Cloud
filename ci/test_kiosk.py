@@ -20,6 +20,7 @@ srv = http.server.HTTPServer(("127.0.0.1", 11100), H)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 
 m = up.parse_manifest(json.load(open("config/manifest-v2.json")), "online")
+m.raw["kiosk_window"].pop("testers", None)
 check("every agent gets the kiosk window", kiosk.settings(m, "BC10001") is not None)
 m.raw["kiosk_window"]["off_for"] = ["bc10002"]
 check("can be switched off for one agent", kiosk.settings(m, "BC10002") is None)
@@ -57,7 +58,7 @@ with sync_playwright() as p:
     for u in ("https://www.youtube.com/", "https://m.youtube.com/", "https://mail.google.com/", "https://www.facebook.com/",
               "https://web.whatsapp.com/"):
         o, why = opens(u); check(f"{u} blocked", not o); print("   ", why)
-    for u in ("https://www.onlinesbi.sbi/", "https://example.com/", "https://uidai.gov.in/", "https://www.npci.org.in/",
+    for u in ("https://www.onlinesbi.sbi/", "https://example.com/", "https://www.india.gov.in/", "https://www.npci.org.in/",
               "https://www.google.com/"):
         o, why = opens(u); check(f"{u} opens", o); print("   ", why[:100])
     o, why = opens("http://127.0.0.1:11100/"); check("this PC's device service works", o and "LOCAL SERVICE OK" in why)

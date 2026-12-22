@@ -74,7 +74,7 @@ def args(cfg: dict) -> list[str]:
         rules = ",".join(f"MAP *{h} ~NOTFOUND" for h in cfg.get("block") or DEFAULT_BLOCK)
         net = [f"--host-resolver-rules={rules}"]
     return [f"--app={cfg['url']}", f"--user-data-dir={PROFILE}", *net,
-            "--no-first-run", "--no-default-browser-check", "--disable-sync", "--disable-extensions",
+            "--disable-popup-blocking", "--no-first-run", "--no-default-browser-check", "--disable-sync", "--disable-extensions",
             "--disable-background-mode", "--start-maximized"]
 
 

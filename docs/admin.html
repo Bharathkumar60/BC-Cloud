@@ -99,7 +99,7 @@ td .id{font-weight:600}td .nm{color:var(--muted);font-size:12.5px}td{white-space
 .pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600}
 .pill.ok{background:var(--green-bg);color:var(--green)}.pill.bad{background:var(--red-bg);color:var(--red)}
 .pill.wait{background:var(--orange-bg);color:#b8780e}
-.acts{display:flex;gap:6px;flex-wrap:wrap}details.am{display:inline-block;position:relative}details.am summary{cursor:pointer;white-space:nowrap;list-style:none;padding:6px 12px;border:1px solid var(--line);border-radius:8px;font-weight:600;font-size:13px;background:#fff}details.am summary::-webkit-details-marker{display:none}details.am[open] .acts{position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;box-shadow:0 8px 24px rgba(7,59,130,.15);width:300px}
+.acts{display:flex;gap:6px;flex-wrap:wrap}button.xs{font-size:11.5px;padding:5px 9px;white-space:nowrap}details.am{display:inline-block;vertical-align:middle;position:relative}details.am summary{cursor:pointer;white-space:nowrap;list-style:none;padding:5px 9px;border:1px solid var(--line);border-radius:8px;font-weight:600;font-size:11.5px;background:#fff}details.am summary::-webkit-details-marker{display:none}details.am[open] .acts{position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;box-shadow:0 8px 24px rgba(7,59,130,.15);width:300px}
 .result{margin-top:16px;background:var(--green-bg);border:1px solid #bfe8d4;border-radius:12px;padding:16px}
 .result .big{font:600 18px Poppins,sans-serif;margin:4px 0 10px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
@@ -129,7 +129,7 @@ aside .tag,aside .bottom span{display:none}aside img{height:30px}nav{display:fle
 aside .bottom{margin:0 0 0 auto;border:0;padding:0}aside .bottom button{margin:0;width:auto}main{padding:18px 14px}.grid2{grid-template-columns:1fr}
 table thead{display:none}table tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}table td{border:0;padding:4px 12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-.npw{display:inline-flex;align-items:center;gap:6px;margin-left:10px;padding:3px 4px 3px 10px;border:1.5px solid #D93848;border-radius:8px;background:#FFF5F6}
+.npw{display:inline-flex;align-items:center;gap:6px;margin-left:0;padding:2px 3px 2px 8px;font-size:12px;border:1.5px solid #D93848;border-radius:8px;background:#FFF5F6}
 .npw code{font-size:14px;font-weight:700;letter-spacing:.5px;color:#1B2B45}
 </style>
 </head>
@@ -473,9 +473,9 @@ function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value;
     return `<tr><td class="id">${esc(a.id)}</td><td>${esc(a.name)}</td><td>${esc(a.mobile||'-')}</td>
     <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span>${a.pwdefault?'<div class="nm" style="color:#D93848">No password yet: press New password</div>':''}</td><td>${esc(a.pc||'-')}</td>
     <td>${seenCell(a)}</td><td class="nm">${a.ver?esc(dv(a.ver)):'-'}</td>
-    <td class="wrap"><details class="am"><summary>Actions ▾</summary><div class="acts" data-id="${esc(a.id)}">${bl?'<button class="sm green" data-a="unblock">Unblock</button>':'<button class="sm red" data-a="block">Block</button>'}
-    ${a.locked?'<button class="sm red" data-a="unlock" title="Locked for 15 minutes after many wrong passwords">🔓 Unlock</button>':''}${a.pc?'<button class="sm ghost" data-a="resetpc">Reset PC</button>':''}<button class="sm ghost" data-a="newpass">New password</button><button class="sm ghost" data-a="edit">Edit</button>
-    ${a.wa?`<a class="btn" href="${esc(a.wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="sm redo" data-a="delete">Delete</button></div></details>${a.locked?'<span class="pill bad" style="margin-left:6px">Locked</span>':''}${NEWPW[a.id]?`<span class="npw" title="New password (shown only on this page)"><code>${esc(NEWPW[a.id])}</code><button class="sm green" data-copy="${esc(NEWPW[a.id])}">Copy</button></span>`:''}</td></tr>`}).join('')+
+    <td>${NEWPW[a.id]?`<span class="npw" title="New password (shown only on this page)"><code>${esc(NEWPW[a.id])}</code><button class="sm green xs" data-copy="${esc(NEWPW[a.id])}">Copy</button></span>`:`<span class="one" data-id="${esc(a.id)}"><button class="sm ghost xs" data-a="newpass">🔑 New password</button></span>`} <details class="am"><summary>Actions ▾</summary><div class="acts" data-id="${esc(a.id)}">${bl?'<button class="sm green" data-a="unblock">Unblock</button>':'<button class="sm red" data-a="block">Block</button>'}
+    ${a.locked?'<button class="sm red" data-a="unlock" title="Locked for 15 minutes after many wrong passwords">🔓 Unlock</button>':''}${a.pc?'<button class="sm ghost" data-a="resetpc">Reset PC</button>':''}<button class="sm ghost" data-a="edit">Edit</button>
+    ${a.wa?`<a class="btn" href="${esc(a.wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="sm redo" data-a="delete">Delete</button></div></details>${a.locked?'<span class="pill bad" style="margin-left:6px">Locked</span>':''}</td></tr>`}).join('')+
     (more?'<tr><td colspan="8" class="muted">Showing 250. Search to find others.</td></tr>':'');
 }
 document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('am')&&d.open)document.querySelectorAll('details.am[open]').forEach(x=>{if(x!==d)x.open=false})},true);

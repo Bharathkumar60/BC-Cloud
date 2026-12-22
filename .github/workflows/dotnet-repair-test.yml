@@ -12,6 +12,10 @@ jobs:
           Get-FileHash netfx\* | Format-Table -AutoSize | Out-String -Width 300
           $b = [IO.File]::ReadAllBytes((Get-ChildItem C:\Windows\WinSxS\amd64_netfx4-machine_config_*\machine.config | Select -First 1).FullName)[0..7]
           "WinSxS header: " + (($b | % { $_.ToString('X2') }) -join ' ')
+          Get-ChildItem C:\Windows\WinSxS\*netfx4-machine_config_*\* | % { "$($_.FullName) $($_.Length) $((Get-FileHash $_.FullName).Hash)" }
+          "B64START"
+          [Convert]::ToBase64String([IO.File]::ReadAllBytes("netfx\machine64.config")) -split '(.{2000})' | ? { $_ } | % { "B64:" + $_ }
+          "B64END"
       - uses: actions/upload-artifact@v4
         with:
           name: netfx

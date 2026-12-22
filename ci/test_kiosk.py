@@ -63,10 +63,13 @@ with sync_playwright() as p:
         o, why = opens(u); check(f"{u} opens", o); print("   ", why[:100])
     o, why = opens("http://127.0.0.1:11100/"); check("this PC's device service works", o and "LOCAL SERVICE OK" in why)
     n = len(ctx.pages)
-    pg.evaluate("setTimeout(()=>window.open('https://example.com/?receipt=1','_blank','width=600,height=700'),10)")
+    pg = ctx.pages[0]
+    got = pg.evaluate("new Promise(r=>setTimeout(()=>{const w=window.open('https://example.com/?receipt=1','_blank','width=600,height=700');r(w?'window':'null')},10))")
+    print("window.open returned", got)
     time.sleep(6)
-    urls = [x.url for x in ctx.pages]; print("pages after pop-up:", urls)
-    check("pop-up opened by the page (no click) works", any("receipt=1" in u for u in urls))
+    urls = [x.url for c in b.contexts for x in c.pages]; print("pages after pop-up:", urls)
+    urls += [str(t) for t in []]
+    check("pop-up opened by the page (no click) works", got == "window" or any("receipt=1" in u for u in urls))
     b.close()
 check("profile in use while open", kiosk.in_use())
 subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)

@@ -1,0 +1,130 @@
+"""CI (Windows): the five notification styles. Each one closes with one real click on ✕ and by itself; the four small
+ones never take the keyboard from the window the CSP is typing in. Saves a picture of each in screens/."""
+import base64, io, json, os, sys, tempfile, time
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+os.environ["PROGRAMDATA"] = tempfile.mkdtemp()
+import updater as up
+up.load_manifest = lambda *a, **k: up.Manifest({}, [], [], {}, "none")
+import auth, lockui, notifystyles, bc_cloud
+import tkinter as tk
+from PIL import ImageGrab
+auth.fetch_messages = lambda url: auth.cached_messages()
+auth.verify = lambda url, s: s
+NT = os.name == "nt"
+OUT = Path("screens"); OUT.mkdir(exist_ok=True)
+notifystyles.SECONDS.update(toast=9, popup=9, top=9, bottom=9)      # shorter, so the test ends sooner
+lockui.AUTO_CLOSE_S = 9
+app = bc_cloud.App(hidden=True)
+app.lock_url = "https://bc-cloud-test.invalid/exec"
+errors = []
+app.report_callback_exception = lambda *e: errors.append(repr(e[1]))
+bank = None
+TEXT = {"full": "This is a Full Screen Notification\nfrom BC Cloud.", "toast": "This is a system notification from BC Cloud.",
+        "top": "This is a scrolling notification from BC Cloud.", "bottom": "This is a bottom scrolling notification from BC Cloud.",
+        "popup": "This is a popup notification from BC Cloud."}
+LONG = ("ప్రియమైన CSP లకు, **ఈ రోజు** సాయంత్రం 6 గంటలకు SBI సర్వర్ పని చేయదు. Please finish your work before 6 PM.\n" * 4).strip()
+
+
+def wins():
+    return [w for w in app.winfo_children() if isinstance(w, tk.Toplevel) and w.title() == "BC Cloud message"]
+
+
+def pump(sec):
+    end = time.time() + sec
+    while time.time() < end:
+        app.update(); time.sleep(0.01)
+
+
+def send(style, title, text, n):
+    auth.MESSAGES_FILE.write_text(json.dumps([{"id": f"{style}-{n}", "date": "23-12-2026",
+        "title": title + notifystyles.MARKS.get(style, ""), "text": text, "image": ""}]), encoding="utf-8")
+    app._messages_arrived()
+
+
+def fg():
+    if not NT:
+        return ""
+    import ctypes
+    b = ctypes.create_unicode_buffer(200)
+    u = ctypes.windll.user32
+    u.GetForegroundWindow.restype = ctypes.c_void_p
+    u.GetWindowTextW(ctypes.c_void_p(u.GetForegroundWindow()), b, 200)
+    return b.value
+
+
+def click(w):
+    x, y = w.winfo_rootx() + w.winfo_width() // 2, w.winfo_rooty() + w.winfo_height() // 2
+    if NT:
+        import ctypes
+        u = ctypes.windll.user32
+        u.SetCursorPos(x, y); pump(0.2); u.mouse_event(2, 0, 0, 0, 0); pump(0.05); u.mouse_event(4, 0, 0, 0, 0)
+    else:
+        w.invoke()
+
+
+def key(ch):
+    if NT:
+        import ctypes
+        ctypes.windll.user32.keybd_event(ord(ch), 0, 0, 0); ctypes.windll.user32.keybd_event(ord(ch), 0, 2, 0)
+
+
+def main():
+    global bank
+    bad = []
+    app._on_auth(auth.Session("t", "BC10001", "Ravi", "SBI"), "")
+    pump(1.5)
+    if NT:                                                  # a separate program the CSP is typing in
+        import subprocess, ctypes
+        out = Path(tempfile.mkdtemp()) / "typed.txt"
+        code = ("import tkinter as tk,sys\nr=tk.Tk();r.title('BANK PAGE');r.geometry('600x400+150+120')\n"
+                "e=tk.Entry(r,font=('Segoe UI',16));e.pack(pady=40);r.after(300,e.focus_force)\n"
+                "e.bind('<KeyRelease>',lambda _:open(sys.argv[1],'w').write(e.get()))\nr.mainloop()")
+        bank = subprocess.Popen([sys.executable, "-c", code, str(out)])
+        pump(4)
+        x = ctypes.windll.user32
+        x.SetCursorPos(400, 175); x.mouse_event(2, 0, 0, 0, 0); x.mouse_event(4, 0, 0, 0, 0); pump(1)
+        print("typing in:", fg())
+    typed = ""
+    for style in ("toast", "top", "bottom", "popup", "full"):
+        for n, (title, text) in enumerate((("TEST NOTIFICATION", TEXT[style]), ("🚨 SBI Server Maintenance – December 2026", LONG))):
+            before = fg()
+            send(style, title, text, n)
+            pump(2.5)
+            w = wins()
+            if len(w) != 1:
+                bad.append(f"{style}/{n}: {len(w)} windows"); continue
+            im = ImageGrab.grab(); im.save(OUT / f"style-{style}-{n}.png")
+            if NT:                                          # also in the log, like test_fullscreen_click.py
+                b = io.BytesIO(); im.convert("RGB").save(b, "JPEG", quality=80)
+                print(f"IMG {style}-{n} " + base64.b64encode(b.getvalue()).decode(), flush=True)
+            print(style, n, w[0].geometry(), "front:", fg(), flush=True)
+            if NT and style != "full":
+                if fg() != "BANK PAGE":
+                    bad.append(f"{style}/{n}: took the keyboard ({before!r} -> {fg()!r})")
+                key("A"); typed += "a"; pump(0.4)
+                if out.read_text().lower() != typed:
+                    bad.append(f"{style}/{n}: typing lost ({out.read_text()!r}, expected {typed!r})")
+            if n == 0:
+                click(w[0]._xbtn); pump(1)
+                if wins():
+                    bad.append(f"{style}: ✕ did not close it")
+                if NT and style != "full":                 # back to the bank page for the next one
+                    x.SetCursorPos(400, 175); x.mouse_event(2, 0, 0, 0, 0); x.mouse_event(4, 0, 0, 0, 0); pump(0.5)
+            else:
+                pump(8.5)
+                if wins():
+                    bad.append(f"{style}: did not close by itself")
+            if app.fs_open or lockui.FS_STATE["open_since"]:
+                bad.append(f"{style}/{n}: still counted as open")
+            app._messages_arrived(); pump(0.5)
+            if wins():
+                bad.append(f"{style}/{n}: came back"); [z.destroy() for z in wins()]
+    if bank:
+        bank.kill()
+    bad += errors
+    print("\n".join(bad)); print("RESULT FAIL" if bad else "RESULT PASS"); sys.stdout.flush(); os._exit(1 if bad else 0)
+
+
+app.after(1500, main)
+app.mainloop()

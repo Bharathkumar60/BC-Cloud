@@ -24,6 +24,7 @@ import updater as up
 import tools
 import auth
 import lockui
+import notifystyles
 import kiosk
 import videomsg
 
@@ -219,7 +220,7 @@ class App(tk.Tk):
         """Every 5 s: a message screen still there well after its countdown is removed (it must never trap the CSP)."""
         try:
             since = lockui.FS_STATE["open_since"]
-            late = since and time.time() - since > lockui.AUTO_CLOSE_S + 10
+            late = since and time.time() - since > lockui.FS_STATE["limit"] + 10
             for w in self.winfo_children():
                 if isinstance(w, tk.Toplevel) and w.title() == "BC Cloud message" and (late or not since):
                     up.log.warning("message screen still open after its time: removing it")
@@ -240,7 +241,7 @@ class App(tk.Tk):
         while True:
             time.sleep(2)
             since = lockui.FS_STATE["open_since"]
-            if not since or time.time() - since < lockui.AUTO_CLOSE_S + 5:
+            if not since or time.time() - since < lockui.FS_STATE["limit"] + 5:
                 continue
             if time.time() - self._beat < 20:
                 continue
@@ -937,7 +938,7 @@ class App(tk.Tk):
         self.show_new_messages()
 
     def show_new_messages(self) -> None:
-        """New admin messages cover the whole screen until closed with ✕."""
+        """The newest admin message comes up in the style the admin picked (notifystyles.py)."""
         if self.locked() or getattr(self, "fs_open", False):
             return
         shown = getattr(self, "_shown_ids", set())       # also kept in memory: a message never pops twice
@@ -956,7 +957,7 @@ class App(tk.Tk):
             lockui.mark(fresh, seen=True, popped=True)
             if videomsg.show(fresh[0], on_done=lambda: self.events.put(("call", done))):
                 return
-        lockui.show_fullscreen(fresh, C, master=self, on_done=done)
+        notifystyles.show(fresh, C, self, on_done=done)
 
     def _verify_session(self) -> None:
         """Worker thread: re-check the login; the answer also brings the latest admin messages."""

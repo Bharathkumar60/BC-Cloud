@@ -1,0 +1,25 @@
+import re
+import unittest
+from pathlib import Path
+
+import notifystyles as ns
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Styles(unittest.TestCase):
+    def test_mark_round_trip(self):
+        for style, mark in ns.MARKS.items():
+            self.assertEqual(ns.decode([{"id": "1", "title": "Holiday" + mark}]),
+                             [{"id": "1", "title": "Holiday", "style": style}])
+        self.assertEqual(ns.split_title("🚨 సెలవు"), ("🚨 సెలవు", "full"))
+        self.assertEqual(ns.split_title(""), ("", "full"))
+
+    def test_marks_match_the_admin_page(self):
+        js = re.search(r"const MARK=\{(.*?)\};", (ROOT / "docs/admin.html").read_text("utf-8")).group(1)
+        page = {k: v.encode().decode("unicode_escape") for k, v in re.findall(r"(\w+):'([^']+)'", js)}
+        self.assertEqual(page, ns.MARKS)
+
+
+if __name__ == "__main__":
+    unittest.main()

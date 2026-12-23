@@ -18,6 +18,7 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Optional
 
+import notifystyles
 import updater as up
 
 AUTH_FILE = up.ROOT / "auth.json"
@@ -141,7 +142,7 @@ def _remember_messages(d: dict) -> None:
 def cached_messages() -> list:
     try:
         d = json.loads(MESSAGES_FILE.read_text("utf-8"))
-        return d if isinstance(d, list) else []
+        return notifystyles.decode(d) if isinstance(d, list) else []
     except (OSError, ValueError):
         return []
 

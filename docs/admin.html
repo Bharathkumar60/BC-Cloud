@@ -717,11 +717,11 @@ function drawMsgs(){const l=$('ml'),f=$('mf').value;l.className='';
     return `<div class="mcard ${m.show?'':'off'}">${src?`<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">`:''}
     <div class="mb"><span class="pill ${m.show?'ok':'wait'}">${m.show?'Showing':'Hidden'}</span> <span class="muted">${esc(m.date)}${MARK[m.style]?' · '+STY[m.style][0]:''}</span>
     <b>${(m.video||isYT(m.poster))?'Video: ':''}${esc(m.title||'(no title)')}</b>${m.text?`<p>${esc(m.text)}</p>`:''}${D.sendTo?`<p class="muted">To: ${esc(toText(m.to))}</p>`:''}</div>
-    <div class="mf"><button class="sm ghost" data-m="edit">Edit</button>
+    <div class="mf" data-i="${i}"><button class="sm ghost" data-m="edit">Edit</button>
     <button class="sm ${m.show?'ghost':'green'}" data-m="show">${m.show?'Hide':'Show again'}</button>
     <button class="sm green" data-m="resend">Resend</button>
     <button class="sm redo" data-m="del">Delete</button></div></div>`}).join('')+'</div>'}
-$('ml').addEventListener('click',async ev=>{const b=ev.target.closest('button[data-m]');if(!b)return;const m=D.messages[+b.dataset.i];
+$('ml').addEventListener('click',async ev=>{const b=ev.target.closest('button[data-m]');if(!b)return;const m=D.messages[+b.closest('[data-i]').dataset.i];
   if(b.dataset.m==='edit')return setEdit(m);
   if(b.dataset.m==='resend'){if(!await ask('Send it again?',`It pops up again for ${toText(m.to)}, also where it was already closed, as the newest message.`,'Resend'))return;
     b.disabled=true;return call('adminResendMessage',{row:m.row}).then(()=>{toast('Sent again');load()}).catch(()=>{b.disabled=false})}

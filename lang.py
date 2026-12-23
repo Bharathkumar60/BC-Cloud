@@ -190,7 +190,6 @@ TELUGU = {
     "This PC": "ఈ PC",
     "Not chosen yet": "ఇంకా ఎంచుకోలేదు",
     "Change": "మార్చు",
-    "Serial number {}": "సీరియల్ నంబర్ {}",
     # what BC Cloud does ("I agree")
     "Before you start": "మొదలుపెట్టే ముందు",
     "Please read what BC Cloud does on this PC.": "ఈ PC లో BC Cloud ఏమి చేస్తుందో చదవండి.",
@@ -214,8 +213,8 @@ TELUGU = {
     "On this PC": "ఈ PC లో ఉన్నది",
     "SBI Kiosk opens only when the GPS driver, PeriServices and the fingerprint device are ready. BC Cloud helps you.":
         "GPS డ్రైవర్, PeriServices, ఫింగర్ ప్రింట్ డివైజ్ సిద్ధంగా ఉంటేనే SBI Kiosk ఓపెన్ అవుతుంది. BC Cloud సహాయం చేస్తుంది.",
-    "The serial number of your Morpho device is at the top, with a Copy button.":
-        "మీ Morpho డివైజ్ సీరియల్ నంబర్ పైన కనిపిస్తుంది, పక్కన కాపీ బటన్ ఉంది.",
+    "The serial number of your Morpho device is in Profile and Device Tools, with Copy, validity and renewal links.":
+        "మీ Morpho సీరియల్ నంబర్ ప్రొఫైల్, డివైజ్ టూల్స్ లో ఉంది. కాపీ, వాలిడిటీ, రెన్యువల్ లింక్ లు పక్కనే ఉన్నాయి.",
     "Scrolling messages now have a Skip button after the text has run 2 times.":
         "స్క్రోలింగ్ మెసేజ్ 2 సార్లు తిరిగిన తర్వాత Skip బటన్ వస్తుంది.",
     "Telugu / English button at the top, next to the bell. Change it at any time.":
@@ -396,8 +395,10 @@ TELUGU = {
     "Choose fingerprint device": "ఫింగర్ ప్రింట్ డివైజ్ ఎంచుకోండి",
     "Try again": "మళ్ళీ ప్రయత్నించండి",
     "Install now": "ఇప్పుడే ఇన్ స్టాల్ చేయండి",
-    # Morpho serial number at the top
-    "Morpho serial number": "Morpho సీరియల్ నంబర్",
+    # Morpho serial number, beside the device
+    "Serial no.": "సీరియల్ నం.",
+    "Check validity": "వాలిడిటీ చూడండి",
+    "Renew": "రెన్యువల్",
     "Copy": "కాపీ",
     "Copied ✓": "కాపీ అయింది ✓",
     # BC Cloud's own update, clock icon

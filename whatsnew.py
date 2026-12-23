@@ -5,7 +5,7 @@ VERSIONS = (
         "Telugu / English button at the top, next to the bell. Change it at any time.",
         "Profile page: your details, and your devices. Change a device there when you buy a new one.",
         "SBI Kiosk opens only when the GPS driver, PeriServices and the fingerprint device are ready. BC Cloud helps you.",
-        "The serial number of your Morpho device is at the top, with a Copy button.",
+        "The serial number of your Morpho device is in Profile and Device Tools, with Copy, validity and renewal links.",
         "Scrolling messages now have a Skip button after the text has run 2 times.",
         "BC Cloud cannot be deleted by mistake, and a deleted desktop icon comes back by itself.",
         "This page tells you what is new in every version.",

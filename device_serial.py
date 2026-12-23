@@ -12,6 +12,10 @@ import re
 
 import updater as up
 
+# Smart Chip (IDEMIA's company in India) runs this site. The first page shows until when a number is valid.
+VALIDITY_URL = "https://rdserviceonline.com/pages/172iserialvalidatenumber"
+RENEW_URL = "https://rdserviceonline.com/products/rd-service-device-whitelisting"
+
 MORPHO = re.compile(r"^USB\\VID_(?:079B|225D)&PID_[0-9A-F]{4}\\(?:[0-9A-Z]+-)?(\d{4}I\d{6})$", re.I)
 
 

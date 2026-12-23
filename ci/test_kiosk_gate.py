@@ -177,24 +177,23 @@ def run():
     kioskgate.rd_services = real
     app.gate.close()
     up.save_my_devices(["l1rd", "morphoagent"], {"Fingerprint device"})
-    # 8. serial number at the top
+    # 8. serial number beside the Morpho device
     import device_serial
     root = device_serial.usb_ids("ROOT")     # a cloud PC has no USB devices, the same question for another kind
     check(root and all(i.upper().startswith("ROOT\\") for i in root), f"Windows gives the device names: {root[:3]}")
     device_serial.current = lambda: "2325I007910"
-    app._serial_tick()
     if app.overlay:
         app.overlay.destroy()
         app.overlay = None
-    app.route("Dashboard")
     app.session = auth.Session("t", "1A680001", "Ravi Kumar", "SBI")
     app._show_user()
-    shot("serial-english")
-    app.set_language("te")
-    shot("serial-telugu")
-    app.geometry("900x560")
-    shot("serial-small-window")
-    button(app.header, lang.T("Copy")).invoke()
+    app._serial_tick()
+    for code in ("en", "te"):
+        app.set_language(code)
+        for page in ("Device Tools", "Profile"):
+            app.route(page)
+            shot(f"serial-{code}-{page.lower().replace(' ', '-')}")
+    button(app.content, lang.T("Copy")).invoke()
     check(app.clipboard_get() == "2325I007910", "Copy puts the serial number on the clipboard")
 
 

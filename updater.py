@@ -42,7 +42,7 @@ import installguard
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.9.25"        # build version: the number updates compare (always goes up)
+APP_VERSION = "25.9.26"        # build version: the number updates compare (always goes up)
 DISPLAY_VERSION = "1.0.21"    # version shown to agents (restarted at 1.0.0 after the trials)
 
 # Change these two lines if the repository moves.
@@ -194,7 +194,7 @@ class Manifest:
 
 # full names, as they may stand next to a KO code in the sheet
 BANK_NAMES = {"statebankofindia": "sbi", "bankofbaroda": "bob", "bankofindia": "boi", "punjabnationalbank": "pnb",
-              "idbibank": "idbi", "indianbank": "indian"}
+              "idbibank": "idbi"}
 
 
 def bank_id(m: "Manifest | None", name: str) -> str:

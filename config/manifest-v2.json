@@ -3,9 +3,9 @@
   "schema_version": 2,
   "updated": "2026-12-21",
   "app": {
-    "version": "25.9.25",
-    "url": "https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/app-download/BC.Cloud-25.9.25.exe",
-    "sha256": "11ad23990c5f434b658098efcd6847d2a93a2a515a187143c680e5fdebd9a831",
+    "version": "25.9.26",
+    "url": "https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/app-download/BC.Cloud-25.9.26.exe",
+    "sha256": "3cfe621088913c00b2c9123778c9b00e8167e2e5c7090acbbf545aa9b0980f9e",
     "display": "1.0.21"
   },
   "banks": [
@@ -28,10 +28,6 @@
     {
       "id": "idbi",
       "name": "IDBI"
-    },
-    {
-      "id": "indian",
-      "name": "Indian Bank"
     }
   ],
   "packages": [
@@ -253,22 +249,6 @@
       "notes": "DRAFT. Integra iWinNAC 0.0.4.5 as listed on bccloud.in. No official IDBI download page found."
     },
     {
-      "id": "indian-iwinnac",
-      "name": "Indian Bank iWinNAC",
-      "category": "Software",
-      "banks": [
-        "indian"
-      ],
-      "required": false,
-      "version": "",
-      "url": "",
-      "installer_type": "zip",
-      "match": [
-        "^iWinNAC"
-      ],
-      "notes": "No download. Indian Bank: the login page itself gives iWinNAC; the page is on the bank network (private address), so BC Cloud cannot fetch or check it."
-    },
-    {
       "id": "mantra-l1rd",
       "name": "Mantra L1 RD Service",
       "category": "Software",
@@ -277,8 +257,7 @@
         "bob",
         "boi",
         "pnb",
-        "idbi",
-        "indian"
+        "idbi"
       ],
       "required": false,
       "version": "1.5.2",
@@ -446,6 +425,6 @@
     "restart_l1": true
   },
   "about": {
-    "updates": 65
+    "updates": 66
   }
 }

@@ -3,10 +3,10 @@
 Telugu of every line."""
 VERSIONS = (
     ("1.0.21", (
-        "BOB, BOI, PNB, IDBI and Indian Bank are here too. You see only the software of your own bank.",
+        "BOB, BOI, PNB and IDBI are here too. You see only the software of your own bank.",
         "The Dashboard shows if everything needed for login is ready on this PC.",
         "BOB Kiosk and PNB Kiosk icons on the desktop, like SBI Kiosk.",
-        "How to install: the steps for BOB, BOI, PNB, IDBI and Indian Bank software and the Epson PLQ-35 printer.",
+        "How to install: the steps for BOB, BOI, PNB and IDBI software and the Epson PLQ-35 printer.",
     )),
     ("1.0.20", (
         "The login page is a small window again, with the same new look.",

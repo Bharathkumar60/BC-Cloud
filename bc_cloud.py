@@ -65,13 +65,12 @@ QUICK_LINKS = (
     ("link_bc.png", "BC Cloud", "https://www.bccloud.in/"),
     ("link_b.png", "SBI BC Portal", "http://sbibc.csccloud.in/vle/login.jsp"),
 )
-# Quick Links and desktop icons of the other banks. IDBI, Bank of India and Indian Bank have no confirmed login address.
+# Quick Links and desktop icons of the other banks. IDBI and Bank of India have no confirmed login address.
 BANK_LINKS = {
     "bob": (("link_bobkiosk.png", "BOB Kiosk", KIOSK_URLS["Bank of Baroda Kiosk"]), QUICK_LINKS[1]),
     "pnb": (("link_pnbkiosk.png", "PNB Kiosk", KIOSK_URLS["PNB Bank Kiosk"]), QUICK_LINKS[1]),
     "idbi": (QUICK_LINKS[1],),
     "boi": (QUICK_LINKS[1],),
-    "indian": (QUICK_LINKS[1],),
 }
 ALL_LINKS = tuple(dict.fromkeys(QUICK_LINKS + tuple(x for links in BANK_LINKS.values() for x in links)))
 # What a bank's login page asks for on the PC. "rd" = the RD service of any fingerprint device.
@@ -81,7 +80,6 @@ LOGIN_NEEDS = {
     "boi": ("boi-periservices", "rd"),
     "pnb": ("pnb-iwinnac", "rd"),
     "idbi": ("idbi-iwinnac", "rd"),
-    "indian": ("indian-iwinnac", "rd"),
 }
 ADMIN_BANK_FILE = up.ROOT / "admin_bank.json"      # the bank RD looks at (only with the admin's User ID)
 # desktop name for each quick link ("BC Cloud" is already the app's own icon, so the website gets another name)
@@ -759,7 +757,7 @@ class App(tk.Tk):
             anchor="w", padx=8, pady=(6, 4))
         row = tk.Frame(ql, bg="white")
         row.pack(fill="x", padx=8, pady=(0, 7))
-        for fn, label, url in BANK_LINKS.get(self.bank_key(), QUICK_LINKS):
+        for fn, label, url in bank_links(self.bank_key()):
             c = tk.Frame(row, bg="#F7FAFE", highlightbackground=C["line"], highlightthickness=1, cursor="hand2")
             c.pack(side="left", fill="x", expand=True, padx=4)
             img = self.link_imgs.get(fn)
@@ -1023,7 +1021,7 @@ class App(tk.Tk):
         row = tk.Frame(self.content, bg=C["bg"])
         row.pack(anchor="w", pady=8)
         if self.bank_key() != "sbi":
-            for _, label, url in BANK_LINKS.get(self.bank_key(), ()):
+            for _, label, url in bank_links(self.bank_key()):
                 self.button(row, label, lambda u=url: self.open_link(u), False).pack(side="left", padx=(0, 8))
             return
         self.button(row, "Open SBI Kiosk (NEW)", lambda: self.open_link(KIOSK_URLS["SBI Kiosk (NEW)"]),
@@ -2130,6 +2128,11 @@ def admin_bank(s: auth.Session | None) -> str:
         return ""
 
 
+def bank_links(bank: str) -> tuple:
+    """The Quick Links of a bank. One that BC Cloud does not know gets only the BC Cloud website, never SBI's links."""
+    return QUICK_LINKS if bank == "sbi" else BANK_LINKS.get(bank, (QUICK_LINKS[1],))
+
+
 def login_have(m: up.Manifest, statuses: dict) -> dict[str, bool]:
     """Worker thread. Is each thing of LOGIN_NEEDS on this PC? The other bank's PeriServices does not count."""
     out = {}
@@ -2152,7 +2155,7 @@ def make_quick_link_shortcuts() -> None:
     if os.name != "nt":
         return
     s = auth.load()
-    links = BANK_LINKS.get(up.bank_id(None, admin_bank(s) or (s.bank if s else "")), QUICK_LINKS)
+    links = bank_links(up.bank_id(None, admin_bank(s) or (s.bank if s else "")))
     desklinks.sync([(png, QUICK_LINK_DESKTOP.get(label, label), url) for png, label, url in links],
                    resource_path, load_kiosk_cfg())
 

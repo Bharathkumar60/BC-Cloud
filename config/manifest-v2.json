@@ -369,11 +369,26 @@
       "group": "Passbook printer",
       "version": "1.0.1.0",
       "url": "",
-      "installer_type": "exe",
+      "installer_type": "zip",
       "match": [
         "EPSON PLQ-35"
       ],
-      "notes": "No download yet: Epson's setup (signed by Epson, from https://nict.ind.in/bob.html) has no silent switch and was not tried with a printer. Steps: howto.py."
+      "notes": "No download yet: Epson's setup (signed by Epson, from https://nict.ind.in/bob.html) has no silent switch and was not tried with a printer. Steps: howto.py.",
+      "uninstall_first": false,
+      "install_cmd": [
+        "powershell.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "install.ps1"
+      ],
+      "detect_driver_inf": "ebsd165b.inf",
+      "uninstall_ps": "$ErrorActionPreference='Continue'; $n='EPSON PLQ-35 ESC/P2'; Get-Printer -ErrorAction SilentlyContinue | Where-Object { $_.DriverName -eq $n } | ForEach-Object { Remove-Printer -Name $_.Name; Write-Output \"Printer $($_.Name) removed\" }; Start-Sleep -Seconds 3; if (Get-PrinterDriver -Name $n -ErrorAction SilentlyContinue) { Remove-PrinterDriver -Name $n -ErrorAction SilentlyContinue }; if (Get-PrinterDriver -Name $n -ErrorAction SilentlyContinue) { Restart-Service Spooler -Force; Start-Sleep -Seconds 5; Remove-PrinterDriver -Name $n -ErrorAction SilentlyContinue }; if (Get-Printer -ErrorAction SilentlyContinue | Where-Object { $_.DriverName -eq $n }) { Write-Output 'Printer still there'; exit 1 }; Remove-Item 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\EPSON PLQ-35 ESC/P2' -Recurse -ErrorAction SilentlyContinue; exit 0",
+      "uninstall_infs": [
+        "ebsd165b.inf",
+        "ebsgep0b.inf"
+      ]
     },
     {
       "id": "ingenico-micro-old",

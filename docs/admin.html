@@ -662,25 +662,37 @@ $('ml').addEventListener('click',async ev=>{const b=ev.target.closest('button[da
     b.disabled=true;return call('adminDeleteMessage',{row:m.row}).then(()=>{toast('Deleted');if(editRow===m.row)setEdit(null);load()}).catch(()=>{b.disabled=false})}
   b.disabled=true;call('adminShowMessage',{row:m.row,show:!m.show}).then(()=>{toast(m.show?'Hidden from agents':'Showing again');load()}).catch(()=>{b.disabled=false})});
 
-// Login message for WhatsApp, in RD's words. The server's link still carries the older text until its next deployment:
-// take the name, User ID and password from it and write the new text. A link that already has the new text stays as it is.
+// Login message for WhatsApp, in RD's words. *...* is bold in WhatsApp. The User ID and password stay without marks,
+// because copying a message copies the marks too and the login would fail.
+// Links that still carry an older text are rebuilt; a link that already has this text stays as it is.
 const APP_LINK='https://github.com/Bharathkumar60/BC-Cloud/releases/latest/download/BC.Cloud.exe';
-function loginText(name,id,pw){return `నమస్తే ${name} గారు,
-మీ BC Cloud Login Details:
-🆔 User ID: ${id}
-🔑 Password: ${pw}
-BC Cloud Application ఓపెన్ చేసి, పై User ID & Passwordతో లాగిన్ అవ్వండి.
-📥 BC Cloud Download Link:
+const boldName=n=>String(n).replace(/[*\s]+/g,' ').trim();
+function loginText(name,id,pw){return `🙏 నమస్తే *${boldName(name)}* గారు,
+
+🔐 *మీ BC Cloud Login Details:*
+
+🆔 *User ID:* ${id}
+
+🔑 *Password:* ${pw}
+
+💻 BC Cloud Application ఓపెన్ చేసి, పై User ID & Passwordతో లాగిన్ అవ్వండి.
+
+📥 *BC Cloud Download Link:*
 ${APP_LINK}
-పై లింక్ ద్వారా Application డౌన్లోడ్ చేసుకొని, మీ కంప్యూటర్లో ఇన్స్టాల్ చేసుకోండి.
-⚠ ముఖ్యమైన సూచనలు:
 
-* ఈ Login ID మీ PCకి మాత్రమే పనిచేస్తుంది.
-* మీ User ID & Password ఇతరులకు షేర్ చేయకండి.
-* మొదటిసారి లాగిన్ అయిన వెంటనే మీ సొంత Password సెట్ చేసుకోండి.
+🖥️ పై లింక్ ద్వారా Application డౌన్లోడ్ చేసుకొని, మీ కంప్యూటర్లో ఇన్స్టాల్ చేసుకోండి.
 
-Thank you – BC Cloud`}
-function waLink(u){try{const i=u.indexOf('?text='),m=i>0&&/^Namaste (.*), BC Cloud login details:\nUser ID: (.*)\nPassword: (.*)\n/.exec(decodeURIComponent(u.slice(i+6)));
+⚠️ *ముఖ్యమైన సూచనలు:*
+
+✅ ఈ Login ID మీ PCకి మాత్రమే పనిచేస్తుంది.
+
+🚫 మీ User ID & Password ఇతరులకు షేర్ చేయకండి.
+
+🔄 మొదటిసారి లాగిన్ అయిన వెంటనే మీ సొంత Password సెట్ చేసుకోండి.
+
+🤝 *Thank you – BC Cloud*`}
+const OLD_TEXT=[/^Namaste (.*), BC Cloud login details:\nUser ID: (.*)\nPassword: (.*)\n/,/^నమస్తే (.*) గారు,\nమీ BC Cloud Login Details:\n🆔 User ID: (.*)\n🔑 Password: (.*)\n/];
+function waLink(u){try{const i=u.indexOf('?text=');if(i<0)return u;const t=decodeURIComponent(u.slice(i+6)),m=OLD_TEXT.map(r=>r.exec(t)).find(Boolean);
   return m?u.slice(0,i+6)+encodeURIComponent(loginText(m[1],m[2],m[3])):u}catch(e){return u}}
 
 // agents

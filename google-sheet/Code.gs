@@ -718,21 +718,31 @@ function waLink_(mobile, name, id, pw) {
   if (!pw) return '';                 // no password to send yet: press New password first
   var m = String(mobile || '').replace(/\D/g, '');
   if (m.length < 10) return '';
-  var t = ['నమస్తే ' + name + ' గారు,',
-           'మీ BC Cloud Login Details:',
-           '🆔 User ID: ' + id,
-           '🔑 Password: ' + pw,
-           'BC Cloud Application ఓపెన్ చేసి, పై User ID & Passwordతో లాగిన్ అవ్వండి.',
-           '📥 BC Cloud Download Link:',
+  // *...* is bold in WhatsApp; User ID and password stay without marks (copying a message copies the marks too)
+  var t = ['🙏 నమస్తే *' + String(name).replace(/[*\s]+/g, ' ').trim() + '* గారు,',
+           '',
+           '🔐 *మీ BC Cloud Login Details:*',
+           '',
+           '🆔 *User ID:* ' + id,
+           '',
+           '🔑 *Password:* ' + pw,
+           '',
+           '💻 BC Cloud Application ఓపెన్ చేసి, పై User ID & Passwordతో లాగిన్ అవ్వండి.',
+           '',
+           '📥 *BC Cloud Download Link:*',
            'https://github.com/Bharathkumar60/BC-Cloud/releases/latest/download/BC.Cloud.exe',
-           'పై లింక్ ద్వారా Application డౌన్లోడ్ చేసుకొని, మీ కంప్యూటర్లో ఇన్స్టాల్ చేసుకోండి.',
-           '⚠ ముఖ్యమైన సూచనలు:',
            '',
-           '* ఈ Login ID మీ PCకి మాత్రమే పనిచేస్తుంది.',
-           '* మీ User ID & Password ఇతరులకు షేర్ చేయకండి.',
-           '* మొదటిసారి లాగిన్ అయిన వెంటనే మీ సొంత Password సెట్ చేసుకోండి.',
+           '🖥️ పై లింక్ ద్వారా Application డౌన్లోడ్ చేసుకొని, మీ కంప్యూటర్లో ఇన్స్టాల్ చేసుకోండి.',
            '',
-           'Thank you – BC Cloud'].join('\n');
+           '⚠️ *ముఖ్యమైన సూచనలు:*',
+           '',
+           '✅ ఈ Login ID మీ PCకి మాత్రమే పనిచేస్తుంది.',
+           '',
+           '🚫 మీ User ID & Password ఇతరులకు షేర్ చేయకండి.',
+           '',
+           '🔄 మొదటిసారి లాగిన్ అయిన వెంటనే మీ సొంత Password సెట్ చేసుకోండి.',
+           '',
+           '🤝 *Thank you – BC Cloud*'].join('\n');
   return 'https://wa.me/91' + m.slice(-10) + '?text=' + encodeURIComponent(t);
 }
 

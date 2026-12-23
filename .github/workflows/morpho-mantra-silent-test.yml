@@ -91,3 +91,30 @@ jobs:
           target_commitish: main
           files: MorphoAgent-1.11.23.616-silent.zip
           make_latest: "false"
+  via-updater:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install MorphoAgent with BC Cloud's own updater and this branch's update list
+        shell: powershell
+        run: |
+          @'
+          import json, logging, sys, updater as up
+          logging.basicConfig(level=logging.INFO, stream=sys.stdout)
+          m = json.load(open("config/manifest-v2.json", encoding="utf-8"))
+          pkg = up.Package.from_dict(next(p for p in m["packages"] if p["id"] == "morphoagent"))
+          r = up.update_package(pkg, report=lambda s: print("REPORT", s))
+          print("RESULT", r.ok, r.message)
+          sys.exit(0 if r.ok else 1)
+          '@ | Set-Content t.py
+          python t.py
+          if ($LASTEXITCODE -ne 0) { throw "update_package failed" }
+          Get-Content "C:\ProgramData\BC Cloud\logs\morphoagent-install.log" -ErrorAction SilentlyContinue
+          $w = Get-Process | Where-Object { $_.MainWindowTitle -and $_.MainWindowTitle -notmatch 'hosted-compute-agent' } | ForEach-Object { "$($_.ProcessName) [$($_.MainWindowTitle)]" }
+          $left = Get-Process -Name InnaITAPI,MFS100Driver,DPInst -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessName }
+          Write-Output "WINDOWS: $($w -join '; ') | LEFT: $($left -join ', ')"
+          if ($w -or $left) { throw "something is still open" }

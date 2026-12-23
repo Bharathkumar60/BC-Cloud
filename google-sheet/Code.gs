@@ -142,7 +142,7 @@ function createIds() {
       var hasAgent = (col.name && r[col.name - 1]) || (col.csp && r[col.csp - 1]);
       var id = r[col['User ID'] - 1], pw = r[col.Password - 1], s = r[col.Status - 1];
       if (hasAgent && !id) { id = 'BC' + (++maxNo); made++; }
-      if (hasAgent && id && !pw) pw = defaultPass_() ? DEFAULT_MARK : NEW_MARK + newPassword_();
+      if (hasAgent && id && !pw) pw = defaultPass_() && !(col.bank && isAdminBank_(r[col.bank - 1])) ? DEFAULT_MARK : NEW_MARK + newPassword_();
       if (hasAgent && !s) s = 'ACTIVE';
       ids.push([id]); pws.push([pw]); st.push([s]);
     });
@@ -179,8 +179,19 @@ function defaultPass_() {
 }
 /** The password that really works for this agent (the default one while the cell says *DEFAULT*). */
 var NEW_MARK = '*NEW*';          // Password cell starts with this: admin gave a new password, agent must choose own
-function effPass_(a) { return a.password === DEFAULT_MARK ? defaultPass_() : plainPass_(a.password); }
+function effPass_(a) { return a.password !== DEFAULT_MARK ? plainPass_(a.password) : a.staff ? '' : defaultPass_(); }   // every CSP knows the default one: never for an employee
 function plainPass_(pw) { pw = String(pw || ''); return pw.indexOf(NEW_MARK) === 0 ? pw.slice(NEW_MARK.length) : pw; }
+/** Why this cannot be the agent's own password; '' = it can. */
+function badOwnPass_(a, np) {
+  if (np.length < (a.staff ? 8 : 6)) return 'New password must have at least ' + (a.staff ? 8 : 6) + ' characters.';
+  if (np === defaultPass_() || np === DEFAULT_MARK) return 'Choose your own password, not the default one.';
+  if (mustChange_(a) && np === effPass_(a)) return 'Choose a new password of your own, not the one you were given.';
+  if (np.indexOf('*') === 0) return 'Password must not start with *';
+  if (/^['=+@-]/.test(np)) return 'Password must start with a letter or a number.';      // the sheet would read a formula
+  if (np.toUpperCase() === a.id.toUpperCase()) return 'Password must not be the same as the User ID.';
+  return '';
+}
+function setOwnPass_(a, np) { a.sh.getRange(a.row, a.col.Password).setNumberFormat('@').setValue(np); }
 /** Must the agent choose an own password (default password, or one the admin just gave)? */
 function mustChange_(a) { return a.password === DEFAULT_MARK || String(a.password).indexOf(NEW_MARK) === 0; }
 
@@ -190,6 +201,11 @@ var OWNER_ID = '1A6813';
 function isOwner_(id) {
   return String(props_().getProperty('OWNER_IDS') || OWNER_ID).split(/[\s,|]+/).map(same_).filter(String).indexOf(same_(id)) >= 0;
 }
+/** Bank = Admin in the Agents tab (chosen on the admin page): an employee with full access in BC Cloud, as RD has.
+ *  BC Cloud gets "admin", and SBI as the bank to start with. The same ID and password open the admin page, without the
+ *  Software page (needMain_). Only the main admin (ADMIN_USER) makes, changes or removes them; MAIN DATA cannot. */
+var ADMIN_BANK = 'ADMIN';
+function isAdminBank_(bank) { return same_(bank) === ADMIN_BANK; }
 
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
@@ -211,7 +227,8 @@ function findAgent_(userId) {
       var v = sh.getRange(row, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
       var g = function (k) { return col[k] ? String(v[col[k] - 1]).trim() : ''; };
       return { sh: sh, col: col, row: row, id: g('User ID'), password: g('Password'), status: g('Status').toUpperCase(),
-               pc: g('PC ID'), pcName: g('PC Name'), name: g('name'), bank: (g('bank') || 'SBI').toUpperCase(),
+               pc: g('PC ID'), pcName: g('PC Name'), name: g('name'), bank: isAdminBank_(g('bank')) ? 'SBI' : (g('bank') || 'SBI').toUpperCase(),
+               staff: isAdminBank_(g('bank')), admin: isOwner_(g('User ID')) || isAdminBank_(g('bank')),
                mobile: g('mobile'), district: g('district'), region: g('region') };
     }
   }
@@ -230,7 +247,7 @@ function firstLoginCol_(sh, col) {
 
 function touch_(a, version, extra) {
   a.sh.getRange(a.row, a.col['Last Seen']).setValue(new Date());
-  if (version) a.sh.getRange(a.row, a.col['BC Cloud Version']).setValue(String(version));
+  if (version) a.sh.getRange(a.row, a.col['BC Cloud Version']).setValue(noFormula_(version));
   if (extra) extra();
 }
 
@@ -283,6 +300,9 @@ function cellText_(s) {
   s = String(s === undefined || s === null ? '' : s).trim();
   return /^['=+@-]/.test(s) || (/\d/.test(s) && s.length < 40) ? "'" + s : s;
 }
+
+/** Text that came from a PC: never a formula in the sheet (it could read the other columns). */
+function noFormula_(s) { s = String(s === undefined || s === null ? '' : s); return /^\s*['=+@-]/.test(s) ? "'" + s : s; }
 
 /** A notification's ID, from its row in the Messages tab. An edit or a resend makes a new one: it is shown (and counted) again. */
 function msgId_(r) {
@@ -396,10 +416,10 @@ function doPost(e) {
           var fc = firstLoginCol_(a.sh, a.col);
           if (!a.sh.getRange(a.row, fc).getDisplayValue()) a.sh.getRange(a.row, fc).setValue(new Date());
           a.sh.getRange(a.row, a.col['PC ID']).setNumberFormat('@').setValue(mid);
-          a.sh.getRange(a.row, a.col['PC Name']).setValue(String(b.pc_name || '').slice(0, 60));
+          a.sh.getRange(a.row, a.col['PC Name']).setValue(noFormula_(String(b.pc_name || '').slice(0, 60)));
         }
       });
-      return out_({ ok: true, token: token_(a.id, mid, eff), user_id: a.id, name: a.name, bank: a.bank, mobile: a.mobile, district: a.district, region: a.region, admin: isOwner_(a.id),
+      return out_({ ok: true, token: token_(a.id, mid, eff), user_id: a.id, name: a.name, bank: a.bank, mobile: a.mobile, district: a.district, region: a.region, admin: a.admin,
                     must_change: mustChange_(a), messages: messagesFor_(a.id, messages_()) });
     }
 
@@ -411,13 +431,10 @@ function doPost(e) {
       if (b.old_password !== undefined && String(b.old_password) !== effPass_(a))
         return out_({ ok: false, message: 'Current password is wrong.' });
       var np = String(b.new_password || '');
-      if (np.length < 6) return out_({ ok: false, message: 'New password must have at least 6 characters.' });
-      if (np === defaultPass_() || np === DEFAULT_MARK) return out_({ ok: false, message: 'Choose your own password, not the default one.' });
-      if (mustChange_(a) && np === effPass_(a)) return out_({ ok: false, message: 'Choose a new password of your own, not the one you were given.' });
-      if (np.indexOf('*') === 0) return out_({ ok: false, message: 'Password must not start with *' });
-      if (np.toUpperCase() === a.id.toUpperCase()) return out_({ ok: false, message: 'Password must not be the same as the User ID.' });
-      a.sh.getRange(a.row, a.col.Password).setNumberFormat('@').setValue(np);
-      return out_({ ok: true, token: token_(a.id, mid, np), user_id: a.id, name: a.name, bank: a.bank, mobile: a.mobile, district: a.district, region: a.region, admin: isOwner_(a.id) });
+      var bad = badOwnPass_(a, np);
+      if (bad) return out_({ ok: false, message: bad });
+      setOwnPass_(a, np);
+      return out_({ ok: true, token: token_(a.id, mid, np), user_id: a.id, name: a.name, bank: a.bank, mobile: a.mobile, district: a.district, region: a.region, admin: a.admin });
     }
 
     if (b.action === 'check') {
@@ -426,7 +443,7 @@ function doPost(e) {
       if (a.pc !== mid) return out_({ ok: false, relogin: true, message: 'This User ID was moved to another PC. Please log in again.' });
       if (String(b.token || '') !== token_(a.id, mid, effPass_(a))) return out_({ ok: false, relogin: true, message: 'Password changed. Please log in again.' });
       touch_(a, b.app_version);
-      return out_({ ok: true, user_id: a.id, name: a.name, bank: a.bank, mobile: a.mobile, district: a.district, region: a.region, admin: isOwner_(a.id), must_change: mustChange_(a), messages: messagesFor_(a.id, messages_()) });
+      return out_({ ok: true, user_id: a.id, name: a.name, bank: a.bank, mobile: a.mobile, district: a.district, region: a.region, admin: a.admin, must_change: mustChange_(a), messages: messagesFor_(a.id, messages_()) });
     }
     if (b.action === 'report') {
       if (!a || a.pc !== mid || String(b.token || '') !== token_(a.id, mid, effPass_(a)))
@@ -435,9 +452,9 @@ function doPost(e) {
       evs.forEach(function (ev) {
         var t = +ev.t ? new Date(+ev.t * 1000) : new Date();
         var r = Math.max(0, Math.min(5, +ev.rating || 0));
-        rows.push([t, a.id, a.name, String(b.pc_name || a.pcName || '').slice(0, 60), String(ev.type || '').slice(0, 20),
-                   String(ev.item || '').slice(0, 80), String(ev.ver || '').slice(0, 40),
-                   ev.type === 'rating' ? '' : (ev.ok ? 'OK' : 'FAILED'), r || '', String(ev.detail || '').slice(0, 200)]);
+        rows.push([t, a.id, noFormula_(a.name), noFormula_(String(b.pc_name || a.pcName || '').slice(0, 60)), noFormula_(String(ev.type || '').slice(0, 20)),
+                   noFormula_(String(ev.item || '').slice(0, 80)), noFormula_(String(ev.ver || '').slice(0, 40)),
+                   ev.type === 'rating' ? '' : (ev.ok ? 'OK' : 'FAILED'), r || '', noFormula_(String(ev.detail || '').slice(0, 200))]);
       });
       if (rows.length) {
         var act = activitySheet_();
@@ -554,7 +571,7 @@ function adminReport(t) {
              lastTs: p.last, last: p.last ? Utilities.formatDate(new Date(p.last), tz, 'dd-MM-yyyy HH:mm') : '' };
   }).sort(function (x, y) { return y.lastTs - x.lastTs; });                 // last used on top
   recent.sort(function (x, y) { return y.ts - x.ts; });
-  return { agents: agents, recent: recent, items: counts };
+  return { agents: agents, recent: recent, items: counts, log: isMain_() ? adminLogRows_() : null };
 }
 
 /** Adds a WhatsApp column with a "Send" link per agent: opens WhatsApp with the agent's
@@ -664,7 +681,7 @@ function readMain_() {
     seen[code] = 1; out.all++;
     if (dropped_(r[at.bank])) { out.dropped[code] = 1; return; }
     var m = String(r[mob] || '').replace(/\D/g, '');
-    out.push({ id: code, name: String(r[at.bcname]).trim(), mobile: m.length >= 10 && m.length <= 12 ? m.slice(-10) : '', bank: mainBank_(r[at.bank]),
+    out.push({ id: code, name: String(r[at.bcname]).trim(), mobile: m.length >= 10 && m.length <= 12 ? m.slice(-10) : '', bank: isAdminBank_(r[at.bank]) ? '' : mainBank_(r[at.bank]),
                district: mainDistrict_(r[at.newdistrict]), region: String(r[at.region] || '').trim() });
   });
   return out;
@@ -726,6 +743,7 @@ function applyMain_(main, on, now, st, force) {
     var id = same_(r[col['User ID'] - 1]);
     if (!id) return;
     have[id] = 1;
+    if (col.bank && isAdminBank_(r[col.bank - 1])) return;                // an employee: not in MAIN DATA, never changed or blocked by it
     var x = byId[id], mark = col.sync ? String(r[col.sync - 1]).trim() : '';
     if (!x) {
       if (main.dropped[id]) return;                                      // a bank BC Cloud leaves out: neither gone nor blocked
@@ -820,39 +838,115 @@ function adminToken_(slot) {
   return token_('ADMIN', 'admin|' + slot, u.toUpperCase() + '|' + pw);
 }
 
+/** Who is asking: {main: true} or, for an employee, {main: false, agent: row of the Agents tab}. Set by needAdmin_. */
+var ACTOR = null;
+
 function needAdmin_(t) {
   var now = Math.floor(Date.now() / 43200000), good = adminToken_(now);
-  t = String(t || '');
-  if (!good || (t !== good && t !== adminToken_(now - 1))) throw new Error('Please log in again.');
+  t = String(t || ''); ACTOR = null;
+  if (good && (t === good || t === adminToken_(now - 1))) { ACTOR = { main: true, id: String(props_().getProperty('ADMIN_USER')).toUpperCase(), name: '' }; return; }
+  var m = /^E\.([A-Z0-9_-]{2,30})\.[0-9a-f]{64}$/.exec(t), a = m && findAgent_(m[1]);
+  if (!a || !staffOk_(a) || (t !== staffToken_(a, now) && t !== staffToken_(a, now - 1))) throw new Error('Please log in again.');
+  ACTOR = { main: false, id: a.id, name: a.name, agent: a };
+}
+/** An employee's token goes by the row as it is now: blocked, deleted, another bank or a new password ends it at once. */
+function staffOk_(a) { return a.staff && a.status !== 'BLOCKED' && !!effPass_(a) && !mustChange_(a); }
+function staffToken_(a, slot) {
+  if (slot === undefined) slot = Math.floor(Date.now() / 43200000);
+  return 'E.' + a.id.toUpperCase() + '.' + token_(a.id, 'staff|' + slot, effPass_(a));
+}
+function isMain_() { return !!(ACTOR && ACTOR.main); }
+/** The main admin only: software, and everything about Admin users. */
+function needMain_(t, why) { needAdmin_(t); if (!isMain_()) throw new Error(why || 'Only the main admin can do this.'); }
+function guarded_(id, bank) { return isAdminBank_(bank) || isOwner_(id); }
+function mayChange_(id, bank) { if (!isMain_() && guarded_(id, bank)) throw new Error('Only the main admin can change an Admin user.'); }
+
+/** Who did what on the admin page: tab "Admin log" (no passwords in it). A fault here never stops the work itself. */
+var LOG_HEADERS = ['Time', 'Admin', 'Name', 'Action', 'For', 'Details'];
+function adminLog_(b) {
+  try {
+    if (!ACTOR) return;
+    var a = b.agent || {}, m = b.msg || {}, u = b.upload || {}, to = m.to ? (m.to.kind || '') + (m.to.list && m.to.list.length ? ': ' + m.to.list.join(', ') : '') : '';
+    var what = { adminAction: [b.op, b.user_id], adminAddAgent: ['add agent', b.logId || a.csp, [a.name, a.bank].join(', ')], adminEditAgent: ['edit agent', b.user_id, [a.name, a.mobile, a.bank].join(', ')],
+                 adminSetDefaultPass: ['default password'], adminPostMessage: ['send notification', to, m.title || m.text], adminEditMessage: ['edit notification', to, m.title || m.text],
+                 adminShowMessage: [b.show ? 'show notification' : 'hide notification', 'row ' + b.row], adminResendMessage: ['resend notification', 'row ' + b.row], adminDeleteMessage: ['delete notification', 'row ' + b.row],
+                 adminSyncMain: b.force ? ['MAIN DATA: block those who left'] : null, adminChangePass: ['own password'], adminUploadPublish: ['publish software', u.name || u.job, u.version] }[b.action];
+    if (!what) return;
+    var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName('Admin log');
+    if (!sh) { sh = ss.insertSheet('Admin log', ss.getSheets().length); sh.appendRow(LOG_HEADERS); }
+    sh.appendRow([new Date(), ACTOR.id, noFormula_(ACTOR.name), what[0], noFormula_(String(what[1] || '').slice(0, 200)), noFormula_(String(what[2] || '').slice(0, 200))]);
+    if (sh.getLastRow() > 5000) sh.deleteRows(2, 1000);
+  } catch (e) {}
+}
+function adminLogRows_() {
+  var sh = SpreadsheetApp.getActive().getSheetByName('Admin log'), n = sh ? Math.min(200, sh.getLastRow() - 1) : 0;
+  if (n < 1) return [];
+  return sh.getRange(sh.getLastRow() - n + 1, 1, n, LOG_HEADERS.length).getValues().reverse().map(function (r) {
+    return { ts: r[0] instanceof Date ? r[0].getTime() : 0, id: String(r[1]), name: String(r[2]), action: String(r[3]), target: String(r[4]), detail: String(r[5]) };
+  });
 }
 
 /** A browser where the admin logged in before gets a signed key (kept in that browser only). Wrong tries from
  *  other browsers lock only those (5 per 15 minutes, all of them together); the admin's own browser keeps its
  *  own allowance, so a stranger guessing cannot lock the admin out. */
-function adminDevKey_() { var id = Utilities.getUuid(); return id + '.' + token_('DEV', id, 'adminpage'); }
-function adminDevOk_(k) {
+function devTag_(user) { return user === String(props_().getProperty('ADMIN_USER') || '').toUpperCase() ? 'adminpage' : 'adminpage|' + user; }   // a key counts only for its own user
+function adminDevKey_(user) { var id = Utilities.getUuid(); return id + '.' + token_('DEV', id, devTag_(user)); }
+function adminDevOk_(k, user) {
   var m = /^([0-9a-f-]{36})\.([0-9a-f]{64})$/.exec(String(k || ''));
-  return m && token_('DEV', m[1], 'adminpage') === m[2] ? m[1] : '';
+  return m && token_('DEV', m[1], devTag_(user)) === m[2] ? m[1] : '';
 }
 
-function adminLogin(user, pass, dev) {
-  var cache = CacheService.getScriptCache(), devId = adminDevOk_(dev);
+/** The main admin (Script properties), or an employee: Bank = Admin in the Agents tab, with their BC Cloud User ID and
+ *  password. The first time an employee must choose an own password: {choose: true}, then again with newPass. */
+function adminLogin(user, pass, dev, newPass) {
+  user = String(user || '').trim().toUpperCase(); pass = String(pass || '');
+  var cache = CacheService.getScriptCache(), devId = adminDevOk_(dev, user);
   var key = devId ? 'fail_ADMINDEV_' + devId : 'fail_ADMINPAGE', limit = devId ? 10 : 5;
   var fails = +(cache.get(key) || 0);
   if (fails >= limit) throw new Error('Too many wrong tries. Wait 15 minutes.');
-  var p = props_();
-  if (!p.getProperty('ADMIN_PASS') || String(user || '').trim().toUpperCase() !== String(p.getProperty('ADMIN_USER')).toUpperCase()
-      || String(pass || '') !== p.getProperty('ADMIN_PASS')) {
+  var p = props_(), main = !!p.getProperty('ADMIN_PASS') && user === String(p.getProperty('ADMIN_USER')).toUpperCase(), a = null;
+  var ok = main && pass === p.getProperty('ADMIN_PASS');
+  if (!main && /^[A-Z0-9_-]{2,30}$/.test(user)) {
+    a = findAgent_(user);
+    ok = !!a && a.staff && !!effPass_(a) && pass === effPass_(a);
+  }
+  if (!ok) {
     cache.put(key, String(fails + 1), 900);
     throw new Error('Wrong admin ID or password');
   }
+  if (a && a.status === 'BLOCKED') throw new Error('This User ID is blocked.');
+  if (a && mustChange_(a)) {
+    if (!newPass) return { choose: true };
+    var bad = badOwnPass_(a, String(newPass));
+    if (bad) throw new Error(bad);
+    var lock = LockService.getScriptLock(); lock.waitLock(20000);
+    try {
+      a = findAgent_(user);                                              // rows may have moved while waiting
+      if (!a || !a.staff || a.status === 'BLOCKED' || pass !== effPass_(a)) throw new Error('Please log in again.');
+      setOwnPass_(a, String(newPass)); SpreadsheetApp.flush();
+    } finally { lock.releaseLock(); }
+    a = findAgent_(user);
+    if (!a || !staffOk_(a)) throw new Error('Please log in again.');
+  }
   cache.remove(key);
-  return { token: adminToken_(), dev: devId ? dev : adminDevKey_() };
+  return { token: a ? staffToken_(a) : adminToken_(), dev: devId ? dev : adminDevKey_(user) };
 }
 
 /** Admin changes their own password from the admin page; returns a fresh login token. */
 function adminChangePass(t, oldPass, newPass) {
   needAdmin_(t);
+  if (!isMain_()) {                                                      // an employee: the same password as in BC Cloud
+    var lock = LockService.getScriptLock(); lock.waitLock(20000);
+    try {
+      var a = findAgent_(ACTOR.id);
+      if (!a || !staffOk_(a)) throw new Error('Please log in again.');
+      if (String(oldPass || '') !== effPass_(a)) throw new Error('Current password is wrong');
+      var bad = badOwnPass_(a, String(newPass || ''));
+      if (bad) throw new Error(bad);
+      setOwnPass_(a, String(newPass)); SpreadsheetApp.flush();
+      return staffToken_(findAgent_(ACTOR.id));
+    } finally { lock.releaseLock(); }
+  }
   var p = props_();
   if (String(oldPass || '') !== p.getProperty('ADMIN_PASS')) throw new Error('Current password is wrong');
   newPass = String(newPass || '');
@@ -861,7 +955,7 @@ function adminChangePass(t, oldPass, newPass) {
   return adminToken_();
 }
 
-function waLink_(mobile, name, id, pw) {
+function waLink_(mobile, name, id, pw, staff) {
   pw = pw === DEFAULT_MARK ? defaultPass_() : plainPass_(pw);
   if (!pw) return '';                 // no password to send yet: press New password first
   var m = String(mobile || '').replace(/\D/g, '');
@@ -876,8 +970,8 @@ function waLink_(mobile, name, id, pw) {
            '🔑 *Password:* ' + pw,
            '',
            '💻 BC Cloud Application ఓపెన్ చేసి, పై User ID & Passwordతో లాగిన్ అవ్వండి.',
-           '',
-           '📥 *BC Cloud Download Link:*',
+           ''].concat(staff ? ['🛠️ *Admin page* (అదే User ID, Password):', 'https://bharathkumar60.github.io/BC-Cloud/admin.html', ''] : [],
+           ['📥 *BC Cloud Download Link:*',
            'https://github.com/Bharathkumar60/BC-Cloud/releases/latest/download/BC.Cloud.exe',
            '',
            '🖥️ పై లింక్ ద్వారా Application డౌన్లోడ్ చేసుకొని, మీ కంప్యూటర్లో ఇన్స్టాల్ చేసుకోండి.',
@@ -890,7 +984,7 @@ function waLink_(mobile, name, id, pw) {
            '',
            '🔄 మొదటిసారి లాగిన్ అయిన వెంటనే మీ సొంత Password సెట్ చేసుకోండి.',
            '',
-           '🤝 *Thank you – BC Cloud*'].join('\n');
+           '🤝 *Thank you – BC Cloud*']).join('\n');
   return 'https://wa.me/91' + m.slice(-10) + '?text=' + encodeURIComponent(t);
 }
 
@@ -927,7 +1021,9 @@ function adminData(t) {
                     locked: +(hb['fail_' + g('User ID').toUpperCase()] || 0) >= MAX_FAILS,
                     pwdefault: g('Password') === DEFAULT_MARK,
                     place: col.place.map(function (c) { return String(r[c - 1]).trim(); }).filter(String).join(', '),
-                    wa: waLink_(g('mobile'), g('name'), g('User ID'), g('Password')) });
+                    locked_admin: !isMain_() && guarded_(g('User ID'), g('bank')),
+                    wa: (guarded_(g('User ID'), g('bank')) && !isMain_()) || (isAdminBank_(g('bank')) && g('Password') === DEFAULT_MARK) ? ''      // the link holds the password
+                        : waLink_(g('mobile'), g('name'), g('User ID'), g('Password'), isAdminBank_(g('bank'))) });
     });
   }
   var msgs = [], m = SpreadsheetApp.getActive().getSheetByName('Messages');
@@ -937,7 +1033,7 @@ function adminData(t) {
       msgs.push({ row: i + 2, id: msgId_(raw[i]), ts: raw[i][0] instanceof Date ? raw[i][0].getTime() : 0, date: r[0], title: r[1], text: r[2], poster: r[3], show: String(r[4]).toUpperCase() === 'YES', video: r[5], to: parseTo_(r[6]), repeat: parseRepeat_(raw[i][7]), secs: parseSecs_(raw[i][8]) });
     });
   }
-  return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true, softwareUpload: true, softPinSet: softPinSet_(), sendTo: true, sendBank: true, views: true, repeat: true, screenTime: true, mainData: mainStatus_(),
+  return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true, softwareUpload: isMain_(), softPinSet: softPinSet_(), me: { main: isMain_(), id: ACTOR.id, name: ACTOR.name }, sendTo: true, sendBank: true, adminBank: true, views: true, repeat: true, screenTime: true, mainData: mainStatus_(),
            adminIds: String(props_().getProperty('ADMIN_IDS') || OWNER_ID) };
 }
 
@@ -956,6 +1052,7 @@ function adminAction(t, action, userId) {
   try {
     var a = findAgent_(userId);
     if (!a) throw new Error('User ID not found');
+    mayChange_(a.id, a.staff ? ADMIN_BANK : '');
     if (action !== 'block' && action !== 'delete') clearFails_([a.id], [a.pc]);   // a fresh start also ends a wrong-password lock
     if (action === 'block') a.sh.getRange(a.row, a.col.Status).setValue('BLOCKED');
     else if (action === 'unblock') a.sh.getRange(a.row, a.col.Status).setValue('ACTIVE');
@@ -970,10 +1067,17 @@ function adminAction(t, action, userId) {
       var pw = newPassword_();
       a.sh.getRange(a.row, a.col.Password).setNumberFormat('@').setValue(NEW_MARK + pw);   // first login: choose own
       var mob = a.col.mobile ? a.sh.getRange(a.row, a.col.mobile).getDisplayValue() : '';
-      return { password: pw, wa: waLink_(mob, a.name, a.id, NEW_MARK + pw) };
+      return { password: pw, wa: waLink_(mob, a.name, a.id, NEW_MARK + pw, a.staff) };
     } else throw new Error('Unknown action');
     return {};
   } finally { lock.releaseLock(); }
+}
+
+/** Bank from the admin page, for the cell: plain capitals, so nothing in it can become a formula. */
+function bankCell_(b) {
+  b = same_(b);
+  if (b && !/^[A-Z][A-Z0-9 .&()-]{1,39}$/.test(b)) throw new Error('Choose the bank');
+  return b;
 }
 
 function adminEditAgent(t, userId, f) {
@@ -982,13 +1086,21 @@ function adminEditAgent(t, userId, f) {
   try {
     var a = findAgent_(userId);
     if (!a) throw new Error('User ID not found');
-    var name = String(f.name || '').trim();
+    var name = String(f.name || '').trim(), bank = bankCell_(f.bank), out = {};
     if (!name) throw new Error('Name is needed');
-    if (a.col.name) a.sh.getRange(a.row, a.col.name).setValue(name);
+    mayChange_(a.id, a.staff ? ADMIN_BANK : ''); mayChange_('', bank);
+    if (a.col.name) a.sh.getRange(a.row, a.col.name).setValue(noFormula_(name));
     if (a.col.mobile && f.mobile !== undefined) a.sh.getRange(a.row, a.col.mobile).setNumberFormat('@').setValue(String(f.mobile || '').replace(/\D/g, ''));
-    if (a.col.bank && f.bank) a.sh.getRange(a.row, a.col.bank).setValue(String(f.bank).toUpperCase());
+    if (a.col.bank && bank) {
+      if (isAdminBank_(bank) && !a.staff) {                              // a CSP becomes an employee: a fresh password, before the rights
+        var pw = NEW_MARK + newPassword_();
+        setOwnPass_(a, pw); clearFails_([a.id], [a.pc]);
+        out = { password: plainPass_(pw), wa: waLink_(f.mobile !== undefined ? f.mobile : a.mobile, name, a.id, pw, true) };
+      }
+      a.sh.getRange(a.row, a.col.bank).setValue(bank);
+    }
     CacheService.getScriptCache().remove('groups2');           // a bank-wise notification goes by the new bank at once
-    return {};
+    return out;
   } finally { lock.releaseLock(); }
 }
 
@@ -1076,9 +1188,14 @@ function adminAddAgent(t, f) {
   needAdmin_(t);
   var name = String(f.name || '').trim(), csp = String(f.csp || '').trim().toUpperCase(), mobile = String(f.mobile || '').replace(/\D/g, '');
   if (!name) throw new Error('Name is needed');
+  if (csp && !/^[A-Z0-9_-]{2,30}$/.test(csp)) throw new Error('CSP code: only letters and numbers');
+  if (csp && csp === String(props_().getProperty('ADMIN_USER') || '').toUpperCase()) throw new Error('User ID ' + csp + ' already exists');
+  var bank = bankCell_(f.bank) || 'SBI', staff = isAdminBank_(bank);
+  mayChange_(csp, bank);
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var sh = agentsSheet_(), col = layout_(sh);
+    if (staff && !col.bank) throw new Error('The Agents tab has no Bank column');
     var id = csp;
     if (id && findAgent_(id)) throw new Error('User ID ' + id + ' already exists');
     if (!id) {
@@ -1087,15 +1204,15 @@ function adminAddAgent(t, f) {
         var m = /^BC(\d+)$/i.exec(r[0]); if (m) maxNo = Math.max(maxNo, +m[1]); });
       id = 'BC' + (maxNo + 1);
     }
-    var row = sh.getLastRow() + 1, pw = defaultPass_() ? DEFAULT_MARK : NEW_MARK + newPassword_();   // first login: choose own
-    if (col.name) sh.getRange(row, col.name).setValue(name);
+    var row = sh.getLastRow() + 1, pw = defaultPass_() && !staff ? DEFAULT_MARK : NEW_MARK + newPassword_();   // first login: choose own
+    if (col.name) sh.getRange(row, col.name).setValue(noFormula_(name));
     if (col.csp) sh.getRange(row, col.csp).setNumberFormat('@').setValue(csp);
     if (col.mobile) sh.getRange(row, col.mobile).setNumberFormat('@').setValue(mobile);
-    if (col.bank) sh.getRange(row, col.bank).setValue(String(f.bank || 'SBI').toUpperCase());
+    if (col.bank) sh.getRange(row, col.bank).setValue(bank);
     sh.getRange(row, col['User ID']).setNumberFormat('@').setValue(id);
     sh.getRange(row, col.Password).setNumberFormat('@').setValue(pw);
     sh.getRange(row, col.Status).setValue('ACTIVE');
-    var out = { id: id, password: pw === DEFAULT_MARK ? 'default (must change)' : plainPass_(pw), wa: waLink_(mobile, name, id, pw) };
+    var out = { id: id, password: pw === DEFAULT_MARK ? 'default (must change)' : plainPass_(pw), wa: waLink_(mobile, name, id, pw, staff) };
   } finally { lock.releaseLock(); }
   CacheService.getScriptCache().remove('groups2');
   try { makeWhatsAppLinks(); } catch (e) {}      // outside the lock: logins never wait for this
@@ -1144,6 +1261,7 @@ function adminSetDefaultPass(t, pass) {
       var pws = v.map(function (r) { return [r[col.Password - 1]]; });
       v.forEach(function (r, i) {
         if (!String(r[col['User ID'] - 1]).trim()) return;
+        if (col.bank && isAdminBank_(r[col.bank - 1])) { kept++; return; }      // an employee never gets the password every CSP knows
         if (pws[i][0] === DEFAULT_MARK) { already++; return; }
         if (String(r[col['PC ID'] - 1]).trim()) { kept++; return; }    // already logged in: keeps own password
         pws[i][0] = DEFAULT_MARK; moved++;
@@ -1245,7 +1363,7 @@ function needSoftPin_(pin) {
 }
 /** Check the PIN (opening the page), set it the first time, or change it (old PIN needed). */
 function adminSoftPin(t, pin, newPin) {
-  needAdmin_(t);
+  needMain_(t, 'Only the main admin can use the Software page.');
   if (newPin !== undefined && newPin !== null && newPin !== '') {
     newPin = String(newPin);
     if (!/^[0-9]{4,12}$/.test(newPin)) throw new Error('PIN must be 4 to 12 digits.');
@@ -1260,7 +1378,7 @@ function adminSoftPin(t, pin, newPin) {
 
 /** Step 1: a Drive upload link the admin page sends the file to (the file never passes through this script). */
 function adminUploadStart(t, f, pin) {
-  needAdmin_(t); needSoftPin_(pin);
+  needMain_(t, 'Only the main admin can use the Software page.'); needSoftPin_(pin);
   var name = String(f.name || '').trim(), size = +f.size || 0;
   if (!/^[A-Za-z0-9._()\ +-]{3,120}\.(exe|msi|zip)$/i.test(name)) throw new Error('Choose an .exe, .msi or .zip file (simple file name, no special characters).');
   if (size < 1024 || size > 1500 * 1024 * 1024) throw new Error('File size must be under 1.5 GB.');
@@ -1277,7 +1395,7 @@ function adminUploadStart(t, f, pin) {
 
 /** Step 2: the file is in Drive. Share it for the GitHub job only and queue the check. */
 function adminUploadCheck(t, f, pin) {
-  needAdmin_(t); needSoftPin_(pin);
+  needMain_(t, 'Only the main admin can use the Software page.'); needSoftPin_(pin);
   var id = String(f.fileId || ''), pkg = String(f.pkg || '').trim().toLowerCase();
   if (!/^[A-Za-z0-9_-]{20,}$/.test(id)) throw new Error('Upload not found');
   if (!/^[a-z0-9-]{2,40}$/.test(pkg)) throw new Error('Choose the software');
@@ -1295,7 +1413,7 @@ function adminUploadCheck(t, f, pin) {
 
 /** The check's result (staging/<job>.json on the staging branch), or {status:'checking'}. */
 function adminUploadStatus(t, job) {
-  needAdmin_(t);
+  needMain_(t, 'Only the main admin can use the Software page.');
   job = String(job || '');
   if (!/^[a-z0-9-]{6,40}$/.test(job)) throw new Error('Bad job');
   var r = UrlFetchApp.fetch('https://raw.githubusercontent.com/' + GH_REPO + '/staging/staging/' + job + '.json?t=' + Date.now(),
@@ -1317,7 +1435,7 @@ function adminUploadStatus(t, job) {
 
 /** Step 3: the admin checked name and version: queue it for the software list. */
 function adminUploadPublish(t, f, pin) {
-  needAdmin_(t); needSoftPin_(pin);
+  needMain_(t, 'Only the main admin can use the Software page.'); needSoftPin_(pin);
   var job = String(f.job || ''), version = String(f.version || '').trim();
   if (!/^[a-z0-9-]{6,40}$/.test(job)) throw new Error('Bad job');
   if (!/^[0-9A-Za-z][0-9A-Za-z.\-_ ]{0,40}$/.test(version)) throw new Error('Type the version');
@@ -1352,9 +1470,17 @@ function testUploadFlow() {
 function authorizeUploads() { uploadFolder_(); UrlFetchApp.fetch('https://raw.githubusercontent.com/' + GH_REPO + '/main/README.md', { muteHttpExceptions: true }); }
 
 function adminApi_(b) {
+  ACTOR = null;
+  var r = adminDo_(b);
+  if (r.ok) { if (b.action === 'adminAddAgent') b.logId = r.data.id; adminLog_(b); }
+  return r;
+}
+function adminDo_(b) {
   try {
     switch (b.action) {
-      case 'adminLogin': var li = adminLogin(b.user, b.pass, b.dev); return { ok: true, token: li.token, dev: li.dev };
+      case 'adminLogin': var li = adminLogin(b.user, b.pass, b.dev, b.new_pass);
+        if (li.choose) return { ok: false, choose: true, message: 'Choose your own password first (8 characters or more).' };
+        return { ok: true, token: li.token, dev: li.dev };
       case 'adminData': return { ok: true, data: adminData(b.token) };
       case 'adminSetDefaultPass': return { ok: true, data: adminSetDefaultPass(b.token, b.pass) };
       case 'adminAction': return { ok: true, data: adminAction(b.token, b.op, b.user_id) };

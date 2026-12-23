@@ -207,9 +207,10 @@ def main():
     pump(5); click(wins()[0]._xbtn); pump(1)
     first = view("repeat-1")
     for turn in range(2):
-        s = came(wait + 8)
-        print("repeat", turn, "came again after", s, "s, front:", fg(), flush=True)
-        if not wait - 3 <= s:
+        closed = app._repeat_at["repeat-1"]              # when BC Cloud saw it close: the wait counts from here
+        s = came(wait + 8) and round(app._repeat_at["repeat-1"] - closed, 1)
+        print("repeat", turn, "came again", s, "s after it closed, front:", fg(), flush=True)
+        if not wait <= s <= wait + 7:                    # looked at every 5 s
             bad.append(f"repeat {turn}: came after {s} s")
         if NT and turn and fg() != "BANK PAGE":
             bad.append(f"repeat: took the keyboard ({fg()!r})")

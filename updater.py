@@ -192,6 +192,11 @@ class Manifest:
         return [p for p in self.packages if bank_id in p.banks or "common" in p.banks]
 
 
+# full names, as they may stand next to a KO code in the sheet
+BANK_NAMES = {"statebankofindia": "sbi", "bankofbaroda": "bob", "bankofindia": "boi", "punjabnationalbank": "pnb",
+              "idbibank": "idbi", "indianbank": "indian"}
+
+
 def bank_id(m: "Manifest | None", name: str) -> str:
     """Update-list id of the bank the login server names ("BOB", "Bank of Baroda"). No name = SBI, as always.
     A bank that is not in the list gets its own (unknown) id: only the common software, never SBI's."""
@@ -201,7 +206,7 @@ def bank_id(m: "Manifest | None", name: str) -> str:
     for b in (m.banks if m else []):
         if key in (b["id"], re.sub(r"[^a-z]", "", b.get("name", "").lower())):
             return b["id"]
-    return key
+    return BANK_NAMES.get(key, key)
 
 
 MY_DEVICES_FILE = ROOT / "my_devices.json"

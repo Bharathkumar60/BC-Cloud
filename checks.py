@@ -78,9 +78,20 @@ def rd_port(key: str) -> dict:
     return _row(name, "warn", "No answer. Restart the fingerprint service.", "service:" + key)
 
 
-def run(needed: set[str], pending: int) -> list[dict]:
-    """needed: package ids this PC uses. pending: how many of them must be installed or updated."""
-    jobs = [internet, lambda: [disk()],
+def login_ready(bank: str, needs: list[tuple[str, bool]]) -> list[dict]:
+    """Is all the software there that this bank's login asks for? needs: (name, installed)."""
+    if not needs:
+        return []
+    missing = [n for n, ok in needs if not ok]
+    if missing:
+        return [_row(f"{bank} login", "bad", "Not installed: " + ", ".join(missing), "dashboard")]
+    return [_row(f"{bank} login", "ok", "Everything it needs is installed: " + ", ".join(n for n, _ in needs))]
+
+
+def run(needed: set[str], pending: int, bank: str = "", login: list[tuple[str, bool]] | None = None) -> list[dict]:
+    """needed: package ids this PC uses. pending: how many of them must be installed or updated.
+    bank, login: see login_ready."""
+    jobs = [lambda: login_ready(bank, login or []), internet, lambda: [disk()],
             lambda: [_row("Bank software", "bad", f"{pending} to install or update", "dashboard") if pending else
                      _row("Bank software", "ok", "All installed and up to date")]]
     rd = [(label, key) for label, key in (("Fingerprint service (Morpho)", "l1rd"),

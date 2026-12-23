@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import queue
+import re
 import shutil
 import subprocess
 import sys
@@ -63,13 +64,25 @@ QUICK_LINKS = (
     ("link_bc.png", "BC Cloud", "https://www.bccloud.in/"),
     ("link_b.png", "SBI BC Portal", "http://sbibc.csccloud.in/vle/login.jsp"),
 )
-# Dashboard links of the other banks. No picture yet: the tile shows the first letter. IDBI and BOI have no confirmed address.
+# Quick Links and desktop icons of the other banks. IDBI, Bank of India and Indian Bank have no confirmed login address.
 BANK_LINKS = {
-    "bob": (("", "BOB Kiosk", KIOSK_URLS["Bank of Baroda Kiosk"]), QUICK_LINKS[1]),
-    "pnb": (("", "PNB Kiosk", KIOSK_URLS["PNB Bank Kiosk"]), QUICK_LINKS[1]),
+    "bob": (("link_bobkiosk.png", "BOB Kiosk", KIOSK_URLS["Bank of Baroda Kiosk"]), QUICK_LINKS[1]),
+    "pnb": (("link_pnbkiosk.png", "PNB Kiosk", KIOSK_URLS["PNB Bank Kiosk"]), QUICK_LINKS[1]),
     "idbi": (QUICK_LINKS[1],),
     "boi": (QUICK_LINKS[1],),
+    "indian": (QUICK_LINKS[1],),
 }
+ALL_LINKS = tuple(dict.fromkeys(QUICK_LINKS + tuple(x for links in BANK_LINKS.values() for x in links)))
+# What a bank's login page asks for on the PC. "rd" = the RD service of any fingerprint device.
+LOGIN_NEEDS = {
+    "sbi": ("ch341", "periservices", "rd"),
+    "bob": ("bob-periservices", "rd"),
+    "boi": ("boi-periservices", "rd"),
+    "pnb": ("pnb-iwinnac", "rd"),
+    "idbi": ("idbi-iwinnac", "rd"),
+    "indian": ("indian-iwinnac", "rd"),
+}
+ADMIN_BANK_FILE = up.ROOT / "admin_bank.json"      # the bank RD looks at (only with the admin's User ID)
 # desktop name for each quick link ("BC Cloud" is already the app's own icon, so the website gets another name)
 QUICK_LINK_DESKTOP = {"SBI Kiosk": "SBI Kiosk", "BC Cloud": "BC Cloud Website", "SBI BC Portal": "SBI BC Portal"}
 
@@ -164,13 +177,14 @@ class App(tk.Tk):
         self.minsize(900, 560)
         self.configure(bg=C["bg"])
         self.logo = load_image("bc_cloud_logo.png", 2)
-        self.link_imgs = {f: load_image(f, 2) for f, _, _ in QUICK_LINKS}
+        self.link_imgs = {f: load_image(f, 2) for f, _, _ in ALL_LINKS}
 
         self.log_path = up.setup_logging()
         self.events: "queue.Queue[tuple]" = queue.Queue()
         self.busy = False
         self.manifest: up.Manifest | None = None
         self.statuses: dict[str, up.Status] = {}
+        self.login_have: dict[str, bool] = {}        # LOGIN_NEEDS id -> is it on this PC
         self.page = "Dashboard"
         self.selected: set[str] = set()              # package ids ticked on the dashboard
         self.bank = tk.StringVar(value="sbi")
@@ -396,7 +410,7 @@ class App(tk.Tk):
         """The bank of the logged-in KO code, as the login server gives it (SBI until someone logs in).
         While BC Cloud is still starting, the saved login tells it: a desktop icon can be clicked before that."""
         s = self.session or auth.load()
-        return (s.bank if s else "").strip().upper() or "SBI"
+        return admin_bank(s) or (s.bank if s else "").strip().upper() or "SBI"
 
     def is_admin(self) -> bool:
         """RD's own User ID, as the login server says (the saved login while BC Cloud is still starting)."""
@@ -410,6 +424,31 @@ class App(tk.Tk):
         """The package of a Device Tools card. PeriServices: each bank has its own; None = this bank has none."""
         return next((p for p in self.packages(self.bank_key()) if p.id == pid
                      or (pid == "periservices" and p.id.endswith("-periservices"))), None)
+
+    def bank_title(self) -> str:
+        return next((b.get("name", b["id"]) for b in (self.manifest.banks if self.manifest else [])
+                     if b["id"] == self.bank_key()), self.bank_name())
+
+    def pick_bank(self, bank: str) -> None:
+        """Only for the admin's User ID: look at BC Cloud as a CSP of this bank sees it."""
+        if not self.is_admin() or bank == self.bank_key():
+            return
+        try:
+            ADMIN_BANK_FILE.write_text(json.dumps({"bank": bank}), encoding="utf-8")
+        except OSError as e:
+            up.log.warning("admin bank: %s", e)
+        self.selected.clear()
+        self.check_rows = None
+        self._bank_labels()
+        self.route(self.page)
+        threading.Thread(target=make_quick_link_shortcuts, daemon=True).start()
+
+    def login_needs(self) -> list[tuple[str, bool]]:
+        """What the login page of this bank asks for, and whether it is on this PC. Empty: not known yet."""
+        if not self.login_have or not self.manifest:
+            return []
+        names = {p.id: p.name for p in self.manifest.packages} | {"rd": "Fingerprint RD Service"}
+        return [(names[i], self.login_have.get(i, False)) for i in LOGIN_NEEDS.get(self.bank_key(), ()) if i in names]
 
     def _follow_bank(self) -> None:
         """The software list is always the one of the logged-in KO code's own bank."""
@@ -591,8 +630,17 @@ class App(tk.Tk):
         left.pack(side="left", fill="both", expand=True, padx=12, pady=9)
         tk.Label(left, text=T("Welcome to BC Cloud"), bg="#DDF1FF", fg="#092F72", font=("Segoe UI", 16, "bold")).pack(
             anchor="w")
-        tk.Label(left, text=T("Detect • Compare • Download • Install • Repair"), bg="#DDF1FF", fg=C["text"],
-                 font=("Segoe UI", 9)).pack(anchor="w", pady=(3, 0))
+        needs = self.login_needs()
+        if needs:
+            line = tk.Frame(left, bg="#DDF1FF")
+            line.pack(anchor="w", pady=(3, 0))
+            tk.Label(line, text=T("Needed for login:"), bg="#DDF1FF", fg=C["text"], font=("Segoe UI", 9)).pack(side="left")
+            for n, ok in needs:
+                tk.Label(line, text=f"{'✓' if ok else '✕'} {short_name(n)}", bg="#DDF1FF", fg=C["green" if ok else "red"],
+                         font=("Segoe UI Semibold", 9)).pack(side="left", padx=(6, 0))
+        else:
+            tk.Label(left, text=T("Detect • Compare • Download • Install • Repair"), bg="#DDF1FF", fg=C["text"],
+                     font=("Segoe UI", 9)).pack(anchor="w", pady=(3, 0))
         actions = tk.Frame(hero, bg="#DDF1FF")
         actions.pack(side="right", padx=6, pady=8)
         self.button(actions, "CHECK UPDATES", self.check_now, True).pack(side="left", padx=3)
@@ -626,9 +674,15 @@ class App(tk.Tk):
         top.pack(fill="x")
         tk.Label(top, text=T("Software & Device Status"), bg="white", fg=C["text"],
                  font=("Segoe UI Semibold", 9)).pack(side="left", padx=8, pady=(6, 3))
-        name = next((b.get("name", b["id"]) for b in (self.manifest.banks if self.manifest else [])
-                     if b["id"] == self.bank_key()), self.bank_name())      # by KO code: nothing to pick wrongly
-        tk.Label(top, text=name, bg="white", fg=C["text"], font=("Segoe UI Semibold", 9)).pack(side="right", padx=(2, 8))
+        if self.is_admin() and self.manifest:
+            banks = {b.get("name", b["id"]): b["id"] for b in self.manifest.banks}
+            box_ = ttk.Combobox(top, values=list(banks), state="readonly", width=14, font=("Segoe UI", 8))
+            box_.set(self.bank_title())
+            box_.bind("<<ComboboxSelected>>", lambda e: self.after_idle(self.pick_bank, banks[box_.get()]))
+            box_.pack(side="right", padx=(2, 8), pady=(4, 1))
+        else:                                        # by KO code: nothing to pick wrongly
+            tk.Label(top, text=self.bank_title(), bg="white", fg=C["text"], font=("Segoe UI Semibold", 9)).pack(
+                side="right", padx=(2, 8))
         tk.Label(top, text=T("Bank:"), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(side="right")
         sel_btns = tk.Frame(top, bg="white")
         sel_btns.pack(side="right", padx=(0, 14))
@@ -962,6 +1016,10 @@ class App(tk.Tk):
         self.button(f, "Clear Cookies & Cache", self.clear_cookies, True).pack(anchor="w", padx=14, pady=(0, 14))
         row = tk.Frame(self.content, bg=C["bg"])
         row.pack(anchor="w", pady=8)
+        if self.bank_key() != "sbi":
+            for _, label, url in BANK_LINKS.get(self.bank_key(), ()):
+                self.button(row, label, lambda u=url: self.open_link(u), False).pack(side="left", padx=(0, 8))
+            return
         self.button(row, "Open SBI Kiosk (NEW)", lambda: self.open_link(KIOSK_URLS["SBI Kiosk (NEW)"]),
                     False).pack(side="left", padx=(0, 8))
         self.button(row, "SBI Kiosk in normal browser", lambda: self.open_link(KIOSK_URLS["SBI Kiosk (NEW)"], True),
@@ -1018,8 +1076,10 @@ class App(tk.Tk):
         needed = {p.id for p in mine}
         pending = sum(1 for p in mine if self.statuses.get(p.id) and self.statuses[p.id].needs_action)
 
+        bank, needs = self.bank_title(), self.login_needs()
+
         def work():
-            self.events.put(("call", self._checks_done, checks.run(needed, pending)))
+            self.events.put(("call", self._checks_done, checks.run(needed, pending, bank, needs)))
         threading.Thread(target=work, daemon=True).start()
         if self.page == "System Check":
             self.after_idle(self.route, "System Check")
@@ -1290,7 +1350,7 @@ class App(tk.Tk):
         return auth.may_open(self.session)
 
     def _icon_denied(self, key: str) -> None:
-        name = next((QUICK_LINK_DESKTOP.get(label, label) for png, label, _ in QUICK_LINKS
+        name = next((QUICK_LINK_DESKTOP.get(label, label) for png, label, _ in ALL_LINKS
                      if desklinks.key_of(png) == key), "this")
         self.events.put(("call", self._ask_login_for, name))
 
@@ -1323,7 +1383,9 @@ class App(tk.Tk):
                 make_quick_link_shortcuts()
             except Exception as e:  # noqa: BLE001
                 up.log.warning("desktop icons: %s", e)
-        self.events.put(("checked", m, {p.id: up.package_status(p, apps) for p in m.packages}))
+        statuses = {p.id: up.package_status(p, apps) for p in m.packages}
+        self.login_have = login_have(m, statuses)
+        self.events.put(("checked", m, statuses))
 
     # ------------------------------------------------------------------ login (User ID + password + PC lock)
     def _check_login(self, m: up.Manifest) -> None:
@@ -2049,11 +2111,40 @@ def save_kiosk_cfg(cfg: dict | None) -> None:
         up.log.warning("kiosk settings: %s", e)
 
 
+def admin_bank(s: auth.Session | None) -> str:
+    """The bank the admin picked at the top. A CSP has no such choice: the KO code's bank counts."""
+    if not (s and s.admin):
+        return ""
+    try:
+        return str(json.loads(ADMIN_BANK_FILE.read_text(encoding="utf-8")).get("bank") or "").upper()
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
+def login_have(m: up.Manifest, statuses: dict) -> dict[str, bool]:
+    """Worker thread. Is each thing of LOGIN_NEEDS on this PC? The other bank's PeriServices does not count."""
+    out = {}
+    for p in m.packages:
+        st = statuses.get(p.id)
+        out[p.id] = bool(st and st.installed and (not p.own_versions or re.search(p.own_versions, st.installed)))
+        if p.id == "ch341" and not out[p.id]:
+            out[p.id] = kioskgate.gps_ready(p, st)
+    out["rd"] = bool(kioskgate.rd_services())
+    return out
+
+
+def short_name(name: str) -> str:
+    """"BOB PeriServices" -> "PeriServices": the bank is known, the line at the top is short."""
+    return "GPS" if name.startswith("GPS") else "RD Service" if name.startswith("Fingerprint") else name.split()[-1]
+
+
 def make_quick_link_shortcuts() -> None:
     """Dashboard Quick Links as desktop icons with their own logos: there while a CSP is logged in, removed otherwise."""
     if os.name != "nt":
         return
-    desklinks.sync([(png, QUICK_LINK_DESKTOP.get(label, label), url) for png, label, url in QUICK_LINKS],
+    s = auth.load()
+    links = BANK_LINKS.get(up.bank_id(None, admin_bank(s) or (s.bank if s else "")), QUICK_LINKS)
+    desklinks.sync([(png, QUICK_LINK_DESKTOP.get(label, label), url) for png, label, url in links],
                    resource_path, load_kiosk_cfg())
 
 

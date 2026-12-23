@@ -200,6 +200,10 @@ def _make_all(links, resource, kcfg: dict | None) -> None:
     kexe = kiosk.browser() if kcfg else None
     cmd = os.path.join(os.environ.get("windir", r"C:\Windows"), "System32", "cmd.exe")
     explorer = os.path.join(os.environ.get("windir", r"C:\Windows"), "explorer.exe")
+    rundll = os.path.join(os.environ.get("windir", r"C:\Windows"), "System32", "rundll32.exe")
+    for f in LINKS.glob("*.dat"):            # of another bank (another CSP logged in on this PC)
+        if f.stem not in {key_of(png) for png, _, _ in links}:
+            _unlink(f)
     for png, name, url in links:
         key, lnk = key_of(png), PUBLIC_DESKTOP / f"{name}.lnk"
         dat, src = LINKS / f"{key}.dat", resource(png.replace(".png", ".ico"))
@@ -223,6 +227,8 @@ def _make_all(links, resource, kcfg: dict | None) -> None:
         if as_kiosk:
             kiosk.prepare()
             made = _make_lnk(tmp, str(kexe), kiosk.arg_line(kcfg), ico, "SBI Kiosk (cleared after use)", str(kexe.parent))
+        elif "?" in url:                     # explorer opens the Documents folder for an address with "?" and "="
+            made = _make_lnk(tmp, rundll, f"url.dll,FileProtocolHandler {url}", ico, name)
         else:
             made = _make_lnk(tmp, explorer, f'"{url}"', ico, name)
         if not made:

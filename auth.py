@@ -298,7 +298,7 @@ REPORT_QUEUE = up.ROOT / "report_queue.json"
 
 def queue_event(kind: str, item: str = "", version: str = "", ok: bool = True, detail: str = "",
                 rating: int = 0) -> None:
-    """Remember one event (open / install / uninstall / rating); sent with flush_events()."""
+    """Remember one event (open / install / uninstall / rating / feedback); sent with flush_events()."""
     try:
         q = json.loads(REPORT_QUEUE.read_text("utf-8"))
         if not isinstance(q, list):
@@ -306,7 +306,7 @@ def queue_event(kind: str, item: str = "", version: str = "", ok: bool = True, d
     except (OSError, ValueError):
         q = []
     q.append({"t": int(time.time()), "type": kind, "item": item[:80], "ver": version[:40], "ok": bool(ok),
-              "detail": detail[:200], "rating": int(rating)})
+              "detail": detail[:500], "rating": int(rating)})
     try:
         up.ROOT.mkdir(parents=True, exist_ok=True)
         REPORT_QUEUE.write_text(json.dumps(q[-200:]), encoding="utf-8")

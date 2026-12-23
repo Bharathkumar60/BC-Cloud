@@ -23,6 +23,7 @@ from tkinter import ttk, messagebox
 
 import updater as up
 import palette
+import rating
 import whatsnew
 import tools
 import auth
@@ -88,7 +89,7 @@ QUICK_LINK_DESKTOP = {"SBI Kiosk": "SBI Kiosk", "BC Cloud": "BC Cloud Website", 
 
 C = dict(palette.SBI)                              # changed in place to the colours of the bank (App._follow_bank)
 NAV = (("⌂", "Dashboard"), ("⇩", "Software"), ("▣", "Drivers"), ("✉", "Notifications"), ("⚒", "Device Tools"),
-       ("◎", "Browser & Cookies"), ("✓", "System Check"), ("☻", "Profile"),
+       ("◎", "Browser & Cookies"), ("✓", "System Check"), ("☻", "Profile"), ("★", "Feedback"),
        ("⚙", "Settings"), ("ⓘ", "About"))
 # About page, when the update list has no "about" of its own (the list can change these without a new BC Cloud)
 # "started" is empty until the maker confirms the date: its box is then left out
@@ -192,6 +193,12 @@ class App(tk.Tk):
         self.after(REPEAT_CHECK_MS, self._repeat_messages)
         self.overlay: lockui.LoginOverlay | None = None
         self.notice: lockui.NoticeOverlay | None = None    # "I agree", once on every PC
+        self.rate: rating.Question | None = None     # the star rating over the window
+        self._rate_draft: dict = {}
+        self._fb_draft: dict = {}                    # the Feedback page: what is typed and not sent yet
+        self._fb_form: rating.Form | None = None
+        self._fb_thanks = False
+        self._just_installed = False
         self.about_tab = "new"
         self.msg_win: tk.Toplevel | None = None
 
@@ -562,6 +569,8 @@ class App(tk.Tk):
             self.overlay.restore(keep)
         if self.notice:
             self._show_notice()
+        if self.rate:
+            self.ask_rating()
         if self.update_card is not None:
             self.show_update_card(*self._upd_args)
 
@@ -579,7 +588,7 @@ class App(tk.Tk):
                  "Drivers": self.show_drivers, "Kiosk Portals": self.show_kiosk_portals,
                  "Community": self.show_community, "Browser & Cookies": self.show_browser_tools,
                  "System Check": self.show_system, "Updates": self.show_updates, "Settings": self.show_settings,
-                 "Notifications": self.show_notifications, "Profile": self.show_profile, "About": self.show_about}
+                 "Notifications": self.show_notifications, "Profile": self.show_profile, "Feedback": self.show_feedback, "About": self.show_about}
         if name in DEVICE_PAGES:
             self.show_device(name)
         else:
@@ -1621,6 +1630,7 @@ class App(tk.Tk):
         if up.my_devices() is None and self.manifest and not getattr(self, "_asked_devices", False):
             self._asked_devices = True
             self.choose_devices(first_time=True)
+        self._rate_if_due()
 
     def _show_notice(self) -> None:
         if self.notice:
@@ -1646,22 +1656,77 @@ class App(tk.Tk):
         if url and s_:
             threading.Thread(target=auth.flush_events, args=(url, s_), daemon=True).start()
 
+    def _rate_if_due(self) -> None:
+        """The star rating when it is time for it, but never over an installation or another question."""
+        if self.locked() or self.overlay or self.hidden or self.notice or self.rate or self.is_admin() or not self.session:
+            return
+        if not rating.due(self.session.user_id, self._just_installed):
+            return
+        if self.busy or (self.install_win and self.install_win.winfo_exists()) or self.tk.call("grab", "current") or \
+                (self.page == "Feedback" and self._fb_draft.get("text")):
+            self._rate_soon()
+            return
+        self.ask_rating()
+
+    def _rate_soon(self) -> None:
+        """Look again in a moment (one timer at a time)."""
+        if getattr(self, "_rate_timer", None):
+            self.after_cancel(self._rate_timer)
+
+        def again():
+            self._rate_timer = None
+            self._rate_if_due()
+        self._rate_timer = self.after(2000, again)
+
     def ask_rating(self) -> None:
-        """After a successful install: 1-5 stars, at most once a day."""
-        f = up.ROOT / "last_rating.txt"
-        try:
-            if time.time() - float(f.read_text()) < 24 * 3600:
-                return
-        except (OSError, ValueError):
-            pass
-        stars = lockui.ask_rating(self, C)
-        try:
-            f.write_text(str(time.time()))
-        except OSError:
-            pass
-        if stars:
-            auth.queue_event("rating", "BC Cloud", up.APP_VERSION, rating=stars)
-            self.flush_report()
+        if self.rate:
+            self.rate.destroy()
+        self.rate = rating.Question(self, C, self._rate_draft, self._rated, lambda parent: lockui.language_switch(
+            parent, C["bg"], C["muted"], C["blue"], self.set_language))
+
+    def close_rating(self) -> None:
+        if self.rate:
+            self.rate.destroy()
+            self.rate = None
+        self._rate_draft.clear()
+
+    def _rated(self, stars: int, detail: str) -> None:
+        self.close_rating()
+        self._send_feedback(stars, detail)
+        self.set_status("Thank you for your rating.")
+
+    def _send_feedback(self, stars: int, detail: str) -> None:
+        """To the admin page. Kept on the PC and sent later when there is no internet."""
+        if stars and self.session:
+            rating.save(self.session.user_id, stars)
+            self._just_installed = False
+        auth.queue_event("rating" if stars else "feedback", "BC Cloud", up.APP_VERSION, detail=detail, rating=stars)
+        self.flush_report()
+
+    def show_feedback(self) -> None:
+        """At any time: stars if the agent wants, and what they want to tell the admin."""
+        if not self._clicked and self._fb_form and self._fb_form.winfo_exists():
+            return                                   # a refresh by BC Cloud itself: leave the agent typing
+        if self._clicked:
+            self._fb_thanks = False
+        self.clear()
+        self.heading("Feedback", "Tell us about a problem, or what you want in BC Cloud.")
+        f = self.card()
+        if self._fb_thanks:
+            self._fb_form = None
+            tk.Label(f, text="✓ " + T("Thank you. Your feedback goes to the BC Cloud admin."), bg="white", fg=C["green"],
+                     font=("Segoe UI Semibold", 12), wraplength=640, justify="left").pack(anchor="w", padx=18, pady=(18, 10))
+            self.button(f, "Write again", lambda: self.route("Feedback", clicked=True), False).pack(
+                anchor="w", padx=18, pady=(0, 18))
+            return
+
+        def done(stars, detail):
+            self._send_feedback(stars, detail)
+            self._fb_thanks = True
+            self._fb_form = None
+            self.route("Feedback")
+        self._fb_form = rating.Form(f, C, self._fb_draft, done, page=True)
+        self._fb_form.pack(fill="x", padx=18, pady=(8, 14))
 
     def locked(self) -> bool:
         return bool(self.lock_url) and self.session is None
@@ -1675,6 +1740,9 @@ class App(tk.Tk):
             if self.notice:
                 self.notice.destroy()
                 self.notice = None
+            self.close_rating()
+            self._fb_draft.clear()
+            self._just_installed = False
             self.show_login("")
             threading.Thread(target=make_quick_link_shortcuts, daemon=True).start()    # takes the icons away
 
@@ -1727,6 +1795,7 @@ class App(tk.Tk):
         else:
             self.hide_update_card()
         self.route(self.page)
+        self._rate_soon()                                # also in a window that stays open for days
         if up.my_devices() is None and not self.locked() and not self.hidden and not getattr(self, "_asked_devices", False):
             self.after(700, self.first_questions)
             return
@@ -1866,8 +1935,9 @@ class App(tk.Tk):
         failed = [(p, r) for p, r in results if not r.ok]
         self.flush_report()
         self.gate.installed()
-        if any(r.ok for _, r in results) and not self.hidden:
-            self.after(1500, self.ask_rating)
+        if any(r.ok for _, r in results):
+            self._just_installed = True
+            self._rate_soon()                            # when the window of the installation is closed
         reboot = any(r.reboot for _, r in results)
         if self.install_win and self.install_win.winfo_exists():
             if failed:

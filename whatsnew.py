@@ -4,6 +4,7 @@ Telugu of every line."""
 VERSIONS = (
     ("1.0.22", (
         "BC Cloud has the colours of your own bank.",
+        "Give stars to BC Cloud and tell us what is wrong. The new Feedback page is always in the menu.",
         "Old notifications no longer pop up when the PC was off for days; they are under the bell.",
     )),
     ("1.0.21", (

@@ -29,7 +29,7 @@ def texts(node):
 
 
 def used():
-    for name in ("bc_cloud.py", "lockui.py", "checks.py", "kioskgate.py"):
+    for name in ("bc_cloud.py", "lockui.py", "checks.py", "kioskgate.py", "rating.py"):
         tree = ast.parse((ROOT / name).read_text("utf-8"))
         skip = {id(n) for f in ast.walk(tree) if isinstance(f, ast.FunctionDef) and f.name in OLD for n in ast.walk(f)}
         for n in ast.walk(tree):
@@ -51,11 +51,13 @@ class Telugu(unittest.TestCase):
     def test_nothing_is_missing(self):
         import bc_cloud
         import lockui
+        import rating
         import whatsnew
         missing = []
         lang._now["lang"] = "te"
         every = list(used()) + [("NAV", 0, n) for _, n in bc_cloud.NAV] + [("status", 0, s) for s in bc_cloud.STATUS_TEXT.values()] + \
-            [("whatsnew", 0, t) for v in whatsnew.VERSIONS for t in v[1]] + [("notice", 0, t) for t in lockui.NoticeOverlay.LINES]
+            [("whatsnew", 0, t) for v in whatsnew.VERSIONS for t in v[1]] + [("notice", 0, t) for t in lockui.NoticeOverlay.LINES] + \
+            [("reason", 0, t) for t in rating.REASONS]
         for file, line, text in every:
             sample = text.replace("{}", "7")
             for part in sample.split("\n"):

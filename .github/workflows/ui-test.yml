@@ -21,3 +21,16 @@ jobs:
         if: always()
         shell: bash
         run: for f in screens/*.png; do echo "PIC $(basename "$f") $(base64 -w0 "$f")"; done
+  screens:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pillow certifi pystray
+      - run: python -X utf8 ci/screens_ui.py
+      - name: Pictures in the log
+        if: always()
+        shell: bash
+        run: for f in screens/*.png; do echo "PIC $(basename "$f") $(base64 -w0 "$f")"; done

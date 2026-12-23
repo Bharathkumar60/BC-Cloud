@@ -12,6 +12,8 @@ from tkinter import ttk
 
 import auth
 import updater as up
+import lang
+from lang import T
 
 SEEN_FILE = up.ROOT / "messages_seen.json"
 POSTERS = up.ROOT / "posters"
@@ -117,124 +119,172 @@ def white_logo(path, height: int):
         return None
 
 
+def language_switch(parent, bg: str, fg: str, on: str, choose) -> tk.Frame:
+    """Small "English | తెలుగు" switch. choose(code) is called with the picked language."""
+    f = tk.Frame(parent, bg=bg)
+    for code, name in lang.LANGS:
+        now = code == lang.current()
+        tk.Button(f, text=name, command=lambda c=code: f.after_idle(choose, c), bg=on if now else bg,
+                  fg="white" if now else fg, activebackground=on, activeforeground="white", bd=0, relief="flat",
+                  highlightthickness=0, padx=9, pady=2, cursor="hand2",
+                  font=("Segoe UI Semibold", 8)).pack(side="left")
+    return f
+
+
 class LoginOverlay(tk.Frame):
-    """Covers BC Cloud until the PC is logged in. The window shrinks to a small card
-    (about visiting-card size): logo band, User ID, Password, Log in."""
+    """Covers the whole BC Cloud window until the PC is logged in: a blue brand panel on the
+    left, the login form on the right."""
+
+    FEATURES = ("Automatic software & driver updates", "Morpho RD, PeriServices, GPS in one place",
+                "Messages and posters from BC Cloud admin", "Your ID is locked to this PC for safety")
 
     def __init__(self, app, colors: dict, logo=None, logo_path=None):
-        super().__init__(app, bg="white")
+        super().__init__(app, bg=colors["navy"])
         self.app, self.C = app, colors
         self.place(relx=0, rely=0, relwidth=1, relheight=1)
         self.lift()
         self._imgs = []
-        band = tk.Canvas(self, bg="white", height=78, highlightthickness=0)
-        band.pack(fill="x")
-        self._logo = logo                                  # the normal blue BC Cloud logo (no Pillow needed)
-        try:
-            self._logo = tk.PhotoImage(file=str(logo_path)).subsample(3, 3)   # 120 x 40 for the small card
-        except Exception:  # noqa: BLE001
-            pass
-        self.band = band
-        band.bind("<Configure>", self._draw_band)
-        box = tk.Frame(self, bg="white")
-        box.pack(fill="both", expand=True, padx=24, pady=(10, 0))
-        self.info = tk.Label(box, text="Checking your login…", bg="white", fg=colors["muted"], font=("Segoe UI", 8),
-                             wraplength=270, justify="center")
-        self.info.pack(fill="x", pady=(0, 8))
+        # left: brand panel drawn on a canvas (soft gradient + cloud shapes)
+        self.side = tk.Canvas(self, bg=colors["navy"], highlightthickness=0)
+        self.side.place(relx=0, rely=0, relwidth=0.46, relheight=1)
+        wl = white_logo(logo_path, 64) if logo_path else None
+        if wl:
+            self._imgs.append(wl)
+        self._white_logo = wl
+        self.side.bind("<Configure>", self._draw_side)
+        # right: form
+        right = tk.Frame(self, bg="white")
+        right.place(relx=0.46, rely=0, relwidth=0.54, relheight=1)
+        box = tk.Frame(right, bg="white")
+        box.place(relx=0.5, rely=0.5, anchor="center", width=360)
+        if logo:
+            tk.Label(box, image=logo, bg="white").pack(anchor="w", pady=(0, 18))
+        tk.Label(box, text=T("Welcome back"), bg="white", fg=colors["text"],
+                 font=("Segoe UI Semibold", 20)).pack(anchor="w")
+        self.info = tk.Label(box, text=T("Checking your login…"), bg="white", fg=colors["muted"], font=("Segoe UI", 10),
+                             wraplength=350, justify="left")
+        self.info.pack(anchor="w", pady=(2, 18))
         self.form = tk.Frame(box, bg="white")
         self.uid = self._field(self.form, "User ID", "👤")
         self.pw = self._field(self.form, "Password", "🔒", secret=True)
-        self.btn = tk.Button(self.form, text="Log in", command=self.submit, bg=colors["blue"], fg="white",
+        self.btn = tk.Button(self.form, text=T("Log in"), command=self.submit, bg=colors["blue"], fg="white",
                              activebackground=colors["blue2"], activeforeground="white", bd=0, relief="flat",
-                             font=("Segoe UI Semibold", 10), cursor="hand2", pady=5)
-        self.btn.pack(fill="x", pady=(2, 0))
+                             font=("Segoe UI Semibold", 11), cursor="hand2", pady=9)
+        self.btn.pack(fill="x", pady=(10, 0))
         self.btn.bind("<Enter>", lambda e: self.btn.config(bg=colors["blue2"]) if str(self.btn["state"]) == "normal" else None)
         self.btn.bind("<Leave>", lambda e: self.btn.config(bg=colors["blue"]))
         self.pw.bind("<Return>", lambda e: self.submit())
+        self.uid.bind("<Return>", lambda e: self.pw.focus_set())
         # second step after a login with the default password: choose an own password
         self.form2 = tk.Frame(box, bg="white")
         self.np1 = self._field(self.form2, "New password", "🔑", secret=True)
         self.np2 = self._field(self.form2, "New password again", "🔑", secret=True)
-        self.btn2 = tk.Button(self.form2, text="Save password", command=self.submit_new, bg=colors["blue"], fg="white",
+        self.btn2 = tk.Button(self.form2, text=T("Save password"), command=self.submit_new, bg=colors["blue"], fg="white",
                               activebackground=colors["blue2"], activeforeground="white", bd=0, relief="flat",
-                              font=("Segoe UI Semibold", 10), cursor="hand2", pady=5)
-        self.btn2.pack(fill="x", pady=(2, 0))
+                              font=("Segoe UI Semibold", 11), cursor="hand2", pady=9)
+        self.btn2.pack(fill="x", pady=(10, 0))
         self.np1.bind("<Return>", lambda e: self.np2.focus_set())
         self.np2.bind("<Return>", lambda e: self.submit_new())
         self._pending = None
-        self.uid.bind("<Return>", lambda e: self.pw.focus_set())
-        tk.Label(self, text="Developed by Bharath Kumar", bg="white", fg="#9AA9BD",
-                 font=("Segoe UI", 7)).pack(side="bottom", pady=(0, 8))
-
-    def _draw_band(self, ev=None):
-        c = self.band
-        c.delete("all")
-        w, h = c.winfo_width(), c.winfo_height()
-        top, bot = (7, 59, 130), (8, 123, 239)          # navy -> blue strip along the top
-        steps = 48
-        for i in range(steps):
-            t = i / (steps - 1)
-            col = "#%02x%02x%02x" % tuple(int(a + (b - a) * t) for a, b in zip(top, bot))
-            c.create_rectangle(w * i / steps, 0, w * (i + 1) / steps + 1, 6, fill=col, outline="")
-        if self._logo:
-            c.create_image(w / 2, h / 2 - 4, image=self._logo)
-        else:
-            c.create_text(w / 2, h / 2 - 4, text="BC Cloud", fill=self.C["blue"], font=("Segoe UI", 20, "bold"))
-        c.create_text(w / 2, h - 10, text="SBI BC POINT SUPPORT", fill=self.C["muted"], font=("Segoe UI Semibold", 7))
-        c.create_line(30, h - 1, w - 30, h - 1, fill=self.C["line"])
+        self._mode = ("checking", "")
+        language_switch(right, "white", colors["muted"], colors["blue"], app.set_language).place(
+            relx=1, x=-18, y=16, anchor="ne")
+        help_ = tk.Frame(right, bg="white")
+        help_.place(relx=0.5, rely=1, anchor="s", y=-36)          # the update line fits below it
+        tk.Label(help_, text=T("Need a User ID or forgot your password? Contact BC Cloud support."),
+                 bg="white", fg=colors["muted"], font=("Segoe UI", 8)).pack()
 
     def _field(self, parent, label, icon, secret=False):
         C = self.C
+        tk.Label(parent, text=T(label), bg="white", fg=C["text"], font=("Segoe UI Semibold", 9)).pack(anchor="w")
         wrap = tk.Frame(parent, bg=C["bg"], highlightthickness=1, highlightbackground=C["line"], highlightcolor=C["blue"])
-        wrap.pack(fill="x", pady=(0, 8))
-        tk.Label(wrap, text=icon, bg=C["bg"], fg=C["muted"], font=("Segoe UI Emoji", 9)).pack(side="left", padx=(8, 2))
-        e = tk.Entry(wrap, font=("Segoe UI", 10), relief="flat", bd=0, bg=C["bg"], fg=C["text"],
+        wrap.pack(fill="x", pady=(4, 14))
+        tk.Label(wrap, text=icon, bg=C["bg"], fg=C["muted"], font=("Segoe UI Emoji", 11)).pack(side="left", padx=(10, 4))
+        e = tk.Entry(wrap, font=("Segoe UI", 12), relief="flat", bd=0, bg=C["bg"], fg=C["text"],
                      insertbackground=C["text"], show="•" if secret else "")
-        e.pack(side="left", fill="x", expand=True, ipady=4, padx=(2, 8))
-        hint = tk.Label(wrap, text=label, bg=C["bg"], fg="#9AA9BD", font=("Segoe UI", 9))
-        hint.place(x=30, rely=0.5, anchor="w")
-        hint.bind("<Button-1>", lambda ev: e.focus_set())
-
-        def sync(_ev=None):
-            if e.get() or e.focus_get() is e:
-                hint.place_forget()
-            else:
-                hint.place(x=30, rely=0.5, anchor="w")
-        e.bind("<FocusIn>", lambda ev: (wrap.config(highlightbackground=C["blue"], highlightthickness=2), sync()))
-        e.bind("<FocusOut>", lambda ev: (wrap.config(highlightbackground=C["line"], highlightthickness=1), sync()))
-        e.bind("<KeyRelease>", sync)
+        e.pack(side="left", fill="x", expand=True, ipady=8, padx=(2, 8))
+        e.bind("<FocusIn>", lambda ev: wrap.config(highlightbackground=C["blue"], highlightthickness=2))
+        e.bind("<FocusOut>", lambda ev: wrap.config(highlightbackground=C["line"], highlightthickness=1))
         if secret:
-            eye = tk.Label(wrap, text="Show", bg=C["bg"], fg=C["blue"], font=("Segoe UI Semibold", 8), cursor="hand2")
-            eye.pack(side="right", padx=8)
+            eye = tk.Label(wrap, text=T("Show"), bg=C["bg"], fg=C["blue"], font=("Segoe UI Semibold", 9), cursor="hand2")
+            eye.pack(side="right", padx=10)
 
             def toggle(_ev=None):
                 hidden = e.cget("show") != ""
                 e.config(show="" if hidden else "•")
-                eye.config(text="Hide" if hidden else "Show")
+                eye.config(text=T("Hide" if hidden else "Show"))
             eye.bind("<Button-1>", toggle)
         return e
+
+    def _draw_side(self, ev=None):
+        c, C = self.side, self.C
+        c.delete("all")
+        w, h = c.winfo_width(), c.winfo_height()
+        top, bot = (7, 59, 130), (8, 123, 239)          # navy -> blue
+        steps = 60
+        for i in range(steps):
+            t = i / (steps - 1)
+            col = "#%02x%02x%02x" % tuple(int(a + (b - a) * t) for a, b in zip(top, bot))
+            c.create_rectangle(0, h * i / steps, w, h * (i + 1) / steps + 1, fill=col, outline="")
+        # soft cloud shapes
+        for cx, cy, r, col in ((w * 0.85, h * 0.12, 90, "#1e63c4"), (w * 0.1, h * 0.92, 120, "#2f86f0"),
+                               (w * 0.95, h * 0.8, 70, "#3d95f5")):
+            c.create_oval(cx - r, cy - r, cx + r, cy + r, fill=col, outline="")
+        x = 40
+        y = h * 0.22
+        if self._white_logo:
+            c.create_image(x, y, image=self._white_logo, anchor="w")
+        else:
+            c.create_text(x, y, text="BC Cloud", fill="white", font=("Segoe UI", 28, "bold"), anchor="w")
+        c.create_text(x, y + 56, text=T("Software & Device Management\nfor SBI BC points"), fill="white",
+                      font=("Segoe UI Semibold", 13), anchor="nw", width=w - 70)
+        yy = y + 130
+        for f in self.FEATURES:
+            c.create_oval(x, yy + 3, x + 16, yy + 19, fill="#19B8E8", outline="")
+            c.create_text(x + 8, yy + 11, text="✓", fill="white", font=("Segoe UI", 8, "bold"))
+            c.create_text(x + 28, yy + 11, text=T(f), fill="#E3EEFF", font=("Segoe UI", 10), anchor="w", width=w - 90)
+            yy += 32
+        c.create_text(x, h - 28, text=T("Developed by Bharath Kumar"), fill="#BCD4F5", font=("Segoe UI", 9), anchor="w")
+
+    def keep(self) -> tuple:
+        """What is on the page now, so that it survives a change of language."""
+        return self._mode, self._pending, self.uid.get(), self.pw.get()
+
+    def restore(self, kept: tuple) -> None:
+        (mode, message), pending, uid, pw = kept
+        self.uid.insert(0, uid)
+        self.pw.insert(0, pw)
+        if mode == "new":
+            self.ask_new(pending, message)
+        elif mode == "ask":
+            self.ask(message)
+        else:
+            self.checking()
 
     def checking(self) -> None:
         self.form.pack_forget()
         self.form2.pack_forget()
-        self.info.config(text="Checking your login…", fg=self.C["muted"])
+        self._mode = ("checking", "")
+        self.info.config(text=T("Checking your login…"), fg=self.C["muted"])
 
     def ask(self, message: str = "") -> None:
         self.form2.pack_forget()
-        self.info.config(text=message or "Log in with your BC Cloud User ID and password",
+        self._mode = ("ask", message)
+        self.info.config(text=T(message or "Log in with your BC Cloud User ID and password"),
                          fg=self.C["red"] if message else self.C["muted"])
         self.form.pack(fill="x")
-        self.btn.config(state="normal", text="Log in", bg=self.C["blue"])
+        self.btn.config(state="normal", text=T("Log in"), bg=self.C["blue"])
         (self.pw if self.uid.get() else self.uid).focus_set()
 
     def ask_new(self, session, message: str = "") -> None:
         """Logged in with the default password: the agent must choose an own password first."""
         self._pending = session
         self.form.pack_forget()
-        self.info.config(text=message or "Welcome! Choose your own password (at least 6 characters). "
-                         "Do not share it with anyone.", fg=self.C["red"] if message else self.C["text"])
+        self._mode = ("new", message)
+        self.info.config(text=T(message or "Welcome! Choose your own password (at least 6 characters). "
+                                "Do not share it with anyone."), fg=self.C["red"] if message else self.C["text"])
         self.form2.pack(fill="x")
-        self.btn2.config(state="normal", text="Save password", bg=self.C["blue"])
+        self.btn2.config(state="normal", text=T("Save password"), bg=self.C["blue"])
         self.np1.focus_set()
 
     def submit_new(self) -> None:
@@ -244,7 +294,7 @@ class LoginOverlay(tk.Frame):
         err = new_password_problem(a, b, s.user_id)
         if err:
             return self.ask_new(s, err)
-        self.btn2.config(state="disabled", text="Saving…", bg=self.C["blue2"])
+        self.btn2.config(state="disabled", text=T("Saving…"), bg=self.C["blue2"])
         url = self.app.lock_url
 
         def work():
@@ -265,7 +315,7 @@ class LoginOverlay(tk.Frame):
         if not uid or not pw:
             self.ask("Enter User ID and password.")
             return
-        self.btn.config(state="disabled", text="Logging in…", bg=self.C["blue2"])
+        self.btn.config(state="disabled", text=T("Logging in…"), bg=self.C["blue2"])
         url = self.app.lock_url
 
         def work():
@@ -293,37 +343,37 @@ def change_password_dialog(parent, colors: dict, url: str, session, on_done=None
     """Settings > Change password: current password + new password twice."""
     C = colors
     w = tk.Toplevel(parent)
-    w.title("Change password")
+    w.title(T("Change password"))
     w.configure(bg="white")
     w.resizable(False, False)
     w.transient(parent)
     w.grab_set()
     w.geometry(f"340x300+{parent.winfo_rootx() + 180}+{parent.winfo_rooty() + 90}")
-    tk.Label(w, text="Change your BC Cloud password", bg="white", fg=C["text"],
+    tk.Label(w, text=T("Change your BC Cloud password"), bg="white", fg=C["text"],
              font=("Segoe UI Semibold", 11)).pack(pady=(16, 4))
-    info = tk.Label(w, text="At least 6 characters. Do not share it.", bg="white", fg=C["muted"],
+    info = tk.Label(w, text=T("At least 6 characters. Do not share it."), bg="white", fg=C["muted"],
                     font=("Segoe UI", 8), wraplength=290)
     info.pack(pady=(0, 8))
     ents = []
     for label in ("Current password", "New password", "New password again"):
-        tk.Label(w, text=label, bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(anchor="w", padx=26)
+        tk.Label(w, text=T(label), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(anchor="w", padx=26)
         e = tk.Entry(w, show="•", font=("Segoe UI", 10), relief="solid", bd=1)
         e.pack(fill="x", padx=26, pady=(0, 6), ipady=3)
         ents.append(e)
-    btn = tk.Button(w, text="Save password", bg=C["blue"], fg="white", bd=0, relief="flat",
+    btn = tk.Button(w, text=T("Save password"), bg=C["blue"], fg="white", bd=0, relief="flat",
                     font=("Segoe UI Semibold", 10), cursor="hand2", pady=5)
     btn.pack(fill="x", padx=26, pady=(6, 0))
 
     def say(t, bad=True):
-        info.config(text=t, fg=C["red"] if bad else C["green"])
-        btn.config(state="normal", text="Save password")
+        info.config(text=T(t), fg=C["red"] if bad else C["green"])
+        btn.config(state="normal", text=T("Save password"))
 
     def go():
         old, a, b = (e.get() for e in ents)
         err = "Type your current password." if not old else new_password_problem(a, b, session.user_id)
         if err:
             return say(err)
-        btn.config(state="disabled", text="Saving…")
+        btn.config(state="disabled", text=T("Saving…"))
 
         def work():
             try:
@@ -350,17 +400,27 @@ class MessagesWindow(tk.Toplevel):
     def __init__(self, app, colors: dict, messages: list):
         super().__init__(app)
         self.app, self.C = app, colors
-        self.title("BC Cloud messages")
+        self.title(T("BC Cloud messages"))
         self.configure(bg=colors["bg"])
         w, h = 640, 540
         self.geometry(f"{w}x{h}+{app.winfo_rootx() + 130}+{app.winfo_rooty() + 10}")
         self.transient(app)
-        self.images: list = []
         top = tk.Frame(self, bg=colors["navy"])
         top.pack(fill="x")
-        tk.Label(top, text="🔔  Messages from BC Cloud", bg=colors["navy"], fg="white",
+        tk.Label(top, text=T("🔔  Messages from BC Cloud"), bg=colors["navy"], fg="white",
                  font=("Segoe UI Semibold", 12)).pack(side="left", padx=14, pady=10)
-        canvas = tk.Canvas(self, bg=colors["bg"], highlightthickness=0)
+        MessageList(self, app, colors, messages, 560).pack(fill="both", expand=True)
+
+
+class MessageList(tk.Frame):
+    """The admin's messages as cards, newest first. Used by the bell's window and the Notifications page.
+    Opening it counts as reading them; one that has not popped up yet still pops up."""
+
+    def __init__(self, parent, app, colors: dict, messages: list, text_width: int):
+        super().__init__(parent, bg=colors["bg"])
+        self.app, self.C, self.text_width = app, colors, text_width
+        self.images: list = []
+        self.canvas = canvas = tk.Canvas(self, bg=colors["bg"], highlightthickness=0)
         sb = tk.Scrollbar(self, orient="vertical", command=canvas.yview)
         canvas.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")
@@ -369,15 +429,26 @@ class MessagesWindow(tk.Toplevel):
         win = canvas.create_window((0, 0), window=self.inner, anchor="nw")
         self.inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
         canvas.bind("<Configure>", lambda e: canvas.itemconfigure(win, width=e.width))
-        self.bind_all("<MouseWheel>", lambda e: canvas.yview_scroll(int(-e.delta / 120), "units"), add="+")
         if not messages:
-            tk.Label(self.inner, text="No messages yet.", bg=colors["bg"], fg=colors["muted"],
+            tk.Label(self.inner, text=T("No messages yet."), bg=colors["bg"], fg=colors["muted"],
                      font=("Segoe UI", 11)).pack(pady=40)
         new = {m["id"] for m in unread(messages)}
         for m in messages:
             self._card(m, m["id"] in new)
-        mark(messages)
+        self._wheel(self)
+        mark(messages, popped=False)
         app.refresh_bell()
+
+    def _wheel(self, w) -> None:
+        """The mouse wheel scrolls the list wherever the pointer is on it."""
+        w.bind("<MouseWheel>", self._scroll)
+        for c in w.winfo_children():
+            self._wheel(c)
+
+    def _scroll(self, e) -> str:
+        if self.inner.winfo_height() > self.canvas.winfo_height():
+            self.canvas.yview_scroll(int(-e.delta / 120), "units")
+        return "break"
 
     def _card(self, m: dict, is_new: bool) -> None:
         C = self.C
@@ -385,27 +456,27 @@ class MessagesWindow(tk.Toplevel):
         f.pack(fill="x", padx=14, pady=7)
         head = tk.Frame(f, bg="white")
         head.pack(fill="x", padx=12, pady=(10, 0))
-        tk.Label(head, text=m.get("title") or "Message", bg="white", fg=C["navy"],
+        tk.Label(head, text=m.get("title") or T("Message"), bg="white", fg=C["navy"],
                  font=("Segoe UI Semibold", 12)).pack(side="left")
         if is_new:
-            tk.Label(head, text="NEW", bg=C["red"], fg="white", font=("Segoe UI", 7, "bold"), padx=5).pack(side="left", padx=8)
+            tk.Label(head, text=T("NEW"), bg=C["red"], fg="white", font=("Segoe UI", 7, "bold"), padx=5).pack(side="left", padx=8)
         tk.Label(head, text=m.get("date", ""), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(side="right")
         if m.get("text"):
-            rich_text(f, m["text"], "white", C["text"], 10, 560, C["navy"]).pack(fill="x", padx=12, pady=(6, 4))
+            rich_text(f, m["text"], "white", C["text"], 10, self.text_width, C["navy"]).pack(fill="x", padx=12, pady=(6, 4))
         import videomsg
         if videomsg.video_of(m):
-            tk.Button(f, text="▶  Play video", bg=C["blue"], fg="white", bd=0, cursor="hand2", font=("Segoe UI Semibold", 11),
+            tk.Button(f, text=T("▶  Play video"), bg=C["blue"], fg="white", bd=0, cursor="hand2", font=("Segoe UI Semibold", 11),
                       padx=14, pady=6, command=lambda msg=m: videomsg.show(msg, on_top=False) or
                       webbrowser.open(str(msg.get("video") or msg.get("image")))).pack(anchor="w", padx=12, pady=(4, 12))
             return
         if m.get("image"):
-            holder = tk.Label(f, text="Loading poster…", bg="white", fg=C["muted"], cursor="hand2")
+            holder = tk.Label(f, text=T("Loading poster…"), bg="white", fg=C["muted"], cursor="hand2")
             holder.pack(padx=12, pady=(4, 10))
             holder.bind("<Button-1>", lambda e, u=m["image"]: webbrowser.open(u))
 
             def work(msg=m, lbl=holder):
                 p = fetch_poster(msg)
-                self.after(0, lambda: self._show_poster(lbl, p))
+                self.app.events.put(("call", self._show_poster, lbl, p))
             threading.Thread(target=work, daemon=True).start()
         else:
             tk.Frame(f, bg="white", height=6).pack()
@@ -418,7 +489,7 @@ class MessagesWindow(tk.Toplevel):
             self.images.append(img)
             lbl.config(image=img, text="")
         else:
-            lbl.config(text="Open poster in browser", fg=self.C["blue"])
+            lbl.config(text=T("Open poster in browser"), fg=self.C["blue"])
 
 
 # ---------------------------------------------------------------- pop-up without the main window
@@ -670,83 +741,86 @@ def show_fullscreen(messages: list, colors: dict, master=None, on_done=None) -> 
         win.mainloop()
 
 
+def device_choices(items: list) -> list[tuple[str, list, bool]]:
+    """The dots of one box: (name, package ids, coming soon). Ready ones first, "Not available" last."""
+    brands: dict[str, list] = {}
+    for p in items:
+        if p.brand:
+            brands.setdefault(p.brand, []).append(p.id)
+    if len(brands) >= 2:                              # fingerprint: Morpho / Mantra / Both
+        out = [(b, ids, False) for b, ids in brands.items()]
+        out.append(("Both", [i for ids in brands.values() for i in ids], False))
+    else:
+        out = [(p.name, [p.id], not p.url) for p in sorted(items, key=lambda p: not p.url)]
+    return out + [("Not available", [], False)]
+
+
 def choose_devices(parent, colors: dict, options: list, chosen: set, first_time: bool = False):
-    """Agent ticks the printers / Micro ATM / fingerprint devices at their BC point.
+    """The agent's devices: Fingerprint, Passbook printer and Micro ATM side by side, one dot in each.
     Returns the set of package ids, or None if closed without saving."""
     d = tk.Toplevel(parent)
-    d.title("My devices")
+    d.title(T("My devices"))
     d.configure(bg="white")
     d.resizable(False, False)
     d.transient(parent)
     groups: dict[str, list] = {}
     for p in options:
         groups.setdefault(p.group, []).append(p)
-    w, h = 440, 180 + 34 * len(options) + 34 * len(groups)
-    d.geometry(f"{w}x{h}+{parent.winfo_rootx() + (parent.winfo_width() - w) // 2}"
-               f"+{parent.winfo_rooty() + max(0, (parent.winfo_height() - h) // 2)}")
-    tk.Label(d, text="My devices", bg="white", fg=colors["navy"], font=("Segoe UI Semibold", 14)).pack(
+    tk.Label(d, text=T("My devices"), bg="white", fg=colors["navy"], font=("Segoe UI Semibold", 15)).pack(
         anchor="w", padx=22, pady=(16, 0))
-    tk.Label(d, text=("Welcome! " if first_time else "") + "Choose the devices you use. BC Cloud installs and "
-             "updates only these, plus the software every BC point needs.", bg="white", fg=colors["muted"],
-             font=("Segoe UI", 9), wraplength=390, justify="left").pack(anchor="w", padx=22, pady=(2, 8))
-    vars_ = {}
-    radios = {}                                       # group -> (StringVar, {choice: [ids]})
-    for g, items in groups.items():
-        tk.Label(d, text=g.upper(), bg="white", fg=colors["blue"], font=("Segoe UI Semibold", 8)).pack(
-            anchor="w", padx=22, pady=(8, 2))
-        brands: dict[str, list] = {}
-        for p in items:
-            if p.brand:
-                brands.setdefault(p.brand, []).append(p.id)
-        if len(brands) >= 2:                          # e.g. fingerprint: Morpho / Mantra / Both
-            choices = dict(brands)
-            choices["Both"] = [i for ids in brands.values() for i in ids]
-            cur = next((c for c, ids in sorted(choices.items(), key=lambda kv: -len(kv[1]))
-                        if ids and set(ids) <= chosen), "")
-            var = tk.StringVar(value=cur)
-            radios[g] = (var, choices)
-            row = tk.Frame(d, bg="white")
-            row.pack(fill="x", padx=22)
-            for c in choices:
-                tk.Radiobutton(row, text=c, value=c, variable=var, bg="white", activebackground="white",
-                               fg=colors["text"], font=("Segoe UI", 10), cursor="hand2", bd=0, highlightthickness=0,
-                               selectcolor="white").pack(side="left", padx=(0, 18), pady=1)
-            continue
-        # one device of this type: a dropdown (None / TVS / Epson ...)
-        labels = {"None": []}
-        for p in items:
-            labels[p.name + ("" if p.url else "  (coming soon)")] = [p.id]
-        cur = next((lb for lb, ids in labels.items() if ids and ids[0] in chosen), "None")
-        var = tk.StringVar(value=cur)
-        radios[g] = (var, labels)
-        cb = ttk.Combobox(d, values=list(labels), textvariable=var, state="readonly", font=("Segoe UI", 10), width=40)
-        cb.pack(anchor="w", padx=22, pady=(0, 2))
-    err = tk.Label(d, text="", bg="white", fg=colors["red"], font=("Segoe UI", 9))
-    err.pack(anchor="w", padx=22, pady=(6, 0))
+    tk.Label(d, text=(T("Welcome! ") if first_time else "") + T("Click the device you have, in each box. If you do not "
+             "have one, click Not available."), bg="white", fg=colors["text"], font=("Segoe UI", 10), wraplength=760,
+             justify="left").pack(anchor="w", padx=22, pady=(2, 12))
+    grid = tk.Frame(d, bg="white")
+    grid.pack(padx=22)
+    picks = {}                                        # group -> (StringVar, {choice: [ids]})
+    for col, (g, items) in enumerate(groups.items()):
+        choices = device_choices(items)
+        # what is picked now; at the first start a box stays open until the agent clicks, so nobody skips it
+        cur = next((name for name, ids, _ in sorted(choices, key=lambda c: -len(c[1])) if ids and set(ids) <= chosen),
+                   "" if first_time else "Not available")
+        var = tk.StringVar(master=d, value=cur)
+        picks[g] = (var, {name: ids for name, ids, _ in choices})
+        box = tk.Frame(grid, bg="white", highlightbackground="#B9CDE6", highlightthickness=1)
+        box.grid(row=0, column=col, sticky="nsew", padx=(0 if col == 0 else 10, 0))
+        grid.grid_columnconfigure(col, minsize=246)
+        tk.Label(box, text=T(g), bg="#EAF3FF", fg=colors["navy"], font=("Segoe UI Semibold", 11), anchor="w",
+                 padx=12, pady=7).pack(fill="x", pady=(0, 6))
+        for name, ids, soon in choices:
+            if name == "Not available":
+                tk.Frame(box, bg=colors["line"], height=1).pack(fill="x", padx=12, pady=4)
+            tk.Radiobutton(box, text=T(name) + ("\n" + T("(Coming soon)") if soon else ""), value=name, variable=var,
+                           tristatevalue="?", bg="white", activebackground="white", selectcolor="white", cursor="hand2",
+                           fg=colors["muted"] if soon or not ids else colors["text"], font=("Segoe UI", 10), bd=0,
+                           highlightthickness=0, wraplength=195, justify="left", anchor="w").pack(
+                fill="x", padx=10, pady=3)
+        tk.Frame(box, bg="white", height=6).pack()
+    err = tk.Label(d, text="", bg="white", fg=colors["red"], font=("Segoe UI Semibold", 9))
     out = {}
 
     def save():
-        ids = {i for i, v in vars_.items() if v.get()}
-        for g, (var, choices) in radios.items():
+        ids = set()
+        for g, (var, by_name) in picks.items():
             if not var.get():
-                err.config(text=f"Choose your {g.lower()}.")
+                err.config(text=T("Choose one in: {}").format(T(g)))
                 return
-            ids |= set(choices[var.get()])
+            ids |= set(by_name[var.get()])
         out["v"] = ids
         d.destroy()
     btns = tk.Frame(d, bg="white")
     btns.pack(fill="x", side="bottom", padx=22, pady=14)
-    tk.Button(btns, text="Save", command=save, bg=colors["blue"], fg="white", activebackground=colors["blue2"],
-              activeforeground="white", bd=0, relief="flat", padx=20, pady=6, font=("Segoe UI Semibold", 10),
+    tk.Button(btns, text=T("Save"), command=save, bg=colors["blue"], fg="white", activebackground=colors["blue2"],
+              activeforeground="white", bd=0, relief="flat", padx=26, pady=7, font=("Segoe UI Semibold", 10),
               cursor="hand2").pack(side="right")
     if not first_time:
-        tk.Button(btns, text="Cancel", command=d.destroy, bg="white", fg=colors["blue"], bd=0, relief="flat",
+        tk.Button(btns, text=T("Cancel"), command=d.destroy, bg="white", fg=colors["blue"], bd=0, relief="flat",
                   padx=12, pady=6, font=("Segoe UI Semibold", 10), cursor="hand2").pack(side="right", padx=6)
+    err.pack(in_=btns, side="left")
     # first time: closing without Save asks again at the next start (and Dashboard has "My devices")
     d.update_idletasks()
-    h = d.winfo_reqheight() + 10
-    d.geometry(f"{w}x{h}+{parent.winfo_rootx() + (parent.winfo_width() - w) // 2}"
-               f"+{parent.winfo_rooty() + max(0, (parent.winfo_height() - h) // 2)}")
+    w, h = d.winfo_reqwidth(), d.winfo_reqheight()
+    d.geometry(f"{w}x{h}+{max(0, parent.winfo_rootx() + (parent.winfo_width() - w) // 2)}"
+               f"+{max(0, parent.winfo_rooty() + (parent.winfo_height() - h) // 2)}")
     d.grab_set()
     parent.wait_window(d)
     return out.get("v")
@@ -755,16 +829,16 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
 def ask_rating(parent, colors: dict) -> int:
     """Small card: how was BC Cloud? 1-5 stars. Returns 0 when skipped."""
     d = tk.Toplevel(parent)
-    d.title("Rate BC Cloud")
+    d.title(T("Rate BC Cloud"))
     d.configure(bg="white")
     d.resizable(False, False)
     d.transient(parent)
     w, h = 340, 190
     d.geometry(f"{w}x{h}+{parent.winfo_rootx() + (parent.winfo_width() - w) // 2}"
                f"+{parent.winfo_rooty() + (parent.winfo_height() - h) // 2}")
-    tk.Label(d, text="How was BC Cloud today?", bg="white", fg=colors["navy"],
+    tk.Label(d, text=T("How was BC Cloud today?"), bg="white", fg=colors["navy"],
              font=("Segoe UI Semibold", 13)).pack(pady=(18, 2))
-    tk.Label(d, text="Tap a star. It helps us improve.", bg="white", fg=colors["muted"],
+    tk.Label(d, text=T("Tap a star. It helps us improve."), bg="white", fg=colors["muted"],
              font=("Segoe UI", 9)).pack()
     row = tk.Frame(d, bg="white")
     row.pack(pady=10)
@@ -785,7 +859,7 @@ def ask_rating(parent, colors: dict) -> int:
         b.bind("<Button-1>", lambda e, n=i + 1: pick(n))
         btns.append(b)
     row.bind("<Leave>", lambda e: hover(0))
-    tk.Button(d, text="Not now", command=d.destroy, bg="white", fg=colors["muted"], bd=0, relief="flat",
+    tk.Button(d, text=T("Not now"), command=d.destroy, bg="white", fg=colors["muted"], bd=0, relief="flat",
               font=("Segoe UI", 9), cursor="hand2").pack()
     d.grab_set()
     parent.wait_window(d)

@@ -1,0 +1,92 @@
+"""Every text on the screens must have a Telugu translation."""
+import ast
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+import lang  # noqa: E402
+
+# methods and functions whose text is translated inside them -> which arguments
+INSIDE = {"T": (0,), "heading": (0, 1), "button": (1,), "set_status": (0,), "ask": (0,), "_row": (0, 2), "_field": (1,)}
+# pages that are no longer in the menu
+OLD = {"show_updates", "show_kiosk_portals", "show_community", "show_device"}
+
+
+def texts(node):
+    """The texts an expression can give; a changing part becomes {}."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return [node.value]
+    if isinstance(node, ast.JoinedStr):
+        return ["".join(v.value if isinstance(v, ast.Constant) else "{}" for v in node.values)]
+    if isinstance(node, ast.IfExp):
+        return texts(node.body) + texts(node.orelse)
+    if isinstance(node, ast.BoolOp):
+        return [t for v in node.values for t in texts(v)]
+    return []
+
+
+def used():
+    for name in ("bc_cloud.py", "lockui.py", "checks.py"):
+        tree = ast.parse((ROOT / name).read_text("utf-8"))
+        skip = {id(n) for f in ast.walk(tree) if isinstance(f, ast.FunctionDef) and f.name in OLD for n in ast.walk(f)}
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Call) and id(n) not in skip:
+                f = n.func.attr if isinstance(n.func, ast.Attribute) else getattr(n.func, "id", "")
+                if f in ("heading", "button") and getattr(getattr(n.func, "value", None), "id", "") != "self":
+                    continue                             # a Treeview heading, not ours
+                for i in INSIDE.get(f, ()):
+                    if i < len(n.args):
+                        for t in texts(n.args[i]):
+                            yield name, n.lineno, t
+
+
+class Telugu(unittest.TestCase):
+    def tearDown(self):
+        lang._now["lang"] = "en"
+        lang._cache.clear()
+
+    def test_nothing_is_missing(self):
+        import bc_cloud
+        missing = []
+        lang._now["lang"] = "te"
+        every = list(used()) + [("NAV", 0, n) for _, n in bc_cloud.NAV] + [("status", 0, s) for s in bc_cloud.STATUS_TEXT.values()]
+        for file, line, text in every:
+            sample = text.replace("{}", "7")
+            for part in sample.split("\n"):
+                if any(c.isalpha() for c in part) and lang.T(sample) == sample and lang.T(part) == part and \
+                        lang.TELUGU.get(part) != part:
+                    missing.append(f"{file}:{line}: {part}")
+        self.assertEqual(missing, [])
+
+    def test_placeholders_match(self):
+        for en, te in lang.TELUGU.items():
+            self.assertEqual(en.count("{}"), te.count("{}"), en)
+
+    def test_changing_parts(self):
+        lang._now["lang"] = "te"
+        self.assertIn("1.2.3", lang.T("Removing old version 1.2.3…"))
+        self.assertNotIn("Removing", lang.T("Removing old version 1.2.3…"))
+        self.assertIn("Morpho", lang.T("Uninstall Morpho Agent from this PC?"))
+        self.assertEqual(lang.T("something the server says"), "something the server says")
+        self.assertNotIn("Continue", lang.T("Uninstall these from this PC?\n\n• A\n\nContinue?"))
+
+    def test_english_is_unchanged(self):
+        lang._now["lang"] = "en"
+        self.assertEqual(lang.T("Settings"), "Settings")
+
+
+class DeviceDots(unittest.TestCase):
+    def test_order(self):
+        from types import SimpleNamespace as P
+        import lockui
+        soon, ready = P(id="a", name="A", brand="", url=""), P(id="b", name="B", brand="", url="x")
+        self.assertEqual([c[0] for c in lockui.device_choices([soon, ready])], ["B", "A", "Not available"])
+        m, n = P(id="m", name="M", brand="Morpho", url="x"), P(id="n", name="N", brand="Mantra", url="x")
+        self.assertEqual([c[0] for c in lockui.device_choices([m, n])], ["Morpho", "Mantra", "Both", "Not available"])
+
+
+if __name__ == "__main__":
+    unittest.main()

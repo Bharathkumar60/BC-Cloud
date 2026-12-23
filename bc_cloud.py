@@ -480,7 +480,7 @@ class App(tk.Tk):
             return
         if not self.about_lbl.winfo_manager():
             self.about_lbl.pack(side="left", padx=4)
-        if self.session and not self.pw_btn.winfo_manager():
+        if self.session and self.user_btn.winfo_manager() and not self.pw_btn.winfo_manager():
             self.pw_btn.pack(side="right", padx=(0, 6), after=self.user_btn)
         if not self.version_lbl.winfo_manager():
             self.version_lbl.pack(side="right", padx=(0, 18), before=self.bell_btn)
@@ -636,7 +636,7 @@ class App(tk.Tk):
         if needs:
             line = tk.Frame(left, bg="#DDF1FF")
             line.pack(anchor="w", pady=(3, 0))
-            tk.Label(line, text=T("Needed for login:"), bg="#DDF1FF", fg=C["text"], font=("Segoe UI", 9)).pack(side="left")
+            tk.Label(line, text=T("For login:"), bg="#DDF1FF", fg=C["text"], font=("Segoe UI", 9)).pack(side="left")
             for n, ok in needs:
                 tk.Label(line, text=f"{'✓' if ok else '✕'} {short_name(n)}", bg="#DDF1FF", fg=C["green" if ok else "red"],
                          font=("Segoe UI Semibold", 9)).pack(side="left", padx=(6, 0))
@@ -1065,7 +1065,7 @@ class App(tk.Tk):
             tk.Label(f, text=T(r["name"]), bg="white", fg=C["text"], font=("Segoe UI Semibold", 9), anchor="w",
                      width=32).pack(side="left")
             tk.Label(f, text=T(r["detail"]), bg="white", fg=C["muted"] if r["state"] == "ok" else C[col],
-                     font=("Segoe UI", 9), wraplength=270, justify="left").pack(side="left")
+                     font=("Segoe UI", 9), wraplength=255, justify="left").pack(side="left")
             if r["state"] != "ok" and r["fix"] == "dashboard":
                 self.button(f, "Open Dashboard", lambda: self.route("Dashboard"), False).pack(side="right")
             elif r["state"] != "ok" and r["fix"].startswith("service:"):

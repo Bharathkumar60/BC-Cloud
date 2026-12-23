@@ -188,6 +188,33 @@ def run():
         app.route("About")
         settle(0.15)
         fits("About")
+        # a CSP of every other bank, then the admin looking at another bank
+        app._check_login = lambda m: None
+        for bank, admin in (("BOB", False), ("BOI", False), ("PNB", False), ("IDBI", False), ("Indian Bank", False),
+                            ("SBI", True)):
+            app._on_auth(auth.Session("t", "BC10001", "Ravi Kumar", bank, admin=admin), "")
+            app.geometry("900x560")
+            if admin:
+                app.pick_bank("bob")
+                bank = "admin-bob"
+                if app.bank_key() != "bob":
+                    problems.append("the admin could not pick a bank")
+            elif app.bank_key() == "sbi" or any("SBI" in p.name for p in app.packages()):
+                problems.append(f"{bank}: SBI's software is shown")
+            app.route("Dashboard")
+            settle(0.3)
+            fits("Dashboard")
+            shot(f"{code}-bank-{bank.lower().replace(' ', '-')}")
+            app.route("Browser & Cookies")
+            fits("Browser & Cookies")
+            for p in app.my_packages():
+                if not p.url and p.id in bc_cloud.howto.STEPS:
+                    w = bc_cloud.howto.show(app, bc_cloud.C, p)
+                    shot(f"{code}-howto-{p.id}", w)
+                    w.destroy()
+        bc_cloud.ADMIN_BANK_FILE.unlink(missing_ok=True)
+        app.session = auth.Session("t", "BC10001", "Ravi Kumar", "SBI")
+        app._bank_labels()
         app.about_tab = "new"
         app.geometry("960x620")
         settle()

@@ -178,7 +178,7 @@ TELUGU = {
     "Right-click PLQ35_x64, choose Run as administrator, accept the licence and wait until setup is complete.": "PLQ35_x64 మీద రైట్ క్లిక్ చేసి Run as administrator నొక్కండి. లైసెన్స్ కి ఒప్పుకుని, పూర్తయ్యే వరకు ఆగండి.",
     "In the printer's own menu: Interface USB, Emulation PR2.": "ప్రింటర్ మెనూలో: Interface USB, Emulation PR2 పెట్టండి.",
     "Print one test passbook from BOB Kiosk.": "BOB Kiosk నుండి ఒక పాస్ బుక్ టెస్ట్ ప్రింట్ తీయండి.",
-    "Needed for login:": "లాగిన్ కి కావాల్సినవి:",
+    "For login:": "లాగిన్ కి:",
     "Not installed: {}": "ఇన్ స్టాల్ కాలేదు: {}",
     "Everything it needs is installed: {}": "కావాల్సినవన్నీ ఇన్ స్టాల్ అయ్యాయి: {}",
     "All installed and up to date": "అన్నీ ఇన్ స్టాల్ అయ్యాయి, కొత్త వెర్షన్ లో ఉన్నాయి",

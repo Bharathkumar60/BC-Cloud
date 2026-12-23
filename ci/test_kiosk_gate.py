@@ -114,7 +114,7 @@ def run():
     click()
     s = pump(lambda: opened, 10)
     check(s and box() is None, f"admin, nothing installed: opened after {s} s, no window")
-    app.session = auth.Session("t", "C1", "Ravi", "SBI")
+    app.session = None                       # a made-up login must not stay: the next check asks the real server
     # 1. nothing installed, and no fingerprint device picked
     click()
     check(pump(box, 30), "nothing installed: the window comes")

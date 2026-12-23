@@ -1,11 +1,12 @@
-"""The versions of BC Cloud: a name for each one (rivers of the Telugu states) and what came with it. Shown on the
-About page, newest first. A new release adds its lines on top; lang.py needs the Telugu of every line."""
+"""The versions of BC Cloud and what came with each one. Shown on the About page, newest first, as
+"BC Cloud Version 1.0.21": the number only, no other names. A new release adds its lines on top; lang.py needs the
+Telugu of every line."""
 VERSIONS = (
-    ("1.0.20", "Nagavali", (
+    ("1.0.20", (
         "The login page is a small window again, with the same new look.",
         "If another installation is still running, BC Cloud waits and tries again instead of failing.",
     )),
-    ("1.0.19", "Godavari", (
+    ("1.0.19", (
         "Telugu / English button at the top, next to the bell. Change it at any time.",
         "Profile page: your details, and your devices. Change a device there when you buy a new one.",
         "SBI Kiosk opens only when the GPS driver, PeriServices and the fingerprint device are ready. BC Cloud helps you.",
@@ -14,15 +15,15 @@ VERSIONS = (
         "BC Cloud cannot be deleted by mistake, and a deleted desktop icon comes back by itself.",
         "This page tells you what is new in every version.",
     )),
-    ("1.0.18", "Krishna", (
+    ("1.0.18", (
         "New screens in Telugu and English, and the first login page again.",
         "Fingerprint, passbook printer and Micro ATM side by side: one click each.",
         "System Check really tests internet, services, fingerprint connection and GPS.",
     )),
-    ("1.0.17", "Tungabhadra", (
+    ("1.0.17", (
         "Desktop shortcuts are there only while you are logged in.",
     )),
-    ("1.0.15", "Penna", (
+    ("1.0.15", (
         "PeriServices and the fingerprint service start again by themselves when they stop.",
     )),
 )

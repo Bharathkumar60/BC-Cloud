@@ -23,8 +23,11 @@ git add . && git -c user.name="BC Cloud" -c user.email="noreply@anthropic.com" c
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_014jLuGVqLfxnwyacauQJJ6Z"
 git push -q -f https://github.com/Bharathkumar60/BC-Cloud.git app-download:app-download 2>&1 | grep -v "^remote:\|negotiation\|acknowledg" || true
-sleep 6
-G=$(curl -sL "https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/app-download/BC.Cloud-$V.exe?x=$RANDOM" | sha256sum | cut -d' ' -f1)
+for try in 1 2 3 4 5 6 7 8; do             # GitHub sometimes needs a minute before it serves the new file
+  sleep 8
+  G=$(curl -sL "https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/app-download/BC.Cloud-$V.exe?x=$RANDOM" | sha256sum | cut -d' ' -f1)
+  [ "$G" = "$H" ] && break
+done
 [ "$G" = "$H" ] || { echo "raw mismatch"; exit 1; }
 cd /home/user/bc-cloud
 python3 - "$V" "$H" <<'PY'

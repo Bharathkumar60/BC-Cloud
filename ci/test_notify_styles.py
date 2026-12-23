@@ -272,7 +272,7 @@ def main():
                                                    "id": i, **more} for i, more in ms]), encoding="utf-8")
         app._messages_arrived(); pump(1)
     put(("old-1", {"old": True}), ("old-2", {"old": True}), ("old-3", {"repeat": {"every": 5, "until": time.time() - 60}}))
-    unread = [m["id"] for m in lockui.unseen(app.messages)]
+    unread = [m["id"] for m in lockui.unread(app.messages)]
     print("old messages: windows", len(wins()), "unread under the bell", unread, view("old-1"))
     if wins() or app.fs_open or len(unread) != 3 or view("old-1")[0] != "b":
         bad.append("old messages popped up or are not under the bell"); [z.destroy() for z in wins()]; app.fs_open = False

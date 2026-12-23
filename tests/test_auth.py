@@ -96,7 +96,7 @@ class AuthTests(unittest.TestCase):
         self.assertEqual(sent["machine_id"], auth.machine_id())
         self.assertEqual(s.user_id, "BC10001")
         self.assertEqual(auth.load().token, "t" * 64)
-        self.assertEqual(auth.cached_messages(), msgs)
+        self.assertEqual(auth.cached_messages(), [dict(msgs[0], style="full")])
 
     def test_default_password_must_change(self):
         with reply({"ok": True, "token": "a" * 64, "user_id": "BC1", "must_change": True}):

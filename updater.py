@@ -200,10 +200,18 @@ def my_devices() -> set[str] | None:
         return None
 
 
-def save_my_devices(ids: Iterable[str]) -> None:
+def device_asked(group: str) -> bool:
+    """Did the agent answer this box of the device question? (Answers saved before 1.0.19 do not say.)"""
+    try:
+        return group in json.loads(MY_DEVICES_FILE.read_text("utf-8")).get("asked", [])
+    except (OSError, ValueError, AttributeError, TypeError):
+        return False
+
+
+def save_my_devices(ids: Iterable[str], asked: Iterable[str] = ()) -> None:
     try:
         ROOT.mkdir(parents=True, exist_ok=True)
-        MY_DEVICES_FILE.write_text(json.dumps({"ids": sorted(set(ids))}), encoding="utf-8")
+        MY_DEVICES_FILE.write_text(json.dumps({"ids": sorted(set(ids)), "asked": sorted(set(asked))}), encoding="utf-8")
     except OSError as e:
         log.warning("my devices: %s", e)
 

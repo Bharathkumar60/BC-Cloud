@@ -190,6 +190,7 @@ TELUGU = {
     "This PC": "ఈ PC",
     "Not chosen yet": "ఇంకా ఎంచుకోలేదు",
     "Change": "మార్చు",
+    "Serial number {}": "సీరియల్ నంబర్ {}",
     # what BC Cloud does ("I agree")
     "Before you start": "మొదలుపెట్టే ముందు",
     "Please read what BC Cloud does on this PC.": "ఈ PC లో BC Cloud ఏమి చేస్తుందో చదవండి.",
@@ -207,6 +208,12 @@ TELUGU = {
     # what is new
     "What is new": "కొత్తగా ఏమి వచ్చింది",
     "On this PC": "ఈ PC లో ఉన్నది",
+    "SBI Kiosk opens only after PeriServices and the fingerprint service are running. BC Cloud starts them for you.":
+        "PeriServices, ఫింగర్ ప్రింట్ సర్వీస్ పనిచేస్తుంటేనే SBI Kiosk ఓపెన్ అవుతుంది. BC Cloud వాటిని తానే స్టార్ట్ చేస్తుంది.",
+    "The serial number of your Morpho device is at the top, with a Copy button.":
+        "మీ Morpho డివైజ్ సీరియల్ నంబర్ పైన కనిపిస్తుంది, పక్కన కాపీ బటన్ ఉంది.",
+    "Scrolling messages now have a Skip button after the text has run 2 times.":
+        "స్క్రోలింగ్ మెసేజ్ 2 సార్లు తిరిగిన తర్వాత Skip బటన్ వస్తుంది.",
     "Telugu / English button at the top, next to the bell. Change it at any time.":
         "పైన బెల్ పక్కన తెలుగు / English బటన్. ఎప్పుడైనా మార్చుకోవచ్చు.",
     "Profile page: your details, and your devices. Change a device there when you buy a new one.":
@@ -368,6 +375,27 @@ TELUGU = {
     "Morpho RD TCP 11100 firewall rules applied.": "Morpho RD పోర్ట్ 11100 అనుమతించబడింది.",
     "No connected Morpho/IDEMIA device was detected.": "Morpho డివైజ్ కనెక్ట్ అయి కనిపించలేదు.",
     "Re-enable completed. Refresh Morpho RD status to check the device.": "Morpho USB మళ్ళీ ఆన్ అయింది.",
+    # SBI Kiosk opens only when its services run (kioskgate.py)
+    "Getting this PC ready for SBI Kiosk…": "SBI Kiosk కోసం ఈ PC ని సిద్ధం చేస్తోంది…",
+    "SBI Kiosk is not ready to open": "SBI Kiosk ఇప్పుడే ఓపెన్ అవ్వదు",
+    "This could not be put right": "ఇది సరి చేయలేకపోయింది",
+    "It opens by itself when everything is running.": "అన్నీ స్టార్ట్ అవ్వగానే అదే ఓపెన్ అవుతుంది.",
+    "SBI Kiosk needs the software below. BC Cloud puts it right first, then opens SBI Kiosk.":
+        "SBI Kiosk కి కింద ఉన్నవి కావాలి. BC Cloud ముందు వాటిని సరి చేసి, తర్వాత SBI Kiosk ఓపెన్ చేస్తుంది.",
+    "Restart the PC and try again. If you must work now, you can open SBI Kiosk anyway.":
+        "PC రీస్టార్ట్ చేసి మళ్ళీ ప్రయత్నించండి. ఇప్పుడే పని ఉంటే, SBI Kiosk ని అలాగే ఓపెన్ చేయవచ్చు.",
+    "Fingerprint RD service": "ఫింగర్ ప్రింట్ RD సర్వీస్",
+    "Not running": "ఆగిపోయింది",
+    "Not chosen": "ఎంచుకోలేదు",
+    "Starting…": "స్టార్ట్ అవుతోంది…",
+    "Choose fingerprint device": "ఫింగర్ ప్రింట్ డివైజ్ ఎంచుకోండి",
+    "Try again": "మళ్ళీ ప్రయత్నించండి",
+    "Install now": "ఇప్పుడే ఇన్ స్టాల్ చేయండి",
+    "Open anyway": "అలాగే ఓపెన్ చేయండి",
+    # Morpho serial number at the top
+    "Morpho serial number": "Morpho సీరియల్ నంబర్",
+    "Copy": "కాపీ",
+    "Copied ✓": "కాపీ అయింది ✓",
     # BC Cloud's own update, clock icon
     "⬆  Updating BC Cloud to {}…": "⬆  BC Cloud {} కి అప్ డేట్ అవుతోంది…",
     "⬆  BC Cloud {} is ready": "⬆  BC Cloud {} సిద్ధంగా ఉంది",

@@ -1,5 +1,7 @@
 name: Test quick link shortcuts
 on:
+  push:
+    branches: ["svc/portal*"]
   workflow_dispatch:
     inputs:
       old:

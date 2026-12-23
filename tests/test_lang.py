@@ -29,7 +29,7 @@ def texts(node):
 
 
 def used():
-    for name in ("bc_cloud.py", "lockui.py", "checks.py"):
+    for name in ("bc_cloud.py", "lockui.py", "checks.py", "kioskgate.py"):
         tree = ast.parse((ROOT / name).read_text("utf-8"))
         skip = {id(n) for f in ast.walk(tree) if isinstance(f, ast.FunctionDef) and f.name in OLD for n in ast.walk(f)}
         for n in ast.walk(tree):

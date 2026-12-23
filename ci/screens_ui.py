@@ -60,6 +60,8 @@ lockui.mark(MSGS[1:], seen=True, popped=True)
 app = bc_cloud.App()
 app.lock_url = "https://bc-cloud-test.invalid/exec"
 app._asked_devices = True
+import device_serial  # noqa: E402
+device_serial.current = lambda: "2325I007910" if lang.current() == "te" else ""
 up.save_my_devices({"l1rd", "morphoagent", "tvs-speed40plus"})
 problems = []
 
@@ -147,6 +149,7 @@ def run():
         app.route("About")
         shot(f"{code}-about-story")
         app.about_tab = "new"
+        app._serial_tick()
         devices(f"{code}-my-devices", True)
         app.geometry("900x560")
         settle()

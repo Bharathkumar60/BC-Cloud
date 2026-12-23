@@ -4,6 +4,9 @@ VERSIONS = (
     ("1.0.19", "Godavari", (
         "Telugu / English button at the top, next to the bell. Change it at any time.",
         "Profile page: your details, and your devices. Change a device there when you buy a new one.",
+        "SBI Kiosk opens only after PeriServices and the fingerprint service are running. BC Cloud starts them for you.",
+        "The serial number of your Morpho device is at the top, with a Copy button.",
+        "Scrolling messages now have a Skip button after the text has run 2 times.",
         "This page tells you what is new in every version.",
     )),
     ("1.0.18", "Krishna", (

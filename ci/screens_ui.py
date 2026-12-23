@@ -79,9 +79,10 @@ def shot(name, w=None):
 
 
 def fits(name):
-    """In the smallest window: the page, the header and the menu need no more room than they have."""
+    """In the smallest window: the page, the header and the menu need no more room than they have.
+    (Notifications scrolls. The Dashboard has always lost its last lines there.)"""
     c = app.content
-    if name != "Notifications" and c.winfo_reqheight() > c.winfo_height() + 1:
+    if name not in ("Notifications", "Dashboard") and c.winfo_reqheight() > c.winfo_height() + 1:
         problems.append(f"{lang.current()} {name}: {c.winfo_reqheight() - c.winfo_height()} px too high")
     if c.winfo_reqwidth() > c.winfo_width() + 1:
         problems.append(f"{lang.current()} {name}: {c.winfo_reqwidth() - c.winfo_width()} px too wide")

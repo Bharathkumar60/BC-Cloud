@@ -741,6 +741,24 @@ def show_fullscreen(messages: list, colors: dict, master=None, on_done=None) -> 
         win.mainloop()
 
 
+def _dots(master):
+    """Big radio dots (empty, picked), easier to see and click than the small Windows ones. None without Pillow."""
+    try:
+        from PIL import Image, ImageDraw, ImageTk
+        out = []
+        for on in (False, True):
+            im = Image.new("RGBA", (112, 88), (0, 0, 0, 0))       # drawn 4x, with room between dot and text
+            d = ImageDraw.Draw(im)
+            d.ellipse([4, 4, 84, 84], fill="white", outline="#087BEF" if on else "#7C8DA5", width=9)
+            if on:
+                d.ellipse([24, 24, 64, 64], fill="#087BEF")
+            out.append(ImageTk.PhotoImage(im.resize((28, 22), Image.LANCZOS), master=master))
+        return out
+    except Exception as e:  # noqa: BLE001
+        up.log.warning("device dots: %s", e)
+        return None
+
+
 def device_choices(items: list) -> list[tuple[str, list, bool]]:
     """The dots of one box: (name, package ids, coming soon). Ready ones first, "Not available" last."""
     brands: dict[str, list] = {}
@@ -773,6 +791,9 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
              justify="left").pack(anchor="w", padx=22, pady=(2, 12))
     grid = tk.Frame(d, bg="white")
     grid.pack(padx=22)
+    dots = d._dots = _dots(d)
+    look = {"indicatoron": False, "image": dots[0], "selectimage": dots[1], "compound": "left", "relief": "flat",
+            "offrelief": "flat", "overrelief": "flat", "padx": 6, "pady": 4} if dots else {}
     picks = {}                                        # group -> (StringVar, {choice: [ids]})
     for col, (g, items) in enumerate(groups.items()):
         choices = device_choices(items)
@@ -790,10 +811,11 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
             if name == "Not available":
                 tk.Frame(box, bg=colors["line"], height=1).pack(fill="x", padx=12, pady=4)
             tk.Radiobutton(box, text=T(name) + ("\n" + T("(Coming soon)") if soon else ""), value=name, variable=var,
-                           tristatevalue="?", bg="white", activebackground="white", selectcolor="white", cursor="hand2",
-                           fg=colors["muted"] if soon or not ids else colors["text"], font=("Segoe UI", 10), bd=0,
+                           tristatevalue="?", bg="white", activebackground="#F3F7FC", cursor="hand2",
+                           selectcolor="#E3F0FF" if dots else "white", **look,
+                           fg=colors["muted"] if soon else colors["text"], font=("Segoe UI", 10), bd=0,
                            highlightthickness=0, wraplength=195, justify="left", anchor="w").pack(
-                fill="x", padx=10, pady=3)
+                fill="x", padx=6, pady=1)
         tk.Frame(box, bg="white", height=6).pack()
     err = tk.Label(d, text="", bg="white", fg=colors["red"], font=("Segoe UI Semibold", 9))
     out = {}

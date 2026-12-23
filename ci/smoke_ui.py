@@ -65,7 +65,7 @@ def run():
     foot = max(b.winfo_rooty() + b.winfo_height() for b in app.content.winfo_children())
     end = app.content.winfo_rooty() + app.content.winfo_height()
     assert foot <= end, f"Settings is cut off: {foot} > {end}"
-    assert "About" not in app.nav and "System Check" in app.nav, list(app.nav)
+    assert "About" in app.nav and "Notifications" in app.nav, list(app.nav)
     print("smoke ok:", steps)
     app.destroy()
 

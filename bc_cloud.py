@@ -308,8 +308,16 @@ class App(tk.Tk):
             tk.Label(header, text="BC Cloud", bg="white", fg=C["blue"], font=("Segoe UI", 25, "bold")).pack(
                 side="left", padx=14)
         tk.Frame(header, bg=C["line"], width=1, height=34).pack(side="left", padx=10)
-        tk.Label(header, text=T("Software & Device\nManagement for SBI BC"), bg="white", fg=C["text"],
-                 justify="left", font=("Segoe UI", 10)).pack(side="left", padx=4)
+        about = tk.Label(header, text=T("Software & Device\nManagement for SBI BC"), bg="white", fg=C["text"],
+                         justify="left", font=("Segoe UI", 10))
+        about.pack(side="left", padx=4)
+
+        def room(e):                                  # a narrow window: the status matters more than this line
+            if e.width < 950:
+                about.pack_forget()
+            elif not about.winfo_manager():
+                about.pack(side="left", padx=4)
+        header.bind("<Configure>", room)
         tk.Button(header, text="↻", command=self.check_now, bg="white", fg=C["blue"], bd=0,
                   font=("Segoe UI", 16), cursor="hand2", activebackground="white").pack(side="right", padx=(8, 14))
         tk.Label(header, text="v " + up.DISPLAY_VERSION, bg="white", fg=C["blue"],
@@ -511,7 +519,7 @@ class App(tk.Tk):
 
         cols = ("sel", "software", "current", "latest", "status", "action")
         tree = ttk.Treeview(box, columns=cols, show="headings", height=max(5, min(8, len(pk))))
-        for c, t, w, a, s in (("sel", "☐", 34, "center", False), ("software", "Software / Device", 200, "w", True), ("current", "Installed", 105, "center", False),
+        for c, t, w, a, s in (("sel", "☐", 34, "center", False), ("software", "Software / Device", 200, "w", True), ("current", "Installed", 120, "center", False),
                               ("latest", "Latest", 95, "center", False), ("status", "Status", 115, "center", False),
                               ("action", "Action", 80, "center", False)):
             tree.heading(c, text=T(t))
@@ -606,7 +614,7 @@ class App(tk.Tk):
         cols = ("name", "here", "latest", "status")
         items = [p for p in self.packages() if p.category != "Driver"]
         tree = ttk.Treeview(box, columns=cols, show="headings", height=max(6, len(items) + 1), selectmode="none")
-        for c, t, w, a in (("name", "Software", 250, "w"), ("here", "Version on this PC", 150, "center"),
+        for c, t, w, a in (("name", "Software", 230, "w"), ("here", "Version on this PC", 150, "center"),
                            ("latest", "Latest version", 130, "center"), ("status", "Status", 130, "center")):
             tree.heading(c, text=T(t), anchor=a)
             tree.column(c, width=w, anchor=a, stretch=c == "name")

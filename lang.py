@@ -171,9 +171,6 @@ TELUGU = {
     "Restart the PC once, so that the service starts.": "సర్వీస్ స్టార్ట్ అవ్వడానికి PC ని ఒకసారి Restart చేయండి.",
     "Open PNB Kiosk between 8 AM and 8 PM. Click the red ✕ next to iWinNAC on the login page: the download starts.": "PNB Kiosk ని ఉదయం 8 నుండి రాత్రి 8 లోపు తెరవండి. లాగిన్ పేజీలో iWinNAC పక్కన ఎర్ర ✕ నొక్కండి: డౌన్ లోడ్ మొదలవుతుంది.",
     "Open the IDBI login page your bank gave you. Click the red ✕ next to iWinNAC: the download starts.": "మీ బ్యాంక్ ఇచ్చిన IDBI లాగిన్ పేజీ తెరవండి. iWinNAC పక్కన ఎర్ర ✕ నొక్కండి: డౌన్ లోడ్ మొదలవుతుంది.",
-    "The Indian Bank login page opens only on the bank's own network.": "Indian Bank లాగిన్ పేజీ బ్యాంక్ సొంత నెట్ వర్క్ లో మాత్రమే తెరుచుకుంటుంది.",
-    "Take iWinNAC only from that login page. Another version does not fit.": "iWinNAC ని ఆ లాగిన్ పేజీ నుండి మాత్రమే తీసుకోండి. వేరే వెర్షన్ సరిపోదు.",
-    "If the page does not open, ask your bank or your BC company to check the connection.": "పేజీ తెరుచుకోకపోతే, కనెక్షన్ చూడమని మీ బ్యాంక్ ని లేదా BC కంపెనీని అడగండి.",
     "Connect the printer with the USB cable and switch it on.": "ప్రింటర్ ని USB కేబుల్ తో కనెక్ట్ చేసి ఆన్ చేయండి.",
     "Right-click PLQ35_x64, choose Run as administrator, accept the licence and wait until setup is complete.": "PLQ35_x64 మీద రైట్ క్లిక్ చేసి Run as administrator నొక్కండి. లైసెన్స్ కి ఒప్పుకుని, పూర్తయ్యే వరకు ఆగండి.",
     "In the printer's own menu: Interface USB, Emulation PR2.": "ప్రింటర్ మెనూలో: Interface USB, Emulation PR2 పెట్టండి.",
@@ -245,14 +242,14 @@ TELUGU = {
         "మీ Morpho డివైజ్ సీరియల్ నంబర్ ప్రొఫైల్ లో కనిపిస్తుంది, పక్కన కాపీ బటన్ ఉంది.",
     "Scrolling messages now have a Skip button after the text has run 2 times.":
         "స్క్రోలింగ్ మెసేజ్ 2 సార్లు తిరిగిన తర్వాత Skip బటన్ వస్తుంది.",
-    "BOB, BOI, PNB, IDBI and Indian Bank are here too. You see only the software of your own bank.":
-        "BOB, BOI, PNB, IDBI, Indian Bank కూడా వచ్చాయి. మీ బ్యాంక్ సాఫ్ట్ వేర్ మాత్రమే మీకు కనిపిస్తుంది.",
+    "BOB, BOI, PNB and IDBI are here too. You see only the software of your own bank.":
+        "BOB, BOI, PNB, IDBI కూడా వచ్చాయి. మీ బ్యాంక్ సాఫ్ట్ వేర్ మాత్రమే మీకు కనిపిస్తుంది.",
     "The Dashboard shows if everything needed for login is ready on this PC.":
         "లాగిన్ కి కావలసినవి ఈ PC లో ఉన్నాయో లేదో డాష్ బోర్డ్ లో కనిపిస్తుంది.",
     "BOB Kiosk and PNB Kiosk icons on the desktop, like SBI Kiosk.":
         "SBI Kiosk లాగే BOB Kiosk, PNB Kiosk ఐకాన్ లు డెస్క్ టాప్ మీద వస్తాయి.",
-    "How to install: the steps for BOB, BOI, PNB, IDBI and Indian Bank software and the Epson PLQ-35 printer.":
-        "ఎలా ఇన్ స్టాల్ చేయాలి: BOB, BOI, PNB, IDBI, Indian Bank సాఫ్ట్ వేర్, Epson PLQ-35 ప్రింటర్ కి స్టెప్ లు.",
+    "How to install: the steps for BOB, BOI, PNB and IDBI software and the Epson PLQ-35 printer.":
+        "ఎలా ఇన్ స్టాల్ చేయాలి: BOB, BOI, PNB, IDBI సాఫ్ట్ వేర్, Epson PLQ-35 ప్రింటర్ కి స్టెప్ లు.",
     "The login page is a small window again, with the same new look.":
         "లాగిన్ పేజీ మళ్ళీ చిన్న విండో లో వస్తుంది, చూడడానికి కొత్త డిజైన్ అలాగే ఉంది.",
     "If another installation is still running, BC Cloud waits and tries again instead of failing.":

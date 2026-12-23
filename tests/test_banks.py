@@ -37,7 +37,7 @@ class Banks(unittest.TestCase):
 
     def test_every_bank_is_known_everywhere(self):
         ids = {b["id"] for b in self.m.banks}
-        self.assertEqual(ids, {"sbi", "bob", "boi", "pnb", "idbi", "indian"})
+        self.assertEqual(ids, {"sbi", "bob", "boi", "pnb", "idbi"})
         self.assertEqual(ids, set(bc.LOGIN_NEEDS))
         self.assertEqual(ids - {"sbi"}, set(bc.BANK_LINKS))
         packages = {p.id: p for p in self.m.packages}
@@ -49,6 +49,9 @@ class Banks(unittest.TestCase):
     def test_links_of_another_bank_are_not_shown(self):
         for bank, links in bc.BANK_LINKS.items():
             self.assertFalse([u for _, _, u in links if "sbi" in u.lower()], bank)
+        for bank in ("indianbank", "unionbank"):             # not one of our banks
+            self.assertEqual([label for _, label, _ in bc.bank_links(bank)], ["BC Cloud"])
+        self.assertEqual(bc.bank_links("sbi"), bc.QUICK_LINKS)
         for png, _, _ in bc.ALL_LINKS:
             self.assertTrue((ROOT / png).exists(), png)
             self.assertTrue((ROOT / png.replace(".png", ".ico")).exists(), png)

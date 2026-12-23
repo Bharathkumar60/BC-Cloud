@@ -28,10 +28,6 @@
     {
       "id": "idbi",
       "name": "IDBI"
-    },
-    {
-      "id": "indian",
-      "name": "Indian Bank"
     }
   ],
   "packages": [
@@ -253,22 +249,6 @@
       "notes": "DRAFT. Integra iWinNAC 0.0.4.5 as listed on bccloud.in. No official IDBI download page found."
     },
     {
-      "id": "indian-iwinnac",
-      "name": "Indian Bank iWinNAC",
-      "category": "Software",
-      "banks": [
-        "indian"
-      ],
-      "required": false,
-      "version": "",
-      "url": "",
-      "installer_type": "zip",
-      "match": [
-        "^iWinNAC"
-      ],
-      "notes": "No download. Indian Bank: the login page itself gives iWinNAC; the page is on the bank network (private address), so BC Cloud cannot fetch or check it."
-    },
-    {
       "id": "mantra-l1rd",
       "name": "Mantra L1 RD Service",
       "category": "Software",
@@ -277,8 +257,7 @@
         "bob",
         "boi",
         "pnb",
-        "idbi",
-        "indian"
+        "idbi"
       ],
       "required": false,
       "version": "1.5.2",

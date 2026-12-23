@@ -40,11 +40,6 @@ STEPS = {
         "Open the IDBI login page your bank gave you. Click the red ✕ next to iWinNAC: the download starts.",
         *_IWINNAC,
     ),
-    "indian-iwinnac": (
-        "The Indian Bank login page opens only on the bank's own network.",
-        "Take iWinNAC only from that login page. Another version does not fit.",
-        "If the page does not open, ask your bank or your BC company to check the connection.",
-    ),
     "epson-plq35": (
         SAFE,
         "Connect the printer with the USB cable and switch it on.",

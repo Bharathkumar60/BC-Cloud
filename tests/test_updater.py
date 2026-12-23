@@ -34,7 +34,7 @@ class ManifestParsing(unittest.TestCase):
         ids = [p.id for p in m.packages]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertIn("morphoagent", ids)
-        self.assertEqual({b["id"] for b in m.banks}, {"sbi", "bob", "boi", "pnb", "idbi", "indian"})
+        self.assertEqual({b["id"] for b in m.banks}, {"sbi", "bob", "boi", "pnb", "idbi"})
         for p in m.packages:
             if p.url:
                 self.assertRegex(p.sha256, r"^[0-9a-f]{64}$", p.id)
@@ -56,11 +56,11 @@ class ManifestParsing(unittest.TestCase):
     def test_bank_of_the_login(self):
         m = up.parse_manifest(json.loads(MANIFEST.read_text("utf-8")), "bundled")
         for name, want in (("", "sbi"), ("SBI", "sbi"), ("BOB", "bob"), ("Bank of Baroda", "bob"), ("PNB", "pnb"),
-                           ("IDBI", "idbi"), ("BOI", "boi"), ("INDIAN BANK", "indian"),
+                           ("IDBI", "idbi"), ("BOI", "boi"), ("INDIAN BANK", "indianbank"),
                            ("State Bank of India", "sbi"), ("Punjab National Bank", "pnb"), ("IDBI Bank", "idbi"),
                            ("Bank of India", "boi"), ("Union Bank", "unionbank")):
             self.assertEqual(up.bank_id(m, name), want, name)
-        for bank in ("bob", "boi", "pnb", "idbi", "indian", "unionbank"):
+        for bank in ("bob", "boi", "pnb", "idbi", "indianbank", "unionbank"):
             self.assertNotIn("periservices", [p.id for p in m.for_bank(bank)], bank)
         peri = {b: [p.id for p in m.for_bank(b) if "periservices" in p.id] for b in ("sbi", "bob", "boi", "pnb", "idbi")}
         self.assertEqual(peri, {"sbi": ["periservices"], "bob": ["bob-periservices"], "boi": ["boi-periservices"],

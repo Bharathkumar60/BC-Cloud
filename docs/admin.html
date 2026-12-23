@@ -196,7 +196,7 @@ table thead{display:none}table tr{display:grid;padding:8px 0;border-bottom:1px s
       <div class="top"><div><h1>Notifications</h1><div class="muted">Reaches every agent's BC Cloud within minutes, as a pop-up and under the bell.</div></div></div>
       <div class="two">
         <div class="card">
-          <h2 id="ctitle">New notification</h2><p class="muted">Text, a poster, or both.</p>
+          <h2 id="ctitle">New notification</h2><p class="muted">Text, a poster, a video, or all.</p>
           <div class="editing" id="editbar" hidden><span id="edittx">Editing a sent notification</span><button class="sm ghost" id="cancel">Cancel</button></div>
           <div class="field"><label for="mt">Title</label><input id="mt" placeholder="Holiday notice" maxlength="80"></div>
           <div class="field"><label for="mx">Message</label><textarea id="mx" placeholder="Type the message for all agents"></textarea></div>
@@ -204,10 +204,13 @@ table thead{display:none}table tr{display:grid;padding:8px 0;border-bottom:1px s
             <div class="toolbar"><button type="button" class="ghost" id="mpu">📷 Upload poster from PC</button><input id="mpf" type="file" accept="image/jpeg,image/png" hidden></div>
             <p class="muted" style="margin:6px 0 0;font-size:12.5px">Best poster size: <b>1080 × 1350 px</b> (portrait, 4:5). 1080 × 1080 (square) also fits. JPG or PNG. Big photos are made smaller automatically.</p>
             <input id="mp" style="margin-top:8px" placeholder="…or paste a Google Drive image link (shared as 'Anyone with the link')"></div>
+          <div class="field"><label for="mv">🎬 Video <span class="muted">(optional)</span></label>
+            <input id="mv" placeholder="YouTube link, or Google Drive video link (shared as 'Anyone with the link')">
+            <p class="muted" style="margin:6px 0 0;font-size:12.5px">The video plays in the pop-up on the agent's screen. YouTube plays by itself and the pop-up closes when it ends; a Drive video starts when the agent presses ▶. ✕ always closes it.</p></div>
           <button id="send">Send to all agents</button>
         </div>
         <div class="preview"><div class="muted" style="margin-bottom:10px">Preview: what agents see</div>
-          <div class="pv"><div class="hd">🔔 Message from BC Cloud</div><div class="bd"><b id="pvt">Title</b><p id="pvx">Your message appears here.</p><img id="pvi" alt="" hidden></div></div>
+          <div class="pv"><div class="hd">🔔 Message from BC Cloud</div><div class="bd"><b id="pvt">Title</b><p id="pvx">Your message appears here.</p><img id="pvi" alt="" hidden><div id="pvv" class="poster" hidden>🎬 Video plays here</div></div></div>
         </div>
       </div>
       <div class="card"><div class="top" style="margin:0 0 14px"><div><h2>Sent notifications</h2><div class="muted" id="mcount"></div></div>
@@ -412,13 +415,14 @@ function drawAll(){
 function posterSrc(u){u=String(u||'').trim();if(!u)return'';const m=/\/d\/([\w-]{20,})|[?&]id=([\w-]{20,})/.exec(u);
   return m&&u.includes('drive.google.com')?'https://drive.google.com/thumbnail?id='+(m[1]||m[2])+'&sz=w800':u}
 let editRow=0;const UP={link:'',data:''};   // last uploaded poster: preview it from the PC copy
-function pv(){$('pvt').textContent=$('mt').value||'Title';$('pvx').textContent=$('mx').value||'Your message appears here.';
+function pv(){$('pvt').textContent=$('mt').value||'Title';$('pvv').hidden=!$('mv').value.trim();$('pvx').textContent=$('mx').value||'Your message appears here.';
   if(UP.link&&$('mp').value.trim()===UP.link){$('pvi').hidden=false;if($('pvi').getAttribute('src')!==UP.data)$('pvi').src=UP.data;return}
   const src=posterSrc($('mp').value);$('pvi').hidden=!src;if(src&&$('pvi').getAttribute('src')!==src)$('pvi').src=src}
-['mt','mx','mp'].forEach(i=>$(i).addEventListener('input',pv));
+['mt','mx','mp','mv'].forEach(i=>$(i).addEventListener('input',pv));
+const isYT=u=>/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//.test(u),isVid=u=>isYT(u)||/^https:\/\/drive\.google\.com\//.test(u);
 $('pvi').onerror=()=>{$('pvi').hidden=true;if($('mp').value.trim())toast('Poster cannot be opened. Use a Google Drive image shared as "Anyone with the link", or Upload poster from PC.')};
 function setEdit(m){editRow=m?m.row:0;$('editbar').hidden=!m;$('ctitle').textContent=m?'Edit notification':'New notification';
-  $('send').textContent=m?'Save changes':'Send to all agents';$('mt').value=m?m.title:'';$('mx').value=m?m.text:'';$('mp').value=m?m.poster:'';pv();
+  $('send').textContent=m?'Save changes':'Send to all agents';$('mt').value=m?m.title:'';$('mx').value=m?m.text:'';$('mp').value=m?m.poster:'';$('mv').value=m?(m.video||(isYT(m.poster)?m.poster:'')):'';if(m&&!m.video&&isYT(m.poster))$('mp').value='';pv();
   if(m)window.scrollTo({top:0,behavior:'smooth'})}
 $('cancel').onclick=()=>setEdit(null);
 // poster upload: shrink to at most 1600 px (JPEG) in the browser, then save it in the admin's Google Drive
@@ -434,8 +438,13 @@ $('mpf').onchange=()=>{const f=$('mpf').files[0];$('mpf').value='';if(!f)return;
     call('adminUploadPoster',{data}).then(r=>{UP.link=r.link;UP.data=data;$('mp').value=r.link;toast('Poster uploaded');pv()}).catch(()=>pv())
       .finally(()=>{$('mpu').disabled=false;$('mpu').textContent='📷 Upload poster from PC'})};
   img.src=url};
-$('send').onclick=async()=>{const msg={title:$('mt').value,text:$('mx').value,poster:$('mp').value};
-  if(!msg.title.trim()&&!msg.text.trim()&&!msg.poster.trim())return toast('Type a message first');
+$('send').onclick=async()=>{const msg={title:$('mt').value,text:$('mx').value,poster:$('mp').value,video:$('mv').value.trim()};
+  if(!msg.title.trim()&&!msg.text.trim()&&!msg.poster.trim()&&!msg.video)return toast('Type a message first');
+  if(msg.video&&!isVid(msg.video))return toast('Video link must be a YouTube or Google Drive link');
+  if(msg.video&&!D.videoField){            // server without the video column yet: YouTube goes in the poster field
+    if(!isYT(msg.video))return toast('Google Drive videos need the server update. Use a YouTube link for now.');
+    if(msg.poster.trim())return toast('For now a notification can have a poster or a video, not both.');
+    msg.poster=msg.video;msg.video=''}
   if(editRow){if(!await ask('Save changes?','Agents see the changed notice again as a new pop-up.','Save'))return}
   else if(!await ask('Send to all agents?','Every agent will see this under the bell and as a pop-up.','Send'))return;
   $('send').disabled=true;const req=editRow?call('adminEditMessage',{row:editRow,msg}):call('adminPostMessage',{msg});
@@ -448,7 +457,7 @@ function drawMsgs(){const l=$('ml'),f=$('mf').value;l.className='';
   l.innerHTML='<div class="mgrid">'+L.map(m=>{const i=D.messages.indexOf(m),src=posterSrc(m.poster);
     return `<div class="mcard ${m.show?'':'off'}">${src?`<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">`:''}
     <div class="mb"><span class="pill ${m.show?'ok':'wait'}">${m.show?'Showing to agents':'Hidden'}</span> <span class="muted">${esc(m.date)}</span>
-    <b>${esc(m.title||'(no title)')}</b>${m.text?`<p>${esc(m.text)}</p>`:''}</div>
+    <b>${(m.video||isYT(m.poster))?'🎬 ':''}${esc(m.title||'(no title)')}</b>${m.text?`<p>${esc(m.text)}</p>`:''}</div>
     <div class="mf"><button class="sm ghost" data-m="edit" data-i="${i}">Edit</button>
     <button class="sm ${m.show?'ghost':'green'}" data-m="show" data-i="${i}">${m.show?'Hide':'Show again'}</button>
     <button class="sm green" data-m="resend" data-i="${i}">Resend</button>

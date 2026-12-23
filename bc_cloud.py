@@ -25,6 +25,7 @@ import tools
 import auth
 import lockui
 import kiosk
+import videomsg
 
 DEVELOPER = "Bharath Kumar"
 CHECK_EVERY_MS = 10 * 60 * 1000              # re-check the update list (new BC Cloud, drivers) every 10 minutes
@@ -951,6 +952,10 @@ class App(tk.Tk):
             self.fs_open = False
             up.log.info("message closed")
             self.refresh_bell()
+        if os.name == "nt" and videomsg.video_of(fresh[0]):
+            lockui.mark(fresh, seen=True, popped=True)
+            if videomsg.show(fresh[0], on_done=lambda: self.events.put(("call", done))):
+                return
         lockui.show_fullscreen(fresh, C, master=self, on_done=done)
 
     def _verify_session(self) -> None:

@@ -276,6 +276,7 @@ PAGE = (b"<html><body style='font-family:Segoe UI;padding:40px'><h2>Not allowed 
         b"<p>Only bank pages open here. Use your normal browser for other sites.</p></body></html>")
 
 
+on_video_close = None                        # set by videomsg: the ✕ of a video message was pressed
 _get_cfg = lambda: None                      # set by start_proxy: the current kiosk settings
 
 
@@ -299,6 +300,13 @@ def _serve(c: socket.socket) -> None:
             body = pac(cfg.get("block") or DEFAULT_BLOCK)
             c.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: application/x-ns-proxy-autoconfig\r\nCache-Control: no-store\r\n"
                       b"Content-Length: " + str(len(body)).encode() + b"\r\nConnection: close\r\n\r\n" + body)
+            return
+        if len(parts) >= 2 and parts[1].split("?")[0] == "/video-close":   # ✕ in a video message (videomsg.py)
+            if parts[0].upper() != "OPTIONS" and on_video_close:
+                on_video_close()
+            c.sendall(b"HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\n"
+                      b"Access-Control-Allow-Private-Network: true\r\nAccess-Control-Allow-Methods: GET, POST\r\n"
+                      b"Content-Length: 0\r\nConnection: close\r\n\r\n")
             return
         if len(parts) >= 2:
             target = parts[1]

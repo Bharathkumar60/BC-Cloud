@@ -18,7 +18,7 @@
  */
 
 var AGENT_COLS = ['User ID', 'Password', 'Status', 'PC ID', 'PC Name', 'Last Seen', 'BC Cloud Version'];
-var MSG_HEADERS = ['Date', 'Title', 'Message', 'Poster link', 'Show'];
+var MSG_HEADERS = ['Date', 'Title', 'Message', 'Poster link', 'Show', 'Video link'];
 var MAX_FAILS = 10;               // wrong passwords per User ID per 15 minutes
 
 // ------------------------------------------------------------------ menu
@@ -224,14 +224,16 @@ function touch_(a, version, extra) {
 function messages_() {
   var m = SpreadsheetApp.getActive().getSheetByName('Messages');
   if (!m || m.getLastRow() < 2) return [];
-  var rows = m.getRange(2, 1, m.getLastRow() - 1, 5).getValues(), out = [];
+  var rows = m.getRange(2, 1, m.getLastRow() - 1, 6).getValues(), out = [];
   rows.forEach(function (r, i) {
-    if (String(r[4]).trim().toUpperCase() !== 'YES' || (!r[2] && !r[3] && !r[1])) return;
+    if (String(r[4]).trim().toUpperCase() !== 'YES' || (!r[2] && !r[3] && !r[1] && !r[5])) return;
     var img = String(r[3] || '').trim(), mm = /\/d\/([A-Za-z0-9_-]{20,})|[?&]id=([A-Za-z0-9_-]{20,})/.exec(img);
     if (mm && img.indexOf('drive.google.com') >= 0) img = 'https://drive.google.com/uc?export=download&id=' + (mm[1] || mm[2]);
     var date = r[0] instanceof Date ? Utilities.formatDate(r[0], Session.getScriptTimeZone(), 'dd-MM-yyyy') : String(r[0] || '');
-    var id = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(r[0]) + '|' + r[1] + '|' + r[2] + '|' + r[3])).slice(0, 12);
-    out.push({ id: id, date: date, title: String(r[1] || ''), text: String(r[2] || ''), image: img });
+    var id = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(r[0]) + '|' + r[1] + '|' + r[2] + '|' + r[3] + (r[5] ? '|' + r[5] : ''))).slice(0, 12);
+    var o = { id: id, date: date, title: String(r[1] || ''), text: String(r[2] || ''), image: img };
+    if (String(r[5] || '').trim()) o.video = String(r[5]).trim();
+    out.push(o);
   });
   return out.reverse();          // newest (lowest in the sheet) first
 }
@@ -519,11 +521,11 @@ function adminData(t) {
   }
   var msgs = [], m = SpreadsheetApp.getActive().getSheetByName('Messages');
   if (m && m.getLastRow() > 1) {
-    m.getRange(2, 1, m.getLastRow() - 1, 5).getDisplayValues().forEach(function (r, i) {
-      msgs.push({ row: i + 2, date: r[0], title: r[1], text: r[2], poster: r[3], show: String(r[4]).toUpperCase() === 'YES' });
+    m.getRange(2, 1, m.getLastRow() - 1, 6).getDisplayValues().forEach(function (r, i) {
+      msgs.push({ row: i + 2, date: r[0], title: r[1], text: r[2], poster: r[3], show: String(r[4]).toUpperCase() === 'YES', video: r[5] });
     });
   }
-  return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD };
+  return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true };
 }
 
 /** End the "Too many wrong tries" wait for these User IDs and PCs. */
@@ -572,6 +574,18 @@ function adminEditAgent(t, userId, f) {
   } finally { lock.releaseLock(); }
 }
 
+/** Video link for a notification: YouTube or a Google Drive file shared with "Anyone with the link". */
+function videoLink_(v) {
+  v = String(v || '').trim();
+  if (!v) return '';
+  if (!/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be|drive\.google\.com)\//.test(v)) throw new Error('Video link must be a YouTube or Google Drive link');
+  return v;
+}
+
+function msgHeader_(m) {
+  if (!m.getRange(1, 6).getValue()) m.getRange(1, 6).setValue('Video link');
+}
+
 function msgRow_(row) {
   var m = SpreadsheetApp.getActive().getSheetByName('Messages');
   row = +row;
@@ -582,9 +596,12 @@ function msgRow_(row) {
 function adminEditMessage(t, row, f) {
   needAdmin_(t);
   var x = msgRow_(row), title = String(f.title || '').trim(), text = String(f.text || '').trim(), poster = String(f.poster || '').trim();
-  if (!title && !text && !poster) throw new Error('Type a message or a poster link');
+  var video = videoLink_(f.video);
+  if (!title && !text && !poster && !video) throw new Error('Type a message or a poster link');
   if (poster && !/^https:\/\//.test(poster)) throw new Error('Poster link must start with https://');
+  msgHeader_(x.m);
   x.m.getRange(x.row, 2, 1, 3).setValues([[title, text, poster]]);
+  x.m.getRange(x.row, 6).setValue(video);
   CacheService.getScriptCache().remove('messages');
   return {};
 }
@@ -601,9 +618,9 @@ function adminDeleteMessage(t, row) {
     also where it was already closed. */
 function adminResendMessage(t, row) {
   needAdmin_(t);
-  var x = msgRow_(row), v = x.m.getRange(x.row, 1, 1, 5).getValues()[0];
+  var x = msgRow_(row), v = x.m.getRange(x.row, 1, 1, 6).getValues()[0];
   x.m.deleteRow(x.row);
-  x.m.appendRow([new Date(), v[1], v[2], v[3], 'YES']);
+  x.m.appendRow([new Date(), v[1], v[2], v[3], 'YES', v[5]]);
   CacheService.getScriptCache().remove('messages');
   return {};
 }
@@ -640,11 +657,13 @@ function adminAddAgent(t, f) {
 function adminPostMessage(t, f) {
   needAdmin_(t);
   var title = String(f.title || '').trim(), text = String(f.text || '').trim(), poster = String(f.poster || '').trim();
-  if (!title && !text && !poster) throw new Error('Type a message or a poster link');
+  var video = videoLink_(f.video);
+  if (!title && !text && !poster && !video) throw new Error('Type a message or a poster link');
   if (poster && !/^https:\/\//.test(poster)) throw new Error('Poster link must start with https://');
   var ss = SpreadsheetApp.getActive(), m = ss.getSheetByName('Messages');
   if (!m) { m = ss.insertSheet('Messages'); m.appendRow(MSG_HEADERS); }
-  m.appendRow([new Date(), title, text, poster, 'YES']);
+  msgHeader_(m);
+  m.appendRow([new Date(), title, text, poster, 'YES', video]);
   CacheService.getScriptCache().remove('messages');
   return {};
 }

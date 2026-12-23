@@ -392,6 +392,12 @@ class MessagesWindow(tk.Toplevel):
         tk.Label(head, text=m.get("date", ""), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(side="right")
         if m.get("text"):
             rich_text(f, m["text"], "white", C["text"], 10, 560, C["navy"]).pack(fill="x", padx=12, pady=(6, 4))
+        import videomsg
+        if videomsg.video_of(m):
+            tk.Button(f, text="▶  Play video", bg=C["blue"], fg="white", bd=0, cursor="hand2", font=("Segoe UI Semibold", 11),
+                      padx=14, pady=6, command=lambda msg=m: videomsg.show(msg, on_top=False) or
+                      webbrowser.open(str(msg.get("video") or msg.get("image")))).pack(anchor="w", padx=12, pady=(4, 12))
+            return
         if m.get("image"):
             holder = tk.Label(f, text="Loading poster…", bg="white", fg=C["muted"], cursor="hand2")
             holder.pack(padx=12, pady=(4, 10))

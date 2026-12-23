@@ -603,6 +603,47 @@ function mainBank_(s) {
   return m[k] || same_(s);
 }
 
+/** Banks RD does not use BC Cloud for. The sync leaves their MAIN DATA rows out: such a CSP is never added, changed or
+ *  blocked by it. Exact short name, so Bank of India (BOI) is not touched. */
+var DROP_BANKS = ['INDIAN BANK'];
+function dropped_(bank) { return DROP_BANKS.indexOf(mainBank_(bank)) >= 0; }
+
+/** Run in the editor. First droppedBanksCheck: only counts. Then droppedBanksRemove: copies those agents to their own tab,
+ *  checks the copy and takes them off the Agents tab. To bring one back, copy its row from that tab. */
+function droppedBanksCheck() { return droppedBanks_(false); }
+function droppedBanksRemove() { return droppedBanks_(true); }
+function droppedBanks_(remove) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = agentsSheet_(), col = layout_(sh), n = sh.getLastRow() - col.header, w = sh.getLastColumn(), banks = {}, rows = [], onPc = 0;
+    if (!col.bank || n < 1) throw new Error('No Bank column or no agents');
+    var v = sh.getRange(col.header + 1, 1, n, w).getDisplayValues();
+    v.forEach(function (r, i) {
+      if (!same_(r[col['User ID'] - 1])) return;
+      var b = mainBank_(r[col.bank - 1]) || '(blank)';
+      banks[b] = (banks[b] || 0) + 1;
+      if (dropped_(r[col.bank - 1])) { rows.push(i); if (col['PC ID'] && r[col['PC ID'] - 1]) onPc++; }
+    });
+    var res = { before: banks, found: rows.length, onPc: onPc, removed: 0 };
+    var main = readMain_();                                              // Indian Bank in MAIN DATA, another bank here: stays, the admin decides
+    if (main) res.otherBankHere = v.filter(function (r) { return main.dropped[same_(r[col['User ID'] - 1])] && !dropped_(r[col.bank - 1]); }).length;
+    if (remove && rows.length) {
+      var ss = SpreadsheetApp.getActive(), name = 'Removed Indian Bank ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd-MM-yyyy HHmm');
+      if (ss.getSheetByName(name)) throw new Error('The tab "' + name + '" is already there');
+      var tab = ss.insertSheet(name), copy = [sh.getRange(col.header, 1, 1, w).getDisplayValues()[0]].concat(rows.map(function (i) { return v[i]; }));
+      tab.getRange(1, 1, copy.length, w).setNumberFormat('@').setValues(copy);
+      SpreadsheetApp.flush();
+      if (JSON.stringify(tab.getRange(1, 1, copy.length, w).getDisplayValues()) !== JSON.stringify(copy)) throw new Error('The copy is not complete. Nothing was removed.');
+      for (var k = rows.length - 1; k >= 0; k--) sh.deleteRow(col.header + 1 + rows[k]);     // from the bottom: the rows above keep their place
+      SpreadsheetApp.flush();
+      res.removed = rows.length; res.tab = name; res.left = sh.getLastRow() - col.header;
+      CacheService.getScriptCache().remove('groups2');
+    }
+    Logger.log(JSON.stringify(res));
+    return res;
+  } finally { lock.releaseLock(); }
+}
+
 /** MAIN DATA as [{id, name, mobile, bank, district, region}]. Throws when it does not look like the list. */
 function readMain_() {
   var id = props_().getProperty('MAIN_SHEET');
@@ -616,10 +657,12 @@ function readMain_() {
   });
   var mob = at.mobile !== undefined ? at.mobile : at.mobileno !== undefined ? at.mobileno : at.bcname + 1;   // its heading is empty
   var seen = {}, out = [];
+  out.dropped = {}; out.all = 0;                                          // all: with the dropped banks, to see a half-empty sheet
   v.slice(1).forEach(function (r) {
     var code = same_(r[at.bccode]).replace(/\s/g, '');
     if (!/^[A-Z0-9_-]{4,20}$/.test(code) || seen[code]) return;
-    seen[code] = 1;
+    seen[code] = 1; out.all++;
+    if (dropped_(r[at.bank])) { out.dropped[code] = 1; return; }
     var m = String(r[mob] || '').replace(/\D/g, '');
     out.push({ id: code, name: String(r[at.bcname]).trim(), mobile: m.length >= 10 && m.length <= 12 ? m.slice(-10) : '', bank: mainBank_(r[at.bank]),
                district: mainDistrict_(r[at.newdistrict]), region: String(r[at.region] || '').trim() });
@@ -647,11 +690,11 @@ function syncMain_(force) {
     if (!main) return null;
     st.rows = main.length;
     var last = +(p.getProperty('MAIN_ROWS') || 0);
-    if (!main.length || (!force && main.length < last * 0.9)) { st.drop = !!main.length; throw new Error('MAIN DATA has only ' + main.length + ' members, it had ' + last + '. Nothing was changed.'); }
+    if (!main.length || (!force && main.all < last * 0.9)) { st.drop = !!main.length; throw new Error('MAIN DATA has only ' + main.all + ' members, it had ' + last + '. Nothing was changed.'); }
     var lock = LockService.getScriptLock(); lock.waitLock(20000);
     try { applyMain_(main, on, now, st, force); } finally { lock.releaseLock(); }
     if (on) {
-      if (!st.held) p.setProperty('MAIN_ROWS', String(main.length));
+      if (!st.held) p.setProperty('MAIN_ROWS', String(main.all));
       if (st.added || st.updated || st.linked) CacheService.getScriptCache().remove('groups2');
       if (st.added) try { makeWhatsAppLinks(); } catch (e) {}
     }
@@ -685,6 +728,7 @@ function applyMain_(main, on, now, st, force) {
     have[id] = 1;
     var x = byId[id], mark = col.sync ? String(r[col.sync - 1]).trim() : '';
     if (!x) {
+      if (main.dropped[id]) return;                                      // a bank BC Cloud leaves out: neither gone nor blocked
       if (!mark) st.notInMain++;
       else if (mark.indexOf('REMOVED') !== 0) gone.push({ i: i, mark: mark });
       return;

@@ -159,6 +159,19 @@ assert(r.held > 10 && !r.blocked); assert.equal(rows().filter(x => x[6] === 'BLO
 r = run(true); assert(r.blocked > 10);                                                            // the admin confirmed it
 master.rows = all; r = run(); assert(r.back > 10); assert.equal(rows().filter(x => x[6] === 'BLOCKED').length, 1); master.rows.push(M('NEWSBI2'), M('NEWBOB2', '', 'BANK OF BARODA')); r = run(); assert.equal(r.added, 1); assert(of('NEWSBI2'));
 q.admin('adminAction', { op: 'delete', user_id: 'NEWSBI2' }); r = run(); assert.equal(r.added, 0); assert(!of('NEWSBI2'));   // deleted by the admin: stays deleted
+// Indian Bank is left out of BC Cloud: never added, changed or blocked, and it does not look like people leaving
+later(); run(); const nAll = rows().length, blockedNow = () => rows().filter(x => x[6] === 'BLOCKED').length, bl = blockedNow();
+for (let i = 0; i < 15; i++) master.rows.push(M('IND' + 100 + i, 'Guntur', i % 2 ? 'INDIAN BANK' : 'Indian Bank')); master.rows.push(M('BOI1', 'Guntur', 'BANK OF INDIA'));
+q.props.MAIN_ADD = 'all'; r = run(); assert.equal(rows().filter(x => /^IND/.test(x[4])).length, 0); assert(of('BOI1') && of('BOI1')[3] === 'BOI');
+master.rows.find(x => x[0] === many[5])[4] = 'INDIAN BANK'; r = run(); later(); r = run(); later(); r = run();
+assert(!r.error && !r.held, r.error); assert.equal(of(many[5])[6], 'ACTIVE'); assert.equal(blockedNow(), bl);
+// taking them off the Agents tab: exactly that bank, copied to its own tab first
+const g0 = [H.slice(0, 11), B('S1', 'SBI'), B('X1', 'INDIAN BANK'), B('O1', 'BOI'), B('O2', 'Bank of India'), B('X2', 'Indian  Bank'), B('N1', ''), B('X3', 'INDIAN BK'), B('Z1', 'STATE BANK OF INDIA')].map(x => x.slice(0, 11));
+const dr = server(g0.map(x => x.slice())), left = () => dr.sheets.Agents.rows.slice(1).map(x => x[4]).join();
+let c = dr.ctx.droppedBanksCheck(); assert.deepEqual([c.found, c.removed, dr.sheets.Agents.rows.length], [3, 0, 9]);
+c = dr.ctx.droppedBanksRemove(); assert.deepEqual([c.removed, c.left, left()], [3, 5, 'S1,O1,O2,N1,Z1']);
+assert.equal(JSON.stringify(dr.sheets[c.tab].rows.map(x => x.slice(0, 11))), JSON.stringify([0, 2, 5, 7].map(i => g0[i])));
+assert.equal(dr.ctx.droppedBanksRemove().removed, 0); assert(!dr.api({ action: 'login', user_id: 'X1', password: 'secret1' }).ok); assert(dr.api({ action: 'login', user_id: 'O2', password: 'secret1' }).ok);
 q.api({}); JSON.parse(q.ctx.doGet({ parameter: { action: 'uploadQueue' } }));
 console.log('send-to and MAIN DATA tests: OK');
 

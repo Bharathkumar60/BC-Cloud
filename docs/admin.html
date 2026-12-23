@@ -202,7 +202,7 @@ main section>.top{margin:0 -32px 24px;padding:18px 32px;min-height:78px;align-it
 .pill{border-radius:4px;padding:2px 8px;font-weight:500}.pill.wait{color:var(--orange)}.live{background:var(--green);box-shadow:none;width:8px;height:8px}
 details.am summary{border-color:#C5CEDA;border-radius:5px}.npw{border:1px solid #C5CEDA;border-radius:5px;background:#F7F9FC}
 /* notification form */
-.bks{display:flex;flex-wrap:wrap;gap:10px}.bks button{flex:1 1 130px;max-width:220px;display:grid;gap:2px;text-align:left;padding:11px 14px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;font-weight:500}.bks button:hover{background:#F1F4F8}.bks b{font-size:22px;line-height:1.2}.bks span{font-size:13.5px;font-weight:600}.bks small{color:var(--muted);font-size:12px;font-weight:400}.bks button[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);background:#F1F6FD}
+.bks{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}@media(max-width:760px){.bks{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}}.bks button{display:grid;gap:2px;text-align:left;padding:11px 14px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;font-weight:500}.bks button:hover{background:#F1F4F8}.bks b{font-size:22px;line-height:1.2}.bks span{font-size:13.5px;font-weight:600}.bks small{color:var(--muted);font-size:12px;font-weight:400}.bks button[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);background:#F1F6FD}
 .seg{gap:0;border:1px solid #C5CEDA;border-radius:6px;overflow:hidden;width:max-content;max-width:100%}.seg button{border:0;border-radius:0;padding:9px 15px;font-size:13.5px;font-weight:500;box-shadow:1px 0 0 #D9DFE8,0 1px 0 #D9DFE8}
 .seg button:hover{background:#F1F4F8}.seg button[aria-pressed=true]{background:var(--blue);color:#fff}.seg button:focus-visible{outline-offset:-3px;outline-color:#7FA6DC}
 .pick{border-color:var(--line);border-radius:6px;background:#F7F9FC;padding:12px}
@@ -400,7 +400,7 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
           <div class="field"><label for="an">Agent name</label><input id="an" placeholder="Full name"></div>
           <div class="field"><label for="ac">CSP code <span class="muted">(becomes the User ID)</span></label><input id="ac" placeholder="Leave empty for a BC number"></div>
           <div class="field"><label for="am">WhatsApp number</label><input id="am" inputmode="numeric" placeholder="10-digit mobile"></div>
-          <div class="field"><label for="ab">Bank</label><select id="ab"><option>SBI</option><option>BOB</option><option>BOI</option><option>PNB</option><option>IDBI</option><option>INDIAN BANK</option></select></div>
+          <div class="field"><label for="ab">Bank</label><select id="ab"><option>SBI</option><option>BOB</option><option>BOI</option><option>PNB</option><option>IDBI</option></select></div>
         </div>
         <button id="addb">Create ID and password</button>
         <div id="ares"></div>
@@ -577,7 +577,7 @@ function loadGH(){
     GH.downloads=GH.rel.reduce((n,r)=>n+r.d,0);drawAll()}).catch(()=>{GH.downloads='-';drawAll()});
 }
 // bank wise: the short name comes from the server (mainBank_ in Code.gs). A blank bank is its own group, never SBI
-const BANKS=['SBI','BOB','BOI','PNB','IDBI','INDIAN BANK'],bankOf=a=>String(a.bank||'').trim().toUpperCase(),bankName=b=>b||'No bank',bankCell=a=>bankOf(a)?esc(bankOf(a)):'<span style="color:#B3261E">No bank</span>';
+const BANKS=['SBI','BOB','BOI','PNB','IDBI'],bankOf=a=>String(a.bank||'').trim().toUpperCase(),bankName=b=>b||'No bank',bankCell=a=>bankOf(a)?esc(bankOf(a)):'<span style="color:#B3261E">No bank</span>';
 let BK=null;const inBank=a=>BK===null||bankOf(a)===BK;       // the bank chosen on the Dashboard; null = all
 function bankList(){const n={};D.agents.forEach(a=>{const b=bankOf(a);n[b]=(n[b]||0)+1});const r=b=>b===''?99:(BANKS.indexOf(b)+1||50);return Object.keys(n).sort((x,y)=>r(x)-r(y)||(x<y?-1:1)).map(b=>[b,n[b]])}
 function drawBanks(){const L=bankList(),A=D.agents;if(BK!==null&&!L.some(x=>x[0]===BK))BK=null;

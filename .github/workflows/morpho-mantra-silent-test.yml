@@ -1,0 +1,83 @@
+name: Morpho and Mantra silent install test
+# Installs and uninstalls each fingerprint package the way BC Cloud does and lists every window that
+# stays open. With publish=true and a clean wrapper run, publishes the silent MorphoAgent zip.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the MorphoAgent zip release
+        default: "false"
+permissions:
+  contents: write
+env:
+  REL: https://github.com/Bharathkumar60/BC-Cloud/releases/download
+jobs:
+  as-is:
+    runs-on: windows-latest
+    steps:
+      - name: Install and uninstall each package as BC Cloud does today
+        shell: powershell
+        run: |
+          function Windows($t) {
+            Start-Sleep -Seconds 40
+            $w = Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { "$($_.ProcessName) [$($_.MainWindowTitle)]" }
+            $left = Get-Process -Name InnaITAPI,MFS100Driver,msiexec,DPInst,unins000,_iu14D2N -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessName }
+            Write-Output "RESULT $t | windows: $($w -join '; ') | installer processes still running: $($left -join ', ')"
+          }
+          $S = '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-'
+          foreach ($f in 'v1.0.2/Windows_L1RDService-HTTPs-LocalHost.1.exe','sbi-2026-12-21/MantraL1RDService.exe','v1.0.3/MorphoAgentSetupUpdater.exe') {
+            $n = Split-Path $f -Leaf
+            Invoke-WebRequest "$env:REL/$f" -OutFile $n
+            $p = Start-Process ".\$n" -ArgumentList $S -PassThru -Wait
+            Windows "install $n exit $($p.ExitCode)"
+            Get-Process -Name InnaITAPI -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
+          $u = Get-ChildItem HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall, HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall |
+               Get-ItemProperty | Where-Object { $_.DisplayName -match 'Morpho|IDEMIA|L1|Mantra|Biometric|MFS|IriShield|Inspira|NEC' }
+          $u | ForEach-Object { Write-Output "APP $($_.DisplayName) | $($_.DisplayVersion) | $($_.UninstallString) | quiet: $($_.QuietUninstallString)" }
+          foreach ($a in $u) {
+            $cmd = $a.UninstallString
+            if ($cmd -match 'unins\d{3}\.exe') {
+              $exe = ($cmd -replace '^"([^"]+)".*$', '$1')
+              $p = Start-Process $exe -ArgumentList $S -PassThru -Wait
+              Windows "uninstall $($a.DisplayName) exit $($p.ExitCode)"
+            }
+          }
+  wrapper:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MorphoAgent through the BC Cloud script
+        shell: powershell
+        run: |
+          mkdir pkg | Out-Null
+          Copy-Item packages\morphoagent\install.ps1 pkg\
+          Invoke-WebRequest "$env:REL/v1.0.3/MorphoAgentSetupUpdater.exe" -OutFile pkg\MorphoAgentSetupUpdater.exe
+          $h = (Get-FileHash pkg\MorphoAgentSetupUpdater.exe).Hash.ToLower()
+          if ($h -ne '2ad405f9250f60a726c4377db27465272a6c9fbf0f5b91a45624079bb7ab1a4f') { throw "wrong file $h" }
+          Push-Location pkg
+          powershell.exe -NonInteractive -InputFormat None -NoProfile -ExecutionPolicy Bypass -File install.ps1
+          $rc = $LASTEXITCODE
+          Pop-Location
+          Write-Output "script exit $rc"
+          Start-Sleep -Seconds 40
+          $w = Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { "$($_.ProcessName) [$($_.MainWindowTitle)]" }
+          $left = Get-Process -Name InnaITAPI,MFS100Driver,msiexec,DPInst -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessName }
+          Write-Output "RESULT wrapper | windows: $($w -join '; ') | installer processes still running: $($left -join ', ')"
+          $u = Get-ChildItem HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall, HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall |
+               Get-ItemProperty | Where-Object { $_.DisplayName -match 'Morpho|Biometric|MFS|Inspira' }
+          $u | ForEach-Object { Write-Output "APP $($_.DisplayName) | $($_.DisplayVersion)" }
+          if ($rc -ne 0) { throw "install.ps1 exit $rc" }
+          if ($left -contains 'InnaITAPI') { throw "SDK wizard still open" }
+          if (-not ($u | Where-Object { $_.DisplayName -match 'Morpho' })) { throw "MorphoAgent not installed" }
+          if (-not ($u | Where-Object { $_.DisplayName -match 'Biometric' })) { throw "Biometric Common SDK not installed" }
+          Compress-Archive -Path pkg\* -DestinationPath MorphoAgent-1.11.23.616-silent.zip
+          Write-Output "ZIP $((Get-FileHash MorphoAgent-1.11.23.616-silent.zip).Hash.ToLower()) $((Get-Item MorphoAgent-1.11.23.616-silent.zip).Length)"
+      - if: inputs.publish == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: morphoagent-1.11.23.616-silent
+          name: MorphoAgent 1.11.23.616 (silent)
+          target_commitish: main
+          files: MorphoAgent-1.11.23.616-silent.zip
+          make_latest: "false"

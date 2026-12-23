@@ -67,6 +67,15 @@ class Banks(unittest.TestCase):
         self.assertTrue(h["bob-periservices"] and h["pnb-iwinnac"])
         self.assertFalse(h["periservices"] or h["boi-periservices"])
 
+    def test_steps_for_what_has_no_download(self):
+        import howto
+        import lang
+        for p in self.m.packages:
+            if not p.url and "sbi" not in p.banks:
+                self.assertIn(p.id, howto.STEPS)
+        for line in {x for s in howto.STEPS.values() for x in s} | {"How to", "How to install"}:
+            self.assertIn(line, lang.TELUGU)
+
     def test_system_check_row(self):
         self.assertEqual(checks.login_ready("PNB", []), [])
         self.assertEqual(checks.login_ready("PNB", [("A", True), ("B", True)])[0]["state"], "ok")

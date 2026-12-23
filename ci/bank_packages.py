@@ -26,8 +26,7 @@ def pkg(pid, file=None):
 
 
 sbi, bob, boi = pkg("periservices"), pkg("bob-periservices", "bob.msi"), pkg("boi-periservices", "boi.msi")
-for label, p in (("SBI on a clean PC", sbi), ("BOB over SBI", bob), ("BOI over BOB", boi), ("BOB over BOI", bob),
-                 ("SBI over BOB", sbi), ("BOB over SBI again", bob)):
+for label, p in (("BOB on a clean PC", bob), ("SBI over BOB", sbi), ("BOB over SBI", bob), ("BOI over BOB", boi)):
     t = time.time()
     r = up.update_package(p)
     time.sleep(15)
@@ -41,6 +40,8 @@ for label, p in (("SBI on a clean PC", sbi), ("BOB over SBI", bob), ("BOI over B
           f"| status {states} | {time.time() - t:.0f}s", flush=True)
     print(sh("Get-NetTCPConnection -State Listen | ? { (Get-Process -Id $_.OwningProcess).Name -match 'peri|pinpad|tcs|kiosk' } "
              "| % { \"LISTEN $($_.LocalAddress):$($_.LocalPort) $((Get-Process -Id $_.OwningProcess).Name)\" } | sort -Unique"))
+    print(sh("Get-ChildItem C:\\TCSKioskPinpad -EA 0 | "
+             "% { \"FOLDER $($_.Name) $((Get-ChildItem $_.FullName -Recurse -File -EA 0 | measure).Count)\" }"))
     if not ok:
         print(sh("Get-WinEvent -FilterHashtable @{LogName='Application','System';Level=1,2} -MaxEvents 8 -EA 0 | "
                  "% { $_.ProviderName + ': ' + $_.Message.Substring(0,[Math]::Min(300,$_.Message.Length)) }"))

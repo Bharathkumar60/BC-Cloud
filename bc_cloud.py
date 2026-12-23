@@ -37,6 +37,7 @@ import lang
 from lang import T
 import svcwatch
 import kioskgate
+import howto
 import device_serial
 
 DEVELOPER = "Bharath Kumar"
@@ -591,8 +592,9 @@ class App(tk.Tk):
 
     def my_packages(self) -> list[up.Package]:
         """What this PC needs: required software + the devices the agent picked (or already has)."""
-        chosen = up.my_devices()
-        return [p for p in self.packages() if up.wanted(p, self.statuses.get(p.id), chosen)]
+        chosen, login = up.my_devices(), LOGIN_NEEDS.get(self.bank_key(), ())
+        return [p for p in self.packages() if up.wanted(p, self.statuses.get(p.id), chosen)
+                or (p.id in login and p.id in howto.STEPS)]      # needed, even if BC Cloud cannot install it yet
 
     def choose_devices(self, first_time: bool = False) -> None:
         if not self.manifest:
@@ -706,6 +708,8 @@ class App(tk.Tk):
         for p in pk:
             st = self.status_text(p)
             action = {"Up to date": "Uninstall", "Update Available": "Update", "Not Installed": "Install"}.get(st, "")
+            if not p.url and p.id in howto.STEPS:
+                action = "How to"
             tag = {"Up to date": "ok", "Update Available": "upd", "Not Installed": "miss"}.get(st, "")
             mark = "☑" if p.id in self.selected else "☐"
             iid = tree.insert("", "end", values=(mark, p.name, T(self.installed_text(p)), p.version or T("Any"), T(st), T(action)),
@@ -746,6 +750,8 @@ class App(tk.Tk):
                 self.run_install([p])
             elif act == "Uninstall":
                 self.run_uninstall(p)
+            elif act == "How to":
+                howto.show(self, C, p)
         tree.bind("<Button-1>", action_click)
 
         ql = self.card(pady=(6, 0))

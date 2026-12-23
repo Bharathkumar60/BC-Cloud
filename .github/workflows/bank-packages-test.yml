@@ -31,6 +31,23 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: peri-logs, path: "C:/ProgramData/BC Cloud/logs/", if-no-files-found: ignore}
+  bob-official:
+    # what TCS's own package leaves on the PC, to compare with BC Cloud's installation
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - shell: pwsh
+        run: |
+          curl.exe -sfL --retry 3 -o bob.zip https://nict.ind.in/downloads/BOB_Periservice__V1.0.60.zip
+          if ((Get-FileHash bob.zip).Hash -ne '3b6a116b61abe9da5755066e1464924a5ba5e0d8c25e042b990f02e9882f2b82') { throw 'bob hash' }
+          7z x -y -obob bob.zip | Out-Null; $a = (Get-ChildItem bob -Recurse -Filter Asset.zip | select -First 1).FullName; 7z x -y -obob2 $a | Out-Null
+          $m = (Get-ChildItem bob2 -Recurse -Filter *.msi | select -First 1).FullName
+          $p = Start-Process msiexec -ArgumentList "/i `"$m`" /qn /norestart /l*v `"$PWD\i.log`"" -PassThru -Wait; "RESULT msi exit $($p.ExitCode)"
+          Start-Service PinpadService -EA 0; Start-Sleep 15; "RESULT service $((Get-Service PinpadService -EA 0).Status)"
+          "RESULT files $((Get-ChildItem C:\TCSKioskPinpad -Recurse -File -EA 0 | measure).Count)"
+          Get-ChildItem C:\TCSKioskPinpad -EA 0 | % { "RESULT in folder $($_.Name) $((Get-ChildItem $_.FullName -Recurse -File -EA 0 | measure).Count)" }
+          Get-ChildItem C:\ -Recurse -Directory -Filter BOB_AUDIO* -EA 0 | % { "RESULT audio $($_.FullName) $((Get-ChildItem $_.FullName -Recurse -File | measure).Count)" }
+          Select-String i.log -Pattern ' error|BOB_AUDIO' | select -First 15 | % { "LOG $($_.Line)" }
   morpho:
     runs-on: windows-latest
     timeout-minutes: 12

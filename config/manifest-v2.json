@@ -380,6 +380,23 @@
       "uninstall_args": "/NODISP"
     },
     {
+      "id": "epson-plq35",
+      "name": "Epson PLQ-35 Passbook Printer",
+      "category": "Driver",
+      "banks": [
+        "bob"
+      ],
+      "required": false,
+      "group": "Passbook printer",
+      "version": "1.0.1.0",
+      "url": "",
+      "installer_type": "exe",
+      "match": [
+        "EPSON PLQ-35"
+      ],
+      "notes": "No download yet: Epson's setup (signed by Epson, from https://nict.ind.in/bob.html) has no silent switch and was not tried with a printer. Steps: howto.py."
+    },
+    {
       "id": "ingenico-micro-old",
       "name": "Ingenico Micro ATM (Old)",
       "category": "Driver",

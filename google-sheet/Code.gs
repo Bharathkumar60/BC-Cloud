@@ -856,6 +856,23 @@ function adminUploadPublish(t, f) {
   return { started: now };
 }
 
+/** Test from the editor: a small known zip goes through the queue like an admin upload (it is never published:
+    its version is already in the list). Also logs a Drive upload link to try a browser upload with. */
+function testUploadFlow() {
+  var blob = UrlFetchApp.fetch('https://github.com/' + GH_REPO + '/releases/download/gps-ch341-3.8.2023.02/CH341-Driver-3.8.zip').getBlob().setName('CH341-Driver-3.8.zip');
+  var f = uploadFolder_().createFile(blob);
+  f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  var job = 'test-' + Utilities.formatDate(new Date(), 'Asia/Kolkata', 'MMddHHmmss');
+  var j = uploadJobs_(); j[job] = { t: Date.now(), drive_id: f.getId(), file_name: f.getName(), pkg: 'ch341' }; saveUploadJobs_(j);
+  var r = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable', {
+    method: 'post', contentType: 'application/json; charset=UTF-8', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), Origin: ADMIN_ORIGIN,
+               'X-Upload-Content-Type': 'application/octet-stream', 'X-Upload-Content-Length': '2048' },
+    payload: JSON.stringify({ name: 'browser-upload-test.bin', parents: [uploadFolder_().getId()] }) });
+  Logger.log('JOB ' + job + ' SIZE ' + f.getSize());
+  Logger.log('PUTURL ' + (r.getHeaders()['Location'] || r.getHeaders()['location']));
+}
+
 /** Run once from the editor: allows Drive uploads and outside calls (Google asks for permission). */
 function authorizeUploads() { uploadFolder_(); UrlFetchApp.fetch('https://raw.githubusercontent.com/' + GH_REPO + '/main/README.md', { muteHttpExceptions: true }); }
 

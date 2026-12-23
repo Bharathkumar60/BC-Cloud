@@ -1,4 +1,35 @@
 {
+ "type": "zip",
+ "name": "",
+ "version": "",
+ "files": [
+  "install.ps1",
+  "driver/",
+  "driver/CH341M64.sys",
+  "driver/CH341PORTS.DLL",
+  "driver/CH341PORTSA64.DLL",
+  "driver/CH341PT.DLL",
+  "driver/CH341PTA64.DLL",
+  "driver/CH341S64.sys",
+  "driver/CH341S98.SYS",
+  "driver/CH341SER.CAT",
+  "driver/CH341SER.INF",
+  "driver/CH341SER.VXD",
+  "driver/CH341SER.sys"
+ ],
+ "silent_args": "",
+ "silent_known": false,
+ "file": "CH341-Driver-3.8.zip",
+ "size": 257007,
+ "sha256": "539d92067e8e160b26ff733d2c92e8455efe00eee61542f7abb2b368cda510f6",
  "job": "test-1223184753",
- "status": "checking"
+ "pkg": "ch341",
+ "status": "ready",
+ "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/upload-test-1223184753/CH341-Driver-3.8.zip",
+ "current": {
+  "name": "GPS Driver (CH341)",
+  "version": "3.8.2023.02",
+  "type": "zip",
+  "silent_args": ""
+ }
 }

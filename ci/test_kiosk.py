@@ -78,6 +78,9 @@ with sync_playwright() as p:
     except Exception as e:
         pos = str(e)[:100]
     print("getCurrentPosition:", pos)
+    # with the box showing nothing answers; without it the browser goes straight to Windows for the position
+    # (this runner has no location, so "timeout" = asked Windows, i.e. no box)
+    check("bank site gets location without the box", pos == "position" or pos.startswith("error 3") or pos.startswith("error 2"))
     try:
         q = ctx.new_page(); q.goto("edge://policy/"); time.sleep(3)
         t = q.inner_text("body"); i = t.find("PreciseGeolocation"); print("edge://policy:", t[i-50:i+300] if i >= 0 else "not listed"); q.close()
@@ -85,10 +88,11 @@ with sync_playwright() as p:
         print("policy page:", str(e)[:100])
     r2 = subprocess.run(["reg", "query", r"HKLM\SOFTWARE\Policies\Microsoft\Edge\PreciseGeolocationAllowedForUrls"], capture_output=True, text=True)
     print("registry:", r2.stdout.strip(), r2.stderr.strip())
-    check("bank site has location allowed (no box)", loc == "granted")
+
     q = ctx.new_page(); q.goto("https://example.com/")
-    other = q.evaluate("navigator.permissions.query({name:'geolocation'}).then(r=>r.state)"); q.close()
-    check("other sites still ask for location", other != "granted")
+    other = q.evaluate("""new Promise(r=>{navigator.geolocation.getCurrentPosition(p=>r('position'),e=>r('error '+e.code+' '+e.message),{timeout:8000});setTimeout(()=>r('no answer (box shown?)'),12000)})"""); q.close()
+    print("other site getCurrentPosition:", other)
+    check("other sites still get the box", other.startswith("no answer"))
     def opens(url):
         q = ctx.new_page()
         try:

@@ -888,6 +888,8 @@ class App(tk.Tk):
         if p.url and st in ("Not Installed", "Update Available"):
             self.button(f, "Install" if st == "Not Installed" else "Update", lambda: self.run_install([p]), True).pack(
                 anchor="w", pady=(8, 0))
+        if p.url and p.id in howto.STEPS:
+            self.button(f, "How to", lambda: howto.show(self, C, p), False).pack(anchor="w", pady=(6, 0))
 
     def show_notifications(self) -> None:
         self.clear()

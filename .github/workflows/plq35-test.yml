@@ -37,7 +37,6 @@ jobs:
         with:
           tag_name: bob-epson-plq35-1.0
           name: Epson PLQ-35 driver 1.0.1.0 (BOB)
-          target_commitish: ${{ github.sha }}
           make_latest: "false"
           files: out/Epson-PLQ35-Driver-1.0.zip
           body: Epson's own signed PLQ-35 driver 1.0.1.0, unchanged, with BC Cloud's silent install script.

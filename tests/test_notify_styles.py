@@ -46,6 +46,36 @@ class Styles(unittest.TestCase):
             self.assertFalse(ns.skipped(dict(m, repeat={"every": 1, "until": end + 60})))
             self.assertFalse(ns.skipped(dict(m, id="b")))
 
+    def play(self, hours, *spec):
+        """[(repeat minutes, seconds on screen)], all sent at once -> how often each came, as BC Cloud plays them."""
+        end = 10 ** 9 + hours * 3600
+        ms = [{"id": str(n), "style": "top", "repeat": {"every": e, "until": end}} for n, (e, _) in enumerate(spec)]
+        at, count, now, free = {}, [0] * len(spec), 10 ** 9, 0
+        with mock.patch.object(ns, "skipped", lambda m: False):
+            while now < end:
+                m = ns.next_repeat(ms, at, now) if now >= free else None
+                if m:
+                    n = int(m["id"])
+                    count[n] += 1
+                    free = now + spec[n][1]
+                    at[m["id"]] = free                     # the wait starts when it has gone
+                now += 5
+        return count
+
+    def test_every_repeat_gets_its_turn(self):
+        a, b, c = self.play(24, (30, 60), (40, 60), (60, 60))
+        self.assertGreaterEqual((a, b, c), (44, 33, 22))
+        self.assertGreaterEqual(min(self.play(24, (30, 3600), (40, 60), (60, 60))), 11)      # one stays for an hour each time
+        self.assertGreaterEqual(min(self.play(24, (1, 60), (1, 60), (60, 60))), 22)          # two that are always due
+        self.assertGreaterEqual(min(self.play(24, (1, 3600), (1, 3600), (30, 60))), 10)
+
+    def test_old_messages(self):
+        now = time.time()
+        self.assertFalse(ns.is_old({"id": "1"}))
+        self.assertTrue(ns.is_old({"id": "1", "old": True}))
+        self.assertFalse(ns.is_old({"repeat": {"every": 5, "until": now + 60}}))
+        self.assertTrue(ns.is_old({"repeat": {"every": 5, "until": now - 60}}))
+
     def test_marks_match_the_admin_page(self):
         js = re.search(r"const MARK=\{(.*?)\};", (ROOT / "docs/admin.html").read_text("utf-8")).group(1)
         page = {k: v.encode().decode("unicode_escape") for k, v in re.findall(r"(\w+):'([^']+)'", js)}

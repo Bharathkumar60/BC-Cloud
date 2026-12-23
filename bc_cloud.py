@@ -1469,6 +1469,13 @@ class App(tk.Tk):
             return
         shown = getattr(self, "_shown_ids", set())       # also kept in memory: a message never pops twice
         fresh = [m for m in lockui.not_popped(self.messages) if m.get("id") not in shown]
+        old = [m for m in fresh if notifystyles.is_old(m)]
+        if old:                                          # this PC was off when it was news: only under the bell, unread
+            lockui.mark(old, seen=False, popped=True)
+            msgviews.record([m.get("id") for m in old], "b")
+            up.log.info("old messages, only under the bell: %s", ", ".join(str(m.get("id")) for m in old))
+            fresh = [m for m in fresh if m not in old]
+            self.refresh_bell()
         if not fresh:
             return
         self._shown_ids = shown | {m.get("id") for m in fresh}
@@ -1495,16 +1502,13 @@ class App(tk.Tk):
 
     def _repeat_messages(self) -> None:
         """Every 5 s: a scrolling message the admin set to repeat comes again when its minutes are over. It stops at its
-        end time, and when the admin hides or deletes it (it is then gone from self.messages at the next poll)."""
+        end time, and when the admin hides or deletes it (it is then gone from self.messages at the next poll).
+        One at a time: when several are due, the one that waits longest comes first (notifystyles.next_repeat)."""
         try:
             now = time.time()
-            for m in self.messages:
-                i, every, until = m.get("id"), *notifystyles.repeat_of(m)
-                if not every or now >= until or notifystyles.skipped(m):
-                    continue
-                last = self._repeat_at.setdefault(i, now)        # BC Cloud just started: the first one after a full wait
-                if now - last < every or self.locked() or getattr(self, "fs_open", False) or m in lockui.not_popped([m]):
-                    continue
+            m = notifystyles.next_repeat(self.messages, self._repeat_at, now)
+            if m and not (self.locked() or getattr(self, "fs_open", False) or lockui.not_popped([m])):
+                i = m.get("id")
                 self._repeat_at[i] = now
                 self.fs_open = True
                 lockui.FS_STATE["how"] = None
@@ -1516,7 +1520,6 @@ class App(tk.Tk):
                     how, seconds = lockui.FS_STATE.get("how") or ("t", 0)
                     msgviews.record_repeat(i, how, seconds)
                 notifystyles.show([m], C, self, on_done=done)
-                break                                            # one at a time
         except Exception as e:  # noqa: BLE001
             up.log.warning("message repeat: %s", e)
         self.after(REPEAT_CHECK_MS, self._repeat_messages)

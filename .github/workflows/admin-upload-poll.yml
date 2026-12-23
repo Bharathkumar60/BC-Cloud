@@ -1,0 +1,48 @@
+name: Admin upload - poll
+# Every few minutes: ask the BC Cloud server for installers the admin uploaded or approved, and start the
+# check / publish jobs for them. The server keeps no GitHub key; only this repository's own token is used.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency: {group: admin-upload-poll, cancel-in-progress: false}
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SERVER: https://script.google.com/macros/s/AKfycbzCqm7b4DespFyx2fR4CB2ppBpEJGRIyKPLjZ4d5-CuK2JMMC635xz0Mb6jk84hotMH/exec
+        run: |
+          python - <<'PY'
+          import json, os, re, subprocess, urllib.request
+          q = json.load(urllib.request.urlopen(os.environ["SERVER"] + "?action=uploadQueue", timeout=60))
+          jobs = q.get("jobs", [])
+          print(len(jobs), "job(s) waiting")
+          def status(job):
+              out = subprocess.run(["python", "ci/staging_put.py", job, "--get"], capture_output=True, text=True).stdout.strip()
+              return json.loads(out).get("status") if out else None
+          def run(wf, **inputs):
+              args = ["gh", "workflow", "run", wf, "--ref", "main"]
+              for k, v in inputs.items():
+                  args += ["-f", f"{k}={v}"]
+              print(" ".join(args[:4]), inputs.get("job")); subprocess.run(args, check=True)
+          for j in jobs:
+              job = str(j.get("job", ""))
+              if not re.fullmatch(r"[a-z0-9-]{6,40}", job):
+                  continue
+              st = status(job)
+              if st is None:
+                  run("package-stage.yml", job=job, drive_id=j["drive_id"], file_name=j["file_name"], pkg=j["pkg"])
+              elif st == "ready" and j.get("publish"):
+                  p = j["publish"]
+                  run("package-publish.yml", job=job, version=p["version"], name=p.get("name", ""), bank=p.get("bank", "common"),
+                      testers=p.get("testers", ""))
+              else:
+                  print(job, st)
+          PY

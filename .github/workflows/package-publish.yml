@@ -18,12 +18,16 @@ jobs:
       - uses: actions/checkout@v4
         with: {ref: main, fetch-depth: 0}
       - name: Get the checked upload
+        id: seen
         env: {JOB: "${{ inputs.job }}"}
         run: |
           [[ "$JOB" =~ ^[a-z0-9-]{6,40}$ ]] || exit 1
-          git fetch -q origin staging && git show "origin/staging:staging/$JOB.json" > upload.json && cat upload.json
-          python -c "import json,sys; d=json.load(open('upload.json')); sys.exit(0 if d.get('status')=='ready' else 'not ready: '+str(d.get('status')))"
+          python ci/staging_put.py "$JOB" --get > upload.json; cat upload.json
+          st=$(python -c "import json;print(json.load(open('upload.json')).get('status',''))" 2>/dev/null || echo none)
+          if [ "$st" != "ready" ]; then echo "skip=1" >> $GITHUB_OUTPUT; echo "status is $st: nothing to publish"; exit 0; fi
+          python ci/staging_put.py "$JOB" --status publishing
       - name: Check the release file is the one that was checked
+        if: steps.seen.outputs.skip != '1'
         run: |
           python - <<'PY'
           import hashlib, json, urllib.request
@@ -34,15 +38,19 @@ jobs:
           print("same file", d["sha256"][:16])
           PY
       - name: Update the software list
+        if: steps.seen.outputs.skip != '1'
         env: {V: "${{ inputs.version }}", N: "${{ inputs.name }}", B: "${{ inputs.bank }}", T: "${{ inputs.testers }}"}
         run: python ci/apply_upload.py upload.json "$V" "$N" "$B" "$T" && git diff --stat
       - name: Make it live
+        if: steps.seen.outputs.skip != '1'
         env: {JOB: "${{ inputs.job }}"}
         run: |
           git config user.name "BC Cloud admin upload"; git config user.email "actions@users.noreply.github.com"
           git commit -qam "Admin upload $JOB published: $(python -c "import json;d=json.load(open('upload.json'));print(d['pkg'],'${{ inputs.version }}')")"
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
-          git push -q origin HEAD:bc-cloud-v25 || git push -q -f origin HEAD:bc-cloud-v25
-          git checkout -q -B staging origin/staging
-          python -c "import json;p='staging/$JOB.json';d=json.load(open(p));d['status']='published';json.dump(d,open(p,'w'),indent=1)"
-          git commit -qam "upload $JOB published" && git push -q origin staging
+          git push -q origin HEAD:bc-cloud-v25 || echo "bc-cloud-v25 not updated (it has other commits)"
+          python ci/staging_put.py "$JOB" --status published
+      - name: Let the admin try again
+        if: failure() && steps.seen.outputs.skip != '1'
+        env: {JOB: "${{ inputs.job }}"}
+        run: python ci/staging_put.py "$JOB" --status ready "Publish failed, see ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

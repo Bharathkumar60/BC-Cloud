@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 import urllib.request
 import webbrowser
 from pathlib import Path
@@ -568,6 +569,7 @@ def _fit_image(path: Path, width: int, height: int):
 
 
 AUTO_CLOSE_S = 15                                  # the message screen closes by itself after this
+FS_STATE = {"open_since": 0.0}                     # when the message screen opened (0 = none); read by BC Cloud's watchdog
 
 
 def show_fullscreen(messages: list, colors: dict, master=None, on_done=None) -> None:
@@ -584,21 +586,29 @@ def show_fullscreen(messages: list, colors: dict, master=None, on_done=None) -> 
     mark(messages, seen=True, popped=True)        # all of them count as shown; older ones stay under the bell
     newest = messages[:1]                         # only the newest message covers the screen (server sends newest first)
     state = {"open": True}
+    FS_STATE["open_since"] = time.time()
 
     def close(_=None):
         if not state["open"]:
             return
         state["open"] = False
-        try:
-            win.unbind_all("<Escape>")
-        except tk.TclError:
-            pass
-        try:
-            win.destroy()
-        except tk.TclError:
-            pass
+        FS_STATE["open_since"] = 0.0
+        for step in ("withdraw", "unbind", "destroy"):  # hide first: even if a later step fails the screen is free
+            try:
+                if step == "withdraw":
+                    win.attributes("-topmost", False)
+                    win.withdraw()
+                elif step == "unbind":
+                    win.unbind_all("<Escape>")
+                else:
+                    win.destroy()
+            except Exception as e:  # noqa: BLE001
+                up.log.warning("message close (%s): %s", step, e)
         if on_done:
-            on_done()
+            try:
+                on_done()
+            except Exception as e:  # noqa: BLE001
+                up.log.warning("message close (after): %s", e)
     _fullscreen_all(win, colors, newest, close)
     win.bind_all("<Escape>", close)               # Esc works wherever the keyboard focus is
     win.focus_force()

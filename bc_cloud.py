@@ -169,6 +169,9 @@ class App(tk.Tk):
             threading.Thread(target=kiosk.watch_open_requests, args=(load_kiosk_cfg,), daemon=True).start()
             self.after(5000, self._kiosk_tick)
         self.after(1000, self._watch_show_flag)
+        self._beat = time.time()
+        threading.Thread(target=self._message_watchdog, daemon=True, name="message-watchdog").start()
+        self.after(5000, self._sweep_message_screen)
 
     # ------------------------------------------------------------------ icon by the clock (tray)
     def _start_tray(self) -> None:
@@ -210,6 +213,44 @@ class App(tk.Tk):
         self.attributes("-topmost", True)
         self.after(300, lambda: self.attributes("-topmost", False))
         self.focus_force()
+
+    def _sweep_message_screen(self) -> None:
+        """Every 5 s: a message screen still there well after its countdown is removed (it must never trap the CSP)."""
+        try:
+            since = lockui.FS_STATE["open_since"]
+            late = since and time.time() - since > lockui.AUTO_CLOSE_S + 10
+            for w in self.winfo_children():
+                if isinstance(w, tk.Toplevel) and w.title() == "BC Cloud message" and (late or not since):
+                    up.log.warning("message screen still open after its time: removing it")
+                    try:
+                        w.withdraw()
+                    finally:
+                        w.destroy()
+            if late or (not since and getattr(self, "fs_open", False)):
+                lockui.FS_STATE["open_since"] = 0.0
+                self.fs_open = False
+        except Exception as e:  # noqa: BLE001
+            up.log.warning("message sweep: %s", e)
+        self.after(5000, self._sweep_message_screen)
+
+    def _message_watchdog(self) -> None:
+        """Thread: if BC Cloud stops responding while a message covers the screen, the CSP could not close it.
+        Then start a fresh BC Cloud (the message counts as shown, so it does not come back) and end this one."""
+        while True:
+            time.sleep(2)
+            since = lockui.FS_STATE["open_since"]
+            if not since or time.time() - since < lockui.AUTO_CLOSE_S + 5:
+                continue
+            if time.time() - self._beat < 20:
+                continue
+            up.log.warning("BC Cloud stopped responding with a message on screen: restarting it")
+            try:
+                if getattr(sys, "frozen", False):
+                    subprocess.Popen([sys.executable, "--tray", "--after-update"], close_fds=True,
+                                     env=up.child_env(), cwd=str(Path(sys.executable).parent))
+            except OSError as e:
+                up.log.warning("restart: %s", e)
+            os._exit(3)
 
     def _watch_show_flag(self) -> None:
         """Someone double-clicked the desktop icon while BC Cloud was already running: show this window."""
@@ -771,6 +812,7 @@ class App(tk.Tk):
     # ------------------------------------------------------------------ worker plumbing
     def _pump(self) -> None:
         now = time.time()
+        self._beat = now                                     # for the message watchdog (every 0.1 s when healthy)
         if now - getattr(self, "_alive_t", 0) > 30:          # "I am not frozen" mark for the watchdog
             self._alive_t = now
             try:

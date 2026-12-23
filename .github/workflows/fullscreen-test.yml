@@ -19,3 +19,13 @@ jobs:
       - if: matrix.code == 'old'
         run: git checkout a37eac6 -- lockui.py
       - run: python ci/test_fullscreen_click.py ${{ matrix.mode }}
+      - if: always() && matrix.mode == 'hidden'
+        run: python ci/test_message_stuck.py countdown
+      - if: always() && matrix.mode == 'hidden'
+        run: python ci/test_message_stuck.py nodestroy
+      - if: always() && matrix.mode == 'hidden'
+        shell: pwsh
+        run: |
+          python ci/test_message_stuck.py hang
+          "exit code: $LASTEXITCODE"
+          if ($LASTEXITCODE -ne 3) { "FAIL watchdog did not end the frozen BC Cloud"; exit 1 } else { "PASS watchdog ended the frozen BC Cloud"; exit 0 }

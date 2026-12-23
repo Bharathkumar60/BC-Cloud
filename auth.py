@@ -105,6 +105,22 @@ def logout() -> None:
         pass
 
 
+def signed_in() -> bool:
+    """A CSP has logged in on this PC and was not logged out or blocked since (works without internet)."""
+    s = load()
+    return bool(s and not s.must_change)
+
+
+def may_open(session: Optional[Session]) -> bool:
+    """May a desktop icon open its page now? Yes when BC Cloud is unlocked; while it is still starting, the saved
+    login counts for as long as BC Cloud itself would accept it without internet."""
+    if session:
+        return True
+    s = load()
+    return bool(s and not s.must_change and login_mode() == "once"
+                and time.time() - s.last_ok < OFFLINE_GRACE_DAYS * 86400)
+
+
 # ---------------------------------------------------------------- server calls
 
 def _call(url: str, body: dict) -> dict:

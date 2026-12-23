@@ -236,6 +236,7 @@ TELUGU = {
     "Welcome! Choose your own password (at least 6 characters). Do not share it with anyone.":
         "స్వాగతం! మీ సొంత పాస్ వర్డ్ పెట్టుకోండి (కనీసం 6 అక్షరాలు). ఎవరికీ చెప్పకండి.",
     "Enter User ID and password.": "యూజర్ ID, పాస్ వర్డ్ టైప్ చేయండి.",
+    "Log in to BC Cloud to open {}.": "{} ఓపెన్ చేయడానికి BC Cloud లో లాగిన్ అవ్వండి.",
     "Log in first.": "ముందు లాగిన్ అవ్వండి.",
     "No internet. Connect to the internet and try again.": "ఇంటర్నెట్ లేదు. ఇంటర్నెట్ కనెక్ట్ చేసి మళ్ళీ ప్రయత్నించండి.",
     "Password must have at least 6 characters.": "పాస్ వర్డ్ లో కనీసం 6 అక్షరాలు ఉండాలి.",

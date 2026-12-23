@@ -1,29 +1,50 @@
-"""CI: desktop Quick Link shortcuts (.lnk with own icon), rename of SBI Unify -> SBI Kiosk, always one of each (deleted ones come back)."""
-import json, os, subprocess, sys, tempfile
+"""CI: Quick Link icons follow the login: none before it, one of each after it, gone after log out; no web address inside;
+the agent's own shortcuts are never touched."""
+import os, subprocess, sys, tempfile, time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import updater as up
-tmp = Path(tempfile.mkdtemp()); desk = tmp / "desk"; desk.mkdir()
-up.ROOT = tmp / "root"; up.ROOT.mkdir()
-import bc_cloud as bc
-bc.PUBLIC_DESKTOP = desk; bc.QUICK_LINKS_DONE = up.ROOT / "done.json"
-# state of a PC on 25.8.2: SBI Unify.url present, BC Cloud Website deleted by agent, SBI BC Portal.url present
+tmp = Path(tempfile.mkdtemp()); os.environ["PROGRAMDATA"] = str(tmp / "data"); os.environ["PUBLIC"] = str(tmp / "public")
+desk = tmp / "public" / "Desktop"; desk.mkdir(parents=True)
+import auth, desklinks, bc_cloud as bc
+
+ok = True
+def check(name, cond, extra=""):
+    global ok
+    print(("PASS " if cond else "FAIL ") + name, extra, flush=True); ok &= bool(cond)
+
+def ls(): return sorted(os.listdir(desk))
+ALL = ["BC Cloud Website.lnk", "SBI BC Portal.lnk", "SBI Kiosk.lnk"]
+OWN = ["My SBI.url", "Notes.txt"]
+def own_lnk(name, target):
+    subprocess.run(["powershell", "-NoProfile", "-Command",
+                    f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{desk / name}');$s.TargetPath='{target}';$s.Save()"])
+
+(desk / "My SBI.url").write_text("[InternetShortcut]\r\nURL=https://fi.sbi.bank.in/unifyapp/login/\r\n")
+(desk / "Notes.txt").write_text("x")
 (desk / "SBI Unify.url").write_text("[InternetShortcut]\r\nURL=https://fi.sbi.bank.in/unifyapp/login/\r\n")
-(desk / "SBI BC Portal.url").write_text("[InternetShortcut]\r\nURL=http://sbibc.csccloud.in/vle/login.jsp\r\n")
-bc.QUICK_LINKS_DONE.write_text(json.dumps(["BC Cloud Website", "SBI BC Portal", "SBI Unify"]))
 bc.make_quick_link_shortcuts()
-files = sorted(os.listdir(desk)); print("after upgrade:", files)
-ok = files == ["BC Cloud Website.lnk", "SBI BC Portal.lnk", "SBI Kiosk.lnk"]   # always one of each, old SBI Unify gone
-for f in files:
-    r = subprocess.run(["powershell", "-NoProfile", "-Command",
-        f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{desk / f}'); $s.TargetPath; $s.Arguments; $s.IconLocation"],
-        capture_output=True, text=True)
-    print(f, "->", r.stdout.strip().replace("\n", " | "))
-    ok = ok and "explorer.exe" in r.stdout.lower() and ".ico" in r.stdout
-# fresh PC
-desk2 = tmp / "desk2"; desk2.mkdir(); bc.PUBLIC_DESKTOP = desk2; bc.QUICK_LINKS_DONE.unlink()
-bc.make_quick_link_shortcuts(); f2 = sorted(os.listdir(desk2)); print("fresh:", f2)
-ok = ok and f2 == ["BC Cloud Website.lnk", "SBI BC Portal.lnk", "SBI Kiosk.lnk"]
-(desk2 / "SBI Kiosk.lnk").unlink(); bc.make_quick_link_shortcuts(); f3 = sorted(os.listdir(desk2)); print("after delete:", f3)
-ok = ok and "SBI Kiosk.lnk" in f3   # a deleted shortcut comes back
+check("not logged in: no icons, old SBI Unify gone, own files kept", ls() == OWN, ls())
+
+s = auth.Session("tok", "BC1", "Ravi", "SBI", time.time(), time.time(), must_change=True)
+auth.save(s); bc.make_quick_link_shortcuts()
+check("default password not changed yet: still no icons", ls() == OWN, ls())
+s.must_change = False; auth.save(s); bc.make_quick_link_shortcuts()
+check("logged in: one of each", ls() == sorted(ALL + OWN), ls())
+for f in ALL:
+    raw = (desk / f).read_bytes().replace(b"\0", b"").lower()
+    check(f"{f}: no web address inside", b"http" not in raw and b"sbi.bank" not in raw and b"open.cmd" in raw)
+(desk / ALL[2]).unlink(); bc.make_quick_link_shortcuts()
+check("a deleted icon comes back", ALL[2] in ls())
+t = time.time(); bc.make_quick_link_shortcuts(); check("nothing to do = quick", time.time() - t < 0.5)
+s.last_ok -= 30 * 86400; auth.save(s); bc.make_quick_link_shortcuts()
+check("no server contact for long: icons stay", ALL[2] in ls())
+check("...but the page needs a login", not auth.may_open(None)); s.last_ok = time.time(); auth.save(s)
+check("server down for a short time: page opens", auth.may_open(None))
+auth.logout(); bc.make_quick_link_shortcuts()
+check("logged out: icons gone, own files kept", ls() == OWN, ls())
+check("logged out: nothing left to open", not list(desklinks.LINKS.glob("*.dat")) and not list(desklinks.LINKS.glob("*.ok")))
+
+own_lnk("SBI Kiosk.lnk", r"C:\Windows\notepad.exe"); before = (desk / "SBI Kiosk.lnk").read_bytes()
+bc.make_quick_link_shortcuts(); auth.save(s); bc.make_quick_link_shortcuts(); auth.logout(); bc.make_quick_link_shortcuts()
+check("the agent's own shortcut with the same name is untouched", (desk / "SBI Kiosk.lnk").exists() and (desk / "SBI Kiosk.lnk").read_bytes() == before)
 print("RESULT", "PASS" if ok else "FAIL"); sys.exit(0 if ok else 1)

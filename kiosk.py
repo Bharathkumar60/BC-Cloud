@@ -7,8 +7,8 @@
   Addresses on this PC (Morpho / Mantra RD service, PeriServices, printers) always work.
 * Password saving and autofill are off in that profile. BC Cloud never reads what is typed on the bank
   pages; the refusing proxy only notes the NAME of a blocked site (to learn what the bank page needs).
-* Launched by a desktop .lnk that starts the browser directly, so the browser runs as the agent
-  (not elevated like BC Cloud). BC Cloud opens the same .lnk through explorer.exe.
+* Launched from a .lnk through explorer.exe, so the browser runs as the agent (not elevated like BC Cloud).
+  desklinks.py keeps that .lnk and opens it only when a CSP is logged in.
 """
 from __future__ import annotations
 
@@ -25,9 +25,6 @@ import updater as up
 
 DIR = up.ROOT / "kiosk"
 PROFILE = DIR / "profile"
-LNK = DIR / "SBI Kiosk.lnk"
-OPEN_FLAG = DIR / "open.flag"          # desktop icon asks the running BC Cloud to open the window
-OPEN_CMD = DIR / "open.cmd"
 BLOCKED_LOG = up.LOGS / "kiosk_blocked.log"
 PROXY_PORT = 47831                     # 127.0.0.1 only
 DEFAULT_URL = "https://fi.sbi.bank.in/unifyapp/login/"
@@ -147,59 +144,20 @@ def clean() -> bool:
         return False
 
 
-def _write_open_cmd() -> None:
-    """Run by the desktop icon (as the agent, minimized): ask BC Cloud to restart the fingerprint service and open
-    the window. If BC Cloud does not answer within 20 s, open the window directly, so the portal always opens."""
-    OPEN_CMD.write_text(
-        "@echo off\r\n"
-        f'type nul > "{OPEN_FLAG}"\r\n'
-        "for /l %%i in (1,1,20) do (\r\n"
-        f'  if not exist "{OPEN_FLAG}" exit /b\r\n'
-        "  ping -n 2 127.0.0.1 >nul\r\n"
-        ")\r\n"
-        f'del "{OPEN_FLAG}" 2>nul\r\n'
-        f'start "" "{LNK}"\r\n', encoding="ascii")
-
-
-def make_shortcut(cfg: dict, desktop_lnk: Path, ico: Path) -> bool:
-    """Desktop icon (and BC Cloud's own copy) that opens the kiosk window."""
-    exe = browser()
-    if not exe:
-        return False
+def prepare() -> None:
+    """Fresh profile folder, before the window is opened for the first time."""
     DIR.mkdir(parents=True, exist_ok=True)
     clean()
-    if cfg.get("restart_l1"):
-        _write_open_cmd()
+
+
+def arg_line(cfg: dict) -> str:
+    """The browser's arguments for the .lnk."""
     a = " ".join(_quote(x) for x in args(cfg))
     while len(a) > 1000 and cfg.get("block"):          # a .lnk holds about 1000 characters of arguments
         cfg = dict(cfg, block=cfg["block"][:-1])
         a = " ".join(_quote(x) for x in args(cfg))
         up.log.warning("kiosk shortcut: block list shortened to %d sites", len(cfg["block"]))
-    ps = ("foreach($p in @($env:BCC_LNK2,$env:BCC_LNK)){$s=(New-Object -ComObject WScript.Shell).CreateShortcut($p);"
-          "$s.TargetPath=$env:BCC_EXE;$s.Arguments=$env:BCC_ARGS;$s.WorkingDirectory=$env:BCC_DIR;"
-          "if($p -eq $env:BCC_LNK -and $env:BCC_CMD){$s.TargetPath=$env:windir+'\\System32\\cmd.exe';"
-          "$s.Arguments='/c \"'+$env:BCC_CMD+'\"';$s.WindowStyle=7};"
-          "$s.IconLocation=$env:BCC_ICO+',0';$s.Description='SBI Kiosk (cleared after use)';$s.Save()}")
-    env = up.child_env()
-    env.update(BCC_LNK=str(desktop_lnk), BCC_LNK2=str(LNK), BCC_EXE=str(exe), BCC_ARGS=a, BCC_DIR=str(exe.parent),
-               BCC_ICO=str(ico), BCC_CMD=str(OPEN_CMD) if cfg.get("restart_l1") else "")
-    try:
-        subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps],
-                       capture_output=True, stdin=subprocess.DEVNULL, timeout=60, env=env, check=False,
-                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    except Exception as e:  # noqa: BLE001
-        up.log.warning("kiosk shortcut: %s", e)
-    return desktop_lnk.exists() and LNK.exists()
-
-
-def open_window() -> bool:
-    """From BC Cloud (administrator): open the .lnk through explorer.exe so the browser runs as the agent."""
-    if not LNK.exists():
-        return False
-    clean()
-    subprocess.Popen([os.path.join(os.environ.get("windir", r"C:\Windows"), "explorer.exe"), str(LNK)],
-                     close_fds=True, env=up.child_env())
-    return True
+    return a
 
 
 L1_MATCH = ("$_.DisplayName -match 'L1 ?RD|L1 AVDM|RD ?Service|RDService' -or "
@@ -228,29 +186,18 @@ def restart_l1(timeout: int = 25) -> list[str]:
 _opening = threading.Lock()
 
 
-def handle_open(cfg: dict | None) -> bool:
-    """Open the kiosk window; first restart the fingerprint service, but never while a window is already open
+def handle_open(cfg: dict | None, launch) -> bool:
+    """Open the kiosk window with launch(); first restart the fingerprint service, but never while a window is already open
     (that could break a transaction)."""
     if not _opening.acquire(blocking=False):
         return True                                   # already opening (double click)
     try:
         if cfg and cfg.get("restart_l1") and not in_use():
             restart_l1()
-        return open_window()
+        clean()
+        return launch()
     finally:
         _opening.release()
-
-
-def watch_open_requests(get_cfg) -> None:
-    """Thread: the desktop icon writes OPEN_FLAG; BC Cloud (administrator) takes it, restarts the service, opens."""
-    while True:
-        try:
-            if OPEN_FLAG.exists():
-                OPEN_FLAG.unlink()                    # tells the icon's script that BC Cloud has it
-                threading.Thread(target=handle_open, args=(get_cfg(),), daemon=True).start()
-        except OSError:
-            pass
-        time.sleep(1)
 
 
 # ---------------------------------------------------------------------- refusing proxy

@@ -186,6 +186,37 @@
       "notes": "DRAFT, not tested on a PC. TCS PeriServiceSetup 1.0.60 for Bank of Baroda, from https://nict.ind.in/bob.html (zip sha256 3b6a116b61abe9da5755066e1464924a5ba5e0d8c25e042b990f02e9882f2b82; no signature). Same name, service and folder as SBI's 1.1.x, so a PC can hold only one of the two."
     },
     {
+      "id": "boi-periservices",
+      "name": "BOI PeriServices",
+      "category": "Software",
+      "banks": [
+        "boi"
+      ],
+      "required": false,
+      "version": "1.0.36",
+      "own_versions": "^1\\.0\\.[0-3]?\\d$",
+      "url": "",
+      "installer_type": "msi",
+      "silent_args": "/qn /norestart",
+      "match": [
+        "^PeriServiceSetup"
+      ],
+      "stop_services": [
+        "PinpadService"
+      ],
+      "start_services": [
+        "PinpadService"
+      ],
+      "delete_services": [
+        "PinpadService"
+      ],
+      "remove_paths": [
+        "C:\\TCSKioskPinpad"
+      ],
+      "strip_selfreg": true,
+      "notes": "DRAFT, not tested on a PC. TCS PeriServiceSetup_BOI 1.0.36 (May 2023) for Bank of India, from https://nict.ind.in/boi.html (zip sha256 8adf6505496b9878f252d61ccbc8cf56a6bf49317e95c987ab52aadf01b1e45e; no signature). Same name, service and folder as SBI's and BOB's. own_versions must follow when BOI goes past 1.0.39."
+    },
+    {
       "id": "pnb-iwinnac",
       "name": "PNB iWinNAC",
       "category": "Software",
@@ -224,6 +255,7 @@
       "banks": [
         "sbi",
         "bob",
+        "boi",
         "pnb",
         "idbi"
       ],

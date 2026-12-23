@@ -63,11 +63,12 @@ QUICK_LINKS = (
     ("link_bc.png", "BC Cloud", "https://www.bccloud.in/"),
     ("link_b.png", "SBI BC Portal", "http://sbibc.csccloud.in/vle/login.jsp"),
 )
-# Dashboard links of the other banks. No picture yet: the tile shows the first letter. IDBI has no confirmed address.
+# Dashboard links of the other banks. No picture yet: the tile shows the first letter. IDBI and BOI have no confirmed address.
 BANK_LINKS = {
     "bob": (("", "BOB Kiosk", KIOSK_URLS["Bank of Baroda Kiosk"]), QUICK_LINKS[1]),
     "pnb": (("", "PNB Kiosk", KIOSK_URLS["PNB Bank Kiosk"]), QUICK_LINKS[1]),
     "idbi": (QUICK_LINKS[1],),
+    "boi": (QUICK_LINKS[1],),
 }
 # desktop name for each quick link ("BC Cloud" is already the app's own icon, so the website gets another name)
 QUICK_LINK_DESKTOP = {"SBI Kiosk": "SBI Kiosk", "BC Cloud": "BC Cloud Website", "SBI BC Portal": "SBI BC Portal"}
@@ -405,8 +406,13 @@ class App(tk.Tk):
     def bank_key(self) -> str:
         return up.bank_id(self.manifest, self.session.bank if self.session else "")
 
+    def device_package(self, pid: str) -> up.Package | None:
+        """The package of a Device Tools card. PeriServices: each bank has its own; None = this bank has none."""
+        return next((p for p in self.packages(self.bank_key()) if p.id == pid
+                     or (pid == "periservices" and p.id.endswith("-periservices"))), None)
+
     def _follow_bank(self) -> None:
-        """The software list of the logged-in KO code's own bank (the CSP can still pick another in the list)."""
+        """The software list is always the one of the logged-in KO code's own bank."""
         key = self.bank_key()
         if key != self._bank_for:
             self._bank_for = key
@@ -620,15 +626,9 @@ class App(tk.Tk):
         top.pack(fill="x")
         tk.Label(top, text=T("Software & Device Status"), bg="white", fg=C["text"],
                  font=("Segoe UI Semibold", 9)).pack(side="left", padx=8, pady=(6, 3))
-        banks = [(T("All banks"), "all")] + [(b.get("name", b["id"]), b["id"]) for b in
-                                          (self.manifest.banks if self.manifest else [])]
-        names = [n for n, _ in banks]
-        cur = next((n for n, i in banks if i == self.bank.get()), T("All banks"))
-        combo = ttk.Combobox(top, values=names, state="readonly", width=16, font=("Segoe UI", 9))
-        combo.set(cur)
-        combo.pack(side="right", padx=8, pady=(5, 2))
-        combo.bind("<<ComboboxSelected>>",
-                   lambda e: (self.bank.set(dict(banks)[combo.get()]), self.show_dashboard()))
+        name = next((b.get("name", b["id"]) for b in (self.manifest.banks if self.manifest else [])
+                     if b["id"] == self.bank_key()), self.bank_name())      # by KO code: nothing to pick wrongly
+        tk.Label(top, text=name, bg="white", fg=C["text"], font=("Segoe UI Semibold", 9)).pack(side="right", padx=(2, 8))
         tk.Label(top, text=T("Bank:"), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(side="right")
         sel_btns = tk.Frame(top, bg="white")
         sel_btns.pack(side="right", padx=(0, 14))
@@ -814,8 +814,8 @@ class App(tk.Tk):
         self.clear()
         self.heading(name, f"Kiosk-Solution compatible {name} tools")
         f = self.card()
-        pkg = next((p for p in self.packages("all") if p.id == pid), None)
-        st = self.statuses.get(pid)
+        pkg = self.device_package(pid)
+        st = self.statuses.get(pkg.id if pkg else pid)
         detected = bool(st and st.installed)
         ver = self.installed_text(pkg) if pkg else "Not detected"
         tk.Label(f, text="Installed / Detected" if detected else "Not detected", bg="white",
@@ -830,7 +830,7 @@ class App(tk.Tk):
         row = tk.Frame(f, bg="white")
         row.pack(anchor="w", padx=16, pady=(10, 14))
         self.button(row, "Refresh Status", self.check_now, False).pack(side="left", padx=(0, 8))
-        if pkg:
+        if pkg and pkg.url:
             label = "Install / Update" if (st and st.needs_action) or not detected else "Reinstall"
             self.button(row, label, lambda: self.run_install([pkg], force=True), True).pack(side="left", padx=(0, 8))
         if svc_key in ("l1rd", "periservices", "morphoagent"):
@@ -869,9 +869,10 @@ class App(tk.Tk):
         self.heading("Device Tools", "Status, service restart and repair for each device")
         grid = tk.Frame(self.content, bg=C["bg"])
         grid.pack(fill="x")
-        for i, (name, (pid, svc_key)) in enumerate(DEVICE_PAGES.items()):
-            pkg = next((p for p in self.packages("all") if p.id == pid), None)
-            st = self.statuses.get(pid)
+        pages = [(n, v) for n, v in DEVICE_PAGES.items() if not self.manifest or self.device_package(v[0])]
+        for i, (name, (pid, svc_key)) in enumerate(pages):
+            pkg = self.device_package(pid)
+            st = self.statuses.get(pkg.id if pkg else pid)
             detected = bool(st and st.installed)
             f = tk.Frame(grid, bg="white", highlightbackground=C["line"], highlightthickness=1)
             f.grid(row=i // 2, column=i % 2, sticky="nsew", padx=(0, 8) if i % 2 == 0 else 0, pady=4)
@@ -890,7 +891,7 @@ class App(tk.Tk):
                 self._serial_line(f)
             row = tk.Frame(f, bg="white")
             row.pack(anchor="w", padx=12, pady=(8, 10))
-            if pkg:
+            if pkg and pkg.url:
                 self.button(row, "Reinstall" if detected else "Install",
                             lambda p=pkg: self.run_install([p], force=True), True).pack(side="left", padx=(0, 6))
             if svc_key in ("l1rd", "periservices", "morphoagent"):
@@ -1679,6 +1680,10 @@ class App(tk.Tk):
             return
         if self.busy:
             messagebox.showinfo("BC Cloud", T("Please wait, BC Cloud is still working."))
+            return
+        own = {p.id for p in self.packages(self.bank_key())}
+        pkgs = [p for p in pkgs if p.id in own]            # never another bank's software
+        if not pkgs:
             return
         if ask:
             names = "\n".join(f"  • {p.name}  →  {p.version or 'latest'}" for p in pkgs)

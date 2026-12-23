@@ -60,15 +60,20 @@ class ManifestParsing(unittest.TestCase):
             self.assertEqual(up.bank_id(m, name), want, name)
         for bank in ("bob", "boi", "pnb", "idbi", "indianbank"):
             self.assertNotIn("periservices", [p.id for p in m.for_bank(bank)], bank)
-        self.assertNotIn("bob-periservices", [p.id for p in m.for_bank("sbi")])
+        peri = {b: [p.id for p in m.for_bank(b) if "periservices" in p.id] for b in ("sbi", "bob", "boi", "pnb", "idbi")}
+        self.assertEqual(peri, {"sbi": ["periservices"], "bob": ["bob-periservices"], "boi": ["boi-periservices"],
+                                "pnb": [], "idbi": []})
 
     def test_periservices_of_the_other_bank(self):
         m = up.parse_manifest(json.loads(MANIFEST.read_text("utf-8")), "bundled")
         by = {p.id: p for p in m.packages}
         bob, sbi = by["bob-periservices"], by["periservices"]
         self.assertEqual(up.package_status(bob, [app("PeriServiceSetup", "1.1.84")]).state, "No download link yet")
-        bob.url = "x"
-        for pkg, ver, want in ((bob, "1.1.84", "Update available"), (bob, "1.0.59", "Update available"),
+        boi = by["boi-periservices"]
+        bob.url = boi.url = "x"
+        for pkg, ver, want in ((boi, "1.0.60", "Update available"), (boi, "1.1.84", "Update available"),
+                               (boi, "1.0.36", "Up to date"), (bob, "1.0.36", "Update available"),
+                               (bob, "1.1.84", "Update available"), (bob, "1.0.59", "Update available"),
                                (bob, "1.0.60", "Up to date"), (sbi, "1.0.60", "Update available"),
                                (sbi, "1.1.84", "Up to date"), (sbi, "1.1.85", "Newer than server")):
             self.assertEqual(up.package_status(pkg, [app("PeriServiceSetup", ver)]).state, want, ver)

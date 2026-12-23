@@ -68,7 +68,6 @@ TELUGU = {
     "CLEAR COOKIES": "కుకీలు క్లియర్",
     "Software & Device Status": "సాఫ్ట్ వేర్ & డివైజ్ స్థితి",
     "Bank:": "బ్యాంక్:",
-    "All banks": "అన్ని బ్యాంకులు",
     "My devices": "నా డివైజ్ లు",
     "Install selected": "ఇన్ స్టాల్ చేయి",
     "Uninstall selected": "తీసేయి",

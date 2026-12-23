@@ -60,6 +60,7 @@ lockui.mark(MSGS[1:], seen=True, popped=True)
 app = bc_cloud.App()
 app.lock_url = "https://bc-cloud-test.invalid/exec"
 app._asked_devices = True
+up.save_my_devices({"l1rd", "morphoagent", "tvs-speed40plus"})
 problems = []
 
 

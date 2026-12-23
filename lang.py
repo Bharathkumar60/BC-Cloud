@@ -194,7 +194,6 @@ TELUGU = {
     "Before you start": "మొదలుపెట్టే ముందు",
     "Please read what BC Cloud does on this PC.": "ఈ PC లో BC Cloud ఏమి చేస్తుందో చదవండి.",
     "I agree": "నేను ఒప్పుకుంటున్నాను",
-    "Not now": "తర్వాత",
     "Messages, posters and videos from the BC Cloud admin come on your screen. You can close them.":
         "BC Cloud అడ్మిన్ పంపే మెసేజ్ లు, పోస్టర్లు, వీడియోలు మీ స్క్రీన్ మీద వస్తాయి. వాటిని మీరు మూసేయవచ్చు.",
     "BC Cloud installs and updates the bank software for your devices, and itself, without asking each time.":

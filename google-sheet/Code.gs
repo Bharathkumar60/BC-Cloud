@@ -20,7 +20,7 @@
  */
 
 var AGENT_COLS = ['User ID', 'Password', 'Status', 'PC ID', 'PC Name', 'Last Seen', 'BC Cloud Version'];
-var MSG_HEADERS = ['Date', 'Title', 'Message', 'Poster link', 'Show', 'Video link', 'Send to', 'Repeat'];
+var MSG_HEADERS = ['Date', 'Title', 'Message', 'Poster link', 'Show', 'Video link', 'Send to', 'Repeat', 'Seconds on screen'];
 var MAX_FAILS = 10;               // wrong passwords per User ID per 15 minutes
 
 // ------------------------------------------------------------------ menu
@@ -204,7 +204,8 @@ function findAgent_(userId) {
       var v = sh.getRange(row, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
       var g = function (k) { return col[k] ? String(v[col[k] - 1]).trim() : ''; };
       return { sh: sh, col: col, row: row, id: g('User ID'), password: g('Password'), status: g('Status').toUpperCase(),
-               pc: g('PC ID'), pcName: g('PC Name'), name: g('name'), bank: (g('bank') || 'SBI').toUpperCase() };
+               pc: g('PC ID'), pcName: g('PC Name'), name: g('name'), bank: (g('bank') || 'SBI').toUpperCase(),
+               mobile: g('mobile'), district: g('district'), region: g('region') };
     }
   }
   return null;
@@ -229,7 +230,7 @@ function touch_(a, version, extra) {
 function messages_() {
   var m = SpreadsheetApp.getActive().getSheetByName('Messages');
   if (!m || m.getLastRow() < 2) return [];
-  var rows = m.getRange(2, 1, m.getLastRow() - 1, 8).getValues(), out = [];
+  var rows = m.getRange(2, 1, m.getLastRow() - 1, 9).getValues(), out = [];
   rows.forEach(function (r, i) {
     if (String(r[4]).trim().toUpperCase() !== 'YES' || (!r[2] && !r[3] && !r[1] && !r[5])) return;
     var img = String(r[3] || '').trim(), mm = /\/d\/([A-Za-z0-9_-]{20,})|[?&]id=([A-Za-z0-9_-]{20,})/.exec(img);
@@ -240,6 +241,8 @@ function messages_() {
     if (String(r[6] || '').trim()) o.to = String(r[6]).trim();       // never leaves the server: see messagesFor_
     var rep = parseRepeat_(r[7]);
     if (rep) o.repeat = rep;
+    var secs = parseSecs_(r[8]);
+    if (secs) o.secs = secs;
     out.push(o);
   });
   return out.reverse();          // newest (lowest in the sheet) first
@@ -248,16 +251,30 @@ function messages_() {
 /** "Repeat" cell of a scrolling notification: "15|1798050600" = again every 15 minutes until that time (seconds). */
 function parseRepeat_(s) {
   var m = /^(\d{1,4})\|(\d{9,11})$/.exec(String(s || '').trim());
-  return m && +m[1] >= 2 ? { every: +m[1], until: +m[2] } : null;
+  return m && +m[1] >= 1 ? { every: +m[1], until: +m[2] } : null;
 }
 
 /** {every: minutes, until: seconds} from the admin -> the cell. It always ends: at most 30 days from now. */
 function repeatCell_(r) {
   if (!r) return '';
   var every = Math.round(+r.every), until = Math.round(+r.until), now = Date.now() / 1000;
-  if (!(every >= 2 && every <= 1440)) throw new Error('Repeat must be from 2 to 1440 minutes');
+  if (!(every >= 1 && every <= 1440)) throw new Error('Repeat must be from 1 minute to 24 hours');
   if (!(until > now)) throw new Error('The repeat must end later than now');
   return every + '|' + Math.min(until, Math.round(now + 30 * 86400));
+}
+
+/** "Seconds on screen" of a scrolling notification: 3 seconds to 1 hour. Empty = BC Cloud's own 60 seconds. */
+function parseSecs_(v) { v = Math.round(+v); return v >= 3 && v <= 3600 ? v : 0; }
+function secsCell_(v) {
+  if (v === undefined || v === null || v === '' || +v === 0) return '';
+  if (!parseSecs_(v)) throw new Error('Time on the screen must be from 3 seconds to 60 minutes');
+  return parseSecs_(v);
+}
+
+/** Title or text for a cell. Google Sheets would turn "=…" or "+91…" into a formula and "24/12" into a date: ' keeps it text. */
+function cellText_(s) {
+  s = String(s === undefined || s === null ? '' : s).trim();
+  return /^['=+@-]/.test(s) || (/\d/.test(s) && s.length < 40) ? "'" + s : s;
 }
 
 /** A notification's ID, from its row in the Messages tab. An edit or a resend makes a new one: it is shown (and counted) again. */
@@ -373,7 +390,7 @@ function doPost(e) {
           a.sh.getRange(a.row, a.col['PC Name']).setValue(String(b.pc_name || '').slice(0, 60));
         }
       });
-      return out_({ ok: true, token: token_(a.id, mid, eff), user_id: a.id, name: a.name, bank: a.bank,
+      return out_({ ok: true, token: token_(a.id, mid, eff), user_id: a.id, name: a.name, bank: a.bank, mobile: a.mobile, district: a.district, region: a.region,
                     must_change: mustChange_(a), messages: messagesFor_(a.id, messages_()) });
     }
 
@@ -391,7 +408,7 @@ function doPost(e) {
       if (np.indexOf('*') === 0) return out_({ ok: false, message: 'Password must not start with *' });
       if (np.toUpperCase() === a.id.toUpperCase()) return out_({ ok: false, message: 'Password must not be the same as the User ID.' });
       a.sh.getRange(a.row, a.col.Password).setNumberFormat('@').setValue(np);
-      return out_({ ok: true, token: token_(a.id, mid, np), user_id: a.id, name: a.name, bank: a.bank });
+      return out_({ ok: true, token: token_(a.id, mid, np), user_id: a.id, name: a.name, bank: a.bank, mobile: a.mobile, district: a.district, region: a.region });
     }
 
     if (b.action === 'check') {
@@ -400,7 +417,7 @@ function doPost(e) {
       if (a.pc !== mid) return out_({ ok: false, relogin: true, message: 'This User ID was moved to another PC. Please log in again.' });
       if (String(b.token || '') !== token_(a.id, mid, effPass_(a))) return out_({ ok: false, relogin: true, message: 'Password changed. Please log in again.' });
       touch_(a, b.app_version);
-      return out_({ ok: true, user_id: a.id, name: a.name, bank: a.bank, must_change: mustChange_(a), messages: messagesFor_(a.id, messages_()) });
+      return out_({ ok: true, user_id: a.id, name: a.name, bank: a.bank, mobile: a.mobile, district: a.district, region: a.region, must_change: mustChange_(a), messages: messagesFor_(a.id, messages_()) });
     }
     if (b.action === 'report') {
       if (!a || a.pc !== mid || String(b.token || '') !== token_(a.id, mid, effPass_(a)))
@@ -862,12 +879,12 @@ function adminData(t) {
   }
   var msgs = [], m = SpreadsheetApp.getActive().getSheetByName('Messages');
   if (m && m.getLastRow() > 1) {
-    var raw = m.getRange(2, 1, m.getLastRow() - 1, 8).getValues();
+    var raw = m.getRange(2, 1, m.getLastRow() - 1, 9).getValues();
     m.getRange(2, 1, m.getLastRow() - 1, 7).getDisplayValues().forEach(function (r, i) {
-      msgs.push({ row: i + 2, id: msgId_(raw[i]), ts: raw[i][0] instanceof Date ? raw[i][0].getTime() : 0, date: r[0], title: r[1], text: r[2], poster: r[3], show: String(r[4]).toUpperCase() === 'YES', video: r[5], to: parseTo_(r[6]), repeat: parseRepeat_(raw[i][7]) });
+      msgs.push({ row: i + 2, id: msgId_(raw[i]), ts: raw[i][0] instanceof Date ? raw[i][0].getTime() : 0, date: r[0], title: r[1], text: r[2], poster: r[3], show: String(r[4]).toUpperCase() === 'YES', video: r[5], to: parseTo_(r[6]), repeat: parseRepeat_(raw[i][7]), secs: parseSecs_(raw[i][8]) });
     });
   }
-  return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true, softwareUpload: true, softPinSet: softPinSet_(), sendTo: true, views: true, repeat: true, mainData: mainStatus_(),
+  return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true, softwareUpload: true, softPinSet: softPinSet_(), sendTo: true, views: true, repeat: true, screenTime: true, mainData: mainStatus_(),
            adminIds: String(props_().getProperty('ADMIN_IDS') || '1A6813') };
 }
 
@@ -933,53 +950,72 @@ function msgHeader_(m) {
   if (!m.getRange(1, 6).getValue()) m.getRange(1, 6).setValue('Video link');
   if (!m.getRange(1, 7).getValue()) m.getRange(1, 7).setValue('Send to');
   if (!m.getRange(1, 8).getValue()) m.getRange(1, 8).setValue('Repeat');
+  if (!m.getRange(1, 9).getValue()) m.getRange(1, 9).setValue('Seconds on screen');
 }
 
-function msgRow_(row) {
-  var m = SpreadsheetApp.getActive().getSheetByName('Messages');
+/** The row of a message. Rows move when another admin (web page, phone app) deletes or resends one, so the page also
+ *  sends the message's id: then the row is found by that id, and nothing is changed if it is gone. */
+function msgRow_(row, id) {
+  var m = SpreadsheetApp.getActive().getSheetByName('Messages'), last = m ? m.getLastRow() : 0;
   row = +row;
-  if (!m || row < 2 || row > m.getLastRow()) throw new Error('Message not found. Refresh and try again.');
+  if (id && last > 1) {
+    var v = m.getRange(2, 1, last - 1, 6).getValues(), is = function (r) { return r >= 2 && r <= last && msgId_(v[r - 2]) === String(id); };
+    if (!is(row)) for (row = last; row > 1 && !is(row); row--);
+  }
+  if (!m || !(row >= 2 && row <= last)) throw new Error(id ? 'This notification was changed or deleted. Refresh and try again.' : 'Message not found. Refresh and try again.');
   return { m: m, row: row };
 }
 
-function adminEditMessage(t, row, f) {
+/** One change to the Messages tab at a time: two admins at once must not move rows under each other. */
+function msgLock_(work) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { var out = work(); SpreadsheetApp.flush(); return out; } finally { lock.releaseLock(); CacheService.getScriptCache().remove('messages'); }
+}
+
+function adminEditMessage(t, row, f, id) {
   needAdmin_(t);
-  var x = msgRow_(row), title = String(f.title || '').trim(), text = String(f.text || '').trim(), poster = String(f.poster || '').trim();
+  var title = String(f.title || '').trim(), text = String(f.text || '').trim(), poster = String(f.poster || '').trim();
   var video = videoLink_(f.video);
   if (!title && !text && !poster && !video) throw new Error('Type a message or a poster link');
   if (poster && !/^https:\/\//.test(poster)) throw new Error('Poster link must start with https://');
   var to = f.to === undefined ? null : sendTo_(f.to);        // an older admin app sends none: keep what it was
-  var rep = f.repeat === undefined ? null : repeatCell_(f.repeat);   // the same for the repeat
-  msgHeader_(x.m);
-  if (rep !== null) x.m.getRange(x.row, 8).setNumberFormat('@').setValue(rep);
-  if (to !== null) x.m.getRange(x.row, 7).setValue(to);
-  x.m.getRange(x.row, 2, 1, 3).setValues([[title, text, poster]]);
-  x.m.getRange(x.row, 6).setValue(video);
-  CacheService.getScriptCache().remove('messages');
-  return {};
+  var rep = f.repeat === undefined ? null : repeatCell_(f.repeat), secs = f.secs === undefined ? null : secsCell_(f.secs);   // the same for these
+  return msgLock_(function () {
+    var x = msgRow_(row, id);
+    msgHeader_(x.m);
+    if (rep !== null) x.m.getRange(x.row, 8).setNumberFormat('@').setValue(rep);
+    if (secs !== null) x.m.getRange(x.row, 9).setValue(secs);
+    if (to !== null) x.m.getRange(x.row, 7).setValue(to);
+    x.m.getRange(x.row, 2, 1, 3).setValues([[cellText_(title), cellText_(text), poster]]);
+    x.m.getRange(x.row, 6).setValue(video);
+    return {};
+  });
 }
 
-function adminDeleteMessage(t, row) {
+function adminDeleteMessage(t, row, id) {
   needAdmin_(t);
-  var x = msgRow_(row);
-  x.m.deleteRow(x.row);
-  CacheService.getScriptCache().remove('messages');
-  return {};
+  return msgLock_(function () {
+    var x = msgRow_(row, id);
+    x.m.deleteRow(x.row);
+    return {};
+  });
 }
 
 /** Resend: the message moves to the bottom (newest) with today's date, so every BC Cloud shows it again,
     also where it was already closed. */
-function adminResendMessage(t, row) {
+function adminResendMessage(t, row, id) {
   needAdmin_(t);
-  var x = msgRow_(row), v = x.m.getRange(x.row, 1, 1, 8).getValues()[0], rep = parseRepeat_(v[7]), now = new Date();
-  if (rep) {                                      // it repeats for as long as it did the first time
-    var len = v[0] instanceof Date ? rep.until - v[0].getTime() / 1000 : 0;
-    rep = len > 0 ? rep.every + '|' + Math.round(now.getTime() / 1000 + len) : '';
-  }
-  x.m.deleteRow(x.row);
-  x.m.appendRow([now, v[1], v[2], v[3], 'YES', v[5], v[6], rep || '']);
-  CacheService.getScriptCache().remove('messages');
-  return {};
+  return msgLock_(function () {
+    var x = msgRow_(row, id), v = x.m.getRange(x.row, 1, 1, 9).getValues()[0], rep = parseRepeat_(v[7]), now = new Date();
+    if (rep) {                                    // it repeats for as long as it did the first time
+      var len = v[0] instanceof Date ? rep.until - v[0].getTime() / 1000 : 0;
+      rep = len > 0 ? rep.every + '|' + Math.round(now.getTime() / 1000 + len) : '';
+    }
+    x.m.appendRow([now, cellText_(v[1]), cellText_(v[2]), v[3], 'YES', v[5], v[6], rep || '', parseSecs_(v[8]) || '']);
+    x.m.deleteRow(x.row);                         // last: if the line above fails, nothing is lost
+    return {};
+  });
 }
 
 function adminAddAgent(t, f) {
@@ -1017,22 +1053,23 @@ function adminPostMessage(t, f) {
   var video = videoLink_(f.video);
   if (!title && !text && !poster && !video) throw new Error('Type a message or a poster link');
   if (poster && !/^https:\/\//.test(poster)) throw new Error('Poster link must start with https://');
-  var to = sendTo_(f.to), rep = repeatCell_(f.repeat), ss = SpreadsheetApp.getActive(), m = ss.getSheetByName('Messages');
-  if (!m) { m = ss.insertSheet('Messages'); m.appendRow(MSG_HEADERS); }
-  msgHeader_(m);
-  m.appendRow([new Date(), title, text, poster, 'YES', video, to, rep]);
-  CacheService.getScriptCache().remove('messages');
-  return {};
+  var to = sendTo_(f.to), rep = repeatCell_(f.repeat), secs = secsCell_(f.secs);
+  return msgLock_(function () {
+    var ss = SpreadsheetApp.getActive(), m = ss.getSheetByName('Messages');
+    if (!m) { m = ss.insertSheet('Messages'); m.appendRow(MSG_HEADERS); }
+    msgHeader_(m);
+    m.appendRow([new Date(), cellText_(title), cellText_(text), poster, 'YES', video, to, rep, secs]);
+    return {};
+  });
 }
 
-function adminShowMessage(t, row, show) {
+function adminShowMessage(t, row, show, id) {
   needAdmin_(t);
-  var m = SpreadsheetApp.getActive().getSheetByName('Messages');
-  row = +row;
-  if (!m || row < 2 || row > m.getLastRow()) throw new Error('Message not found');
-  m.getRange(row, 5).setValue(show ? 'YES' : 'NO');
-  CacheService.getScriptCache().remove('messages');
-  return {};
+  return msgLock_(function () {
+    var x = msgRow_(row, id);
+    x.m.getRange(x.row, 5).setValue(show ? 'YES' : 'NO');
+    return {};
+  });
 }
 
 /** The admin page (docs/admin.html on GitHub Pages) posts {action: 'admin…', token, …} here. */
@@ -1273,11 +1310,11 @@ function adminApi_(b) {
       case 'adminUploadStatus': return { ok: true, data: adminUploadStatus(b.token, b.job) };
       case 'adminUploadPublish': return { ok: true, data: adminUploadPublish(b.token, b.upload || {}, b.pin) };
       case 'adminPostMessage': return { ok: true, data: adminPostMessage(b.token, b.msg || {}) };
-      case 'adminShowMessage': return { ok: true, data: adminShowMessage(b.token, b.row, !!b.show) };
+      case 'adminShowMessage': return { ok: true, data: adminShowMessage(b.token, b.row, !!b.show, b.id) };
       case 'adminEditAgent': return { ok: true, data: adminEditAgent(b.token, b.user_id, b.agent || {}) };
-      case 'adminEditMessage': return { ok: true, data: adminEditMessage(b.token, b.row, b.msg || {}) };
-      case 'adminResendMessage': return { ok: true, data: adminResendMessage(b.token, b.row) };
-      case 'adminDeleteMessage': return { ok: true, data: adminDeleteMessage(b.token, b.row) };
+      case 'adminEditMessage': return { ok: true, data: adminEditMessage(b.token, b.row, b.msg || {}, b.id) };
+      case 'adminResendMessage': return { ok: true, data: adminResendMessage(b.token, b.row, b.id) };
+      case 'adminDeleteMessage': return { ok: true, data: adminDeleteMessage(b.token, b.row, b.id) };
       case 'adminSyncMain': return { ok: true, data: adminSyncMain(b.token, b.force) };
       case 'adminViews': return { ok: true, data: adminViews(b.token) };
       case 'adminReport': return { ok: true, data: adminReport(b.token) };

@@ -47,4 +47,20 @@ check("logged out: nothing left to open", not list(desklinks.LINKS.glob("*.dat")
 own_lnk("SBI Kiosk.lnk", r"C:\Windows\notepad.exe"); before = (desk / "SBI Kiosk.lnk").read_bytes()
 bc.make_quick_link_shortcuts(); auth.save(s); bc.make_quick_link_shortcuts(); auth.logout(); bc.make_quick_link_shortcuts()
 check("the agent's own shortcut with the same name is untouched", (desk / "SBI Kiosk.lnk").exists() and (desk / "SBI Kiosk.lnk").read_bytes() == before)
-print("RESULT", "PASS" if ok else "FAIL"); sys.exit(0 if ok else 1)
+(desk / "SBI Kiosk.lnk").unlink()
+# the real window: Log out in the menu takes the icons away
+import tkinter.messagebox, updater as up
+up.load_manifest = lambda *a, **k: up.Manifest({}, [], [], {}, "none")
+auth.resume = lambda url: (auth.load(), ""); auth.verify = lambda url, s: s
+bc.messagebox.askyesno = lambda *a, **k: True
+auth.save(s); app = bc.App()
+def run_until(cond, secs):
+    end = time.time() + secs
+    while time.time() < end and not cond():
+        app.update(); time.sleep(0.05)
+    return cond()
+check("window opens logged in: icons made", run_until(lambda: set(ALL) <= set(ls()), 60), ls())
+app.logout()
+check("Log out in BC Cloud: icons gone", run_until(lambda: ls() == OWN, 20), ls())
+app.destroy()
+print("RESULT", "PASS" if ok else "FAIL"); sys.stdout.flush(); os._exit(0 if ok else 1)

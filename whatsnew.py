@@ -7,6 +7,7 @@ VERSIONS = (
         "SBI Kiosk opens only after PeriServices and the fingerprint service are running. BC Cloud starts them for you.",
         "The serial number of your Morpho device is at the top, with a Copy button.",
         "Scrolling messages now have a Skip button after the text has run 2 times.",
+        "BC Cloud cannot be deleted by mistake, and a deleted desktop icon comes back by itself.",
         "This page tells you what is new in every version.",
     )),
     ("1.0.18", "Krishna", (

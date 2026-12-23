@@ -35,6 +35,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable, Optional
 
+import installguard
+
 # ---------------------------------------------------------------------------
 # Paths and constants
 # ---------------------------------------------------------------------------
@@ -1231,25 +1233,26 @@ def self_update(m: Manifest, report: Callable[[str], None] = lambda s: None,
     cur = Path(sys.executable)
     old = cur.with_name(cur.stem + ".old")
     report("Installing new BC Cloud")
-    try:
-        if old.exists():
-            old.unlink()
-    except OSError:
-        old = cur.with_name(f"{cur.stem}.{int(time.time())}.old")
-    try:
-        os.replace(cur, old)                       # works while this exe is running
-    except OSError as e:
-        log.warning("self-update: cannot move %s aside: %s", cur, e)
-        return Result(False, f"Could not replace {cur} ({e}). Close every BC Cloud window and try again.")
-    try:
-        shutil.copy2(new_exe, cur)
-    except OSError as e:
-        log.warning("self-update: copy failed: %s", e)
+    with installguard.unlocked(cur.parent):
         try:
-            os.replace(old, cur)                   # put the old one back
+            if old.exists():
+                old.unlink()
         except OSError:
-            pass
-        return Result(False, f"Could not copy the new BC Cloud ({e})")
+            old = cur.with_name(f"{cur.stem}.{int(time.time())}.old")
+        try:
+            os.replace(cur, old)                       # works while this exe is running
+        except OSError as e:
+            log.warning("self-update: cannot move %s aside: %s", cur, e)
+            return Result(False, f"Could not replace {cur} ({e}). Close every BC Cloud window and try again.")
+        try:
+            shutil.copy2(new_exe, cur)
+        except OSError as e:
+            log.warning("self-update: copy failed: %s", e)
+            try:
+                os.replace(old, cur)                   # put the old one back
+            except OSError:
+                pass
+            return Result(False, f"Could not copy the new BC Cloud ({e})")
     log.info("self-update: %s -> %s, starting it", a["version"], cur)
     try:
         subprocess.Popen([str(cur), *relaunch_args.split(), "--after-update"], close_fds=True, env=child_env(),
@@ -1265,13 +1268,17 @@ def cleanup_after_update() -> None:
     if not getattr(sys, "frozen", False):
         return
     cur = Path(sys.executable)
-    for f in cur.parent.glob(cur.stem + "*.old"):
-        for _ in range(10):
-            try:
-                f.unlink()
-                break
-            except OSError:
-                time.sleep(1)
+    left = list(cur.parent.glob(cur.stem + "*.old"))
+    if not left:
+        return
+    with installguard.unlocked(cur.parent):
+        for f in left:
+            for _ in range(10):
+                try:
+                    f.unlink(missing_ok=True)
+                    break
+                except OSError:
+                    time.sleep(1)
 
 
 def wait_until_removed(pkg: Package, app: InstalledApp, timeout: int = 300) -> bool:

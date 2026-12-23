@@ -201,6 +201,10 @@ TELUGU = {
         "మీ డివైజ్ ల బ్యాంక్ సాఫ్ట్ వేర్ ని, తనని తాను, ప్రతిసారీ అడగకుండా ఇన్ స్టాల్, అప్ డేట్ చేస్తుంది.",
     "It starts PeriServices and the fingerprint service again when they stop.":
         "PeriServices, ఫింగర్ ప్రింట్ సర్వీస్ ఆగిపోతే మళ్ళీ స్టార్ట్ చేస్తుంది.",
+    "BC Cloud is protected, so it is not deleted by mistake. Only the admin can remove it from this PC.":
+        "పొరపాటున డిలీట్ కాకుండా BC Cloud కి రక్షణ ఉంది. ఈ PC నుంచి తీసేయాలంటే అడ్మిన్ మాత్రమే తీయగలరు.",
+    "BC Cloud cannot be deleted by mistake, and a deleted desktop icon comes back by itself.":
+        "BC Cloud పొరపాటున డిలీట్ అవ్వదు. డిలీట్ చేసిన డెస్క్ టాప్ ఐకాన్ దానంతట అదే మళ్ళీ వస్తుంది.",
     "The desktop shortcuts work only while you are logged in.":
         "డెస్క్ టాప్ షార్ట్ కట్లు మీరు లాగిన్ లో ఉన్నప్పుడు మాత్రమే పనిచేస్తాయి.",
     "The admin can see your ID, this PC's name, the software BC Cloud installs and which messages were shown.":

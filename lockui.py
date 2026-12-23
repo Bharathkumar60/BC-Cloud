@@ -418,6 +418,7 @@ class NoticeOverlay(tk.Frame):
              "BC Cloud installs and updates the bank software for your devices, and itself, without asking each time.",
              "It starts PeriServices and the fingerprint service again when they stop.",
              "The desktop shortcuts work only while you are logged in.",
+             "BC Cloud is protected, so it is not deleted by mistake. Only the admin can remove it from this PC.",
              "The admin can see your ID, this PC's name, the software BC Cloud installs and which messages were shown.")
 
     def __init__(self, app, colors: dict, done):

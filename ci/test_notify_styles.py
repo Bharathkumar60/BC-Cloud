@@ -266,6 +266,37 @@ def main():
     auth.MESSAGES_FILE.write_text("[]", encoding="utf-8"); app._messages_arrived(); pump(1)
     if wins() or app.fs_open:
         bad.append("hidden message stayed on the screen")
+    # live only: a PC that was off for days gets old messages under the bell, unread; one that still repeats pops up
+    def put(*ms):
+        auth.MESSAGES_FILE.write_text(json.dumps([{"date": "", "title": i + notifystyles.MARKS["top"], "text": "x", "image": "",
+                                                   "id": i, **more} for i, more in ms]), encoding="utf-8")
+        app._messages_arrived(); pump(1)
+    put(("old-1", {"old": True}), ("old-2", {"old": True}), ("old-3", {"repeat": {"every": 5, "until": time.time() - 60}}))
+    unread = [m["id"] for m in lockui.unread(app.messages)]
+    print("old messages: windows", len(wins()), "unread under the bell", unread, view("old-1"))
+    if wins() or app.fs_open or len(unread) != 3 or view("old-1")[0] != "b":
+        bad.append("old messages popped up or are not under the bell"); [z.destroy() for z in wins()]; app.fs_open = False
+    put(("live-1", {"repeat": {"every": 5, "until": time.time() + 600}}), ("old-1", {"old": True}))
+    if len(wins()) != 1:
+        bad.append("live: a running repeat did not come up")
+    else:
+        click(wins()[0]._xbtn); pump(1)
+    # three repeats at once: one at a time, each gets its turn
+    put(*((f"turn-{n}", {"secs": 4, "repeat": {"every": 5, "until": time.time() + 600}}) for n in range(3)))
+    turns, t = [], time.time()
+    while time.time() - t < 75:
+        pump(0.3)
+        if len(wins()) > 1:
+            bad.append("repeats: two on the screen at once"); break
+        i = lockui.FS_STATE["ticker"] and lockui.FS_STATE["ticker"][0]
+        if i and (not turns or turns[-1] != i):
+            turns.append(i)
+        elif not i and turns and turns[-1]:
+            turns.append(None)
+    turns = [x for x in turns if x]
+    print("turns:", turns, flush=True)
+    if min(turns.count(f"turn-{n}") for n in range(3)) < 2:
+        bad.append(f"repeats: one did not get its turn {turns}")
     if bank:
         bank.kill()
     bad += errors

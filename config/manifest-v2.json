@@ -3,10 +3,10 @@
   "schema_version": 2,
   "updated": "2026-12-21",
   "app": {
-    "version": "25.9.26",
-    "url": "https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/app-download/BC.Cloud-25.9.26.exe",
-    "sha256": "3cfe621088913c00b2c9123778c9b00e8167e2e5c7090acbbf545aa9b0980f9e",
-    "display": "1.0.21"
+    "version": "25.9.27",
+    "url": "https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/app-download/BC.Cloud-25.9.27.exe",
+    "sha256": "539731324fe8c2cc001ed68af7843fd5c988b57e1c9472ea44584054b919ad1f",
+    "display": "1.0.22"
   },
   "banks": [
     {
@@ -442,6 +442,6 @@
     "restart_l1": true
   },
   "about": {
-    "updates": 66
+    "updates": 67
   }
 }

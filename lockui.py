@@ -932,10 +932,10 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
             cur = ""
         var = tk.StringVar(master=d, value=cur)
         picks[g] = (var, {name: ids for name, ids, _ in choices})
-        box = tk.Frame(grid, bg="white", highlightbackground="#B9CDE6", highlightthickness=1)
+        box = tk.Frame(grid, bg="white", highlightbackground=colors["frame"], highlightthickness=1)
         box.grid(row=0, column=col, sticky="nsew", padx=(0 if col == 0 else 10, 0))
         grid.grid_columnconfigure(col, minsize=246)
-        tk.Label(box, text=T(g), bg="#EAF3FF", fg=colors["navy"], font=("Segoe UI Semibold", 11), anchor="w",
+        tk.Label(box, text=T(g), bg=colors["tint"], fg=colors["navy"], font=("Segoe UI Semibold", 11), anchor="w",
                  padx=12, pady=7).pack(fill="x", pady=(0, 6))
         pic = device_picture(g, 76, d)
         if pic:
@@ -946,7 +946,7 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
                 tk.Frame(box, bg=colors["line"], height=1).pack(fill="x", padx=12, pady=4)
             tk.Radiobutton(box, text=T(name) + ("\n" + T("(Coming soon)") if soon else ""), value=name, variable=var,
                            tristatevalue="?", bg="white", activebackground="#F3F7FC", cursor="hand2",
-                           selectcolor="#E3F0FF" if dots else "white", **look,
+                           selectcolor=colors["tint2"] if dots else "white", **look,
                            fg=colors["muted"] if soon else colors["text"], font=("Segoe UI", 10), bd=0,
                            highlightthickness=0, wraplength=195, justify="left", anchor="w").pack(
                 fill="x", padx=6, pady=1)
@@ -980,43 +980,3 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
     d.grab_set()
     parent.wait_window(d)
     return out.get("v")
-
-
-def ask_rating(parent, colors: dict) -> int:
-    """Small card: how was BC Cloud? 1-5 stars. Returns 0 when skipped."""
-    d = tk.Toplevel(parent)
-    d.title(T("Rate BC Cloud"))
-    d.configure(bg="white")
-    d.resizable(False, False)
-    d.transient(parent)
-    w, h = 340, 190
-    d.geometry(f"{w}x{h}+{parent.winfo_rootx() + (parent.winfo_width() - w) // 2}"
-               f"+{parent.winfo_rooty() + (parent.winfo_height() - h) // 2}")
-    tk.Label(d, text=T("How was BC Cloud today?"), bg="white", fg=colors["navy"],
-             font=("Segoe UI Semibold", 13)).pack(pady=(18, 2))
-    tk.Label(d, text=T("Tap a star. It helps us improve."), bg="white", fg=colors["muted"],
-             font=("Segoe UI", 9)).pack()
-    row = tk.Frame(d, bg="white")
-    row.pack(pady=10)
-    out = {"v": 0}
-    btns = []
-
-    def hover(n):
-        for i, b in enumerate(btns):
-            b.config(fg="#F5A623" if i < n else "#C9D3E0")
-
-    def pick(n):
-        out["v"] = n
-        d.destroy()
-    for i in range(5):
-        b = tk.Label(row, text="★", bg="white", fg="#C9D3E0", font=("Segoe UI Symbol", 26), cursor="hand2")
-        b.pack(side="left", padx=3)
-        b.bind("<Enter>", lambda e, n=i + 1: hover(n))
-        b.bind("<Button-1>", lambda e, n=i + 1: pick(n))
-        btns.append(b)
-    row.bind("<Leave>", lambda e: hover(0))
-    tk.Button(d, text=T("Not now"), command=d.destroy, bg="white", fg=colors["muted"], bd=0, relief="flat",
-              font=("Segoe UI", 9), cursor="hand2").pack()
-    d.grab_set()
-    parent.wait_window(d)
-    return out["v"]

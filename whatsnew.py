@@ -2,6 +2,11 @@
 "BC Cloud Version 1.0.21": the number only, no other names. A new release adds its lines on top; lang.py needs the
 Telugu of every line."""
 VERSIONS = (
+    ("1.0.22", (
+        "BC Cloud has the colours of your own bank.",
+        "Give stars to BC Cloud and tell us what is wrong. The new Feedback page is always in the menu.",
+        "Old notifications no longer pop up when the PC was off for days; they are under the bell.",
+    )),
     ("1.0.21", (
         "BOB, BOI, PNB and IDBI are here too. You see only the software of your own bank.",
         "The Dashboard shows if everything needed for login is ready on this PC.",

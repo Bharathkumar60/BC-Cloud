@@ -242,6 +242,11 @@ TELUGU = {
         "మీ Morpho డివైజ్ సీరియల్ నంబర్ ప్రొఫైల్ లో కనిపిస్తుంది, పక్కన కాపీ బటన్ ఉంది.",
     "Scrolling messages now have a Skip button after the text has run 2 times.":
         "స్క్రోలింగ్ మెసేజ్ 2 సార్లు తిరిగిన తర్వాత Skip బటన్ వస్తుంది.",
+    "Give stars to BC Cloud and tell us what is wrong. The new Feedback page is always in the menu.":
+        "BC Cloud కి స్టార్స్ ఇవ్వండి, ఏదైనా సమస్య ఉంటే చెప్పండి. కొత్త Feedback పేజీ ఎప్పుడూ మెనూలో ఉంటుంది.",
+    "Old notifications no longer pop up when the PC was off for days; they are under the bell.":
+        "PC కొన్ని రోజులు ఆఫ్ లో ఉంటే పాత నోటిఫికేషన్లు స్క్రీన్ మీదకి రావు, బెల్ కింద ఉంటాయి.",
+    "BC Cloud has the colours of your own bank.": "BC Cloud మీ బ్యాంక్ కలర్ లో కనిపిస్తుంది.",
     "BOB, BOI, PNB and IDBI are here too. You see only the software of your own bank.":
         "BOB, BOI, PNB, IDBI కూడా వచ్చాయి. మీ బ్యాంక్ సాఫ్ట్ వేర్ మాత్రమే మీకు కనిపిస్తుంది.",
     "The Dashboard shows if everything needed for login is ready on this PC.":
@@ -354,9 +359,26 @@ TELUGU = {
     "Save": "సేవ్",
     "Cancel": "వద్దు",
     # rating
-    "Rate BC Cloud": "BC Cloud కి రేటింగ్",
-    "How was BC Cloud today?": "ఈ రోజు BC Cloud ఎలా ఉంది?",
+    "How is BC Cloud?": "BC Cloud ఎలా ఉంది?",
     "Tap a star. It helps us improve.": "ఒక స్టార్ నొక్కండి. మాకు ఉపయోగపడుతుంది.",
+    "What was the problem? Tap all that apply.": "ఏం ప్రాబ్లమ్ వచ్చింది? ఉన్నవన్నీ నొక్కండి.",
+    "Software did not install": "సాఫ్ట్ వేర్ ఇన్ స్టాల్ అవ్వలేదు",
+    "Fingerprint device does not work": "ఫింగర్ ప్రింట్ డివైజ్ పని చేయట్లేదు",
+    "Bank page does not open": "బ్యాంక్ పేజీ ఓపెన్ అవ్వట్లేదు",
+    "Printer does not work": "ప్రింటర్ పని చేయట్లేదు",
+    "BC Cloud is slow": "BC Cloud స్లో గా ఉంది",
+    "Hard to understand": "అర్థం కావట్లేదు",
+    "Something else": "వేరే ప్రాబ్లమ్",
+    "Write what you want to tell us (Telugu or English)": "మీరు చెప్పాలనుకున్నది ఇక్కడ రాయండి (తెలుగు లేదా English)",
+    "Send": "పంపు",
+    "Tap one reason or write a few words.": "ఒక కారణం నొక్కండి, లేదా కొంచెం రాయండి.",
+    "Please write a few words.": "దయచేసి కొంచెం రాయండి.",
+    "Thank you for your rating.": "రేటింగ్ ఇచ్చినందుకు ధన్యవాదాలు.",
+    "Feedback": "ఫీడ్ బ్యాక్",
+    "Tell us about a problem, or what you want in BC Cloud.": "ఏదైనా ప్రాబ్లమ్ ఉన్నా, BC Cloud లో ఏదైనా కావాలన్నా మాకు చెప్పండి.",
+    "Stars for BC Cloud (if you want)": "BC Cloud కి స్టార్లు (ఇష్టమైతే)",
+    "Thank you. Your feedback goes to the BC Cloud admin.": "ధన్యవాదాలు. మీ ఫీడ్ బ్యాక్ BC Cloud అడ్మిన్ కి వెళ్తుంది.",
+    "Write again": "మళ్ళీ రాయండి",
     "Not now": "ఇప్పుడు వద్దు",
     # install and uninstall
     "Please wait, BC Cloud is still working.": "కొంచెం ఆగండి, BC Cloud ఇంకా పని చేస్తోంది.",

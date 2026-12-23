@@ -236,12 +236,12 @@ class Gate:
                  justify="left").pack(anchor="w", padx=22, pady=(0, 10))
         look = {"missing": ("Not Installed", "red"), "stopped": ("Not running", "red"), "ask": ("Not chosen", "red")}
         for n in found:
-            f = tk.Frame(w, bg="#F7FAFE", highlightbackground=C["line"], highlightthickness=1)
+            f = tk.Frame(w, bg=C["soft"], highlightbackground=C["line"], highlightthickness=1)
             f.pack(fill="x", padx=22, pady=2)
-            tk.Label(f, text=T(n.name), bg="#F7FAFE", fg=C["text"], font=("Segoe UI Semibold", 10)).pack(
+            tk.Label(f, text=T(n.name), bg=C["soft"], fg=C["text"], font=("Segoe UI Semibold", 10)).pack(
                 side="left", padx=10, pady=7)
             label, col = ("Starting…", "orange") if mode == "wait" and n.state == "stopped" else look[n.state]
-            tk.Label(f, text=T(label), bg="#F7FAFE", fg=C[col], font=("Segoe UI Semibold", 9)).pack(
+            tk.Label(f, text=T(label), bg=C["soft"], fg=C[col], font=("Segoe UI Semibold", 9)).pack(
                 side="right", padx=10)
         row = tk.Frame(w, bg="white")
         row.pack(fill="x", padx=22, pady=16)

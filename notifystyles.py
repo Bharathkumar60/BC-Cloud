@@ -104,6 +104,28 @@ def skip(m: dict) -> None:
         up.log.warning("skip: %s", e)
 
 
+def next_repeat(messages: list, shown_at: dict, now: float) -> dict | None:
+    """The repeating message whose turn it is: due, and waiting longest. So however often one comes and however long it
+    stays, the others get their turn. shown_at: when each was last on the screen (one not in it starts to wait now)."""
+    best, late = None, -1.0
+    for m in messages:
+        every, until = repeat_of(m)
+        if not every or now >= until or skipped(m):
+            continue
+        over = now - shown_at.setdefault(m.get("id"), now) - every
+        if over >= 0 and over > late:
+            best, late = m, over
+    return best
+
+
+def is_old(m: dict) -> bool:
+    """No longer news: the server says so (more than a day old, or its repeat is over), or its repeat ended meanwhile."""
+    try:
+        return bool(m.get("old")) or bool(m.get("repeat")) and time.time() >= float(m["repeat"]["until"])
+    except (TypeError, KeyError, ValueError):
+        return False
+
+
 def clock(s: int) -> str:
     return str(s) if s < 100 else f"{s // 60}:{s % 60:02d}"
 

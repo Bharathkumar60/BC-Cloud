@@ -1117,7 +1117,7 @@ class App(tk.Tk):
         else:
             tk.Label(band, text="BC Cloud", bg=C["navy"], fg="white", font=("Segoe UI", 24, "bold")).pack(
                 side="left", padx=20, pady=12)
-        tk.Label(band, text=T(f"Version {up.DISPLAY_VERSION} · build {up.APP_VERSION}"), bg=C["navy"], fg="#BFD3F2",
+        tk.Label(band, text=T(f"BC Cloud Version {up.DISPLAY_VERSION} · build {up.APP_VERSION}"), bg=C["navy"], fg="#BFD3F2",
                  font=("Segoe UI", 9)).pack(side="right", padx=20)
         cards = tk.Frame(self.content, bg=C["bg"])
         cards.pack(fill="x", pady=8)
@@ -1151,7 +1151,7 @@ class App(tk.Tk):
                      justify="left").pack(anchor="w", padx=18, pady=5)
 
     def _whats_new(self, parent) -> None:
-        """Every version with its name and what came with it; scrolls when the list gets long."""
+        """Every version and what came with it; scrolls when the list gets long."""
         t = tk.Text(parent, bg="white", bd=0, highlightthickness=0, wrap="word", height=1, width=1, cursor="arrow",
                     padx=18, pady=8, font=("Segoe UI", 9), fg=C["muted"])
         bar = ttk.Scrollbar(parent, command=t.yview)
@@ -1163,8 +1163,8 @@ class App(tk.Tk):
         t.tag_configure("here", font=("Segoe UI Semibold", 8), foreground=C["green"], background=C["green_bg"])
         t.tag_configure("new", font=("Segoe UI", 10), foreground=C["text"], lmargin1=4, lmargin2=20, spacing3=4)
         t.tag_configure("old", lmargin1=4, lmargin2=18, spacing3=1)
-        for n, (version, name, lines) in enumerate(whatsnew.VERSIONS):
-            t.insert("end", f"{version}  {name}", "name" if n else "top")
+        for n, (version, lines) in enumerate(whatsnew.VERSIONS):
+            t.insert("end", T(f"BC Cloud Version {version}"), "name" if n else "top")
             if version == up.DISPLAY_VERSION:
                 t.insert("end", "   ")
                 t.insert("end", f"  {T('On this PC')}  ", "here")

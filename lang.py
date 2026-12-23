@@ -268,7 +268,8 @@ TELUGU = {
     "October {}": "అక్టోబర్ {}",
     "November {}": "నవంబర్ {}",
     "December {}": "డిసెంబర్ {}",
-    "Version {} · build {}": "వెర్షన్ {} · బిల్డ్ {}",
+    "BC Cloud Version {} · build {}": "BC Cloud వెర్షన్ {} · బిల్డ్ {}",
+    "BC Cloud Version {}": "BC Cloud వెర్షన్ {}",
     # login
     "Welcome back": "మళ్ళీ స్వాగతం",
     "Checking your login…": "మీ లాగిన్ చూస్తోంది…",

@@ -116,9 +116,9 @@ class Form(tk.Frame):
             grid = tk.Frame(self.more, bg="white")
             grid.pack(fill="x")
             for i, r in enumerate(REASONS):
-                b = tk.Button(grid, text=T(r), command=lambda r=r: self._toggle(r), bd=0, relief="flat", padx=8, pady=5,
+                b = tk.Button(grid, text=T(r), command=lambda r=r: self._toggle(r), bd=0, relief="flat", padx=8, pady=3,
                               font=("Segoe UI", 10), cursor="hand2", highlightthickness=0)
-                b.grid(row=i // 2, column=i % 2, sticky="ew", padx=(0, 6) if i % 2 == 0 else 0, pady=3)
+                b.grid(row=i // 2, column=i % 2, sticky="ew", padx=(0, 6) if i % 2 == 0 else 0, pady=2)
                 self.chips[r] = b
             for c in (0, 1):
                 grid.grid_columnconfigure(c, weight=1, uniform="r")

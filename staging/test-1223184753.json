@@ -24,12 +24,13 @@
  "sha256": "539d92067e8e160b26ff733d2c92e8455efe00eee61542f7abb2b368cda510f6",
  "job": "test-1223184753",
  "pkg": "ch341",
- "status": "publishing",
+ "status": "ready",
  "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/upload-test-1223184753/CH341-Driver-3.8.zip",
  "current": {
   "name": "GPS Driver (CH341)",
   "version": "3.8.2023.02",
   "type": "zip",
   "silent_args": ""
- }
+ },
+ "note": "Publish failed, see https://github.com/Bharathkumar60/BC-Cloud/actions/runs/51343808307"
 }

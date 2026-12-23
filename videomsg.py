@@ -59,11 +59,17 @@ def _keep_on_top(pid_alive) -> None:
         import ctypes
         from ctypes import wintypes
         u32 = ctypes.windll.user32
-    except Exception:  # noqa: BLE001
+        u32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                                     ctypes.c_int, ctypes.c_uint]
+        u32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+        u32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+        u32.IsWindowVisible.argtypes = [wintypes.HWND]
+        proto = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    except Exception as e:  # noqa: BLE001
+        up.log.warning("video on top: %s", e)
         return
-    found = []
+    found: list = []
 
-    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
     def each(h, _):
         n = u32.GetWindowTextLengthW(h)
         if n and u32.IsWindowVisible(h):
@@ -72,12 +78,21 @@ def _keep_on_top(pid_alive) -> None:
             if b.value.startswith(TITLE):
                 found.append(h)
         return True
+    cb = proto(each)
+    said = False
     while pid_alive():
-        found.clear()
-        u32.EnumWindows(each, 0)
-        for h in found:
-            u32.SetWindowPos(h, -1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)   # HWND_TOPMOST, no move/size/activate
-        time.sleep(2)
+        try:
+            found.clear()
+            u32.EnumWindows(cb, 0)
+            for h in found:
+                r = u32.SetWindowPos(h, wintypes.HWND(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)
+                if not said:
+                    up.log.info("video window in front: %s (%s)", bool(r), ctypes.GetLastError() if not r else "ok")
+                    said = True
+        except Exception as e:  # noqa: BLE001
+            up.log.warning("video on top: %s", e)
+            return
+        time.sleep(1)
 
 
 def show(m: dict, on_done=None, on_top: bool = True) -> bool:

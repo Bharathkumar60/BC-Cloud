@@ -6,6 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ["PROGRAMDATA"] = tempfile.mkdtemp()
 import updater as up, kiosk, videomsg
+import logging; up.log.addHandler(logging.StreamHandler(sys.stdout)); up.log.setLevel(logging.INFO)
 from PIL import ImageGrab
 u32 = ctypes.windll.user32
 ok = True

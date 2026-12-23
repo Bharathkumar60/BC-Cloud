@@ -29,8 +29,9 @@ TELUGU = {
     "System Check": "సిస్టమ్ చెక్",
     "Settings": "సెట్టింగ్స్",
     "About": "BC Cloud గురించి",
-    "Software & Device\nManagement for SBI BC": "SBI BC పాయింట్ల\nసపోర్ట్ యాప్",
-    "SBI BC POINT SUPPORT": "SBI BC పాయింట్ సపోర్ట్",
+    "Software & Device": "సాఫ్ట్ వేర్, డివైజ్ సపోర్ట్",
+    "Management for {} BC": "{} BC పాయింట్లకు",
+    "{} BC POINT SUPPORT": "{} BC పాయింట్ సపోర్ట్",
     "Developed by": "తయారు చేసినవారు",
     "Developed by {}": "తయారు చేసినవారు: {}",
     "🔑 Change password": "🔑 పాస్ వర్డ్ మార్చు",
@@ -178,7 +179,51 @@ TELUGU = {
     "Update check": "అప్ డేట్ చెక్",
     "Every 10 minutes, also when closed (icon by the clock)": "ప్రతి 10 నిమిషాలకు, మూసేసినా కూడా (గడియారం పక్కన ఐకాన్)",
     "Logs folder": "లాగ్స్ ఫోల్డర్",
-    "Logged in as": "లాగిన్ అయినవారు",
+    # profile
+    "Profile": "ప్రొఫైల్",
+    "Your details and your devices": "మీ వివరాలు, మీ డివైజ్ లు",
+    "Not logged in": "లాగిన్ అవ్వలేదు",
+    "KO code": "KO కోడ్",
+    "Bank": "బ్యాంక్",
+    "Phone number": "ఫోన్ నంబర్",
+    "District": "జిల్లా",
+    "Region": "రీజియన్",
+    "This PC": "ఈ PC",
+    "Not chosen yet": "ఇంకా ఎంచుకోలేదు",
+    "Change": "మార్చు",
+    # what BC Cloud does ("I agree")
+    "Before you start": "మొదలుపెట్టే ముందు",
+    "Please read what BC Cloud does on this PC.": "ఈ PC లో BC Cloud ఏమి చేస్తుందో చదవండి.",
+    "I agree": "నేను ఒప్పుకుంటున్నాను",
+    "Not now": "తర్వాత",
+    "Messages, posters and videos from the BC Cloud admin come on your screen. You can close them.":
+        "BC Cloud అడ్మిన్ పంపే మెసేజ్ లు, పోస్టర్లు, వీడియోలు మీ స్క్రీన్ మీద వస్తాయి. వాటిని మీరు మూసేయవచ్చు.",
+    "BC Cloud installs and updates the bank software for your devices, and itself, without asking each time.":
+        "మీ డివైజ్ ల బ్యాంక్ సాఫ్ట్ వేర్ ని, తనని తాను, ప్రతిసారీ అడగకుండా ఇన్ స్టాల్, అప్ డేట్ చేస్తుంది.",
+    "It starts PeriServices and the fingerprint service again when they stop.":
+        "PeriServices, ఫింగర్ ప్రింట్ సర్వీస్ ఆగిపోతే మళ్ళీ స్టార్ట్ చేస్తుంది.",
+    "The desktop shortcuts work only while you are logged in.":
+        "డెస్క్ టాప్ షార్ట్ కట్లు మీరు లాగిన్ లో ఉన్నప్పుడు మాత్రమే పనిచేస్తాయి.",
+    "The admin can see your ID, this PC's name, the software BC Cloud installs and which messages were shown.":
+        "మీ ID, ఈ PC పేరు, BC Cloud ఇన్ స్టాల్ చేసిన సాఫ్ట్ వేర్, ఏ మెసేజ్ లు చూపించిందో అడ్మిన్ కి కనిపిస్తాయి.",
+    # what is new
+    "What is new": "కొత్తగా ఏమి వచ్చింది",
+    "On this PC": "ఈ PC లో ఉన్నది",
+    "Telugu / English button at the top, next to the bell. Change it at any time.":
+        "పైన బెల్ పక్కన తెలుగు / English బటన్. ఎప్పుడైనా మార్చుకోవచ్చు.",
+    "Profile page: your details, and your devices. Change a device there when you buy a new one.":
+        "ప్రొఫైల్ పేజీ: మీ వివరాలు, మీ డివైజ్ లు. కొత్త డివైజ్ కొంటే అక్కడ మార్చుకోండి.",
+    "This page tells you what is new in every version.": "ప్రతి వెర్షన్ లో కొత్తగా ఏమి వచ్చిందో ఈ పేజీలో కనిపిస్తుంది.",
+    "New screens in Telugu and English, and the first login page again.":
+        "తెలుగు, English లో కొత్త స్క్రీన్లు, మొదటి లాగిన్ పేజీ మళ్ళీ వచ్చింది.",
+    "Fingerprint, passbook printer and Micro ATM side by side: one click each.":
+        "ఫింగర్ ప్రింట్, పాస్ బుక్ ప్రింటర్, మైక్రో ATM పక్కపక్కన: ఒక్కో క్లిక్ చాలు.",
+    "System Check really tests internet, services, fingerprint connection and GPS.":
+        "సిస్టమ్ చెక్ ఇంటర్నెట్, సర్వీసులు, ఫింగర్ ప్రింట్ కనెక్షన్, GPS ని నిజంగా చెక్ చేస్తుంది.",
+    "Desktop shortcuts are there only while you are logged in.":
+        "డెస్క్ టాప్ షార్ట్ కట్లు లాగిన్ లో ఉన్నప్పుడు మాత్రమే కనిపిస్తాయి.",
+    "PeriServices and the fingerprint service start again by themselves when they stop.":
+        "PeriServices, ఫింగర్ ప్రింట్ సర్వీస్ ఆగిపోతే వాటంతట అవే మళ్ళీ స్టార్ట్ అవుతాయి.",
     "Check for updates": "అప్ డేట్లు చూడు",
     "Open Logs": "లాగ్స్ ఓపెన్",
     # about

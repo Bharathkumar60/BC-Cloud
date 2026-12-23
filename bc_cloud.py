@@ -21,6 +21,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 import updater as up
+import whatsnew
 import tools
 import auth
 import lockui
@@ -68,7 +69,8 @@ C = {
     "red": "#E74C55", "red_bg": "#FFECEE",
 }
 NAV = (("⌂", "Dashboard"), ("⇩", "Software"), ("▣", "Drivers"), ("✉", "Notifications"), ("⚒", "Device Tools"),
-       ("◎", "Browser & Cookies"), ("✓", "System Check"), ("⚙", "Settings"), ("ⓘ", "About"))
+       ("◎", "Browser & Cookies"), ("✓", "System Check"), ("☻", "Profile"),
+       ("⚙", "Settings"), ("ⓘ", "About"))
 # About page, when the update list has no "about" of its own (the list can change these without a new BC Cloud)
 # "started" is empty until the maker confirms the date: its box is then left out
 ABOUT = {"started": "", "users": "460+", "updates": 58}
@@ -165,6 +167,8 @@ class App(tk.Tk):
         self._repeat_at: dict[str, float] = {}       # when each message was last on the screen
         self.after(REPEAT_CHECK_MS, self._repeat_messages)
         self.overlay: lockui.LoginOverlay | None = None
+        self.notice: lockui.NoticeOverlay | None = None    # "I agree", once on every PC
+        self.about_tab = "new"
         self.msg_win: tk.Toplevel | None = None
 
         self.check_rows: list | None = None          # System Check results, None = not checked yet
@@ -236,6 +240,7 @@ class App(tk.Tk):
         self.attributes("-topmost", True)
         self.after(300, lambda: self.attributes("-topmost", False))
         self.focus_force()
+        self.after(900, self.first_questions)
 
     def _sweep_message_screen(self) -> None:
         """Every 5 s: a message screen still there well after its countdown is removed (it must never trap the CSP)."""
@@ -318,16 +323,9 @@ class App(tk.Tk):
             tk.Label(header, text="BC Cloud", bg="white", fg=C["blue"], font=("Segoe UI", 25, "bold")).pack(
                 side="left", padx=14)
         tk.Frame(header, bg=C["line"], width=1, height=34).pack(side="left", padx=10)
-        about = tk.Label(header, text=T("Software & Device\nManagement for SBI BC"), bg="white", fg=C["text"],
-                         justify="left", font=("Segoe UI", 10))
+        self.about_lbl = about = tk.Label(header, bg="white", fg=C["text"], justify="left", font=("Segoe UI", 10))
         about.pack(side="left", padx=4)
-
-        def room(e):                                  # a narrow window: the status matters more than this line
-            if e.width < 950:
-                about.pack_forget()
-            elif not about.winfo_manager():
-                about.pack(side="left", padx=4)
-        header.bind("<Configure>", room)
+        header.bind("<Configure>", lambda e: self._header_room())
         tk.Button(header, text="↻", command=self.check_now, bg="white", fg=C["blue"], bd=0,
                   font=("Segoe UI", 16), cursor="hand2", activebackground="white").pack(side="right", padx=(8, 14))
         tk.Label(header, text="v " + up.DISPLAY_VERSION, bg="white", fg=C["blue"],
@@ -335,7 +333,9 @@ class App(tk.Tk):
         self.bell_btn = tk.Button(header, text="🔔", command=lambda: (self.open_messages(), self.poll_messages()), bg="white", fg=C["navy"], bd=0,
                                   font=("Segoe UI Emoji", 13), cursor="hand2", activebackground="white")
         self.bell_btn.pack(side="right", padx=(0, 8))
-        self.user_btn = tk.Button(header, text="", command=self.user_menu, bg="white", fg=C["navy"], bd=0,
+        self.lang_sw = lockui.language_switch(header, "#EAF3FF", C["navy"], C["blue"], self.set_language)
+        self.lang_sw.pack(side="right", padx=(0, 6))
+        self.user_btn = tk.Button(header, text="", command=lambda: self.route("Profile", clicked=True), bg="white", fg=C["navy"], bd=0,
                                   font=("Segoe UI Semibold", 9), cursor="hand2", activebackground="white")
         self.pw_btn = tk.Button(header, text=T("🔑 Change password"), command=self.change_password, bg="#EAF3FF",
                                 fg=C["blue"], bd=0, font=("Segoe UI Semibold", 9), cursor="hand2", padx=8, pady=3,
@@ -352,8 +352,9 @@ class App(tk.Tk):
         side.pack_propagate(False)
         tk.Label(side, text="BC CLOUD", bg=C["navy"], fg="white", font=("Segoe UI", 13, "bold")).pack(
             anchor="w", padx=11, pady=(10, 0))
-        tk.Label(side, text=T("SBI BC POINT SUPPORT"), bg=C["navy"], fg="#A9C9F2", font=("Segoe UI", 7, "bold")).pack(
-            anchor="w", padx=12, pady=(0, 6))
+        self.side_lbl = tk.Label(side, bg=C["navy"], fg="#A9C9F2", font=("Segoe UI", 7, "bold"))
+        self.side_lbl.pack(anchor="w", padx=12, pady=(0, 6))
+        self._bank_labels()
         self.nav: dict[str, tk.Button] = {}
         for icon, name in NAV:
             b = tk.Button(side, text=f" {icon}  {T(name)}", anchor="w", command=lambda n=name: self.route(n, clicked=True),
@@ -363,13 +364,40 @@ class App(tk.Tk):
             b.pack(fill="x", padx=6, pady=0)
             self.nav[name] = b
         tk.Frame(side, bg=C["navy"]).pack(fill="both", expand=True)
-        lockui.language_switch(side, C["navy"], "white", "#1462B6", self.set_language).pack(pady=(0, 8))
         tk.Frame(side, bg="#4773A9", height=1).pack(fill="x", padx=12)
         tk.Label(side, text=T("Developed by"), bg=C["navy"], fg="#A9C1DE", font=("Segoe UI", 7)).pack(pady=(6, 0))
         tk.Label(side, text=DEVELOPER, bg=C["navy"], fg="white", font=("Segoe UI Semibold", 9)).pack(pady=(0, 6))
 
         self.content = tk.Frame(body, bg=C["bg"])
         self.content.pack(side="right", fill="both", expand=True, padx=14, pady=10)
+
+    def bank_name(self) -> str:
+        """The bank of the logged-in KO code, as the login server gives it (SBI until someone logs in)."""
+        return (self.session.bank if self.session else "").strip().upper() or "SBI"
+
+    def _bank_labels(self) -> None:
+        self.about_lbl.config(text=T(f"Software & Device\nManagement for {self.bank_name()} BC"))
+        self.side_lbl.config(text=T(f"{self.bank_name()} BC POINT SUPPORT"))
+
+    def _header_room(self) -> None:
+        """A narrow window: the line next to the logo goes first, then the Change password button (it is in Profile too)."""
+        def need():
+            total = 0
+            for w in self.header.winfo_children():
+                if w.winfo_manager():
+                    pad = w.pack_info()["padx"]
+                    total += w.winfo_reqwidth() + (sum(pad) if isinstance(pad, tuple) else 2 * int(pad))
+            return total + 4
+        width = self.header.winfo_width()
+        if width < 100:                                # not on the screen yet
+            return
+        if not self.about_lbl.winfo_manager():
+            self.about_lbl.pack(side="left", padx=4)
+        if self.session and not self.pw_btn.winfo_manager():
+            self.pw_btn.pack(side="right", padx=(0, 6), after=self.user_btn)
+        for w in (self.about_lbl, self.pw_btn):
+            if need() > width:
+                w.pack_forget()
 
     def set_language(self, code: str) -> None:
         """English / Telugu: draw everything again in that language, on the page the agent is on."""
@@ -388,6 +416,8 @@ class App(tk.Tk):
             self.overlay.destroy()
             self.overlay = lockui.LoginOverlay(self, C, self.logo, resource_path("bc_cloud_logo.png"))
             self.overlay.restore(keep)
+        if self.notice:
+            self._show_notice()
         if self.update_card is not None:
             self.show_update_card(*self._upd_args)
 
@@ -405,7 +435,7 @@ class App(tk.Tk):
                  "Drivers": self.show_drivers, "Kiosk Portals": self.show_kiosk_portals,
                  "Community": self.show_community, "Browser & Cookies": self.show_browser_tools,
                  "System Check": self.show_system, "Updates": self.show_updates, "Settings": self.show_settings,
-                 "Notifications": self.show_notifications, "About": self.show_about}
+                 "Notifications": self.show_notifications, "Profile": self.show_profile, "About": self.show_about}
         if name in DEVICE_PAGES:
             self.show_device(name)
         else:
@@ -430,6 +460,7 @@ class App(tk.Tk):
         bg = {"green": "green_bg", "orange": "orange_bg", "red": "red_bg"}.get(kind, "orange_bg")
         self._status = (text, kind)
         self.top_status.config(text="● " + " · ".join(T(t) for t in text.split(" · ")), bg=C[bg], fg=C.get(kind, C["orange"]))
+        self._header_room()
 
     # ------------------------------------------------------------------ data helpers
     def packages(self, bank: str | None = None) -> list[up.Package]:
@@ -952,20 +983,63 @@ class App(tk.Tk):
             f = self.card(pady=3)
             tk.Label(f, text=T(a), bg="white", fg=C["text"], font=("Segoe UI Semibold", 10)).pack(side="left", padx=12, pady=8)
             tk.Label(f, text=T(b), bg="white", fg=C["muted"]).pack(side="right", padx=12)
-        if self.session:
-            f = self.card(pady=3)
-            tk.Label(f, text=T("Logged in as"), bg="white", fg=C["text"], font=("Segoe UI Semibold", 10)).pack(
-                side="left", padx=12, pady=8)
-            tk.Label(f, text=f"{self.session.user_id}  {self.session.name}", bg="white", fg=C["muted"]).pack(
-                side="right", padx=12)
         row = tk.Frame(self.content, bg=C["bg"])
         row.pack(anchor="w", pady=8)
         self.button(row, "Check for updates", self.check_now, True).pack(side="left", padx=(0, 8))
-        self.button(row, "My devices", self.choose_devices, False).pack(side="left", padx=(0, 8))
         self.button(row, "Open Logs", self.open_log, False).pack(side="left")
-        if self.session:
-            self.button(row, "Log out", self.logout, False).pack(side="left", padx=8)
-            self.button(row, "Change password", self.change_password, False).pack(side="left")
+
+    def show_profile(self) -> None:
+        """Who is logged in, and the devices of this BC point (changed here when a new one is bought)."""
+        self.clear()
+        self.heading("Profile", "Your details and your devices")
+        s = self.session
+        top = self.card(pady=0)
+        face = tk.Canvas(top, width=64, height=64, bg="white", highlightthickness=0)
+        face.create_oval(3, 3, 61, 61, fill=C["blue"], outline="")
+        face.create_text(32, 32, text=((s.name or s.user_id) if s else "?")[:1].upper(), fill="white",
+                         font=("Segoe UI Semibold", 22))
+        face.pack(side="left", padx=(16, 12), pady=8)
+        who = tk.Frame(top, bg="white")
+        who.pack(side="left", fill="x", expand=True)
+        tk.Label(who, text=(s.name or s.user_id) if s else T("Not logged in"), bg="white", fg=C["text"], anchor="w",
+                 font=("Segoe UI Semibold", 15)).pack(fill="x")
+        tk.Label(who, text=f"{s.user_id}  ·  {self.bank_name()}" if s else "", bg="white", fg=C["muted"], anchor="w",
+                 font=("Segoe UI", 10)).pack(fill="x")
+        if s:
+            self.button(top, "Log out", self.logout, False).pack(side="right", padx=(0, 14))
+            self.button(top, "Change password", self.change_password, False).pack(side="right", padx=8)
+        facts = [("KO code", s.user_id), ("Bank", self.bank_name()), ("Phone number", s.mobile), ("District", s.district),
+                 ("Region", s.region), ("This PC", auth.pc_name())] if s else []
+        info = self.card(pady=6)
+        for i, (label, value) in enumerate(f for f in facts if f[1]):
+            box = tk.Frame(info, bg="white")
+            box.grid(row=i // 3, column=i % 3, sticky="nsew", padx=16, pady=5)
+            info.grid_columnconfigure(i % 3, weight=1, uniform="fact")
+            tk.Label(box, text=T(label), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(anchor="w")
+            tk.Label(box, text=value, bg="white", fg=C["text"], font=("Segoe UI Semibold", 11)).pack(anchor="w")
+        tk.Label(self.content, text=T("My devices"), bg=C["bg"], fg=C["text"], font=("Segoe UI Semibold", 13)).pack(
+            anchor="w", pady=(4, 4))
+        row = tk.Frame(self.content, bg=C["bg"])
+        row.pack(fill="x")
+        self._device_pics = []
+        chosen = up.my_devices()
+        groups: dict[str, list] = {}
+        for p in self.packages("all"):
+            if not p.required and p.group:
+                groups.setdefault(p.group, []).append(p)
+        for i, (group, items) in enumerate(groups.items()):
+            f = tk.Frame(row, bg="white", highlightbackground=C["line"], highlightthickness=1)
+            f.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 8, 0))
+            row.grid_columnconfigure(i, weight=1, uniform="device")
+            pic = lockui.device_picture(group, 56, self)
+            if pic:
+                self._device_pics.append(pic)
+                tk.Label(f, image=pic, bg="white").pack(anchor="w", padx=14, pady=(10, 0))
+            tk.Label(f, text=T(group), bg="white", fg=C["muted"], font=("Segoe UI", 9)).pack(anchor="w", padx=14, pady=(4, 0))
+            now = lockui.picked_device(lockui.device_choices(items), chosen) if chosen is not None else ""
+            tk.Label(f, text=T(now or "Not chosen yet"), bg="white", fg=C["text"], font=("Segoe UI Semibold", 11),
+                     wraplength=205, justify="left").pack(anchor="w", padx=14)
+            self.button(f, "Change", self.choose_devices, True).pack(anchor="w", side="bottom", padx=14, pady=(6, 12))
 
     def show_about(self) -> None:
         self.clear()
@@ -994,9 +1068,18 @@ class App(tk.Tk):
             tk.Label(f, text=T(label), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(anchor="w", padx=12, pady=(10, 0))
             tk.Label(f, text=T(value), bg="white", fg=C["blue"], font=("Segoe UI Semibold", 13)).pack(
                 anchor="w", padx=12, pady=(0, 10))
+        tabs = tk.Frame(self.content, bg=C["bg"])
+        tabs.pack(fill="x", pady=(2, 0))
+        for key, label in (("new", "What is new"), ("story", "The story of BC Cloud")):
+            on = key == self.about_tab
+            tk.Button(tabs, text=T(label), command=lambda k=key: (setattr(self, "about_tab", k), self.show_about()),
+                      bg="white" if on else C["bg"], fg=C["blue"] if on else C["muted"], activebackground="white", bd=0,
+                      relief="flat", padx=16, pady=7, cursor="hand2", font=("Segoe UI Semibold", 11)).pack(side="left")
         story = self.card(pady=0, expand=True, fill="both")
-        tk.Label(story, text=T("The story of BC Cloud"), bg="white", fg=C["text"], font=("Segoe UI Semibold", 13)).pack(
-            anchor="w", padx=18, pady=(14, 4))
+        if self.about_tab == "new":
+            self._whats_new(story)
+            return
+        tk.Frame(story, bg="white", height=8).pack()
         for text in (T(f"BC Cloud was made by {DEVELOPER} for the people who run SBI BC points."),
                      T("Every new version of the fingerprint, PeriServices and printer software meant removing the old one "
                        "and installing the new one by hand, on every PC. BC Cloud was built to end that work."),
@@ -1004,6 +1087,29 @@ class App(tk.Tk):
                        "message, so you can give your time to your customers.")):
             tk.Label(story, text=text, bg="white", fg=C["text"], font=("Segoe UI", 10), wraplength=620,
                      justify="left").pack(anchor="w", padx=18, pady=5)
+
+    def _whats_new(self, parent) -> None:
+        """Every version with its name and what came with it; scrolls when the list gets long."""
+        t = tk.Text(parent, bg="white", bd=0, highlightthickness=0, wrap="word", height=1, width=1, cursor="arrow",
+                    padx=18, pady=8, font=("Segoe UI", 9), fg=C["muted"])
+        bar = ttk.Scrollbar(parent, command=t.yview)
+        t.configure(yscrollcommand=bar.set)
+        bar.pack(side="right", fill="y")
+        t.pack(side="left", fill="both", expand=True)
+        t.tag_configure("top", font=("Segoe UI Semibold", 13), foreground=C["blue"], spacing3=3)
+        t.tag_configure("name", font=("Segoe UI Semibold", 10), foreground=C["text"], spacing1=9, spacing3=1)
+        t.tag_configure("here", font=("Segoe UI Semibold", 8), foreground=C["green"], background=C["green_bg"])
+        t.tag_configure("new", font=("Segoe UI", 10), foreground=C["text"], lmargin1=4, lmargin2=20, spacing3=4)
+        t.tag_configure("old", lmargin1=4, lmargin2=18, spacing3=1)
+        for n, (version, name, lines) in enumerate(whatsnew.VERSIONS):
+            t.insert("end", f"{version}  {name}", "name" if n else "top")
+            if version == up.DISPLAY_VERSION:
+                t.insert("end", "   ")
+                t.insert("end", f"  {T('On this PC')}  ", "here")
+            t.insert("end", "\n")
+            for line in lines:
+                t.insert("end", f"•  {T(line)}\n", "old" if n else "new")
+        t.configure(state="disabled")
 
     # ------------------------------------------------------------------ worker plumbing
     def _pump(self) -> None:
@@ -1270,18 +1376,40 @@ class App(tk.Tk):
             self.route(self.page)
             if self.update_card is not None:
                 self.show_update_card(*self._upd_args)           # back to the full card
-            if up.my_devices() is None and self.manifest and not self.hidden and not getattr(self, "_asked_devices", False):
-                self._asked_devices = True
-                self.after(900, lambda: self.choose_devices(first_time=True))
+        self.after(900, self.first_questions)
         self.messages = auth.cached_messages()
         self.refresh_bell()
         self.after(800, self.show_new_messages)
 
+    def first_questions(self) -> None:
+        """After the login, with the window open: "I agree" once on every PC, then the devices if none are chosen yet."""
+        if self.locked() or self.overlay or self.hidden or self.notice:
+            return
+        if not lockui.agreed() and not getattr(self, "_later", False):
+            self._show_notice()
+            return
+        if up.my_devices() is None and self.manifest and not getattr(self, "_asked_devices", False):
+            self._asked_devices = True
+            self.choose_devices(first_time=True)
+
+    def _show_notice(self) -> None:
+        if self.notice:
+            self.notice.destroy()
+
+        def done(yes: bool) -> None:
+            self._later = not yes                      # "Not now": asked again at the next start
+            self.notice.destroy()
+            self.notice = None
+            self.after(200, self.first_questions)
+        self.notice = lockui.NoticeOverlay(self, C, done)
+
     def _show_user(self) -> None:
+        self._bank_labels()
         if self.session:
-            self.user_btn.config(text=f"👤 {self.session.user_id}  ▾")      # full name is in the menu
-            self.user_btn.pack(side="right", padx=(0, 10), after=self.bell_btn)
+            self.user_btn.config(text=f"👤 {self.session.user_id}")          # opens Profile
+            self.user_btn.pack(side="right", padx=(0, 10), after=self.lang_sw)
             self.pw_btn.pack(side="right", padx=(0, 6), after=self.user_btn)
+        self._header_room()
 
     def flush_report(self) -> None:
         url, s_ = self.lock_url, self.session
@@ -1314,6 +1442,9 @@ class App(tk.Tk):
             self.session = None
             self.user_btn.pack_forget()
             self.pw_btn.pack_forget()
+            if self.notice:
+                self.notice.destroy()
+                self.notice = None
             self.show_login("")
             threading.Thread(target=make_quick_link_shortcuts, daemon=True).start()    # takes the icons away
 
@@ -1321,20 +1452,6 @@ class App(tk.Tk):
         if self.session and self.lock_url:
             lockui.change_password_dialog(self, C, self.lock_url, self.session,
                                           lambda s2: setattr(self, "session", s2))
-
-    def user_menu(self) -> None:
-        m = tk.Menu(self, tearoff=0, font=("Segoe UI", 10))
-        if self.session:
-            m.add_command(label=f"{self.session.name or ''}  {self.session.user_id}".strip(), state="disabled")
-            m.add_separator()
-        m.add_command(label=T("🔑  Change password"), command=self.change_password)
-        m.add_separator()
-        m.add_command(label=T("Log out"), command=self.logout)
-        x, y = self.user_btn.winfo_rootx(), self.user_btn.winfo_rooty() + self.user_btn.winfo_height()
-        try:
-            m.tk_popup(x, y)
-        finally:
-            m.grab_release()
 
     # ------------------------------------------------------------------ bell / messages
     def refresh_bell(self) -> None:
@@ -1374,8 +1491,7 @@ class App(tk.Tk):
             self.hide_update_card()
         self.route(self.page)
         if up.my_devices() is None and not self.locked() and not self.hidden and not getattr(self, "_asked_devices", False):
-            self._asked_devices = True
-            self.after(700, lambda: self.choose_devices(first_time=True))
+            self.after(700, self.first_questions)
             return
         if getattr(self, "auto_install_all", False) and pending:
             self.auto_install_all = False

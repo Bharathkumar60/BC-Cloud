@@ -41,6 +41,18 @@ class Session:
     last_ok: float = 0.0
     login_at: float = 0.0        # when the password was last typed on this PC
     must_change: bool = False    # logged in with the default password: choose an own one first
+    mobile: str = ""             # for the Profile page, when the server sends them
+    district: str = ""
+    region: str = ""
+
+
+DETAILS = ("mobile", "district", "region")
+
+
+def _details(s: Session, d: dict) -> None:
+    for k in DETAILS:
+        if k in d:
+            setattr(s, k, str(d[k] or ""))
 
 
 class AuthError(Exception):
@@ -83,8 +95,10 @@ def load() -> Optional[Session]:
         d = json.loads(AUTH_FILE.read_text("utf-8"))
         if d.get("machine_id") != machine_id() or not d.get("token"):
             return None                      # copied from another PC
-        return Session(d["token"], d.get("user_id", ""), d.get("name", ""), d.get("bank", ""),
-                       float(d.get("last_ok", 0)), float(d.get("login_at", 0)), bool(d.get("must_change")))
+        s = Session(d["token"], d.get("user_id", ""), d.get("name", ""), d.get("bank", ""),
+                    float(d.get("last_ok", 0)), float(d.get("login_at", 0)), bool(d.get("must_change")))
+        _details(s, d)
+        return s
     except (OSError, ValueError, KeyError):
         return None
 
@@ -94,6 +108,7 @@ def save(s: Session) -> None:
     tmp = AUTH_FILE.with_suffix(".tmp")
     tmp.write_text(json.dumps({"token": s.token, "user_id": s.user_id, "name": s.name, "bank": s.bank,
                                "last_ok": s.last_ok, "login_at": s.login_at, "must_change": s.must_change,
+                               **{k: getattr(s, k) for k in DETAILS},
                                "machine_id": machine_id()}), encoding="utf-8")
     os.replace(tmp, AUTH_FILE)
 
@@ -168,6 +183,7 @@ def login(url: str, user_id: str, password: str) -> Session:
     d = _call(url, {"action": "login", "user_id": user_id.strip(), "password": password, "pc_name": pc_name()})
     s = Session(d["token"], d.get("user_id", user_id.strip()), d.get("name", ""), d.get("bank", ""), time.time(),
                 time.time(), bool(d.get("must_change")))
+    _details(s, d)
     save(s)
     _remember_messages(d)
     return s
@@ -189,6 +205,7 @@ def verify(url: str, s: Session) -> Session:
     d = _call(url, {"action": "check", "user_id": s.user_id, "token": s.token})
     s.name, s.bank, s.last_ok = d.get("name", s.name), d.get("bank", s.bank), time.time()
     s.must_change = bool(d.get("must_change"))
+    _details(s, d)
     save(s)
     _remember_messages(d)
     return s

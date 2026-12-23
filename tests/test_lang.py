@@ -50,9 +50,12 @@ class Telugu(unittest.TestCase):
 
     def test_nothing_is_missing(self):
         import bc_cloud
+        import lockui
+        import whatsnew
         missing = []
         lang._now["lang"] = "te"
-        every = list(used()) + [("NAV", 0, n) for _, n in bc_cloud.NAV] + [("status", 0, s) for s in bc_cloud.STATUS_TEXT.values()]
+        every = list(used()) + [("NAV", 0, n) for _, n in bc_cloud.NAV] + [("status", 0, s) for s in bc_cloud.STATUS_TEXT.values()] + \
+            [("whatsnew", 0, t) for v in whatsnew.VERSIONS for t in v[2]] + [("notice", 0, t) for t in lockui.NoticeOverlay.LINES]
         for file, line, text in every:
             sample = text.replace("{}", "7")
             for part in sample.split("\n"):
@@ -76,6 +79,13 @@ class Telugu(unittest.TestCase):
     def test_english_is_unchanged(self):
         lang._now["lang"] = "en"
         self.assertEqual(lang.T("Settings"), "Settings")
+
+
+class WhatsNew(unittest.TestCase):
+    def test_this_version_is_on_top(self):
+        import updater
+        import whatsnew
+        self.assertEqual(whatsnew.VERSIONS[0][0], updater.DISPLAY_VERSION)
 
 
 class DeviceDots(unittest.TestCase):

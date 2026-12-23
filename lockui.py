@@ -403,6 +403,59 @@ def change_password_dialog(parent, colors: dict, url: str, session, on_done=None
 
 # ---------------------------------------------------------------- messages window
 
+AGREED_FILE = up.ROOT / "agreed.json"
+
+
+def agreed() -> bool:
+    return AGREED_FILE.exists()
+
+
+class NoticeOverlay(tk.Frame):
+    """What BC Cloud does on this PC, with "I agree", like the page of a software installer. It covers the window only,
+    so messages, installs and the desktop icons go on behind it. done(True) = agreed, done(False) = asked again later."""
+
+    LINES = ("Messages, posters and videos from the BC Cloud admin come on your screen. You can close them.",
+             "BC Cloud installs and updates the bank software for your devices, and itself, without asking each time.",
+             "It starts PeriServices and the fingerprint service again when they stop.",
+             "The desktop shortcuts work only while you are logged in.",
+             "The admin can see your ID, this PC's name, the software BC Cloud installs and which messages were shown.")
+
+    def __init__(self, app, colors: dict, done):
+        super().__init__(app, bg=colors["bg"])
+        self.place(relx=0, rely=0, relwidth=1, relheight=1)
+        self.lift()
+        language_switch(self, colors["bg"], colors["muted"], colors["blue"], app.set_language).place(
+            relx=1, x=-18, y=16, anchor="ne")
+        box = tk.Frame(self, bg="white", highlightbackground=colors["line"], highlightthickness=1)
+        box.place(relx=0.5, rely=0.5, anchor="center", width=640)
+        tk.Label(box, text=T("Before you start"), bg="white", fg=colors["navy"], font=("Segoe UI Semibold", 17)).pack(
+            anchor="w", padx=28, pady=(22, 0))
+        tk.Label(box, text=T("Please read what BC Cloud does on this PC."), bg="white", fg=colors["muted"],
+                 font=("Segoe UI", 10)).pack(anchor="w", padx=28, pady=(0, 10))
+        for line in self.LINES:
+            row = tk.Frame(box, bg="white")
+            row.pack(fill="x", padx=28, pady=4)
+            tk.Label(row, text="✓", bg="white", fg=colors["green"], font=("Segoe UI", 12, "bold")).pack(side="left", anchor="n")
+            tk.Label(row, text=T(line), bg="white", fg=colors["text"], font=("Segoe UI", 10), wraplength=540,
+                     justify="left").pack(side="left", padx=10)
+        btns = tk.Frame(box, bg="white")
+        btns.pack(fill="x", padx=28, pady=(14, 22))
+        self.yes = tk.Button(btns, text=T("I agree"), command=lambda: (self._save(), done(True)), bg=colors["blue"], fg="white",
+                             activebackground=colors["blue2"], activeforeground="white", bd=0, relief="flat", padx=34,
+                             pady=8, font=("Segoe UI Semibold", 11), cursor="hand2")
+        self.yes.pack(side="right")
+        tk.Button(btns, text=T("Not now"), command=lambda: done(False), bg="white", fg=colors["muted"], bd=0,
+                  relief="flat", padx=14, pady=8, font=("Segoe UI", 10), cursor="hand2").pack(side="right", padx=6)
+
+    @staticmethod
+    def _save() -> None:
+        try:
+            up.ROOT.mkdir(parents=True, exist_ok=True)
+            AGREED_FILE.write_text(json.dumps({"version": up.APP_VERSION, "at": int(time.time())}), "utf-8")
+        except OSError as e:
+            up.log.warning("agreed: %s", e)
+
+
 class MessagesWindow(tk.Toplevel):
     def __init__(self, app, colors: dict, messages: list):
         super().__init__(app)
@@ -772,6 +825,54 @@ def _dots(master):
         return None
 
 
+def device_picture(group: str, size: int, master):
+    """A small drawing of the device: fingerprint reader, passbook printer or Micro ATM. None for others or without Pillow."""
+    kind = next((k for k in ("Fingerprint", "Passbook", "Micro ATM") if group.startswith(k)), "")
+    if not kind:
+        return None
+    try:
+        from PIL import Image, ImageDraw, ImageTk
+        im = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        dark, mid, light, blue = "#22344A", "#5B6F88", "#DCE6F0", "#087BEF"
+        if kind == "Fingerprint":
+            d.rounded_rectangle([48, 20, 208, 236], 40, fill=dark)
+            d.rounded_rectangle([76, 48, 180, 178], 26, fill="#0B1622", outline=blue, width=6)
+            for i, r in enumerate((14, 28, 42)):
+                d.arc([128 - r, 113 - r * 1.25, 128 + r, 113 + r * 1.25], 150 - i * 8, 390 + i * 8, fill="#5CC8FF", width=6)
+            d.line([128, 108, 128, 136], fill="#5CC8FF", width=6)
+            d.ellipse([118, 196, 138, 216], fill="#2EE08A")
+        elif kind == "Passbook":
+            d.rectangle([70, 24, 186, 110], fill="white", outline=mid, width=5)
+            for y in (46, 64, 82):
+                d.line([86, y, 170, y], fill=light, width=6)
+            d.rounded_rectangle([20, 92, 236, 196], 20, fill=dark)
+            d.rectangle([44, 112, 212, 124], fill="#0B1622")
+            d.ellipse([196, 146, 212, 162], fill="#2EE08A")
+            d.rounded_rectangle([44, 146, 120, 162], 6, fill=mid)
+            d.polygon([(52, 184), (204, 184), (224, 236), (32, 236)], fill="#C9DCF5", outline=blue)
+            d.line([128, 184, 128, 236], fill=blue, width=4)
+        else:
+            d.rectangle([88, 8, 168, 60], fill="white", outline=mid, width=5)
+            d.rounded_rectangle([58, 40, 198, 248], 22, fill=dark)
+            d.rounded_rectangle([76, 60, 180, 122], 8, fill="#BFE3FF")
+            for r in range(4):
+                for c in range(3):
+                    x, y = 80 + c * 34, 134 + r * 26
+                    d.rounded_rectangle([x, y, x + 26, y + 18], 5,
+                                        fill=("#E74C55", "#E99A16", "#18A66C")[c] if r == 3 else light)
+        return ImageTk.PhotoImage(im.resize((size, size), Image.LANCZOS), master=master)
+    except Exception as e:  # noqa: BLE001
+        up.log.warning("device picture: %s", e)
+        return None
+
+
+def picked_device(choices: list, chosen: set) -> str:
+    """Which of device_choices() fits the chosen package ids; "Not available" when none does."""
+    return next((name for name, ids, _ in sorted(choices, key=lambda c: -len(c[1])) if ids and set(ids) <= chosen),
+                "Not available")
+
+
 def device_choices(items: list) -> list[tuple[str, list, bool]]:
     """The dots of one box: (name, package ids, coming soon). Ready ones first, "Not available" last."""
     brands: dict[str, list] = {}
@@ -807,12 +908,14 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
     dots = d._dots = _dots(d)
     look = {"indicatoron": False, "image": dots[0], "selectimage": dots[1], "compound": "left", "relief": "flat",
             "offrelief": "flat", "overrelief": "flat", "padx": 6, "pady": 4} if dots else {}
+    pics = d._pics = []
     picks = {}                                        # group -> (StringVar, {choice: [ids]})
     for col, (g, items) in enumerate(groups.items()):
         choices = device_choices(items)
         # what is picked now; at the first start a box stays open until the agent clicks, so nobody skips it
-        cur = next((name for name, ids, _ in sorted(choices, key=lambda c: -len(c[1])) if ids and set(ids) <= chosen),
-                   "" if first_time else "Not available")
+        cur = picked_device(choices, chosen)
+        if first_time and cur == "Not available":
+            cur = ""
         var = tk.StringVar(master=d, value=cur)
         picks[g] = (var, {name: ids for name, ids, _ in choices})
         box = tk.Frame(grid, bg="white", highlightbackground="#B9CDE6", highlightthickness=1)
@@ -820,6 +923,10 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
         grid.grid_columnconfigure(col, minsize=246)
         tk.Label(box, text=T(g), bg="#EAF3FF", fg=colors["navy"], font=("Segoe UI Semibold", 11), anchor="w",
                  padx=12, pady=7).pack(fill="x", pady=(0, 6))
+        pic = device_picture(g, 76, d)
+        if pic:
+            pics.append(pic)
+            tk.Label(box, image=pic, bg="white").pack(pady=(2, 6))
         for name, ids, soon in choices:
             if name == "Not available":
                 tk.Frame(box, bg=colors["line"], height=1).pack(fill="x", padx=12, pady=4)

@@ -89,6 +89,9 @@ def fits(name):
     for n, b in app.nav.items():
         if b.winfo_reqwidth() > b.winfo_width():
             problems.append(f"{lang.current()} menu {n}: too wide")
+    last = app.nav["About"]
+    if last.winfo_y() + last.winfo_height() > last.master.winfo_height() - 40:
+        problems.append(f"{lang.current()} menu: too high")
     kids = [k for k in app.header.winfo_children() if k.winfo_ismapped()]
     for a in kids:
         if a.winfo_width() + 1 < a.winfo_reqwidth():
@@ -117,7 +120,15 @@ def run():
         app.set_language(code)
         app.show_login("Wrong User ID or password" if code == "en" else "")
         shot(f"{code}-login")
-        app._on_auth(auth.Session("t", "BC10001", "Ravi Kumar", "SBI"), "")
+        app._on_auth(auth.Session("t", "BC10001", "Ravi Kumar", "SBI", mobile="9000000000", district="Guntur", region="Vijayawada"), "")
+        lockui.AGREED_FILE.unlink(missing_ok=True)
+        app._later = False
+        app.first_questions()
+        shot(f"{code}-agree")
+        app.notice.yes.invoke()
+        settle(0.3)
+        if app.notice or not lockui.agreed():
+            problems.append("I agree did not close the notice")
         app.check_rows = None
         if code == "en":                                 # a refresh must not count as reading
             app.route("Notifications")
@@ -131,6 +142,10 @@ def run():
             if page == "Notifications" and lockui.unread(app.messages):
                 problems.append("opening Notifications did not mark them as read")
             shot(f"{code}-{page.lower().replace(' & ', '-').replace(' ', '-')}")
+        app.about_tab = "story"
+        app.route("About")
+        shot(f"{code}-about-story")
+        app.about_tab = "new"
         devices(f"{code}-my-devices", True)
         app.geometry("900x560")
         settle()
@@ -138,6 +153,11 @@ def run():
             app.route(page)
             settle(0.15)
             fits(page)
+        app.about_tab = "story"
+        app.route("About")
+        settle(0.15)
+        fits("About")
+        app.about_tab = "new"
         app.geometry("960x620")
         settle()
     print("\n".join(problems) or "every page fits")

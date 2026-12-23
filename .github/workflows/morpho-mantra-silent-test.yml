@@ -21,7 +21,7 @@ jobs:
         run: |
           function Windows($t) {
             Start-Sleep -Seconds 40
-            $w = Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { "$($_.ProcessName) [$($_.MainWindowTitle)]" }
+            $w = Get-Process | Where-Object { $_.MainWindowTitle -and $_.MainWindowTitle -notmatch 'hosted-compute-agent' } | ForEach-Object { "$($_.ProcessName) [$($_.MainWindowTitle)]" }
             $left = Get-Process -Name InnaITAPI,MFS100Driver,msiexec,DPInst,unins000,_iu14D2N -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessName }
             Write-Output "RESULT $t | windows: $($w -join '; ') | installer processes still running: $($left -join ', ')"
           }
@@ -67,7 +67,7 @@ jobs:
           Pop-Location
           Write-Output "script exit $rc"
           Start-Sleep -Seconds 40
-          $w = Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { "$($_.ProcessName) [$($_.MainWindowTitle)]" }
+          $w = Get-Process | Where-Object { $_.MainWindowTitle -and $_.MainWindowTitle -notmatch 'hosted-compute-agent' } | ForEach-Object { "$($_.ProcessName) [$($_.MainWindowTitle)]" }
           $left = Get-Process -Name InnaITAPI,MFS100Driver,DPInst -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessName }
           Write-Output "RESULT wrapper | windows: $($w -join '; ') | installer processes still running: $($left -join ', ')"
           $u = Get-ChildItem HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall, HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall |

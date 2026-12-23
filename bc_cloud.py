@@ -1186,7 +1186,10 @@ class App(tk.Tk):
         try:
             while True:
                 kind, *args = self.events.get_nowait()
-                getattr(self, f"_on_{kind}")(*args)
+                try:
+                    getattr(self, f"_on_{kind}")(*args)
+                except Exception:  # noqa: BLE001 - one bad event must not stop all later ones
+                    up.log.exception("event %s", kind)
         except queue.Empty:
             pass
         self.after(100, self._pump)

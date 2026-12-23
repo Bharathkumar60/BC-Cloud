@@ -191,7 +191,7 @@ main section>.top{margin:0 -32px 24px;padding:18px 32px;min-height:78px;align-it
 /* the PIN is dots but not a password field: Chrome filled it with the saved admin login, and "ADMIN" into a search box */
 .pin{-webkit-text-security:disc;letter-spacing:.1em}
 .pill.none{background:#EEF1F6;color:#4A5568}.rl{display:flex;flex-wrap:wrap;gap:4px 14px;padding:9px 16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}.rl b{color:var(--ink)}#nrs .stat{cursor:pointer}
-.rp{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.rp select{width:auto;min-width:190px}.rp span{display:flex;align-items:center;gap:8px;color:var(--muted)}.rp span[hidden]{display:none}#rpm{width:90px}#rpu{width:auto}
+.rp{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end}.rp>div[hidden]{display:none}.rp span{display:flex;gap:8px}.rp select,.rp input{height:42px}.rp select{width:auto;min-width:0}.rp #rpe{width:176px}.rp #rpl{width:136px}.rp #tmu{width:112px}.rp #tmn{width:76px}.rp #rpu{width:auto}
 /* numbers */
 .stats,#stats{gap:12px}.stat,#stats .stat{flex-direction:column;align-items:stretch;gap:8px;border-radius:8px;padding:14px 16px;border-color:var(--line)}
 .stat:hover{border-color:#93A5BF}.stat.on{border-color:var(--blue);box-shadow:inset 0 -3px 0 var(--blue)}#rstats .stat{cursor:default}#rstats .stat:hover{border-color:var(--line)}
@@ -300,11 +300,12 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
               <label><input type="radio" name="sty" value="bottom"><i></i>Bottom scrolling</label>
               <label><input type="radio" name="sty" value="popup"><i></i>Center popup</label></div>
             <p class="muted" id="styx" style="margin:8px 0 0;font-size:12.5px"></p></div>
-          <div class="field" id="rpf" hidden><label for="rpe">Repeat</label>
-            <div class="rp"><select id="rpe"><option value="0">No repeat</option><option value="5">Every 5 minutes</option><option value="10">Every 10 minutes</option><option value="15">Every 15 minutes</option><option value="20">Every 20 minutes</option><option value="30">Every 30 minutes</option><option value="60">Every 1 hour</option><option value="own">My own minutes…</option></select>
-              <span id="rpo" hidden><input id="rpm" type="number" min="2" max="1440" inputmode="numeric" aria-label="Minutes" placeholder="45"> minutes</span>
-              <span id="rpw" hidden>until <input id="rpu" type="datetime-local" aria-label="Repeat until"></span></div>
-            <p class="muted" id="rpx" style="margin:8px 0 0;font-size:12.5px" hidden>It comes again on each PC after this many minutes until the end time. ✕ closes it only for that time. Hide or Delete stops it within a few minutes.</p></div>
+          <div class="field" id="rpf" hidden>
+            <div class="rp"><div id="tmf"><label for="tmn">Time on the screen</label><span><input id="tmn" type="number" min="1" max="3600" step="1" inputmode="numeric" value="1"><select id="tmu" aria-label="Seconds or minutes"><option value="1">Seconds</option><option value="60" selected>Minutes</option></select></span></div>
+              <div><label for="rpe">Repeat</label><select id="rpe"></select></div>
+              <div id="rpw" hidden><label for="rpl">For how long</label><select id="rpl"></select></div>
+              <div id="rpo" hidden><label for="rpu">Ends at</label><input id="rpu" type="datetime-local"></div></div>
+            <p class="muted" id="rpx" style="margin:8px 0 0;font-size:12.5px"></p></div>
           <div class="field"><label for="mt">Title</label><input id="mt" placeholder="Holiday notice" maxlength="80"></div>
           <div class="field"><label for="mx">Message</label><textarea id="mx" placeholder="Type the message"></textarea></div>
           <div class="field"><label for="mp">Poster <span class="muted">(optional)</span></label>
@@ -620,7 +621,7 @@ function drawAll(){
   $('recent').className='';$('recent').innerHTML=rec.length?rec.map(a=>`<div class="msg"><div class="dot"></div><div class="tx"><b>${esc(a.name||a.id)}</b>${isLive(a)?' <span class="pill ok">Online now</span>':''}<p>${esc(a.id)} · ${esc(a.pc||'-')} · ${esc(dv(a.ver))} · ${esc(fmtT(seenAt(a)))}</p></div></div>`).join(''):'<p class="muted">No agent has logged in yet.</p>';
   const lm=D.messages.find(m=>m.show);$('lastmsg').className='';
   $('lastmsg').innerHTML=lm?`<div class="pv"><div class="hd">Message from BC Cloud</div><div class="bd"><b>${esc(lm.title||'Notice')}</b><p>${esc(lm.text)}</p>${lm.poster?'<div class="poster">Poster attached</div>':''}</div></div>`:'<p class="muted">No notification is showing right now.</p>';
-  drawMsgs();drawAgents();drawTo();
+  followEdit();drawMsgs();drawAgents();if(document.activeElement!==$('tos')){const y=$('too').scrollTop;drawTo();$('too').scrollTop=y}
 }
 
 // notifications
@@ -631,8 +632,8 @@ function posterSrc(u){u=String(u||'').trim();if(!u)return'';const m=/\/d\/([\w-]
 const MARK={toast:'\u200b\u200b\u200c\u200b',top:'\u200b\u200c\u200b\u200b',bottom:'\u200b\u200c\u200c\u200b',popup:'\u200b\u200b\u200b\u200b'};
 const STY={full:['Full screen','Covers the whole screen. Closes with ✕, OK or by itself after 15 seconds.'],
   toast:['Bottom right','Small card above the taskbar. Closes with ✕ or by itself after 20 seconds.'],
-  top:['Top scrolling','Red and yellow line across the top of the screen. Closes with ✕ or by itself after 1 minute.'],
-  bottom:['Bottom scrolling','Red and yellow line above the taskbar. Closes with ✕ or by itself after 1 minute.'],
+  top:['Top scrolling','Red and yellow line across the top of the screen. Closes with ✕ or by itself when its time is over.'],
+  bottom:['Bottom scrolling','Red and yellow line above the taskbar. Closes with ✕ or by itself when its time is over.'],
   popup:['Center popup','Card in the middle of the screen. Closes with ✕, OK or by itself after 30 seconds.']};
 function unmark(t){t=String(t??'');for(const s in MARK)if(t.endsWith(MARK[s]))return[t.slice(0,-4).trimEnd(),s];return[t,'full']}
 const media=()=>!!($('mp').value.trim()||$('mv').value.trim());
@@ -641,7 +642,7 @@ function setStyle(s){document.querySelector(`[name=sty][value=${s}]`).checked=tr
 function drawStyle(){const md=media(),s=style(),t=esc($('mt').value.replace(/\*\*/g,'')||'Title'),x=esc($('mx').value.replace(/\*\*/g,'')||'Your message appears here.');
   $('sty').classList.toggle('no',md);document.querySelectorAll('[name=sty]').forEach(r=>r.disabled=md&&r.value!=='full');if(md)setStyle('full');
   $('styx').textContent=md?$('mv').value.trim()?'A video always covers the full screen.':$('mx').value.trim()?'A poster with a message covers the full screen. Leave the message empty to show only the picture.':'Only the picture shows, in the middle of the screen. The title stays under the bell. Closes with ✕ or by itself after 15 seconds.':STY[s][1];
-  $('rpf').hidden=!D.repeat||!MARK[s]||!/^(top|bottom)$/.test(s);
+  $('rpf').hidden=!scrolls();if(scrolls())drawRepeat();
   $('scr').hidden=md;$('pvc').hidden=!md;$('scr').className='scr '+s;
   $('scr').innerHTML=s==='full'?`<div class="f"><em>✕</em><b>${t}</b><p>${x}</p><u>OK</u></div>`:
     s==='top'||s==='bottom'?`<div class="l"><b>${t}</b><span>${x.replace(/\s*\n\s*/g,' • ')}</span><em>✕</em></div>`:
@@ -649,13 +650,34 @@ function drawStyle(){const md=media(),s=style(),t=esc($('mt').value.replace(/\*\
 $('sty').addEventListener('change',drawStyle);
 // repeat of a scrolling notification; times are Indian time, like everywhere on this page
 const isoIST=t=>new Date(t+IST).toISOString().slice(0,16),fromIST=v=>v?Date.parse(v+':00Z')-IST:0;
-function dayEnd(){let d=fromIST(isoIST(Date.now()).slice(0,11)+'23:59');return d-Date.now()<2*3600e3?d+864e5:d}
-function drawRepeat(){const v=$('rpe').value;$('rpo').hidden=v!=='own';$('rpw').hidden=$('rpx').hidden=v==='0';if(v!=='0'&&!$('rpu').value)$('rpu').value=isoIST(dayEnd())}
-function setRepeat(r){const on=r&&r.until*1000>Date.now(),o=on&&[...$('rpe').options].some(x=>x.value===String(r.every));$('rpe').value=on?(o?String(r.every):'own'):'0';$('rpm').value=on&&!o?r.every:'';$('rpu').value=on?isoIST(r.until*1000):'';drawRepeat()}
-function getRepeat(){const v=$('rpe').value;if($('rpf').hidden||v==='0')return null;const n=v==='own'?Math.round(+$('rpm').value):+v,u=fromIST($('rpu').value);
-  if(!(n>=2&&n<=1440))throw new Error('Type the repeat minutes: 2 to 1440');if(!(u>Date.now()+6e4))throw new Error('The repeat must end later than now');if(u>Date.now()+30*864e5)throw new Error('The repeat can run for 30 days at most');return{every:n,until:Math.round(u/1000)}}
-const repText=r=>`every ${r.every===60?'1 hour':r.every+' minutes'} until ${fmtT(r.until*1000)}`,repeats=m=>m.show&&m.repeat&&m.repeat.until*1000>Date.now();
-$('rpe').onchange=()=>{drawRepeat();if($('rpe').value==='own')$('rpm').focus()};
+const hm=n=>n<60?n+(n===1?' minute':' minutes'):n%60?`${Math.floor(n/60)} h ${n%60} min`:n/60+(n===60?' hour':' hours'),HRS=[1,2,3,4,6,8,12,18,24];
+const hl=h=>h>24?h/24+' days':hm(h*60);
+$('rpe').innerHTML='<option value="0">No repeat</option>'+[...Array(30).keys()].map(i=>i+1).concat(45,HRS.map(h=>h*60)).map(n=>`<option value="${n}">Every ${hm(n)}</option>`).join('');
+$('rpl').innerHTML=HRS.concat(48,72,168).map(h=>`<option value="${h}">${hl(h)}</option>`).join('')+'<option value="end">Until a date and time…</option>';
+const scrolls=()=>!!D.repeat&&/^(top|bottom)$/.test(style());
+function setTime(n){n=+n||60;const m=n%60===0;$('tmn').value=m?n/60:n;$('tmu').value=m?'60':'1'}
+function getTime(){if(!D.screenTime||!scrolls())return 0;const v=$('tmn').value.trim(),n=Math.round(+v*$('tmu').value);
+  if(!v||!(n>=3&&n<=3600))throw new Error('Time on the screen: 3 seconds to 60 minutes');return n===60?0:n}
+const secText=n=>n%60?n+' seconds':hm(n/60);
+function endOf(){const l=$('rpl').value;return l==='end'?fromIST($('rpu').value):Date.now()+l*3600e3}
+// how long the text needs to run through once on a normal screen: 130 px a second (notifystyles.py)
+let mc=null;function runTime(){const t=$('mx').value.replace(/\*\*/g,'').split('\n').map(x=>x.trim()).filter(Boolean).join('   •   ')||$('mt').value;if(!t)return 0;
+  mc=mc||document.createElement('canvas').getContext('2d');mc.font='bold 19px "Segoe UI",Arial,sans-serif';return Math.ceil((mc.measureText(t).width+800)/130)}
+function drawRepeat(){const on=$('rpe').value!=='0',end=$('rpl').value==='end';$('tmf').hidden=!D.screenTime;$('rpw').hidden=!on;$('rpo').hidden=!on||!end;
+  if(on&&end&&!$('rpu').value)$('rpu').value=isoIST(Date.now()+864e5);
+  let t='',n=0;try{n=getTime()||60}catch(e){t=e.message+'. '}
+  if(D.screenTime&&n){const q=runTime();t=`Stays ${secText(n)} each time.`+(q>n?` This text needs about ${q} seconds to run once, so ${secText(n)} is too short to read it all.`:'')+' '}
+  if(on){const u=endOf();t+=u>Date.now()?`Comes again every ${hm(+$('rpe').value)} until ${fmtT(u)}. ✕ closes it for that time only; Hide, Delete or Stop repeat ends it within a few minutes.`:'Choose an end time later than now.'}
+  if(D.screenTime)t+=' After the text has run 2 times, the CSP can press Skip.';$('rpx').textContent=t.trim()}
+function setRepeat(r){const on=r&&r.until*1000>Date.now(),e=$('rpe');e.querySelector('[data-own]')?.remove();
+  if(on&&![...e.options].some(x=>+x.value===r.every))e.insertAdjacentHTML('beforeend',`<option data-own value="${r.every}">Every ${hm(r.every)}</option>`);
+  e.value=on?String(r.every):'0';$('rpl').value=on?'end':'24';$('rpu').value=on?isoIST(r.until*1000):'';RU=on?[$('rpu').value,r.until]:null;drawRepeat()}
+let RU=null;   // an edit that leaves the end time alone keeps it to the second: a CSP who pressed Skip is not asked again
+function getRepeat(){if(!scrolls()||$('rpe').value==='0')return null;const u=endOf();
+  if(!(u>Date.now()+3e4))throw new Error('The repeat must end later than now');if(u>Date.now()+30*864e5)throw new Error('The repeat can run for 30 days at most');
+  return{every:+$('rpe').value,until:RU&&$('rpl').value==='end'&&$('rpu').value===RU[0]?RU[1]:Math.round(u/1000)}}
+const repText=r=>`every ${hm(r.every)} until ${fmtT(r.until*1000)}`,repeats=m=>m.show&&m.repeat&&m.repeat.until*1000>Date.now();
+['rpe','rpl','rpu','tmn','tmu'].forEach(i=>$(i).addEventListener('input',drawRepeat));setTime(0);
 // who gets it: chosen here, filtered by the server (messagesFor_ in Code.gs)
 const TON={all:'All CSPs',admin:'Admin only',csp:'Selected CSPs',district:'District',region:'Region',none:'Nobody'};
 let TO={kind:'all',list:[]};
@@ -695,17 +717,20 @@ $('toq').oninput=()=>{if(TO.kind==='admin')TO.list=ids($('toq').value);drawTo()}
 $('too').onchange=e=>{const c=e.target,L=c.dataset.all!==undefined?$('too')._l:[c.value],S=new Set(L.map(up)),y=$('too').scrollTop;
   TO.list=TO.list.filter(x=>!S.has(up(x)));if(c.checked)TO.list.push(...L);
   if(c.dataset.all!==undefined)drawTo();else{drawTo();$('too').scrollTop=y}};
-let editRow=0;const UP={link:'',data:''};   // last uploaded poster: preview it from the PC copy
+let editRow=0,editMid='';const UP={link:'',data:''};   // last uploaded poster: preview it from the PC copy
 function pv(){drawStyle();$('pvc').classList.toggle('pic',!!$('mp').value.trim()&&!$('mx').value.trim()&&!$('mv').value.trim());$('pvt').textContent=$('mt').value||'Title';$('pvv').hidden=!$('mv').value.trim();$('pvx').textContent=$('mx').value||'Your message appears here.';
   if(UP.link&&$('mp').value.trim()===UP.link){$('pvi').hidden=false;if($('pvi').getAttribute('src')!==UP.data)$('pvi').src=UP.data;return}
   const src=posterSrc($('mp').value);$('pvi').hidden=!src;if(src&&$('pvi').getAttribute('src')!==src)$('pvi').src=src}
 ['mt','mx','mp','mv'].forEach(i=>$(i).addEventListener('input',pv));pv();
 const isYT=u=>/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//.test(u),isVid=u=>isYT(u)||/^https:\/\/drive\.google\.com\//.test(u);
 $('pvi').onerror=()=>{$('pvi').hidden=true;if($('mp').value.trim())toast('Poster cannot be opened. Use a Google Drive image shared as "Anyone with the link", or Upload poster from PC.')};
-function setEdit(m){editRow=m?m.row:0;$('editbar').hidden=!m;$('ctitle').textContent=m?'Edit notification':'New notification';
-  $('send').textContent=m?'Save changes':'Send';$('mt').value=m?m.title:'';setStyle(m?m.style:'full');setTo(m&&m.to?m.to.kind:'all',m&&m.to?m.to.list:[]);setRepeat(m&&m.repeat);$('mx').value=m?m.text:'';$('mp').value=m?m.poster:'';$('mv').value=m?(m.video||(isYT(m.poster)?m.poster:'')):'';if(m&&!m.video&&isYT(m.poster))$('mp').value='';pv();
+function setEdit(m){editRow=m?m.row:0;editMid=m&&m.id||'';$('editbar').hidden=!m;$('ctitle').textContent=m?'Edit notification':'New notification';
+  $('send').textContent=m?'Save changes':'Send';$('mt').value=m?m.title:'';setStyle(m?m.style:'full');setTo(m&&m.to?m.to.kind:'all',m&&m.to?m.to.list:[]);setTime(m&&m.secs);setRepeat(m&&m.repeat);$('mx').value=m?m.text:'';$('mp').value=m?m.poster:'';$('mv').value=m?(m.video||(isYT(m.poster)?m.poster:'')):'';if(m&&!m.video&&isYT(m.poster))$('mp').value='';pv();
   if(m)window.scrollTo({top:0,behavior:'smooth'})}
 $('cancel').onclick=()=>setEdit(null);
+// rows move when a notification is deleted or sent again, here or in the phone app: follow the one being edited
+function followEdit(){if(!editRow||!editMid)return;const m=D.messages.find(x=>x.id===editMid);if(m)return editRow=m.row;
+  editRow=0;editMid='';$('editbar').hidden=true;$('ctitle').textContent='New notification';$('send').textContent='Send';toast('The notification you were editing was deleted, changed or sent again. Your text is still here: Send makes a new one.')}
 // poster upload: shrink to at most 1600 px (JPEG) in the browser, then save it in the admin's Google Drive
 $('mpu').onclick=()=>$('mpf').click();
 $('mpf').onchange=()=>{const f=$('mpf').files[0];$('mpf').value='';if(!f)return;
@@ -724,15 +749,15 @@ $('send').onclick=async()=>{const sty=style(),msg={title:$('mt').value,text:$('m
   if(!msg.title.trim()&&!msg.text.trim()&&!msg.poster.trim()&&!msg.video)return toast('Type a message first');
   if(D.sendTo){if(TO.kind!=='all'&&!toCount(TO))return toast(TO.kind==='admin'?'Type a User ID from the agent list':'Choose who gets it first');msg.to=TO}
   if(MARK[sty])msg.title=(msg.title.trim()||'Message')+MARK[sty];
-  if(D.repeat)try{msg.repeat=getRepeat()}catch(e){return toast(e.message)}
+  try{if(D.repeat)msg.repeat=getRepeat();if(D.screenTime)msg.secs=getTime()}catch(e){return toast(e.message)}
   if(msg.video&&!isVid(msg.video))return toast('Video link must be a YouTube or Google Drive link');
   if(msg.video&&!D.videoField){            // server without the video column yet: YouTube goes in the poster field
     if(!isYT(msg.video))return toast('Google Drive videos need the server update. Use a YouTube link for now.');
     if(msg.poster.trim())return toast('For now a notification can have a poster or a video, not both.');
     msg.poster=msg.video;msg.video=''}
-  if(editRow){if(!await ask('Save changes?',`Goes to ${who()}. If the text changed, they see it again as a new pop-up.${msg.repeat?' It repeats '+repText(msg.repeat)+'.':''}`,'Save'))return}
-  else if(!await ask(`Send to ${who()}?`,`They will see it as "${STY[sty][0]}"${msg.repeat?', again '+repText(msg.repeat):''}, and under the bell.`,'Send'))return;
-  $('send').disabled=true;const req=editRow?call('adminEditMessage',{row:editRow,msg}):call('adminPostMessage',{msg});
+  if(editRow){if(!await ask('Save changes?',`Goes to ${who()}. If you changed the title, message or style, they see it again as a new pop-up.${msg.repeat?' It repeats '+repText(msg.repeat)+'.':''}`,'Save'))return}
+  else if(!await ask(`Send to ${who()}?`,`They will see it as "${STY[sty][0]}"${MARK[sty]&&scrolls()&&D.screenTime?' for '+secText(msg.secs||60):''}${msg.repeat?', again '+repText(msg.repeat):''}, and under the bell.`,'Send'))return;
+  $('send').disabled=true;const req=editRow?call('adminEditMessage',{row:editRow,id:editMid,msg}):call('adminPostMessage',{msg});
   req.then(()=>{toast(editRow?'Notification updated':'Sent');setEdit(null);load()}).catch(()=>{}).finally(()=>$('send').disabled=false)};
 $('mf').addEventListener('change',drawMsgs);
 // notification report. BC Cloud tells the server what happened to each notification (msgviews.py); who it was sent to
@@ -773,20 +798,20 @@ function drawMsgs(){const l=$('ml'),f=$('mf').value;l.className='';
   l.innerHTML='<div class="mgrid">'+L.map(m=>{const i=D.messages.indexOf(m),src=posterSrc(m.poster);
     return `<div class="mcard ${m.show?'':'off'}">${src?`<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">`:''}
     <div class="mb"><span class="pill ${m.show?'ok':'wait'}">${m.show?'Showing':'Hidden'}</span> <span class="muted">${esc(m.date)}${MARK[m.style]?' · '+STY[m.style][0]:''}</span>
-    <b>${(m.video||isYT(m.poster))?'Video: ':''}${esc(m.title||'(no title)')}</b>${m.text?`<p>${esc(m.text)}</p>`:''}${D.sendTo?`<p class="muted">To: ${esc(toText(m.to))}</p>`:''}${repeats(m)?`<p class="muted">Repeats ${esc(repText(m.repeat))}</p>`:''}</div>
+    <b>${(m.video||isYT(m.poster))?'Video: ':''}${esc(m.title||'(no title)')}</b>${m.text?`<p>${esc(m.text)}</p>`:''}${D.sendTo?`<p class="muted">To: ${esc(toText(m.to))}</p>`:''}${/^(top|bottom)$/.test(m.style)&&m.secs?`<p class="muted">Stays ${esc(secText(m.secs))}</p>`:''}${repeats(m)?`<p class="muted">Repeats ${esc(repText(m.repeat))}</p>`:''}</div>
     ${repLine(m)}<div class="mf" data-i="${i}">${V&&m.id?`<button class="sm" data-m="rep">Report</button>`:''}<button class="sm ghost" data-m="edit">Edit</button>
     <button class="sm ${m.show?'ghost':'green'}" data-m="show">${m.show?'Hide':'Show again'}</button>
     ${repeats(m)?'<button class="sm ghost" data-m="stop">Stop repeat</button>':''}<button class="sm green" data-m="resend">Resend</button>
     <button class="sm redo" data-m="del">Delete</button></div></div>`}).join('')+'</div>'}
 $('ml').addEventListener('click',async ev=>{const b=ev.target.closest('button[data-m]');if(!b)return;const m=D.messages[+b.closest('[data-i]').dataset.i];
   if(b.dataset.m==='rep'){NR.id=m.id;NR.k='sent';show('nrep');return}
-  if(b.dataset.m==='edit')return setEdit(m);
-  if(b.dataset.m==='stop'){b.disabled=true;return call('adminEditMessage',{row:m.row,msg:{title:m.title+(MARK[m.style]||''),text:m.text,poster:m.poster,video:m.video,repeat:null}}).then(()=>{toast('It will not repeat any more');load()}).catch(()=>{b.disabled=false})}
+  if(b.dataset.m==='edit'){if(($('mt').value.trim()||$('mx').value.trim())&&!(editRow&&editMid===m.id)&&!await ask('Open this one to edit?','What you typed above and did not send will be lost.','Open'))return;return setEdit(m)}
+  if(b.dataset.m==='stop'){b.disabled=true;return call('adminEditMessage',{row:m.row,id:m.id,msg:{title:m.title+(MARK[m.style]||''),text:m.text,poster:m.poster,video:m.video,repeat:null}}).then(()=>{toast('It will not repeat any more');load()}).catch(()=>{b.disabled=false})}
   if(b.dataset.m==='resend'){if(!await ask('Send it again?',`It pops up again for ${toText(m.to)}, also where it was already closed, as the newest message.`,'Resend'))return;
-    b.disabled=true;return call('adminResendMessage',{row:m.row}).then(()=>{toast('Sent again');load()}).catch(()=>{b.disabled=false})}
+    b.disabled=true;return call('adminResendMessage',{row:m.row,id:m.id}).then(()=>{toast('Sent again');load()}).catch(()=>{b.disabled=false})}
   if(b.dataset.m==='del'){if(!await ask('Delete this notification?','It is removed from every agent\'s bell. This cannot be undone.','Delete',1))return;
-    b.disabled=true;return call('adminDeleteMessage',{row:m.row}).then(()=>{toast('Deleted');if(editRow===m.row)setEdit(null);load()}).catch(()=>{b.disabled=false})}
-  b.disabled=true;call('adminShowMessage',{row:m.row,show:!m.show}).then(()=>{toast(m.show?'Hidden from agents':'Showing again');load()}).catch(()=>{b.disabled=false})});
+    b.disabled=true;return call('adminDeleteMessage',{row:m.row,id:m.id}).then(()=>{toast('Deleted');load()}).catch(()=>{b.disabled=false})}
+  b.disabled=true;call('adminShowMessage',{row:m.row,id:m.id,show:!m.show}).then(()=>{toast(m.show?'Hidden from agents':'Showing again');load()}).catch(()=>{b.disabled=false})});
 
 // Login message for WhatsApp, in RD's words. *...* is bold in WhatsApp. The User ID and password stay without marks,
 // because copying a message copies the marks too and the login would fail.

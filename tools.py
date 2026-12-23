@@ -23,7 +23,7 @@ MORPHO_SERVICES = ("Idemia_L1RD_Service", "ACPL_L1_RDSERVICE", "Morpholm_RDSrv",
 SERVICES = {
     "l1rd": MORPHO_SERVICES,
     "mantra-l1rd": ("MantraMFS110AVDM", "MantraMIS100V2AVDM", "MantraRDService"),
-    "morphoagent": ("MorphoAgent",),
+    "morphoagent": ("MORPHO_Agent_Service", "MorphoAgent"),
     "periservices": ("PinpadService", "PeriService", "PeriServices"),
     "gps": ("GPSService",),
 }
@@ -121,6 +121,23 @@ _MORPHO_FILTER = ("Where-Object { $_.FriendlyName -match '(?i)Morpho|IDEMIA' -or
                   "$_.InstanceId -match '(?i)Morpho|IDEMIA' }")
 
 
+# There after "Disable Morpho USB", so the service watcher leaves the Morpho RD service alone until it is re-enabled.
+MORPHO_USB_OFF = up.ROOT / "morpho_usb_off.flag"
+
+
+def morpho_usb_enabled() -> bool:
+    """A Morpho device is plugged in and none of them is disabled in Windows."""
+    if not IS_WINDOWS:
+        return False
+    try:
+        r = _ps(f"$d=@(Get-PnpDevice -PresentOnly | {_MORPHO_FILTER}); "
+                "$off=@($d | Where-Object { $_.Problem -eq 'CM_PROB_DISABLED' }); \"$($d.Count) $($off.Count)\"", 60)
+        found, off = r.stdout.split()
+        return int(found) > 0 and int(off) == 0
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def disable_morpho_usb() -> tuple[bool, str]:
     if not IS_WINDOWS:
         return False, "Available on Windows only."
@@ -135,6 +152,8 @@ def disable_morpho_usb() -> tuple[bool, str]:
         for d in devs:
             iid = d.get("InstanceId") or ""
             x = _ps(f"Disable-PnpDevice -InstanceId {json.dumps(iid)} -Confirm:$false -ErrorAction Stop")
+            if x.returncode == 0:
+                MORPHO_USB_OFF.write_text("1")
             lines.append(("Disabled: " if x.returncode == 0 else "Failed: ") + (d.get("FriendlyName") or iid))
         return True, "\n".join(lines)
     except Exception as e:  # noqa: BLE001
@@ -147,6 +166,7 @@ def enable_morpho_usb() -> tuple[bool, str]:
     try:
         _ps(f"Get-PnpDevice | {_MORPHO_FILTER} | ForEach-Object {{ Enable-PnpDevice -InstanceId "
             "$_.InstanceId -Confirm:$false -ErrorAction SilentlyContinue }")
+        MORPHO_USB_OFF.unlink(missing_ok=True)
         return True, "Re-enable completed. Refresh Morpho RD status to check the device."
     except Exception as e:  # noqa: BLE001
         return False, str(e)

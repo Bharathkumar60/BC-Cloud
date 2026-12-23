@@ -393,12 +393,12 @@ $('sup').onclick=async()=>{const f=$('sfi').files[0],pkg=$('spk').value;if(!f)re
   if(!await ask('Upload this file?',`${f.name} (${(f.size/1048576).toFixed(0)} MB) for ${cur?cur.name:'a new software'}. Nothing reaches agents until you check it and press Publish.`,'Upload'))return;
   $('sup').disabled=true;$('sres').innerHTML='';
   try{const st=await call('adminUploadStart',{file:{name:f.name,size:f.size}});const d=await putDrive(st.url,f);
-    sprog('Uploaded. GitHub is checking the file (2–5 minutes)…');const c=await call('adminUploadCheck',{upload:{fileId:d.id,pkg}});pollSoft(c.job,0)}
+    sprog('Uploaded. GitHub checks the file in 5–15 minutes. You can leave this page open…');const c=await call('adminUploadCheck',{upload:{fileId:d.id,pkg}});pollSoft(c.job,0)}
   catch(e){sprog('Upload failed: '+e.message);$('sup').disabled=false}};
 function pollSoft(job,n){call('adminUploadStatus',{job}).then(d=>{
-  if(d.status==='checking'){if(n>60){sprog('The check is taking long. Open Software again later.');$('sup').disabled=false;return}setTimeout(()=>pollSoft(job,n+1),10000);return}
+  if(d.status==='checking'||d.status==='publishing'){if(d.status==='publishing')sprog('Publishing… the software list updates in 5–15 minutes.');if(n>120){sprog('The check is taking long. Open Software again later.');$('sup').disabled=false;return}setTimeout(()=>pollSoft(job,n+1),10000);return}
   $('sup').disabled=false;if(d.status==='failed'){sprog('');$('sres').innerHTML=`<p style="color:#D93848"><b>The check failed.</b> Is the file a real installer? <a href="${esc(d.log)}" target="_blank">Details</a></p>`;return}
-  if(d.status==='published'){sprog('');$('sres').innerHTML='<p><b style="color:#18A66C">✓ Published.</b></p>';return}
+  if(d.status==='published'){sprog('');$('sres').innerHTML='<p><b style="color:#18A66C">✓ Published.</b> Agent PCs get it at their next check.</p>';loadSoft();return}
   sprog('');drawCheck(d)}).catch(()=>setTimeout(()=>pollSoft(job,n+1),15000))}
 function drawCheck(d){const isNew=!d.current,mb=(d.size/1048576).toFixed(1);
   const silent=d.silent_known?`<b style="color:#18A66C">✓ Silent install: ${esc(d.type.toUpperCase())} (${esc(d.silent_args)})</b>`:`<b style="color:#D93848">✗ Installer type not recognised: it may show windows on agents' PCs.</b>`;
@@ -419,7 +419,7 @@ function drawCheck(d){const isNew=!d.current,mb=(d.size/1048576).toFixed(1);
     const who=isNew?'the test User IDs ('+$('st').value+')':'every agent PC that has '+d.current.name;
     if(!await ask('Publish now?',`${isNew?$('sn').value:d.current.name} version ${v} goes to ${who}.`,'Publish'))return;
     $('spub').disabled=true;call('adminUploadPublish',{upload:{job:d.job,version:v,name:isNew?$('sn').value:'',bank:isNew?$('sb').value:'',testers:isNew?$('st').value:''}})
-      .then(()=>{$('sres').innerHTML='<p><b>Publishing…</b> The software list updates in about a minute.</p>';setTimeout(loadSoft,90000)}).catch(()=>{$('spub').disabled=false})}}
+      .then(()=>{$('sres').innerHTML='';pollSoft(d.job,0)}).catch(()=>{$('spub').disabled=false})}}
 function loadLatest(){fetch('https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/main/config/manifest-v2.json?'+Date.now()).then(r=>r.json()).then(m=>{const v=(m.app||{}).version||'';if(v&&(v!==GH.latest)){GH.latest=v;GH.display=(m.app||{}).display||'';if(D)drawAll()}}).catch(()=>{})}
 function loadGH(){
   const all=[];const page=n=>fetch(`https://api.github.com/repos/Bharathkumar60/BC-Cloud/releases?per_page=100&page=${n}`).then(r=>r.json()).then(L=>{

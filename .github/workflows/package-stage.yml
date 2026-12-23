@@ -24,8 +24,15 @@ jobs:
           [[ "$PKG" =~ ^[a-z0-9-]{2,40}$ ]] || { echo "bad package id"; exit 1; }
           [[ "$DID" =~ ^[A-Za-z0-9_-]{20,}$ ]] || { echo "bad drive id"; exit 1; }
           [[ "$FN" =~ ^[A-Za-z0-9._()\ +-]{3,120}\.(exe|msi|zip)$ ]] || { echo "bad file name"; exit 1; }
-      - run: sudo apt-get install -y -qq msitools >/dev/null && pip install -q pefile
+      - name: Already checked or being checked?
+        id: seen
+        env: {JOB: "${{ inputs.job }}"}
+        run: |
+          if [ -n "$(python ci/staging_put.py "$JOB" --get)" ]; then echo "skip=1" >> $GITHUB_OUTPUT; echo "already handled"; else python ci/staging_put.py "$JOB" --status checking; fi
+      - if: steps.seen.outputs.skip != '1'
+        run: sudo apt-get install -y -qq msitools >/dev/null && pip install -q pefile
       - name: Download from Google Drive
+        if: steps.seen.outputs.skip != '1'
         env: {DID: "${{ inputs.drive_id }}", FN: "${{ inputs.file_name }}"}
         run: |
           mkdir -p up
@@ -33,13 +40,16 @@ jobs:
           if head -c 200 "up/$FN" | grep -qi "<html"; then echo "Drive gave a web page, not the file (is it shared as Anyone with the link?)"; exit 1; fi
           ls -l up
       - name: Read the installer
+        if: steps.seen.outputs.skip != '1'
         env: {FN: "${{ inputs.file_name }}"}
         run: python ci/inspect_installer.py "up/$FN" > info.json && cat info.json
       - name: Put it in a release
+        if: steps.seen.outputs.skip != '1'
         env: {GH_TOKEN: "${{ github.token }}", JOB: "${{ inputs.job }}", FN: "${{ inputs.file_name }}"}
         run: |
           gh release create "upload-$JOB" "up/$FN" --title "Admin upload $JOB" --notes "Uploaded from the admin page. Not live until published." --latest=false --target main
       - name: Write the result for the admin page
+        if: steps.seen.outputs.skip != '1'
         env: {JOB: "${{ inputs.job }}", PKG: "${{ inputs.pkg }}", FN: "${{ inputs.file_name }}", REPO: "${{ github.repository }}"}
         run: |
           python - <<'PY'
@@ -58,20 +68,10 @@ jobs:
           print(json.dumps(info, indent=1))
           PY
       - name: Save on the staging branch
+        if: steps.seen.outputs.skip != '1'
         env: {JOB: "${{ inputs.job }}"}
-        run: |
-          git config user.name "BC Cloud admin upload"; git config user.email "actions@users.noreply.github.com"
-          git fetch -q origin staging || true
-          if git rev-parse -q --verify origin/staging >/dev/null; then git checkout -q -B staging origin/staging; else git checkout -q --orphan staging; git rm -rq --cached . ; fi
-          mkdir -p staging && cp result.json "staging/$JOB.json"
-          git add "staging/$JOB.json" && git commit -qm "upload $JOB ready" && git push -q origin staging
+        run: python ci/staging_put.py "$JOB" result.json
       - name: Report a failure to the admin page
         if: failure()
         env: {JOB: "${{ inputs.job }}"}
-        run: |
-          git config user.name "BC Cloud admin upload"; git config user.email "actions@users.noreply.github.com"
-          git stash -u -q || true
-          git fetch -q origin staging || true
-          if git rev-parse -q --verify origin/staging >/dev/null; then git checkout -q -f -B staging origin/staging; else git checkout -q -f --orphan staging; git rm -rqf --cached . ; fi
-          mkdir -p staging && echo "{\"job\":\"$JOB\",\"status\":\"failed\",\"log\":\"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" > "staging/$JOB.json"
-          git add "staging/$JOB.json" && git commit -qm "upload $JOB failed" && git push -q origin staging
+        run: python ci/staging_put.py "$JOB" --status failed "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

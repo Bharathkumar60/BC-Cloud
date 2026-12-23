@@ -2,6 +2,12 @@
 "BC Cloud Version 1.0.21": the number only, no other names. A new release adds its lines on top; lang.py needs the
 Telugu of every line."""
 VERSIONS = (
+    ("1.0.21", (
+        "BOB, BOI, PNB, IDBI and Indian Bank are here too. You see only the software of your own bank.",
+        "The Dashboard shows if everything needed for login is ready on this PC.",
+        "BOB Kiosk and PNB Kiosk icons on the desktop, like SBI Kiosk.",
+        "How to install: the steps for BOB, BOI, PNB, IDBI and Indian Bank software and the Epson PLQ-35 printer.",
+    )),
     ("1.0.20", (
         "The login page is a small window again, with the same new look.",
         "If another installation is still running, BC Cloud waits and tries again instead of failing.",

@@ -245,6 +245,14 @@ TELUGU = {
         "మీ Morpho డివైజ్ సీరియల్ నంబర్ ప్రొఫైల్ లో కనిపిస్తుంది, పక్కన కాపీ బటన్ ఉంది.",
     "Scrolling messages now have a Skip button after the text has run 2 times.":
         "స్క్రోలింగ్ మెసేజ్ 2 సార్లు తిరిగిన తర్వాత Skip బటన్ వస్తుంది.",
+    "BOB, BOI, PNB, IDBI and Indian Bank are here too. You see only the software of your own bank.":
+        "BOB, BOI, PNB, IDBI, Indian Bank కూడా వచ్చాయి. మీ బ్యాంక్ సాఫ్ట్ వేర్ మాత్రమే మీకు కనిపిస్తుంది.",
+    "The Dashboard shows if everything needed for login is ready on this PC.":
+        "లాగిన్ కి కావలసినవి ఈ PC లో ఉన్నాయో లేదో డాష్ బోర్డ్ లో కనిపిస్తుంది.",
+    "BOB Kiosk and PNB Kiosk icons on the desktop, like SBI Kiosk.":
+        "SBI Kiosk లాగే BOB Kiosk, PNB Kiosk ఐకాన్ లు డెస్క్ టాప్ మీద వస్తాయి.",
+    "How to install: the steps for BOB, BOI, PNB, IDBI and Indian Bank software and the Epson PLQ-35 printer.":
+        "ఎలా ఇన్ స్టాల్ చేయాలి: BOB, BOI, PNB, IDBI, Indian Bank సాఫ్ట్ వేర్, Epson PLQ-35 ప్రింటర్ కి స్టెప్ లు.",
     "The login page is a small window again, with the same new look.":
         "లాగిన్ పేజీ మళ్ళీ చిన్న విండో లో వస్తుంది, చూడడానికి కొత్త డిజైన్ అలాగే ఉంది.",
     "If another installation is still running, BC Cloud waits and tries again instead of failing.":

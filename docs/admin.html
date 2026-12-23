@@ -358,11 +358,15 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
     </section>
 
     <section data-p="report" hidden>
-      <div class="top"><div><h1>Reports</h1><div class="muted">How agents use BC Cloud: opens, installs, uninstalls and their star rating.</div></div><div class="toolbar" style="margin:0"><button class="ghost" data-go="nrep" id="nrgo" hidden>Notification report</button><button class="ghost" id="rrefresh">Refresh</button></div></div>
+      <div class="top"><div><h1>Reports</h1><div class="muted">How agents use BC Cloud: opens, installs, uninstalls, their star rating and feedback.</div></div><div class="toolbar" style="margin:0"><button class="ghost" data-go="nrep" id="nrgo" hidden>Notification report</button><button class="ghost" id="rrefresh">Refresh</button></div></div>
       <div class="stats" id="rstats"></div>
       <div class="card">
         <div class="toolbar"><input id="rq" name="search-rq" autocomplete="off" placeholder="Search by name, User ID or PC"></div>
         <div class="scroll"><table><thead><tr><th>User ID</th><th>Name</th><th>PC</th><th>Opened</th><th>Installed</th><th>Failed</th><th>Uninstalled</th><th>Rating</th><th>Last used</th><th>Installed items</th></tr></thead><tbody id="rtb"><tr><td colspan="10" class="muted">Loading…</td></tr></tbody></table></div>
+      </div>
+      <div class="card" id="fbc" hidden><h2>Ratings and feedback</h2><p class="muted" id="fbn"></p>
+        <div class="toolbar"><select id="fbf" aria-label="Which ratings"><option value="low">1 to 4 stars and messages</option><option value="text">Only with a reason or message</option><option value="*">All</option></select></div>
+        <div class="scroll"><table><thead><tr><th>Date &amp; time</th><th>User ID</th><th>Name</th><th>Bank</th><th>Mobile</th><th>Stars</th><th>Reason / message</th><th>Version</th></tr></thead><tbody id="fbb"></tbody></table></div>
       </div>
       <div class="card"><h2>Latest activity</h2><p class="muted">Newest first, last 150 events.</p>
         <div class="scroll"><table><thead><tr><th>Date &amp; time</th><th>User ID</th><th>Name</th><th>Event</th><th>Item</th><th>Result</th></tr></thead><tbody id="rev"></tbody></table></div>
@@ -471,7 +475,7 @@ $('refresh').onclick=()=>load(true);
 let R=null;
 function stars(n){n=+n||0;return n?'<span style="color:#B07A10">'+'★'.repeat(Math.round(n))+'</span><span style="color:#C9D3E0">'+'★'.repeat(5-Math.round(n))+'</span>':'<span class="muted">-</span>'}
 function loadReport(say){$('rtb').innerHTML='<tr><td colspan="8" class="muted">Loading…</td></tr>';
-  return call('adminReport').then(d=>{R=d;drawReport();drawLog();if(say)toast('Updated')}).catch(()=>{})}
+  return call('adminReport').then(d=>{R=d;drawReport();drawFeedback();drawLog();if(say)toast('Updated')}).catch(()=>{})}
 // "22-12-2026 15:51" -> date + 3:51 PM (Indian time from the script)
 function when(t,ts){if(ts){const f=fmtT(ts).split(', ');return `${f[0]}, ${f[1]}`}
   const m=/^(\d\d-\d\d-\d{4}) (\d\d):(\d\d)/.exec(t||'');if(!m)return esc(t||'-');const h=+m[2];
@@ -486,6 +490,14 @@ function drawReport(){if(!R)return;const A=R.agents,q=$('rq').value.trim().toLow
   const rows=A.slice().sort((x,y)=>(y.lastTs||parseSeen(y.last))-(x.lastTs||parseSeen(x.last))).filter(a=>!q||[a.id,a.name,a.pc,placeOf(a.id)].join(' ').toLowerCase().includes(q));
   $('rtb').innerHTML=rows.length?rows.map(a=>`<tr><td class="id">${esc(a.id)}</td><td>${esc(a.name||'-')}</td><td>${esc(a.pc||'-')}</td><td>${a.opens}</td><td>${a.installs}</td><td>${a.failed?'<span style="color:#B3261E">'+a.failed+'</span>':0}</td><td>${a.uninstalls}</td><td>${stars(a.lastRating)}${a.avgRating?'<div class="muted">avg '+a.avgRating+'</div>':''}</td><td>${when(a.last,a.lastTs)}</td><td class="muted" style="max-width:260px">${esc(a.items||'-')}</td></tr>`).join(''):'<tr><td colspan="10" class="muted">No activity yet. Agents on BC Cloud 25.7 or newer send it.</td></tr>';
   $('rev').innerHTML=R.recent.slice().sort((x,y)=>(y.ts||0)-(x.ts||0)).map(e=>`<tr><td>${when(e.time,e.ts)}</td><td class="id">${esc(e.id)}</td><td>${esc(e.name||'-')}</td><td>${esc(e.event)}</td><td>${esc(e.item)} ${esc(e.ver)}</td><td>${e.event==='rating'?stars(e.rating):(e.result==='FAILED'?'<span style="color:#B3261E" title="'+esc(e.detail)+'">Failed</span>':esc(e.result))}</td></tr>`).join('')}
+// what agents rated and wrote; the server sends it from the version with R.feedback on
+function drawFeedback(){const F=R&&R.feedback;$('fbc').hidden=!F;if(!F)return;
+  const now=[0,0,0,0,0,0];R.agents.forEach(a=>{const n=Math.round(+a.lastRating||0);if(n)now[n]++});
+  $('fbn').textContent='Last rating of each agent: '+[5,4,3,2,1].map(n=>`${n}★ ${now[n]}`).join('  ·  ')+'. Under 5 stars, BC Cloud asks again every 5 days.';
+  const f=$('fbf').value,L=F.filter(e=>f==='*'||(f==='text'?e.text:e.stars<5));
+  $('fbb').innerHTML=L.length?L.map(e=>{const a=D&&D.agents?D.agents.find(x=>String(x.id).toUpperCase()===String(e.id).toUpperCase()):null;
+    return `<tr><td>${esc(fmtT(e.ts))}</td><td class="id">${esc(e.id)}</td><td>${esc(e.name||'-')}</td><td>${a?bankCell(a):'-'}</td><td>${esc(a&&a.mobile||'-')}</td><td>${stars(e.stars)}</td><td style="min-width:220px;overflow-wrap:anywhere">${esc(e.text||'-')}</td><td>${esc(e.ver||'-')}</td></tr>`}).join(''):'<tr><td colspan="8" class="muted">Nothing here yet.</td></tr>'}
+$('fbf').addEventListener('change',drawFeedback);
 function drawLog(){const L=R&&R.log;$('logc').hidden=!L;if(L)$('logb').innerHTML=L.length?L.map(l=>`<tr><td>${esc(fmtT(l.ts))}</td><td>${esc(l.id)}${l.name?'<div class="muted">'+esc(l.name)+'</div>':''}</td><td>${esc(l.action)}</td><td>${esc(l.target||'-')}</td><td class="muted">${esc(l.detail||'-')}</td></tr>`).join(''):'<tr><td colspan="5" class="muted">Nothing yet.</td></tr>'}
 $('rq').addEventListener('input',drawReport);$('rrefresh').onclick=()=>loadReport(true);
 document.querySelector('nav button[data-v="report"]').addEventListener('click',()=>{if(!R)loadReport()});

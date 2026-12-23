@@ -5,7 +5,7 @@ const typed = v => typeof v !== 'string' ? v : v[0] === "'" ? v.slice(1) : /^[=+
 class Sheet {
   getDataRange() { return this.getRange(1, 1, this.rows.length, this.w) }
   constructor(name, rows) { this.name = name; this.rows = rows; this.w = Math.max(0, ...rows.map(r => r.length)); }
-  getName() { return this.name } getLastRow() { return this.rows.length } getLastColumn() { return this.w }
+  setFrozenRows() {} getName() { return this.name } getLastRow() { return this.rows.length } getLastColumn() { return this.w }
   appendRow(r) { this.rows.push(r.map(typed)); this.w = Math.max(this.w, r.length) } deleteRow(n) { this.rows.splice(n - 1, 1) } deleteRows(n, k) { this.rows.splice(n - 1, k) }
   getRange(r, c, h = 1, w = 1) {
     const at = () => Array.from({ length: h }, (_, i) => Array.from({ length: w }, (_, j) => (this.rows[r - 1 + i] || [])[c - 1 + j] ?? ''));
@@ -284,5 +284,11 @@ console.log('send-to and MAIN DATA tests: OK');
   // what a PC sends never becomes a formula
   const mid = go('login', { user_id: 'C1', password: go('adminAction', { token: M_, op: 'newpass', user_id: 'C1' }).data.password, pc_name: '=IMPORTXML("x")', app_version: '=1+1' }); assert(mid.ok, mid.message);
   assert.equal(row('C1')[8], '=IMPORTXML("x")'); assert.equal(row('C1')[10], '=1+1');
+  // stars and feedback reach the admin page with the reason, whole and never as a formula
+  const long = '=' + 'క'.repeat(450), ev = (type, t, rating, detail) => ({ type, t, item: 'BC Cloud', ver: '25.9.28', ok: true, rating, detail });
+  assert.equal(go('report', { user_id: 'C1', token: mid.token, events: [ev('rating', 1000, 2, 'BC Cloud is slow: x'), ev('feedback', 2000, 0, long), ev('open', 3000, 0, 'z'.repeat(900))] }).saved, 3);
+  const rep = go('adminReport', { token: M_ }).data;
+  assert.equal(JSON.stringify(rep.feedback.map(f => [f.id, f.stars, f.text])), JSON.stringify([['C1', 0, long], ['C1', 2, 'BC Cloud is slow: x']]));
+  assert.equal(rep.agents[0].lastRating, 2); assert.equal(rep.recent[0].detail.length, 200);
 }
 console.log('admin tests: OK');

@@ -368,12 +368,12 @@
       "required": false,
       "group": "Passbook printer",
       "version": "1.0.1.0",
-      "url": "",
+      "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/bob-epson-plq35-1.0/Epson-PLQ35-Driver-1.0.zip",
       "installer_type": "zip",
       "match": [
         "EPSON PLQ-35"
       ],
-      "notes": "Epson's own signed driver 1.0.1.0 (from https://nict.ind.in/bob.html), unchanged, with packages/epson-plq35/install.ps1: no window. Tested on Windows without a printer (.github/workflows/plq35-test.yml). url stays empty until it has printed on a real PLQ-35 at a BOB CSP; then trial_url for that CSP first (testers). Release: bob-epson-plq35-1.0.",
+      "notes": "Epson's own signed driver 1.0.1.0 (from https://nict.ind.in/bob.html), unchanged, with packages/epson-plq35/install.ps1: no window. Tested on Windows without a printer (.github/workflows/plq35-test.yml). On for all BOB CSPs as RD asked on 24 Dec 2026; printing on a real PLQ-35 not seen yet.",
       "uninstall_first": false,
       "install_cmd": [
         "powershell.exe",
@@ -389,7 +389,8 @@
         "ebsd165b.inf",
         "ebsgep0b.inf"
       ],
-      "default_on": true
+      "default_on": true,
+      "sha256": "5667aee55178a6f7541d4a19b16d4b6bf8875fa17687bd260097ae6e7c0968e6"
     },
     {
       "id": "ingenico-micro-old",

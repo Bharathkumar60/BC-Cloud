@@ -20,6 +20,11 @@ class Styles(unittest.TestCase):
         self.assertFalse(ns.image_only({"text": "Closed today", "image": "https://x/y.jpg"}))
         self.assertFalse(ns.image_only({"text": "", "image": ""}))
 
+    def test_pieces(self):
+        for t in ("short", "a  b ", "ప్రియమైన CSP లకు ఈ రోజు " * 9, "x" * 90):
+            self.assertEqual("".join(ns._pieces(t)), t)
+        self.assertLess(max(map(len, ns._pieces("word " * 50))), 32)
+
     def test_marks_match_the_admin_page(self):
         js = re.search(r"const MARK=\{(.*?)\};", (ROOT / "docs/admin.html").read_text("utf-8")).group(1)
         page = {k: v.encode().decode("unicode_escape") for k, v in re.findall(r"(\w+):'([^']+)'", js)}

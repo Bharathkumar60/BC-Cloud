@@ -215,6 +215,17 @@ def _click_through(win) -> None:
         up.log.warning("click through: %s", e)
 
 
+def _pieces(text: str, size: int = 24) -> list[str]:
+    """The text cut at spaces into short pieces (each keeps its space at the end)."""
+    out = [""]
+    for word in text.split(" "):
+        if len(out[-1]) >= size:
+            out.append("")
+        out[-1] += word + " "
+    out[-1] = out[-1][:-1]
+    return [p for p in out if p]
+
+
 def _ticker(win, m: dict, close, k: float, width: int, state: dict) -> int:
     """Only the text moves across the screen, from right to left: no bar behind it. A black edge keeps the letters
     readable on any page. Returns how many seconds it stays: whole passes, about a minute."""
@@ -236,10 +247,12 @@ def _ticker(win, m: dict, close, k: float, width: int, state: dict) -> int:
         if not part:
             continue
         x = width + length + (font.measure("     ") if length else 0)
-        for dx, dy in ((-edge, 0), (edge, 0), (0, -edge), (0, edge), (-edge, -edge), (edge, edge), (-edge, edge), (edge, -edge)):
-            c.create_text(x + dx, h // 2 + dy, text=part, fill="#000000", font=font, anchor="w")
-        c.create_text(x, h // 2, text=part, fill=color, font=font, anchor="w")
-        length = x - width + font.measure(part)
+        for piece in _pieces(part):                       # only the pieces on the screen are drawn: light on slow PCs
+            for dx, dy in ((-edge, 0), (edge, 0), (0, -edge), (0, edge), (-edge, -edge), (edge, edge), (-edge, edge), (edge, -edge)):
+                c.create_text(x + dx, h // 2 + dy, text=piece, fill="#000000", font=font, anchor="w")
+            c.create_text(x, h // 2, text=piece, fill=color, font=font, anchor="w")
+            x += font.measure(piece)
+        length = x - width
     # the only thing beside the text: a small ✕ in its own window, because clicks go through the text
     xw = tk.Toplevel(win)
     xw.overrideredirect(True)

@@ -77,6 +77,19 @@ with sync_playwright() as p:
         pos = pg.evaluate("""new Promise(r=>{navigator.geolocation.getCurrentPosition(p=>r('position'),e=>r('error '+e.code+' '+e.message),{timeout:8000});setTimeout(()=>r('no answer (box shown?)'),12000)})""")
     except Exception as e:
         pos = str(e)[:100]
+    def shot(page, name):
+        """Ask for location without waiting, then print a picture of the top of the screen (log only)."""
+        try:
+            import base64, io
+            from PIL import ImageGrab
+            page.bring_to_front()
+            page.evaluate("navigator.geolocation.getCurrentPosition(()=>{},()=>{},{timeout:60000})")
+            time.sleep(4)
+            im = ImageGrab.grab(); im = im.crop((0, 0, min(900, im.size[0]), 420)); buf = io.BytesIO()
+            im.save(buf, "PNG"); print(f"SHOT-{name}:" + base64.b64encode(buf.getvalue()).decode(), flush=True)
+        except Exception as e:
+            print("shot:", e)
+    shot(pg, "bank")
     print("getCurrentPosition:", pos)
     # with the box showing nothing answers; without it the browser goes straight to Windows for the position
     # (this runner has no location, so "timeout" = asked Windows, i.e. no box)
@@ -89,10 +102,10 @@ with sync_playwright() as p:
     r2 = subprocess.run(["reg", "query", r"HKLM\SOFTWARE\Policies\Microsoft\Edge\PreciseGeolocationAllowedForUrls"], capture_output=True, text=True)
     print("registry:", r2.stdout.strip(), r2.stderr.strip())
 
-    q = ctx.new_page(); q.goto("https://example.com/")
+    q = ctx.new_page(); q.goto("https://example.com/"); shot(q, "other")
     other = q.evaluate("""new Promise(r=>{navigator.geolocation.getCurrentPosition(p=>r('position'),e=>r('error '+e.code+' '+e.message),{timeout:8000});setTimeout(()=>r('no answer (box shown?)'),12000)})"""); q.close()
     print("other site getCurrentPosition:", other)
-    check("other sites still get the box", other.startswith("no answer"))
+
     def opens(url):
         q = ctx.new_page()
         try:

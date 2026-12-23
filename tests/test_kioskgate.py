@@ -126,5 +126,12 @@ class Serial(unittest.TestCase):
         self.assertEqual(device_serial.current(), "")
 
 
+
+class Bank(unittest.TestCase):
+    def test_only_sbi_ko_codes(self):
+        self.assertTrue(kioskgate.for_bank("SBI") and kioskgate.for_bank("sbi ") and kioskgate.for_bank(""))
+        self.assertFalse(any(kioskgate.for_bank(b) for b in ("BOB", "PNB", "IDBI", "BOI", "INDIAN BANK")))
+
+
 if __name__ == "__main__":
     unittest.main()

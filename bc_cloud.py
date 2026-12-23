@@ -184,7 +184,8 @@ class App(tk.Tk):
         self._status = ("Ready", "green")
         self.update_card: tk.Frame | None = None
 
-        self.gate = kioskgate.Gate(self, C, lambda: (load_kiosk_cfg() or {}).get("need_services") is not False)
+        self.gate = kioskgate.Gate(self, C, lambda: kioskgate.for_bank(self.bank_name()) and
+                                   (load_kiosk_cfg() or {}).get("need_services") is not False)
         self.serial = ""                             # of the Morpho device that is plugged in
         self._styles()
         self._shell()
@@ -384,8 +385,10 @@ class App(tk.Tk):
         self.content.pack(side="right", fill="both", expand=True, padx=14, pady=10)
 
     def bank_name(self) -> str:
-        """The bank of the logged-in KO code, as the login server gives it (SBI until someone logs in)."""
-        return (self.session.bank if self.session else "").strip().upper() or "SBI"
+        """The bank of the logged-in KO code, as the login server gives it (SBI until someone logs in).
+        While BC Cloud is still starting, the saved login tells it: a desktop icon can be clicked before that."""
+        s = self.session or auth.load()
+        return (s.bank if s else "").strip().upper() or "SBI"
 
     def _bank_labels(self) -> None:
         self.about_lbl.config(text=T(f"Software & Device\nManagement for {self.bank_name()} BC"))

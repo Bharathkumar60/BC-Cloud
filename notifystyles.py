@@ -2,8 +2,8 @@
 
   full    covers the screen (lockui.show_fullscreen; the look for a message without a poster is here)
   toast   card at the bottom right, above the taskbar
-  top     only the text, scrolling across the top (no bar behind it; clicks go through it)
-  bottom  the same, just above the taskbar
+  top     scrolling line across the top
+  bottom  the same line, just above the taskbar
   popup   card in the middle of the screen
 
 A poster without a message text ("image") is shown as it is: only the picture, in the middle of the screen.
@@ -195,92 +195,53 @@ def _card(win, m: dict, close, k: float, popup: bool) -> None:
                   font=("Segoe UI", 12, "bold")).pack(pady=(0, 16))
 
 
-KEY = "#010203"                                           # this colour is see-through in the scrolling text's window
-
-
-def _click_through(win) -> None:
-    """Windows: a click on the moving letters goes to the bank page under them, and the window never gets the keyboard."""
-    if os.name != "nt":
-        return
-    try:
-        import ctypes
-        from ctypes import wintypes
-        u32 = ctypes.windll.user32
-        u32.GetAncestor.argtypes, u32.GetAncestor.restype = [wintypes.HWND, ctypes.c_uint], wintypes.HWND
-        u32.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
-        u32.SetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_long]
-        h = u32.GetAncestor(win.winfo_id(), 2)
-        u32.SetWindowLongW(h, -20, u32.GetWindowLongW(h, -20) | 0x80000 | 0x20 | 0x08000000)   # layered, transparent, no activate
-    except Exception as e:  # noqa: BLE001
-        up.log.warning("click through: %s", e)
-
-
-def _pieces(text: str, size: int = 24) -> list[str]:
-    """The text cut at spaces into short pieces (each keeps its space at the end)."""
-    out = [""]
-    for word in text.split(" "):
-        if len(out[-1]) >= size:
-            out.append("")
-        out[-1] += word + " "
-    out[-1] = out[-1][:-1]
-    return [p for p in out if p]
-
-
-def _ticker(win, m: dict, close, k: float, width: int, state: dict) -> int:
-    """Only the text moves across the screen, from right to left: no bar behind it. A black edge keeps the letters
-    readable on any page. Returns how many seconds it stays: whole passes, about a minute."""
+def _ticker(win, m: dict, close, k: float, width: int, alive) -> None:
+    """One line across the screen: the title stays at the left, the text runs from right to left."""
     import tkinter.font as tkfont
-    font = tkfont.Font(family="Segoe UI", size=24, weight="bold")
-    h = font.metrics("linespace") + int(8 * k)
-    win.configure(bg=KEY)
-    try:
-        win.attributes("-transparentcolor", KEY)
-    except tk.TclError:                                   # not Windows (tests)
-        pass
-    c = tk.Canvas(win, width=width, height=h, bg=KEY, bd=0, highlightthickness=0)
+    h = int(46 * k)
+    bg, fg, title_bg, title_fg = YELLOW, "#0B1E3F", "#D3121A", "white"
+    c = tk.Canvas(win, width=width, height=h, bg=bg, bd=0, highlightthickness=0)
     c.pack()
+    big, font = tkfont.Font(family="Segoe UI", size=15, weight="bold"), tkfont.Font(family="Segoe UI", size=14,
+                                                                                    weight="bold")
     title, text = (m.get("title") or "Message").replace("**", ""), one_line(m)
-    if text and title == "Message":                       # the admin page's stand-in for an empty title
-        title = ""
-    edge, length = max(2, round(2 * k)), 0
-    for part, color in ((title, "#FFE100"), (text, "white")):
-        if not part:
-            continue
-        x = width + length + (font.measure("     ") if length else 0)
-        for piece in _pieces(part):                       # only the pieces on the screen are drawn: light on slow PCs
-            for dx, dy in ((-edge, 0), (edge, 0), (0, -edge), (0, edge), (-edge, -edge), (edge, edge), (-edge, edge), (edge, -edge)):
-                c.create_text(x + dx, h // 2 + dy, text=piece, fill="#000000", font=font, anchor="w")
-            c.create_text(x, h // 2, text=piece, fill=color, font=font, anchor="w")
-            x += font.measure(piece)
-        length = x - width
-    # the only thing beside the text: a small ✕ in its own window, because clicks go through the text
-    xw = tk.Toplevel(win)
-    xw.overrideredirect(True)
-    xw.geometry("+-9000+0")
-    xw.attributes("-topmost", True)
-    win._xbtn = tk.Button(xw, text="✕", command=close, bg="#C62828", fg="white", activebackground="#8E0F14", bd=0,
-                          activeforeground="white", relief="flat", font=("Segoe UI", 11, "bold"), cursor="hand2", width=3)
-    win._xbtn.pack()
-    win._xwin = xw
-    speed = 130 * k                                       # px a second: readable, and the same on slow PCs
-    one = (width + length) / speed
-    seconds = min(240, max(1, round(SECONDS[m["style"]] / one)) * one)
-    pos = {"x": 0.0, "t": time.time()}
+    short = title
+    while big.measure(short) > width * 0.4 and len(short) > 4:
+        short = short[:-2].rstrip()
+    if short != title or not text:                       # what does not fit at the left runs with the text
+        text = title + ("   •   " + text if text else "")
+        short += "…" if short != title else ""
+    icon = megaphone(int(h * 0.62), "white", "white")
+    c._icon = icon
+    iw = int(h * 0.62) if icon else 0
+    end = 14 + iw + 12 + big.measure(short) + 18         # where the title block ends
+    run = c.create_text(width, h // 2, text=text, fill=fg, font=font, anchor="w")
+    slant = int(h * 0.35)
+    c.create_polygon(0, 0, end + slant, 0, end, h, 0, h, fill=title_bg, outline=title_bg)      # hides the text behind it
+    for i in (1, 2):
+        x = end + i * 11
+        c.create_polygon(x + slant - 5, 0, x + slant, 0, x, h, x - 5, h, fill=title_bg, outline=title_bg)
+    if icon:
+        c.create_image(14, h // 2, image=icon, anchor="w")
+    c.create_text(14 + iw + 12, h // 2, text=short, fill=title_fg, font=big, anchor="w")
+    win._xbtn = tk.Button(win, command=close, bg=title_bg, fg="white", bd=0, relief="flat",
+                          activebackground="#8E0F14", activeforeground="white", font=("Segoe UI", 13, "bold"),
+                          cursor="hand2", width=5)
+    win._xbtn.place(x=width, y=0, height=h, anchor="ne")
+    length, speed = font.measure(text), 130 * k          # px a second: readable, and the same on slow PCs
+    pos = {"x": width * 0.75, "t": time.time()}
 
     def move():
-        if not state["open"]:
+        if not alive():
             return
         now = time.time()
-        step = speed * min(0.2, now - pos["t"])
+        pos["x"] -= speed * min(0.2, now - pos["t"])
         pos["t"] = now
-        if pos["x"] - step < -(width + length):           # gone at the left: comes in again at the right
-            step = pos["x"]
-        whole = round(pos["x"] - step) - round(pos["x"])
-        pos["x"] -= step
-        c.move("all", whole, 0)
+        if pos["x"] < end - length:
+            pos["x"] = width
+        c.coords(run, pos["x"], h // 2)
         win.after(25, move)
     move()
-    return int(seconds) + 1
 
 
 # ---------------------------------------------------------------- only a picture
@@ -363,7 +324,7 @@ def _open(messages: list, style: str, master, on_done, pic=None) -> None:
     """One small window: it opens without taking the keyboard, counts down in its ✕ and closes."""
     import lockui
     m = messages[0]
-    seconds, ticker = SECONDS[style], style in ("top", "bottom")
+    seconds = SECONDS[style]
     win = tk.Toplevel(master)
     win.title("BC Cloud message")                         # BC Cloud's 5 s sweep looks for this title
     win.overrideredirect(True)
@@ -377,9 +338,8 @@ def _open(messages: list, style: str, master, on_done, pic=None) -> None:
     k = max(1.0, win.winfo_fpixels("1i") / 96)
     left, top, right, bottom = _work_area(win)
     try:
-        if ticker:
-            seconds = _ticker(win, m, close, k, right - left, state)
-            lockui.FS_STATE["limit"] = seconds
+        if style in ("top", "bottom"):
+            _ticker(win, m, close, k, right - left, lambda: state["open"])
         elif style == "image":
             _picture_window(win, pic, close)
         else:
@@ -395,9 +355,6 @@ def _open(messages: list, style: str, master, on_done, pic=None) -> None:
         x, y = {"top": (left, top), "bottom": (left, bottom - h), "toast": (right - w - 16, bottom - h - 16),
                 }.get(style, ((left + right - w) // 2, (top + bottom - h) // 2))
         win.geometry(f"{w}x{h}+{x}+{y}")
-        if ticker:
-            xw = win._xwin
-            xw.geometry(f"+{right - xw.winfo_reqwidth() - 6}+{y + (h - xw.winfo_reqheight()) // 2}")
 
     def settle(n=0):                                      # the text finds its height a moment after it is drawn
         if not state["open"]:
@@ -410,8 +367,6 @@ def _open(messages: list, style: str, master, on_done, pic=None) -> None:
             win.after(200, settle, n + 1)
     win.update_idletasks()
     settle()
-    if ticker:
-        _click_through(win)
     t0 = time.time()
 
     def tick():
@@ -423,11 +378,8 @@ def _open(messages: list, style: str, master, on_done, pic=None) -> None:
             close()
             return
         try:
+            win._xbtn.configure(text=f"✕ {s}")
             win.lift()
-            if ticker:
-                win._xwin.lift()
-            else:
-                win._xbtn.configure(text=f"✕ {s}")
         except tk.TclError:
             pass
         win.after(1000, tick)

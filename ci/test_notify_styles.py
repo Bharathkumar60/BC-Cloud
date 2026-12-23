@@ -61,23 +61,6 @@ def view(i):
     return d.get(i, ["none", 0, 0])
 
 
-def blocked_points(w):
-    """Points on the scrolling text's line where a click would not reach what is under it (the small ✕ is left out)."""
-    if not NT:
-        return []
-    import ctypes
-    from ctypes import wintypes
-    u = ctypes.windll.user32
-    u.WindowFromPoint.argtypes, u.WindowFromPoint.restype = [wintypes.POINT], wintypes.HWND
-    pid, bad = wintypes.DWORD(), []
-    for x in range(5, w._xbtn.winfo_rootx() - 5, 7):
-        for y in range(w.winfo_rooty() + 4, w.winfo_rooty() + w.winfo_height() - 2, 9):
-            u.GetWindowThreadProcessId(wintypes.HWND(u.WindowFromPoint(wintypes.POINT(x, y))), ctypes.byref(pid))
-            if pid.value == os.getpid():
-                bad.append((x, y))
-    return bad
-
-
 def fg():
     if not NT:
         return ""
@@ -127,7 +110,7 @@ def main():
             before = fg()
             send(style, title, text, n)
             ticker = style in ("top", "bottom")
-            pump(7 if ticker else 2.5)
+            pump(2.5)
             w = wins()
             if len(w) != 1:
                 bad.append(f"{style}/{n}: {len(w)} windows"); continue
@@ -136,9 +119,6 @@ def main():
                 b = io.BytesIO(); im.convert("RGB").save(b, "JPEG", quality=80)
                 print(f"IMG {style}-{n} " + base64.b64encode(b.getvalue()).decode(), flush=True)
             if ticker:
-                b = blocked_points(w[0])
-                if b:
-                    bad.append(f"{style}/{n}: {len(b)} points take the click from the bank page, e.g. {b[:3]}")
                 c0, t0 = time.process_time(), time.time(); pump(3)
                 print(f"{style} {n}: processor {100 * (time.process_time() - c0) / (time.time() - t0):.0f}% of one core, stays {lockui.FS_STATE['limit']} s")
             print(style, n, w[0].geometry(), "front:", fg(), flush=True)

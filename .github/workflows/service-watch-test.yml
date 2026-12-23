@@ -1,0 +1,20 @@
+name: Test auto-start of stopped services
+# Installs the real bank software on a fresh Windows PC, stops its services and checks that BC Cloud starts them
+# again. Never publishes anything.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["svc/**"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pillow certifi pystray
+      - run: python ci/probe_services.py
+        timeout-minutes: 25

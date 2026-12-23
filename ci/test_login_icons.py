@@ -1,7 +1,7 @@
 """Real exe on real Windows: update from the released version, icons only while logged in, a click goes through BC Cloud,
 the bank page still opens when our server is down or BC Cloud is not running, copies are useless elsewhere.
-usage: test_login_icons.py OLD.exe NEW.exe"""
-import os, shutil, subprocess, sys, time
+usage: test_login_icons.py OLD.exe NEW.exe [build number of OLD]"""
+import json, os, shutil, subprocess, sys, time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import auth, desklinks, kiosk, updater as up
@@ -49,15 +49,27 @@ def shot(n):
     os.makedirs("shots", exist_ok=True); ImageGrab.grab().save(f"shots/{n}.png")
 
 
-# 1. the released version makes icons without a login (what RD sees)
+# 1. the released version makes icons: up to 25.9.20 without a login (what RD saw), later ones only while logged in.
+# It must stay that version: a newer one in the update list would replace it before we have looked.
+ASKS_LOGIN = tuple(map(int, (sys.argv[3] if len(sys.argv) > 3 else "25.9.20").split("."))) > (25, 9, 20)
+latest = json.loads((Path(__file__).resolve().parent.parent / "config/manifest-v2.json").read_text("utf-8"))["app"]["version"]
+up.ROOT.mkdir(parents=True, exist_ok=True)
+(up.ROOT / "auto_update.json").write_text(json.dumps({"version": latest, "tries": 3, "at": time.time()}), "utf-8")
 EXE.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(OLD, EXE)
 (DESK / "My bank.url").write_text("[InternetShortcut]\r\nURL=https://fi.sbi.bank.in/unifyapp/login/\r\n")
+if ASKS_LOGIN:
+    server(False); login()
 start("--tray")
-check("old version: icons without login (the bug)", wait(lambda: len(icons()) == 3 and kiosk.DIR.exists() and (kiosk.DIR / "open.cmd").exists(), 120))
+check("old version: icons, " + ("logged in" if ASKS_LOGIN else "without login (the bug)"),
+      wait(lambda: len(icons()) == 3 and kiosk.DIR.exists() and (ASKS_LOGIN or (kiosk.DIR / "open.cmd").exists()), 120), icons())
+check("still the old version", EXE.read_bytes() == OLD.read_bytes())
+if not ok:
+    print((up.LOGS / "bc_cloud.log").read_text("utf-8", "replace")[-3000:]); sys.exit(1)
 time.sleep(5); shutil.copy2(DESK / "SBI Kiosk.lnk", MINE / "old copy.lnk")
 
 # 2. update while nobody is logged in
-kill("BC Cloud.exe"); os.replace(EXE, EXE.with_suffix(".old")); shutil.copy2(NEW, EXE); start("--tray", "--after-update")
+kill("BC Cloud.exe"); auth.logout(); server(True)
+os.replace(EXE, EXE.with_suffix(".old")); shutil.copy2(NEW, EXE); start("--tray", "--after-update")
 check("after the update, not logged in: icons gone", wait(lambda: not icons(), 120), icons())
 check("BC Cloud's own icon stays", (DESK / "BC Cloud.lnk").exists())
 check("the agent's own shortcut stays", (DESK / "My bank.url").exists())

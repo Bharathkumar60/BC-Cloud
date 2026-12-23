@@ -24,7 +24,7 @@ jobs:
       - name: Fresh PC state for the real exe
         shell: pwsh
         run: Remove-Item -Recurse -Force "$env:ProgramData\BC Cloud" -ErrorAction SilentlyContinue; exit 0
-      - run: python ci/test_login_icons.py old.exe "dist/BC Cloud.exe"
+      - run: python ci/test_login_icons.py old.exe "dist/BC Cloud.exe" "${{ github.event.inputs.old || '25.9.20' }}"
       - if: always()
         uses: actions/upload-artifact@v4
         with:

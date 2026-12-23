@@ -132,6 +132,7 @@ def run():
         settle(0.3)
         if app.notice or not lockui.agreed():
             problems.append("I agree did not close the notice")
+        app._serial_tick()
         app.check_rows = None
         if code == "en":                                 # a refresh must not count as reading
             app.route("Notifications")
@@ -149,7 +150,6 @@ def run():
         app.route("About")
         shot(f"{code}-about-story")
         app.about_tab = "new"
-        app._serial_tick()
         devices(f"{code}-my-devices", True)
         app.geometry("900x560")
         settle()

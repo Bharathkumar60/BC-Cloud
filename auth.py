@@ -44,6 +44,7 @@ class Session:
     mobile: str = ""             # for the Profile page, when the server sends them
     district: str = ""
     region: str = ""
+    admin: bool = False          # RD's own User ID: SBI Kiosk opens without the bank software
 
 
 DETAILS = ("mobile", "district", "region")
@@ -53,6 +54,7 @@ def _details(s: Session, d: dict) -> None:
     for k in DETAILS:
         if k in d:
             setattr(s, k, str(d[k] or ""))
+    s.admin = d.get("admin") is True         # only while the server says so
 
 
 class AuthError(Exception):
@@ -108,7 +110,7 @@ def save(s: Session) -> None:
     tmp = AUTH_FILE.with_suffix(".tmp")
     tmp.write_text(json.dumps({"token": s.token, "user_id": s.user_id, "name": s.name, "bank": s.bank,
                                "last_ok": s.last_ok, "login_at": s.login_at, "must_change": s.must_change,
-                               **{k: getattr(s, k) for k in DETAILS},
+                               **{k: getattr(s, k) for k in DETAILS}, "admin": s.admin,
                                "machine_id": machine_id()}), encoding="utf-8")
     os.replace(tmp, AUTH_FILE)
 

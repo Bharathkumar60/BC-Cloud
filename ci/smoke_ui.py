@@ -59,6 +59,13 @@ def run():
     app.msg_win.destroy()
     app.route("Settings")
     shot("settings")
+    app.geometry("900x560")                                  # the smallest window: every Settings button must still show
+    app.update()
+    shot("settings-small")
+    foot = max(b.winfo_rooty() + b.winfo_height() for b in app.content.winfo_children())
+    end = app.content.winfo_rooty() + app.content.winfo_height()
+    assert foot <= end, f"Settings is cut off: {foot} > {end}"
+    assert "About" in app.nav and "Notifications" in app.nav, list(app.nav)
     print("smoke ok:", steps)
     app.destroy()
 
@@ -66,4 +73,4 @@ def run():
 app.after(1500, run)
 app.after(60000, lambda: (print("smoke TIMEOUT"), os._exit(1)))
 app.mainloop()
-assert len(steps) == 4, steps
+assert len(steps) == 5, steps

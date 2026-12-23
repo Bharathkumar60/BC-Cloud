@@ -32,6 +32,9 @@ import json,sys
 p='config/manifest-v2.json'; d=json.load(open(p))
 import re
 d['app'].update(display=re.search(r'DISPLAY_VERSION = "([^"]+)"',open('updater.py').read()).group(1), version=sys.argv[1], sha256=sys.argv[2], url='https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/app-download/BC.Cloud-%s.exe' % sys.argv[1])
+import subprocess
+n=subprocess.run(['gh','api','repos/Bharathkumar60/BC-Cloud/releases?per_page=100','--jq','[.[]|select(.tag_name|startswith("app-v"))]|length'],capture_output=True,text=True).stdout.strip()
+if n.isdigit(): d.setdefault('about',{})['updates']=int(n)      # "Updates so far" on the About page
 json.dump(d,open(p,'w'),indent=2,ensure_ascii=False); open(p,'a').write('\n')
 PY
 git commit -qam "Release BC Cloud $V

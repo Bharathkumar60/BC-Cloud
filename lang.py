@@ -1,0 +1,434 @@
+"""English / Telugu. The screens are written in English; T() turns a text into the chosen language.
+
+TELUGU maps English to Telugu. "{}" stands for a changing part (a name, a number), so texts that come from the
+updater, the tools or the login server are translated too without changes there. A text that is not in the table
+stays English. tests/test_lang.py checks that nothing on the screens is missing.
+
+What the admin writes in a notification is shown as it was written.
+"""
+from __future__ import annotations
+
+import json
+import re
+
+import updater as up
+
+FILE = up.ROOT / "language.json"
+LANGS = (("en", "English"), ("te", "తెలుగు"))
+_now = {"lang": None}
+_cache: dict[str, str] = {}
+
+TELUGU = {
+    # menu and header
+    "Dashboard": "డాష్ బోర్డ్",
+    "Software": "సాఫ్ట్ వేర్",
+    "Drivers": "డ్రైవర్లు",
+    "Notifications": "నోటిఫికేషన్లు",
+    "Device Tools": "డివైజ్ టూల్స్",
+    "Browser & Cookies": "బ్రౌజర్ & కుకీలు",
+    "System Check": "సిస్టమ్ చెక్",
+    "Settings": "సెట్టింగ్స్",
+    "About": "BC Cloud గురించి",
+    "Software & Device": "సాఫ్ట్ వేర్, డివైజ్ సపోర్ట్",
+    "Management for {} BC": "{} BC పాయింట్లకు",
+    "{} BC POINT SUPPORT": "{} BC పాయింట్ సపోర్ట్",
+    "Developed by": "తయారు చేసినవారు",
+    "Developed by {}": "తయారు చేసినవారు: {}",
+    "🔑 Change password": "🔑 పాస్ వర్డ్ మార్చు",
+    "🔑  Change password": "🔑  పాస్ వర్డ్ మార్చు",
+    "Change password": "పాస్ వర్డ్ మార్చు",
+    "Log out": "లాగ్ అవుట్",
+    # status words
+    "Ready": "సిద్ధం",
+    "Offline": "ఇంటర్నెట్ లేదు",
+    "Checking...": "చూస్తోంది...",
+    "Installing...": "ఇన్ స్టాల్ అవుతోంది...",
+    "Working...": "పని జరుగుతోంది...",
+    "Clearing...": "క్లియర్ అవుతోంది...",
+    "Cookies & Temp Cleared": "కుకీలు క్లియర్ అయ్యాయి",
+    "Opening SBI Kiosk…": "SBI Kiosk ఓపెన్ అవుతోంది…",
+    "Update will retry": "అప్ డేట్ మళ్ళీ ప్రయత్నిస్తుంది",
+    "Removing {}...": "{} తీసేస్తోంది...",
+    "Up to date": "తాజాగా ఉంది",
+    "Update Available": "అప్ డేట్ ఉంది",
+    "Not Installed": "ఇన్ స్టాల్ కాలేదు",
+    "Coming soon": "త్వరలో వస్తుంది",
+    "Not detected": "కనిపించలేదు",
+    "Installed": "ఇన్ స్టాల్ అయింది",
+    "Installing": "అవుతున్నవి",
+    "{} update": "{} అప్ డేట్",
+    "{} updates": "{} అప్ డేట్లు",
+    "{} to install": "{} ఇన్ స్టాల్",
+    # dashboard
+    "BC Cloud • Software, driver and device management": "BC Cloud • సాఫ్ట్ వేర్, డ్రైవర్లు, డివైజ్ లు ఒకే చోట",
+    "Welcome to BC Cloud": "BC Cloud కి స్వాగతం",
+    "Detect • Compare • Download • Install • Repair": "గుర్తించు • పోల్చు • డౌన్ లోడ్ • ఇన్ స్టాల్ • రిపేర్",
+    "CHECK UPDATES": "అప్ డేట్లు చూడు",
+    "INSTALL ALL": "అన్నీ ఇన్ స్టాల్",
+    "CLEAR COOKIES": "కుకీలు క్లియర్",
+    "Software & Device Status": "సాఫ్ట్ వేర్ & డివైజ్ స్థితి",
+    "Bank:": "బ్యాంక్:",
+    "All banks": "అన్ని బ్యాంకులు",
+    "My devices": "నా డివైజ్ లు",
+    "Install selected": "ఇన్ స్టాల్ చేయి",
+    "Uninstall selected": "తీసేయి",
+    "Software / Device": "సాఫ్ట్ వేర్ / డివైజ్",
+    "Latest": "కొత్త వెర్షన్",
+    "Status": "స్థితి",
+    "Action": "చర్య",
+    "Any": "ఏదైనా",
+    "Install": "ఇన్ స్టాల్",
+    "Update": "అప్ డేట్",
+    "Uninstall": "తీసేయి",
+    "Quick Links": "క్విక్ లింక్స్",
+    "Major Updates": "ముఖ్యమైన అప్ డేట్లు",
+    "Everything is on the latest GitHub release": "అన్నీ కొత్త వెర్షన్ లో ఉన్నాయి",
+    "BC Cloud • Developed by {}": "BC Cloud • తయారు చేసినవారు: {}",
+    # software
+    "Every software for this PC and its version": "ఈ PC కి కావాల్సిన ప్రతి సాఫ్ట్ వేర్, దాని వెర్షన్",
+    "Version on this PC": "ఈ PC లో వెర్షన్",
+    "Latest version": "కొత్త వెర్షన్",
+    "BC Cloud (this app)": "BC Cloud (ఈ యాప్)",
+    "Install and update from the Dashboard.": "ఇన్ స్టాల్, అప్ డేట్ డాష్ బోర్డ్ లో చేయండి.",
+    "Open Dashboard": "డాష్ బోర్డ్ ఓపెన్",
+    "Checking the software list…": "సాఫ్ట్ వేర్ లిస్ట్ చూస్తోంది…",
+    # drivers
+    "Drivers for the devices at your BC point": "మీ BC పాయింట్ లోని డివైజ్ లకు డ్రైవర్లు",
+    "GPS device": "GPS డివైజ్",
+    "Passbook printer": "పాస్ బుక్ ప్రింటర్",
+    "Micro ATM": "మైక్రో ATM",
+    "Fingerprint device": "ఫింగర్ ప్రింట్ డివైజ్",
+    "Other": "ఇతరాలు",
+    "Version {}": "వెర్షన్ {}",
+    # notifications
+    "Messages from BC Cloud": "BC Cloud నుంచి వచ్చిన మెసేజ్ లు",
+    "BC Cloud messages": "BC Cloud మెసేజ్ లు",
+    "🔔  Messages from BC Cloud": "🔔  BC Cloud నుంచి వచ్చిన మెసేజ్ లు",
+    "No messages yet.": "ఇంకా మెసేజ్ లు లేవు.",
+    "Message": "మెసేజ్",
+    "NEW": "కొత్తది",
+    "▶  Play video": "▶  వీడియో చూడు",
+    "Loading poster…": "పోస్టర్ లోడ్ అవుతోంది…",
+    "Open poster in browser": "పోస్టర్ ని బ్రౌజర్ లో ఓపెన్ చేయండి",
+    # device tools
+    "Status, service restart and repair for each device": "ప్రతి డివైజ్ స్థితి, సర్వీస్ రీస్టార్ట్, రిపేర్",
+    "GPS Device": "GPS డివైజ్",
+    "● Installed": "● ఇన్ స్టాల్ అయింది",
+    "● Not detected": "● కనిపించలేదు",
+    "Running": "పనిచేస్తోంది",
+    "Stopped": "ఆగిపోయింది",
+    "Reinstall": "మళ్ళీ ఇన్ స్టాల్",
+    "Restart service": "సర్వీస్ రీస్టార్ట్",
+    "Allow port 11100": "పోర్ట్ 11100",
+    "Morpho advanced repair": "Morpho అడ్వాన్స్ డ్ రిపేర్",
+    "Only when Morpho L1 RD is being repaired. Not run during normal installation.":
+        "Morpho L1 RD రిపేర్ చేసేటప్పుడు మాత్రమే వాడండి. మామూలు ఇన్ స్టాల్ లో ఇది జరగదు.",
+    "Deep cleanup": "పూర్తి క్లీనప్",
+    "Disable Morpho USB": "Morpho USB ఆపు",
+    "Re-enable Morpho USB": "Morpho USB మళ్ళీ ఆన్",
+    # browser
+    "BC Cloud browser cleanup and Kiosk shortcuts": "బ్రౌజర్ క్లీనప్, Kiosk లింకులు",
+    "Clears Windows TEMP and the cookies & cache of Google Chrome and Microsoft Edge.\n"
+    "Chrome and Edge will be closed first.":
+        "Windows TEMP, Google Chrome, Microsoft Edge కుకీలు, cache క్లియర్ చేస్తుంది.\n"
+        "ముందు Chrome, Edge మూసేస్తుంది.",
+    "Clear Cookies & Cache": "కుకీలు & Cache క్లియర్",
+    "Open SBI Kiosk (NEW)": "SBI Kiosk (NEW) ఓపెన్",
+    "SBI Kiosk in normal browser": "మామూలు బ్రౌజర్ లో SBI Kiosk",
+    "Open SBI Kiosk (OLD)": "SBI Kiosk (OLD) ఓపెన్",
+    # system check
+    "One click tells you what works on this PC and what does not": "ఈ PC లో ఏది పనిచేస్తోంది, ఏది లేదు అని ఒక్క క్లిక్ లో తెలుసుకోండి",
+    "Check again": "మళ్ళీ చెక్ చేయి",
+    "Checking this PC…": "ఈ PC ని చెక్ చేస్తోంది…",
+    "Everything is working": "అన్నీ బాగా పనిచేస్తున్నాయి",
+    "{} thing needs attention": "{} విషయం చూడాలి",
+    "{} things need attention": "{} విషయాలు చూడాలి",
+    "Internet": "ఇంటర్నెట్",
+    "Connected": "కనెక్ట్ అయింది",
+    "No internet. Check the cable or Wi-Fi.": "ఇంటర్నెట్ లేదు. కేబుల్ లేదా Wi-Fi చూడండి.",
+    "Date and time": "తేదీ, సమయం",
+    "Correct": "సరిగ్గా ఉంది",
+    "Wrong by {} minutes. Set the right time in Windows.": "{} నిమిషాలు తేడా ఉంది. Windows లో సరైన సమయం పెట్టండి.",
+    "Could not check": "చెక్ చేయలేకపోయింది",
+    "Free space on C:": "C: లో ఖాళీ స్థలం",
+    "{} GB free": "{} GB ఖాళీగా ఉంది",
+    "Only {} GB free. Delete files you do not need.": "{} GB మాత్రమే ఖాళీ. అవసరం లేని ఫైళ్ళు తీసేయండి.",
+    "Bank software": "బ్యాంక్ సాఫ్ట్ వేర్",
+    "All installed and up to date": "అన్నీ ఇన్ స్టాల్ అయ్యాయి, కొత్త వెర్షన్ లో ఉన్నాయి",
+    "{} to install or update": "{} ఇన్ స్టాల్ లేదా అప్ డేట్ చేయాలి",
+    "Fingerprint service (Morpho)": "ఫింగర్ ప్రింట్ సర్వీస్ (Morpho)",
+    "Fingerprint service (Mantra)": "ఫింగర్ ప్రింట్ సర్వీస్ (Mantra)",
+    "SBI PeriServices": "SBI PeriServices",
+    "Service is running": "సర్వీస్ పనిచేస్తోంది",
+    "Service is stopped": "సర్వీస్ ఆగిపోయింది",
+    "Service was not found": "సర్వీస్ కనిపించలేదు",
+    "Fingerprint connection (port 11100)": "ఫింగర్ ప్రింట్ కనెక్షన్ (పోర్ట్ 11100)",
+    "The browser can reach the fingerprint service": "బ్రౌజర్ కి ఫింగర్ ప్రింట్ సర్వీస్ అందుతోంది",
+    "No answer. Restart the fingerprint service.": "స్పందన లేదు. ఫింగర్ ప్రింట్ సర్వీస్ రీస్టార్ట్ చేయండి.",
+    "GPS device is plugged in": "GPS డివైజ్ కనెక్ట్ అయింది",
+    "GPS device is not plugged in": "GPS డివైజ్ కనెక్ట్ కాలేదు",
+    "Start service": "సర్వీస్ స్టార్ట్",
+    # settings
+    "BC Cloud preferences": "BC Cloud సెట్టింగ్స్",
+    "Language": "భాష",
+    "BC Cloud version": "BC Cloud వెర్షన్",
+    "{}  (latest {})": "{}  (కొత్తది {})",
+    "Build version": "బిల్డ్ వెర్షన్",
+    "Automatic updates": "ఆటోమేటిక్ అప్ డేట్లు",
+    "On · BC Cloud updates itself": "ఆన్ · BC Cloud తనంతట తానే అప్ డేట్ అవుతుంది",
+    "Update check": "అప్ డేట్ చెక్",
+    "Every 10 minutes, also when closed (icon by the clock)": "ప్రతి 10 నిమిషాలకు, మూసేసినా కూడా (గడియారం పక్కన ఐకాన్)",
+    "Logs folder": "లాగ్స్ ఫోల్డర్",
+    # profile
+    "Profile": "ప్రొఫైల్",
+    "Your details and your devices": "మీ వివరాలు, మీ డివైజ్ లు",
+    "Not logged in": "లాగిన్ అవ్వలేదు",
+    "KO code": "KO కోడ్",
+    "Bank": "బ్యాంక్",
+    "Phone number": "ఫోన్ నంబర్",
+    "District": "జిల్లా",
+    "Region": "రీజియన్",
+    "This PC": "ఈ PC",
+    "Not chosen yet": "ఇంకా ఎంచుకోలేదు",
+    "Change": "మార్చు",
+    # what BC Cloud does ("I agree")
+    "Before you start": "మొదలుపెట్టే ముందు",
+    "Please read what BC Cloud does on this PC.": "ఈ PC లో BC Cloud ఏమి చేస్తుందో చదవండి.",
+    "I agree": "నేను ఒప్పుకుంటున్నాను",
+    "Not now": "తర్వాత",
+    "Messages, posters and videos from the BC Cloud admin come on your screen. You can close them.":
+        "BC Cloud అడ్మిన్ పంపే మెసేజ్ లు, పోస్టర్లు, వీడియోలు మీ స్క్రీన్ మీద వస్తాయి. వాటిని మీరు మూసేయవచ్చు.",
+    "BC Cloud installs and updates the bank software for your devices, and itself, without asking each time.":
+        "మీ డివైజ్ ల బ్యాంక్ సాఫ్ట్ వేర్ ని, తనని తాను, ప్రతిసారీ అడగకుండా ఇన్ స్టాల్, అప్ డేట్ చేస్తుంది.",
+    "It starts PeriServices and the fingerprint service again when they stop.":
+        "PeriServices, ఫింగర్ ప్రింట్ సర్వీస్ ఆగిపోతే మళ్ళీ స్టార్ట్ చేస్తుంది.",
+    "The desktop shortcuts work only while you are logged in.":
+        "డెస్క్ టాప్ షార్ట్ కట్లు మీరు లాగిన్ లో ఉన్నప్పుడు మాత్రమే పనిచేస్తాయి.",
+    "The admin can see your ID, this PC's name, the software BC Cloud installs and which messages were shown.":
+        "మీ ID, ఈ PC పేరు, BC Cloud ఇన్ స్టాల్ చేసిన సాఫ్ట్ వేర్, ఏ మెసేజ్ లు చూపించిందో అడ్మిన్ కి కనిపిస్తాయి.",
+    # what is new
+    "What is new": "కొత్తగా ఏమి వచ్చింది",
+    "On this PC": "ఈ PC లో ఉన్నది",
+    "Telugu / English button at the top, next to the bell. Change it at any time.":
+        "పైన బెల్ పక్కన తెలుగు / English బటన్. ఎప్పుడైనా మార్చుకోవచ్చు.",
+    "Profile page: your details, and your devices. Change a device there when you buy a new one.":
+        "ప్రొఫైల్ పేజీ: మీ వివరాలు, మీ డివైజ్ లు. కొత్త డివైజ్ కొంటే అక్కడ మార్చుకోండి.",
+    "This page tells you what is new in every version.": "ప్రతి వెర్షన్ లో కొత్తగా ఏమి వచ్చిందో ఈ పేజీలో కనిపిస్తుంది.",
+    "New screens in Telugu and English, and the first login page again.":
+        "తెలుగు, English లో కొత్త స్క్రీన్లు, మొదటి లాగిన్ పేజీ మళ్ళీ వచ్చింది.",
+    "Fingerprint, passbook printer and Micro ATM side by side: one click each.":
+        "ఫింగర్ ప్రింట్, పాస్ బుక్ ప్రింటర్, మైక్రో ATM పక్కపక్కన: ఒక్కో క్లిక్ చాలు.",
+    "System Check really tests internet, services, fingerprint connection and GPS.":
+        "సిస్టమ్ చెక్ ఇంటర్నెట్, సర్వీసులు, ఫింగర్ ప్రింట్ కనెక్షన్, GPS ని నిజంగా చెక్ చేస్తుంది.",
+    "Desktop shortcuts are there only while you are logged in.":
+        "డెస్క్ టాప్ షార్ట్ కట్లు లాగిన్ లో ఉన్నప్పుడు మాత్రమే కనిపిస్తాయి.",
+    "PeriServices and the fingerprint service start again by themselves when they stop.":
+        "PeriServices, ఫింగర్ ప్రింట్ సర్వీస్ ఆగిపోతే వాటంతట అవే మళ్ళీ స్టార్ట్ అవుతాయి.",
+    "Check for updates": "అప్ డేట్లు చూడు",
+    "Open Logs": "లాగ్స్ ఓపెన్",
+    # about
+    "The story of BC Cloud": "BC Cloud కథ",
+    "BC Cloud was made by {} for the people who run SBI BC points.":
+        "SBI BC పాయింట్లు నడిపేవారి కోసం BC Cloud ని {} తయారు చేశారు.",
+    "Every new version of the fingerprint, PeriServices and printer software meant removing the old one and installing "
+    "the new one by hand, on every PC. BC Cloud was built to end that work.":
+        "ఫింగర్ ప్రింట్, PeriServices, ప్రింటర్ సాఫ్ట్ వేర్ కొత్త వెర్షన్ వచ్చిన ప్రతిసారీ, ప్రతి PC లో పాతది తీసేసి "
+        "కొత్తది చేతితో ఇన్ స్టాల్ చేయాల్సి వచ్చేది. ఆ పని లేకుండా చేయడానికే BC Cloud వచ్చింది.",
+    "Now one app finds what your PC needs, installs it, keeps it up to date and brings you every message, so you can give "
+    "your time to your customers.":
+        "ఇప్పుడు ఒక్క యాప్ మీ PC కి ఏం కావాలో చూసి, ఇన్ స్టాల్ చేసి, అప్ డేట్ గా ఉంచుతుంది, ప్రతి మెసేజ్ మీకు చేరుస్తుంది. "
+        "మీ సమయం మీ కస్టమర్లకు ఇవ్వొచ్చు.",
+    "Made by": "తయారు చేసినవారు",
+    "Started": "మొదలైంది",
+    "Users": "యూజర్లు",
+    "Updates so far": "ఇప్పటివరకు అప్ డేట్లు",
+    "{} CSPs": "{} CSP లు",
+    "January {}": "జనవరి {}",
+    "February {}": "ఫిబ్రవరి {}",
+    "March {}": "మార్చి {}",
+    "April {}": "ఏప్రిల్ {}",
+    "May {}": "మే {}",
+    "June {}": "జూన్ {}",
+    "July {}": "జూలై {}",
+    "August {}": "ఆగస్టు {}",
+    "September {}": "సెప్టెంబర్ {}",
+    "October {}": "అక్టోబర్ {}",
+    "November {}": "నవంబర్ {}",
+    "December {}": "డిసెంబర్ {}",
+    "Version {} · build {}": "వెర్షన్ {} · బిల్డ్ {}",
+    # login
+    "Welcome back": "మళ్ళీ స్వాగతం",
+    "Checking your login…": "మీ లాగిన్ చూస్తోంది…",
+    "User ID": "యూజర్ ID",
+    "Password": "పాస్ వర్డ్",
+    "New password": "కొత్త పాస్ వర్డ్",
+    "New password again": "కొత్త పాస్ వర్డ్ మళ్ళీ",
+    "Current password": "ఇప్పటి పాస్ వర్డ్",
+    "Show": "చూపించు",
+    "Hide": "దాచు",
+    "Log in": "లాగిన్",
+    "Logging in…": "లాగిన్ అవుతోంది…",
+    "Save password": "పాస్ వర్డ్ సేవ్ చేయి",
+    "Saving…": "సేవ్ అవుతోంది…",
+    "Log in with your BC Cloud User ID and password": "మీ BC Cloud యూజర్ ID, పాస్ వర్డ్ తో లాగిన్ అవ్వండి",
+    "Need a User ID or forgot your password? Contact BC Cloud support.":
+        "యూజర్ ID కావాలా, పాస్ వర్డ్ మర్చిపోయారా? BC Cloud సపోర్ట్ ని అడగండి.",
+    "Software & Device Management\nfor SBI BC points": "SBI BC పాయింట్లకు\nసాఫ్ట్ వేర్, డివైజ్ ల నిర్వహణ",
+    "Automatic software & driver updates": "సాఫ్ట్ వేర్, డ్రైవర్లు ఆటోమేటిక్ అప్ డేట్",
+    "Morpho RD, PeriServices, GPS in one place": "Morpho RD, PeriServices, GPS ఒకే చోట",
+    "Messages and posters from BC Cloud admin": "BC Cloud అడ్మిన్ మెసేజ్ లు, పోస్టర్లు",
+    "Your ID is locked to this PC for safety": "భద్రత కోసం మీ ID ఈ PC కి మాత్రమే",
+    "Welcome! Choose your own password (at least 6 characters). Do not share it with anyone.":
+        "స్వాగతం! మీ సొంత పాస్ వర్డ్ పెట్టుకోండి (కనీసం 6 అక్షరాలు). ఎవరికీ చెప్పకండి.",
+    "Enter User ID and password.": "యూజర్ ID, పాస్ వర్డ్ టైప్ చేయండి.",
+    "Log in to BC Cloud to open {}.": "{} ఓపెన్ చేయడానికి BC Cloud లో లాగిన్ అవ్వండి.",
+    "Log in first.": "ముందు లాగిన్ అవ్వండి.",
+    "No internet. Connect to the internet and try again.": "ఇంటర్నెట్ లేదు. ఇంటర్నెట్ కనెక్ట్ చేసి మళ్ళీ ప్రయత్నించండి.",
+    "Password must have at least 6 characters.": "పాస్ వర్డ్ లో కనీసం 6 అక్షరాలు ఉండాలి.",
+    "The two passwords are not the same. Type them again.": "రెండు పాస్ వర్డ్ లు ఒకేలా లేవు. మళ్ళీ టైప్ చేయండి.",
+    "Password must not be the same as the User ID.": "పాస్ వర్డ్, యూజర్ ID ఒకటే ఉండకూడదు.",
+    "Change your BC Cloud password": "మీ BC Cloud పాస్ వర్డ్ మార్చండి",
+    "At least 6 characters. Do not share it.": "కనీసం 6 అక్షరాలు. ఎవరికీ చెప్పకండి.",
+    "Type your current password.": "ఇప్పటి పాస్ వర్డ్ టైప్ చేయండి.",
+    "Password changed.": "పాస్ వర్డ్ మారింది.",
+    "Wrong User ID or password": "యూజర్ ID లేదా పాస్ వర్డ్ తప్పు",
+    "Wrong User ID or password.": "యూజర్ ID లేదా పాస్ వర్డ్ తప్పు.",
+    "This User ID is blocked. Contact BC Cloud support.": "ఈ యూజర్ ID బ్లాక్ అయింది. BC Cloud సపోర్ట్ ని అడగండి.",
+    "Log out of BC Cloud on this PC?": "ఈ PC లో BC Cloud నుంచి లాగ్ అవుట్ అవ్వాలా?",
+    # my devices
+    "Welcome! ": "స్వాగతం! ",
+    "Click the device you have, in each box. If you do not have one, click Not available.":
+        "ప్రతి బాక్స్ లో మీ దగ్గర ఉన్న డివైజ్ మీద క్లిక్ చేయండి. లేకపోతే 'నా దగ్గర లేదు' మీద క్లిక్ చేయండి.",
+    "Not available": "నా దగ్గర లేదు",
+    "Both": "రెండూ",
+    "(Coming soon)": "(త్వరలో వస్తుంది)",
+    "Choose one in: {}": "ఇందులో ఒకటి ఎంచుకోండి: {}",
+    "Save": "సేవ్",
+    "Cancel": "వద్దు",
+    # rating
+    "Rate BC Cloud": "BC Cloud కి రేటింగ్",
+    "How was BC Cloud today?": "ఈ రోజు BC Cloud ఎలా ఉంది?",
+    "Tap a star. It helps us improve.": "ఒక స్టార్ నొక్కండి. మాకు ఉపయోగపడుతుంది.",
+    "Not now": "ఇప్పుడు వద్దు",
+    # install and uninstall
+    "Please wait, BC Cloud is still working.": "కొంచెం ఆగండి, BC Cloud ఇంకా పని చేస్తోంది.",
+    "All managed software is already up to date.": "అన్ని సాఫ్ట్ వేర్ లు కొత్త వెర్షన్ లోనే ఉన్నాయి.",
+    "The following components will be installed / updated:": "ఇవి ఇన్ స్టాల్ / అప్ డేట్ అవుతాయి:",
+    "Older versions are removed automatically first.": "పాత వెర్షన్లు ముందుగా ఆటోమేటిక్ గా తీసేస్తుంది.",
+    "Please close the bank kiosk and browser windows.": "బ్యాంక్ kiosk, బ్రౌజర్ విండోలు మూసేయండి.",
+    "Continue?": "కొనసాగించాలా?",
+    "Preparing...": "సిద్ధం చేస్తోంది...",
+    "Waiting": "ఆగి ఉంది",
+    "Working…": "జరుగుతోంది…",
+    "✓ Verified": "✓ పూర్తయింది",
+    "✗ Failed": "✗ అవ్వలేదు",
+    "Installing {} of {}: {}": "{} / {} ఇన్ స్టాల్ అవుతోంది: {}",
+    "Downloading from GitHub… {} / {} MB": "డౌన్ లోడ్ అవుతోంది… {} / {} MB",
+    "Checking installed version…": "ఉన్న వెర్షన్ చూస్తోంది…",
+    "Downloading…": "డౌన్ లోడ్ అవుతోంది…",
+    "Stopping related services…": "సంబంధించిన సర్వీస్ లు ఆపుతోంది…",
+    "Removing old files and services…": "పాత ఫైళ్ళు, సర్వీస్ లు తీసేస్తోంది…",
+    "Removing old version…": "పాత వెర్షన్ తీసేస్తోంది…",
+    "Removing old version {}…": "పాత వెర్షన్ {} తీసేస్తోంది…",
+    "Installing new version…": "కొత్త వెర్షన్ ఇన్ స్టాల్ అవుతోంది…",
+    "Retrying installation…": "మళ్ళీ ఇన్ స్టాల్ చేస్తోంది…",
+    "Verifying…": "సరిచూస్తోంది…",
+    "Installation completed with errors.": "కొన్ని ఇన్ స్టాల్ అవ్వలేదు.",
+    "Installation completed successfully.": "ఇన్ స్టాల్ విజయవంతంగా పూర్తయింది.",
+    "Restart required to finish one or more changes.": "పూర్తి కావడానికి PC రీస్టార్ట్ చేయాలి.",
+    "{} component(s) installed and verified.": "{} ఇన్ స్టాల్ అయ్యాయి, సరిచూసింది.",
+    "Close": "మూసేయి",
+    "Restart Windows": "Windows రీస్టార్ట్",
+    "Tick the software to install (☐ in the first column). Only items that are not installed or have an update are "
+    "installed.": "ఇన్ స్టాల్ చేయాల్సినవి టిక్ చేయండి (మొదటి కాలమ్ లో ☐). ఇన్ స్టాల్ కానివి, అప్ డేట్ ఉన్నవి మాత్రమే "
+                  "ఇన్ స్టాల్ అవుతాయి.",
+    "Tick the installed software to uninstall (☐ in the first column).":
+        "తీసేయాల్సినవి టిక్ చేయండి (మొదటి కాలమ్ లో ☐).",
+    "Uninstall these from this PC?": "ఈ PC నుంచి ఇవి తీసేయాలా?",
+    "Uninstall {} from this PC?": "ఈ PC నుంచి {} తీసేయాలా?",
+    "Not removed:": "ఇవి తీసేయలేకపోయింది:",
+    "{} item(s) uninstalled.": "{} తీసేసింది.",
+    "{} was uninstalled.": "{} తీసేసింది.",
+    "BC Cloud — Installing": "BC Cloud — ఇన్ స్టాల్ అవుతోంది",
+    "BC Cloud — Prepare System": "BC Cloud — సిద్ధం చేయడం",
+    "BC Cloud — Advanced Repair": "BC Cloud — అడ్వాన్స్ డ్ రిపేర్",
+    "BC Cloud — Clear Complete": "BC Cloud — క్లియర్ పూర్తయింది",
+    # tools
+    "This is an advanced Windows repair action.": "ఇది Windows అడ్వాన్స్ డ్ రిపేర్.",
+    "It can remove Morpho configuration data or change the USB device state.":
+        "ఇది Morpho సెట్టింగ్స్ తీసేయవచ్చు, లేదా USB డివైజ్ ని మార్చవచ్చు.",
+    "Continue only if Morpho L1 RD is being repaired.": "Morpho L1 RD రిపేర్ చేస్తుంటేనే కొనసాగించండి.",
+    "Chrome and Edge will be closed, then cookies, cache and Windows TEMP files will be cleared.":
+        "Chrome, Edge మూసేసి, కుకీలు, cache, Windows TEMP ఫైళ్ళు క్లియర్ చేస్తుంది.",
+    "Cleanup completed.": "క్లీనప్ పూర్తయింది.",
+    "✓ Google Chrome cookies & cache": "✓ Google Chrome కుకీలు, cache",
+    "✓ Microsoft Edge cookies & cache": "✓ Microsoft Edge కుకీలు, cache",
+    "Items removed: {}": "తీసేసినవి: {}",
+    "Skipped (in use / protected): {}": "వదిలేసినవి (వాడుకలో ఉన్నాయి): {}",
+    "{}: Started": "{}: స్టార్ట్ అయింది",
+    "No matching service was found.": "సర్వీస్ కనిపించలేదు.",
+    "Morpho RD TCP 11100 firewall rules applied.": "Morpho RD పోర్ట్ 11100 అనుమతించబడింది.",
+    "No connected Morpho/IDEMIA device was detected.": "Morpho డివైజ్ కనెక్ట్ అయి కనిపించలేదు.",
+    "Re-enable completed. Refresh Morpho RD status to check the device.": "Morpho USB మళ్ళీ ఆన్ అయింది.",
+    # BC Cloud's own update, clock icon
+    "⬆  Updating BC Cloud to {}…": "⬆  BC Cloud {} కి అప్ డేట్ అవుతోంది…",
+    "⬆  BC Cloud {} is ready": "⬆  BC Cloud {} సిద్ధంగా ఉంది",
+    "Update now": "ఇప్పుడే అప్ డేట్",
+    "BC Cloud update": "BC Cloud అప్ డేట్",
+    "Version {} is ready": "వెర్షన్ {} సిద్ధంగా ఉంది",
+    "Installing in a few seconds… BC Cloud will reopen by itself.":
+        "కొన్ని సెకన్లలో ఇన్ స్టాల్ అవుతుంది… BC Cloud మళ్ళీ తనే ఓపెన్ అవుతుంది.",
+    "Tap Update now to install.": "'ఇప్పుడే అప్ డేట్' నొక్కండి.",
+    "Update did not finish. BC Cloud will try again by itself in a few minutes.":
+        "అప్ డేట్ పూర్తి కాలేదు. కొన్ని నిమిషాల్లో BC Cloud తనే మళ్ళీ ప్రయత్నిస్తుంది.",
+    "BC Cloud keeps running here and will tell you about updates. Click this icon to open it.":
+        "BC Cloud ఇక్కడ నడుస్తూనే ఉంటుంది, అప్ డేట్లు చెబుతుంది. ఓపెన్ చేయడానికి ఈ ఐకాన్ నొక్కండి.",
+}
+
+
+def current() -> str:
+    if _now["lang"] is None:
+        try:
+            v = json.loads(FILE.read_text("utf-8")).get("lang")
+        except (OSError, ValueError, AttributeError):
+            v = ""
+        _now["lang"] = v if v in dict(LANGS) else "en"
+    return _now["lang"]
+
+
+def choose(code: str) -> None:
+    _now["lang"] = code if code in dict(LANGS) else "en"
+    _cache.clear()
+    try:
+        up.ROOT.mkdir(parents=True, exist_ok=True)
+        FILE.write_text(json.dumps({"lang": _now["lang"]}), encoding="utf-8")
+    except OSError as e:
+        up.log.warning("language: %s", e)
+
+
+# the longest fixed text first: "Removing old version {}…" is tried before a shorter pattern that fits as well
+_PATTERNS = [(re.compile(re.escape(en).replace(r"\{\}", "(.+?)") + r"\Z"), te) for en, te in
+             sorted(((e, t) for e, t in TELUGU.items() if "{}" in e), key=lambda x: -len(x[0].replace("{}", "")))]
+
+
+def _telugu(text: str) -> str:
+    if text in TELUGU:
+        return TELUGU[text]
+    if "\n" in text:                                     # a dialog of several lines: line by line
+        return "\n".join(_telugu(line) if line.strip() else line for line in text.split("\n"))
+    for rx, te in _PATTERNS:
+        m = rx.match(text)
+        if m:
+            return te.format(*(TELUGU.get(g, g) for g in m.groups()))
+    return text
+
+
+def T(text: str) -> str:
+    """The text in the chosen language."""
+    if current() == "en" or not text:
+        return text
+    if text not in _cache:
+        if len(_cache) > 2000:
+            _cache.clear()
+        _cache[text] = _telugu(text)
+    return _cache[text]

@@ -187,6 +187,46 @@ def main():
         app._messages_arrived(); pump(0.5)
         if wins():
             bad.append(f"image/{name}: came back"); [z.destroy() for z in wins()]
+    # repeat: comes again after its wait, also when it was closed with ✕; stops when hidden or deleted, and at its end time
+    real, wait = notifystyles.repeat_of, 7
+    notifystyles.repeat_of = lambda m: (wait, real(m)[1]) if real(m)[0] else (0, 0)
+
+    def repeating(i, until):
+        auth.MESSAGES_FILE.write_text(json.dumps([{"id": i, "date": "", "title": "Repeat" + notifystyles.MARKS["top"],
+            "text": "again", "image": "", "repeat": {"every": 5, "until": until}}]), encoding="utf-8")
+        app._messages_arrived()
+
+    def came(sec):
+        t = time.time()
+        while time.time() - t < sec:
+            pump(0.2)
+            if wins():
+                return round(time.time() - t, 1)
+        return 0
+    repeating("repeat-1", time.time() + 600)
+    pump(5); click(wins()[0]._xbtn); pump(1)
+    first = view("repeat-1")
+    for turn in range(2):
+        closed = app._repeat_at["repeat-1"]              # when BC Cloud saw it close: the wait counts from here
+        s = came(wait + 8) and round(app._repeat_at["repeat-1"] - closed, 1)
+        print("repeat", turn, "came again", s, "s after it closed, front:", fg(), flush=True)
+        if not wait <= s <= wait + 7:                    # looked at every 5 s
+            bad.append(f"repeat {turn}: came after {s} s")
+        if NT and turn and fg() != "BANK PAGE":
+            bad.append(f"repeat: took the keyboard ({fg()!r})")
+        pump(1.5); click(wins()[0]._xbtn); pump(1)
+        if NT:
+            x.SetCursorPos(400, 175); x.mouse_event(2, 0, 0, 0, 0); x.mouse_event(4, 0, 0, 0, 0); pump(0.5)
+    if first[0] != "x" or view("repeat-1") != first:
+        bad.append(f"repeat: counted again ({first} -> {view('repeat-1')})")
+    auth.MESSAGES_FILE.write_text("[]", encoding="utf-8"); app._messages_arrived()
+    if came(wait + 8):
+        bad.append("repeat: came after it was deleted"); [z.destroy() for z in wins()]; app.fs_open = False
+    repeating("repeat-2", time.time() + 10)
+    pump(3); click(wins()[0]._xbtn); pump(8)
+    [z.destroy() for z in wins()]; app.fs_open = False; lockui.FS_STATE["open_since"] = 0.0
+    if came(wait + 8):
+        bad.append("repeat: came after its end time")
     if bank:
         bank.kill()
     bad += errors

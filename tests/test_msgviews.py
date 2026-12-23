@@ -28,6 +28,13 @@ class Views(unittest.TestCase):
         v.record(["newone"], "s")
         self.assertEqual(len(v.for_server(["oldone", "newone"], [{"id": "oldone"}, {"id": "newone"}]).split(",")), 2)
 
+    def test_a_repeat_counts_once(self):
+        v.record(["aaaaaa"], "s")
+        v.record(["aaaaaa"], "x", 1, only_over="s")
+        for how, s, want in (("t", 60, ["x", "1"]), ("x", 20, ["x", "20"]), ("x", 1, ["x", "20"]), ("t", 60, ["x", "20"])):
+            v.record_repeat("aaaaaa", how, s)
+            self.assertEqual(v.for_server([], []).split("~")[1:3], want)
+
     def test_only_the_newest_are_kept(self):
         with mock.patch.object(v.time, "time", side_effect=range(1700000000, 1700000060)):
             for i in range(60):

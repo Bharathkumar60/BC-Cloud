@@ -48,6 +48,21 @@ def record(ids: list, code: str, seconds: float = 0, only_over: str | None = Non
         _save(d)
 
 
+def _strength(v: list) -> int:
+    """How sure we are that the CSP read it (the same order as viewRank_ in Code.gs)."""
+    return {"l": 5, "x": 5 if v[1] > 3 else 4, "t": 3, "s": 2, "b": 1}.get(v[0], 0)
+
+
+def record_repeat(i: str, code: str, seconds: float) -> None:
+    """A repeat never counts twice: it only replaces a weaker answer (skipped the first time, read the second)."""
+    with _lock:
+        d = _load()
+        new = [code, max(0, min(9999, round(seconds))), int(time.time())]
+        if i and (i not in d or _strength(new) > _strength(d[i])):
+            d[i] = new
+            _save(d)
+
+
 def for_server(popped: list, messages: list) -> str:
     """ "id~code~seconds~time,…", newest last. Empty text = this PC reports, but had nothing yet."""
     d = _load()

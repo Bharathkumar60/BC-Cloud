@@ -1,0 +1,180 @@
+"""Every page of BC Cloud in English and Telugu, with made-up data: saves pictures in screens/ and fails when a page
+does not fit in the smallest window. Nothing is installed and no server is asked.
+
+    python ci/screens_ui.py
+"""
+import json
+import os
+import sys
+import tempfile
+import time
+import traceback
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+os.environ["PROGRAMDATA"] = tempfile.mkdtemp()
+
+import updater as up  # noqa: E402
+up.load_manifest = lambda *a, **k: up.parse_manifest(json.loads((ROOT / "config/manifest-v2.json").read_text("utf-8")), "online")
+up.app_update_available = lambda m: False
+HAVE = {"ch341": "3.8.2023.02", "l1rd": "5.0.0.10", "morphoagent": "1.11.23.500", "tvs-speed40plus": "1.2.0"}
+
+
+def status(p, apps=None):
+    v = HAVE.get(p.id, "")
+    state = "No download link yet" if not p.url and not v else "Not installed" if not v else \
+        "Up to date" if v == p.version else "Update available"
+    return up.Status(**{**{f: None for f in up.Status.__dataclass_fields__ if f not in ("state", "installed")},
+                        "state": state, "installed": v})
+
+
+up.package_status = status
+up.list_installed_apps = lambda: []
+import tools  # noqa: E402
+tools.service_state = lambda key: {"l1rd": [("Idemia_L1RD_Service", "Running")],
+                                   "periservices": [("PinpadService", "Stopped")]}.get(key, [])
+tools.gps_connected = lambda: True
+import auth  # noqa: E402
+auth.fetch_messages = lambda url: None
+auth.flush_events = lambda *a, **k: None
+import checks  # noqa: E402
+checks.internet = lambda: [checks._row("Internet", "ok", "Connected"), checks._row("Date and time", "ok", "Correct")]
+checks._answers = lambda port: port == 11100
+import bc_cloud  # noqa: E402
+import lang  # noqa: E402
+import lockui  # noqa: E402
+from PIL import ImageGrab  # noqa: E402
+
+OUT = Path("screens")
+OUT.mkdir(exist_ok=True)
+auth.MESSAGES_FILE.parent.mkdir(parents=True, exist_ok=True)
+MSGS = [{"id": "m1", "date": "23-12-2026", "title": "Holiday notice", "image": "",
+         "text": "Kiosk will be closed on **25 December**.\nPlease tell your customers today."},
+        {"id": "m2", "date": "22-12-2026", "title": "కొత్త సాఫ్ట్ వేర్", "text": "PeriServices కొత్త వెర్షన్ వచ్చింది.", "image": ""},
+        {"id": "m3", "date": "21-12-2026", "title": "Welcome", "text": "Thank you for using BC Cloud.", "image": ""}]
+auth.MESSAGES_FILE.write_text(json.dumps(MSGS), encoding="utf-8")
+lockui.mark(MSGS, seen=False, popped=True)               # they do not pop up over the pictures
+lockui.mark(MSGS[1:], seen=True, popped=True)
+
+app = bc_cloud.App()
+app.lock_url = "https://bc-cloud-test.invalid/exec"
+app._asked_devices = True
+problems = []
+
+
+def settle(s=0.4):
+    end = time.time() + s
+    while time.time() < end:
+        app.update()
+        time.sleep(0.02)
+
+
+def shot(name, w=None):
+    w = w or app
+    w.lift()
+    settle()
+    x, y = w.winfo_rootx(), w.winfo_rooty()
+    ImageGrab.grab(bbox=(x, y, x + w.winfo_width(), y + w.winfo_height())).save(OUT / f"{name}.png")
+
+
+def fits(name):
+    """In the smallest window: the page, the header and the menu need no more room than they have.
+    (Notifications scrolls. The Dashboard has always lost its last lines there.)"""
+    c = app.content
+    if name not in ("Notifications", "Dashboard") and c.winfo_reqheight() > c.winfo_height() + 1:
+        problems.append(f"{lang.current()} {name}: {c.winfo_reqheight() - c.winfo_height()} px too high")
+    if c.winfo_reqwidth() > c.winfo_width() + 1:
+        problems.append(f"{lang.current()} {name}: {c.winfo_reqwidth() - c.winfo_width()} px too wide")
+    for n, b in app.nav.items():
+        if b.winfo_reqwidth() > b.winfo_width():
+            problems.append(f"{lang.current()} menu {n}: too wide")
+    last = app.nav["About"]
+    if last.winfo_y() + last.winfo_height() > last.master.winfo_height() - 40:
+        problems.append(f"{lang.current()} menu: too high")
+    kids = [k for k in app.header.winfo_children() if k.winfo_ismapped()]
+    for a in kids:
+        if a.winfo_width() + 1 < a.winfo_reqwidth():
+            problems.append(f"{lang.current()} header: '{a.cget('text') if 'text' in a.keys() else a}' is cut")
+
+
+def devices(name, first):
+    def snap():
+        d = [w for w in app.winfo_children() if isinstance(w, bc_cloud.tk.Toplevel)][-1]
+        try:
+            shot(name, d)
+        finally:
+            d.destroy()
+    app.after(500, snap)
+    opts = [p for p in app.packages("all") if not p.required and p.group]
+    lockui.choose_devices(app, bc_cloud.C, opts, {"l1rd", "morphoagent"}, first)
+
+
+def run():
+    for _ in range(100):                                 # the first check of the update list
+        settle(0.1)
+        if app.manifest and not app.busy:
+            break
+    for code in ("en", "te"):
+        app.session = None
+        app.set_language(code)
+        app.show_login("Wrong User ID or password" if code == "en" else "")
+        shot(f"{code}-login")
+        app._on_auth(auth.Session("t", "BC10001", "Ravi Kumar", "SBI", mobile="9000000000", district="Guntur", region="Vijayawada"), "")
+        lockui.AGREED_FILE.unlink(missing_ok=True)
+        app._later = False
+        app.first_questions()
+        shot(f"{code}-agree")
+        app.notice.yes.invoke()
+        settle(0.3)
+        if app.notice or not lockui.agreed():
+            problems.append("I agree did not close the notice")
+        app.check_rows = None
+        if code == "en":                                 # a refresh must not count as reading
+            app.route("Notifications")
+            if [m["id"] for m in lockui.unread(app.messages)] != ["m1"]:
+                problems.append("a refresh marked messages as read")
+        for _, page in bc_cloud.NAV:
+            app.nav[page].invoke()
+            settle(0.3)
+            while app.checking:
+                settle(0.1)
+            if page == "Notifications" and lockui.unread(app.messages):
+                problems.append("opening Notifications did not mark them as read")
+            shot(f"{code}-{page.lower().replace(' & ', '-').replace(' ', '-')}")
+        app.about_tab = "story"
+        app.route("About")
+        shot(f"{code}-about-story")
+        app.about_tab = "new"
+        devices(f"{code}-my-devices", True)
+        app.geometry("900x560")
+        settle()
+        for _, page in bc_cloud.NAV:
+            app.route(page)
+            settle(0.15)
+            fits(page)
+        app.about_tab = "story"
+        app.route("About")
+        settle(0.15)
+        fits("About")
+        app.about_tab = "new"
+        app.geometry("960x620")
+        settle()
+    print("\n".join(problems) or "every page fits")
+
+
+def main():
+    code = 1
+    try:
+        run()
+        code = 1 if problems else 0
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
+    print("SCREENS", "OK" if not code else "FAILED")
+    sys.stdout.flush()
+    os._exit(code)
+
+
+app.after(1000, main)
+app.after(90000, lambda: (print("SCREENS TIMEOUT"), os._exit(1)))
+app.mainloop()

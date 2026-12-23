@@ -28,8 +28,6 @@ check("can be switched off for one agent", kiosk.settings(m, "BC10002") is None)
 cfg = kiosk.settings(m, "1A6813")
 check("block mode", cfg["mode"] == "block")
 cfg["url"] = "https://www.sbi.co.in/"
-cfg["location"] = ["https://[*.]sbi.co.in", "https://[*.]sbi.bank.in"]   # the test page redirects between these
-check("real portal gets location by default", kiosk.settings(m, "1A6813") and True)
 check("blocking proxy started", kiosk.start_proxy(lambda: cfg))
 exe = kiosk.browser(); print("browser", exe)
 desk = up.ROOT / "test-desktop"; desk.mkdir(parents=True, exist_ok=True)
@@ -65,47 +63,6 @@ with sync_playwright() as p:
     except Exception as e:
         print("screenshot:", e)
     check("bank page opens", "sbi" in pg.url and "chrome-error" not in pg.url)
-    print("Edge version:", b.version)
-    loc = "?"
-    for _ in range(10):
-        try:
-            loc = pg.evaluate("navigator.permissions.query({name:'geolocation'}).then(r=>r.state)"); break
-        except Exception:
-            time.sleep(3)
-    print("location permission on", pg.url, "=", loc)
-    try:
-        pos = pg.evaluate("""new Promise(r=>{navigator.geolocation.getCurrentPosition(p=>r('position'),e=>r('error '+e.code+' '+e.message),{timeout:8000});setTimeout(()=>r('no answer (box shown?)'),12000)})""")
-    except Exception as e:
-        pos = str(e)[:100]
-    def shot(page, name, hi=False):
-        """Ask for location without waiting, then print a picture of the top of the screen (log only)."""
-        try:
-            import base64, io
-            from PIL import ImageGrab
-            page.bring_to_front()
-            page.evaluate("h=>navigator.geolocation.getCurrentPosition(()=>{},()=>{},{timeout:60000,enableHighAccuracy:h})", hi)
-            time.sleep(4)
-            im = ImageGrab.grab(); im = im.crop((0, 0, min(900, im.size[0]), 420)); buf = io.BytesIO()
-            im.save(buf, "PNG"); print(f"SHOT-{name}:" + base64.b64encode(buf.getvalue()).decode(), flush=True)
-        except Exception as e:
-            print("shot:", e)
-    shot(pg, "bankhi", True)
-    print("getCurrentPosition:", pos)
-    # with the box showing nothing answers; without it the browser goes straight to Windows for the position
-    # (this runner has no location, so "timeout" = asked Windows, i.e. no box)
-    check("bank site gets location without the box", pos == "position" or pos.startswith("error 3") or pos.startswith("error 2"))
-    try:
-        q = ctx.new_page(); q.goto("edge://policy/"); time.sleep(3)
-        t = q.inner_text("body"); i = t.find("PreciseGeolocation"); print("edge://policy:", t[i-50:i+300] if i >= 0 else "not listed"); q.close()
-    except Exception as e:
-        print("policy page:", str(e)[:100])
-    r2 = subprocess.run(["reg", "query", r"HKLM\SOFTWARE\Policies\Microsoft\Edge\PreciseGeolocationAllowedForUrls"], capture_output=True, text=True)
-    print("registry:", r2.stdout.strip(), r2.stderr.strip())
-
-    q = ctx.new_page(); q.goto("https://example.com/"); shot(q, "other")
-    other = q.evaluate("""new Promise(r=>{navigator.geolocation.getCurrentPosition(p=>r('position'),e=>r('error '+e.code+' '+e.message),{timeout:8000});setTimeout(()=>r('no answer (box shown?)'),12000)})"""); q.close()
-    print("other site getCurrentPosition:", other)
-
     def opens(url):
         q = ctx.new_page()
         try:

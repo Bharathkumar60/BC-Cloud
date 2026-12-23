@@ -54,48 +54,8 @@ def settings(m: "up.Manifest", user_id: str) -> dict | None:
     mode = "allow" if k.get("mode") == "allow" else "block"
     allow = [str(a).strip() for a in (k.get("allow") or DEFAULT_ALLOW) if str(a).strip()]
     block = [str(a).strip().lower() for a in (k.get("block") or DEFAULT_BLOCK) if str(a).strip()]
-    url = str(k.get("url") or DEFAULT_URL)
-    loc = k.get("location")
-    loc = [str(x).strip() for x in loc if str(x).strip()] if isinstance(loc, list) else [url.split("/", 3)[0] + "//" + url.split("/", 3)[2]]
-    return {"url": url, "mode": mode, "allow": allow, "block": block,
-            "restart_l1": bool(k.get("restart_l1")), "location": loc}
-
-
-# Browser policy that lets the listed sites read the PC's location without the "wants to know your location" box
-# (the kiosk window forgets the answer on every close). Edge 144+ / Chrome read it; other sites still ask.
-LOCATION_POLICY_KEYS = (r"SOFTWARE\Policies\Microsoft\Edge\PreciseGeolocationAllowedForUrls",
-                        r"SOFTWARE\Policies\Google\Chrome\PreciseGeolocationAllowedForUrls")
-
-
-def allow_location(sites: list[str]) -> bool:
-    """Add the sites to the location allow policy (kept: anything already listed there). Needs admin."""
-    if os.name != "nt" or not sites:
-        return False
-    import winreg
-    ok = True
-    for path in LOCATION_POLICY_KEYS:
-        try:
-            with winreg.CreateKeyEx(winreg.HKEY_LOCAL_MACHINE, path, 0,
-                                    winreg.KEY_READ | winreg.KEY_WRITE | winreg.KEY_WOW64_64KEY) as key:
-                have, i = {}, 0
-                while True:
-                    try:
-                        n, v, _ = winreg.EnumValue(key, i)
-                    except OSError:
-                        break
-                    have[n] = str(v)
-                    i += 1
-                nums = [int(n) for n in have if n.isdigit()]
-                nxt = max(nums, default=0) + 1
-                for site in sites:
-                    if site not in have.values():
-                        winreg.SetValueEx(key, str(nxt), 0, winreg.REG_SZ, site)
-                        up.log.info("kiosk: location allowed for %s (%s)", site, path.split("\\")[2])
-                        nxt += 1
-        except OSError as e:
-            up.log.warning("kiosk location policy: %s", e)
-            ok = False
-    return ok
+    return {"url": str(k.get("url") or DEFAULT_URL), "mode": mode, "allow": allow, "block": block,
+            "restart_l1": bool(k.get("restart_l1"))}
 
 
 def browser() -> Path | None:
@@ -132,14 +92,37 @@ def _grant_users(path: Path) -> None:
                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
-def _seed_profile() -> None:
+# sites whose location "Allow" survives the clean-up (the CSP answers the box once, not on every login)
+KEEP_LOCATION_FOR = ("sbi",)
+
+
+def _kept_location() -> dict:
+    """The browser's own stored location answers for SBI sites, from the profile about to be deleted."""
+    try:
+        pj = json.loads((PROFILE / "Default" / "Preferences").read_text("utf-8"))
+        ex = pj.get("profile", {}).get("content_settings", {}).get("exceptions", {})
+    except (OSError, ValueError, AttributeError):
+        return {}
+    out = {}
+    for kind, entries in (ex or {}).items():
+        if "geolocation" not in kind or not isinstance(entries, dict):
+            continue
+        keep = {pat: v for pat, v in entries.items()
+                if any(h in pat.split(",")[0].lower() for h in KEEP_LOCATION_FOR)}
+        if keep:
+            out[kind] = keep
+    return out
+
+
+def _seed_profile(keep: dict | None = None) -> None:
     """Fresh profile with background running, password saving and autofill switched off."""
     (PROFILE / "Default").mkdir(parents=True, exist_ok=True)
     (PROFILE / "Local State").write_text(json.dumps({"background_mode": {"enabled": False}}), "utf-8")
     prefs = {"credentials_enable_service": False, "credentials_enable_autosignin": False,
              "profile": {"password_manager_enabled": False,
                          # receipts and other windows the bank portal opens must never be stopped
-                         "default_content_setting_values": {"popups": 1}},
+                         "default_content_setting_values": {"popups": 1},
+                         "content_settings": {"exceptions": keep or {}}},
              "autofill": {"enabled": False, "profile_enabled": False, "credit_card_enabled": False},
              "browser": {"has_seen_welcome_page": True}, "translate": {"enabled": False}}
     (PROFILE / "Default" / "Preferences").write_text(json.dumps(prefs), "utf-8")
@@ -175,11 +158,15 @@ def clean() -> bool:
     if in_use():
         return False
     try:
+        keep = None
         if _used():
+            keep = _kept_location()
             shutil.rmtree(PROFILE, ignore_errors=True)
+            if keep:
+                up.log.info("kiosk window: location answer kept for %s", ", ".join(sorted({p for v in keep.values() for p in v})))
             up.log.info("kiosk window closed: its cookies and history were deleted")
         if not (PROFILE / "Default" / "Preferences").exists():
-            _seed_profile()
+            _seed_profile(keep)
             _grant_users(DIR)
         return True
     except OSError as e:
@@ -208,8 +195,6 @@ def make_shortcut(cfg: dict, desktop_lnk: Path, ico: Path) -> bool:
         return False
     DIR.mkdir(parents=True, exist_ok=True)
     clean()
-    if cfg.get("location"):
-        allow_location(cfg["location"])
     if cfg.get("restart_l1"):
         _write_open_cmd()
     a = " ".join(_quote(x) for x in args(cfg))
@@ -276,8 +261,6 @@ def handle_open(cfg: dict | None) -> bool:
     if not _opening.acquire(blocking=False):
         return True                                   # already opening (double click)
     try:
-        if cfg and cfg.get("location"):
-            allow_location(cfg["location"])
         if cfg and cfg.get("restart_l1") and not in_use():
             restart_l1()
         return open_window()

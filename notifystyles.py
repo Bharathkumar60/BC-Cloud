@@ -8,6 +8,9 @@
 
 A poster without a message text ("image") is shown as it is: only the picture, in the middle of the screen.
 
+A scrolling line can stay for as long as the admin chose ("secs") and come again ("repeat"). When its text has run
+SKIP_AFTER times it also offers Skip, which ends its repeats on this PC.
+
 Every style closes with ✕ and also by itself. Only "full" takes the keyboard: the others never do, so a CSP who is
 typing in a bank page is not interrupted.
 
@@ -16,17 +19,22 @@ and a BC Cloud too old to know the styles just shows the message full screen.
 """
 from __future__ import annotations
 
+import json
 import os
 import threading
 import time
 import tkinter as tk
 
 import updater as up
+from lang import T
 
 # keep in step with docs/admin.html (MARK) and the Android admin app
 MARKS = {"toast": "\u200b\u200b\u200c\u200b", "top": "\u200b\u200c\u200b\u200b",
          "bottom": "\u200b\u200c\u200c\u200b", "popup": "\u200b\u200b\u200b\u200b"}
 SECONDS = {"toast": 20, "popup": 30, "top": 60, "bottom": 60, "image": 15}      # closes by itself after this
+SKIP_AFTER = 2                                         # runs of the text (or showings) before Skip is offered
+SKIPS = up.ROOT / "message_skips.json"
+_runs: dict[str, int] = {}                             # message -> how often its text has run through
 RED, YELLOW, NAVY = "#C4161C", "#FFE100", "#06205C"
 
 
@@ -52,11 +60,52 @@ def repeat_of(m: dict) -> tuple[float, float]:
     """(seconds between two showings, end time) of a scrolling message the admin set to repeat, else (0, 0)."""
     r = m.get("repeat")
     try:
-        if m.get("style") in ("top", "bottom") and not m.get("image") and float(r["every"]) >= 2:
+        if m.get("style") in ("top", "bottom") and not m.get("image") and float(r["every"]) >= 1:
             return float(r["every"]) * 60, float(r["until"])
     except (TypeError, KeyError, ValueError):
         pass
     return 0, 0
+
+
+def seconds_of(m: dict, style: str) -> int:
+    """How long it stays on the screen. Only a scrolling line has its own time."""
+    try:
+        s = round(float(m.get("secs") or 0))
+        if style in ("top", "bottom") and 3 <= s <= 3600:
+            return s
+    except (TypeError, ValueError):
+        pass
+    return SECONDS[style]
+
+
+def _skips() -> dict:
+    try:
+        d = json.loads(SKIPS.read_text("utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def skipped(m: dict) -> bool:
+    """The CSP pressed Skip for this repeat. A new end time from the admin is a new repeat."""
+    return _skips().get(str(m.get("id"))) == repeat_of(m)[1]
+
+
+def skip(m: dict) -> None:
+    now, until = time.time(), repeat_of(m)[1]
+    if until <= now:
+        return
+    d = {k: v for k, v in _skips().items() if isinstance(v, (int, float)) and v > now}
+    d[str(m.get("id"))] = until
+    try:
+        up.ROOT.mkdir(parents=True, exist_ok=True)
+        SKIPS.write_text(json.dumps(d), encoding="utf-8")
+    except OSError as e:
+        up.log.warning("skip: %s", e)
+
+
+def clock(s: int) -> str:
+    return str(s) if s < 100 else f"{s // 60}:{s % 60:02d}"
 
 
 def one_line(m: dict) -> str:
@@ -206,7 +255,7 @@ def _card(win, m: dict, close, k: float, popup: bool) -> None:
                   font=("Segoe UI", 12, "bold")).pack(pady=(0, 16))
 
 
-def _ticker(win, m: dict, close, k: float, width: int, alive) -> None:
+def _ticker(win, m: dict, close, k: float, width: int, alive, seconds: int) -> None:
     """One line across the screen: the title stays at the left, the text runs from right to left."""
     import tkinter.font as tkfont
     h = int(46 * k)
@@ -237,10 +286,28 @@ def _ticker(win, m: dict, close, k: float, width: int, alive) -> None:
     c.create_text(14 + iw + 12, h // 2, text=short, fill=title_fg, font=big, anchor="w")
     win._xbtn = tk.Button(win, command=close, bg=title_bg, fg="white", bd=0, relief="flat",
                           activebackground="#8E0F14", activeforeground="white", font=("Segoe UI", 13, "bold"),
-                          cursor="hand2", width=5)
+                          cursor="hand2", width=5 if seconds < 100 else 7)
     win._xbtn.place(x=width, y=0, height=h, anchor="ne")
+    i = str(m.get("id"))
+
+    def on_skip():
+        up.log.info("message skipped: %s", i)
+        skip(m)
+        close()
+
+    def ran():                                           # the text (or the message) came once more
+        _runs[i] = _runs.get(i, 0) + 1
+        offer()
+
+    def offer():
+        if _runs.get(i, 0) >= SKIP_AFTER and not getattr(win, "_skip", None):
+            win._skip = tk.Button(win, text=T("Skip"), command=on_skip, bg=NAVY, fg="white", bd=0, relief="flat",
+                                  activebackground="#0B57D0", activeforeground="white", cursor="hand2", padx=18,
+                                  font=("Segoe UI", 13, "bold"))
+            win._skip.place(x=width - win._xbtn.winfo_reqwidth(), y=0, height=h, anchor="ne")
+    offer()
     length, speed = font.measure(text), 130 * k          # px a second: readable, and the same on slow PCs
-    pos = {"x": width * 0.75, "t": time.time()}
+    pos = win._pos = {"x": width * 0.75, "t": time.time(), "runs": 0}
 
     def move():
         if not alive():
@@ -250,6 +317,8 @@ def _ticker(win, m: dict, close, k: float, width: int, alive) -> None:
         pos["t"] = now
         if pos["x"] < end - length:
             pos["x"] = width
+            pos["runs"] += 1
+            ran()
         c.coords(run, pos["x"], h // 2)
         win.after(25, move)
     move()
@@ -335,7 +404,7 @@ def _open(messages: list, style: str, master, on_done, pic=None) -> None:
     """One small window: it opens without taking the keyboard, counts down in its ✕ and closes."""
     import lockui
     m = messages[0]
-    seconds = SECONDS[style]
+    seconds = seconds_of(m, style)
     win = tk.Toplevel(master)
     win.title("BC Cloud message")                         # BC Cloud's 5 s sweep looks for this title
     win.overrideredirect(True)
@@ -345,20 +414,31 @@ def _open(messages: list, style: str, master, on_done, pic=None) -> None:
     lockui.mark(messages, seen=True, popped=True)         # the older ones stay under the bell
     lockui.FS_STATE.update(open_since=time.time(), limit=seconds)
     state = {"open": True}
-    close = lockui.closer(win, state, on_done)
+
+    def closed():
+        lockui.FS_STATE["ticker"] = None
+        if getattr(win, "_pos", None) and not win._pos["runs"]:
+            _runs[str(m.get("id"))] = _runs.get(str(m.get("id")), 0) + 1      # too short for its text: a showing counts
+        if on_done:
+            on_done()
+    close = lockui.closer(win, state, closed)
+
+    def end():                                            # by BC Cloud, not by the CSP
+        state["auto"] = True
+        close()
     k = max(1.0, win.winfo_fpixels("1i") / 96)
     left, top, right, bottom = _work_area(win)
     try:
         if style in ("top", "bottom"):
-            _ticker(win, m, close, k, right - left, lambda: state["open"])
+            _ticker(win, m, close, k, right - left, lambda: state["open"], seconds)
+            lockui.FS_STATE["ticker"] = (m.get("id"), end)
         elif style == "image":
             _picture_window(win, pic, close)
         else:
             _card(win, m, close, k, style == "popup")
     except Exception as e:  # noqa: BLE001
         up.log.warning("message style %s: %s", style, e)
-        state["auto"] = True                              # not the CSP's doing
-        close()
+        end()                                             # not the CSP's doing
         return
 
     def place():
@@ -385,11 +465,10 @@ def _open(messages: list, style: str, master, on_done, pic=None) -> None:
             return
         s = round(seconds - (time.time() - t0))
         if s <= 0:
-            state["auto"] = True
-            close()
+            end()
             return
         try:
-            win._xbtn.configure(text=f"✕ {s}")
+            win._xbtn.configure(text=f"✕ {clock(s)}")
             win.lift()
         except tk.TclError:
             pass

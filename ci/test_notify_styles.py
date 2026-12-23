@@ -227,6 +227,45 @@ def main():
     [z.destroy() for z in wins()]; app.fs_open = False; lockui.FS_STATE["open_since"] = 0.0
     if came(wait + 8):
         bad.append("repeat: came after its end time")
+    # own time and Skip: offered when the text has run twice, then no repeat any more; ✕ is there all the time
+    def timed(i, secs, text="Hi", every=0):
+        auth.MESSAGES_FILE.write_text(json.dumps([{"id": i, "date": "", "title": "Time" + notifystyles.MARKS["bottom"], "text": text,
+            "image": "", "secs": secs, **({"repeat": {"every": 1, "until": time.time() + 600}} if every else {})}]), encoding="utf-8")
+        app._messages_arrived()
+    def gone(limit):
+        t = time.time()
+        while wins() and time.time() - t < limit:
+            pump(0.1)
+        return round(time.time() - t, 1)
+    timed("time-1", 5); s = gone(12); print("5 seconds chosen, closed after", s)
+    if not 4 <= s <= 7:
+        bad.append(f"time: 5 s became {s} s")
+    timed("time-2", 660, "Text to skip", 1); pump(1)
+    print("11 minutes chosen:", wins()[0]._xbtn["text"], lockui.FS_STATE["limit"])
+    if lockui.FS_STATE["limit"] != 660 or not wins()[0]._xbtn["text"].startswith("✕ 1"):
+        bad.append("time: 11 minutes not kept")
+    if getattr(wins()[0], "_skip", None):
+        bad.append("skip: offered at once")
+    t = time.time()
+    while not getattr(wins()[0], "_skip", None) and time.time() - t < 60:
+        pump(0.2)
+    pump(0.5); b = getattr(wins()[0], "_skip", None)
+    print("skip offered after", round(time.time() - t, 1), "s, runs", wins()[0]._pos["runs"], "front:", fg(), flush=True)
+    im = ImageGrab.grab(); im.save(OUT / "skip.png")
+    if NT:
+        o = io.BytesIO(); im.convert("RGB").save(o, "JPEG", quality=80); print("IMG skip " + base64.b64encode(o.getvalue()).decode(), flush=True)
+    if not b:
+        bad.append("skip: never offered")
+    else:
+        click(b); pump(1)
+        if wins():
+            bad.append("skip: did not close it")
+        if came(wait + 8):
+            bad.append("skip: came again"); [z.destroy() for z in wins()]; app.fs_open = False
+    timed("time-3", 300); pump(1)                           # hidden by the admin while it is on the screen
+    auth.MESSAGES_FILE.write_text("[]", encoding="utf-8"); app._messages_arrived(); pump(1)
+    if wins() or app.fs_open:
+        bad.append("hidden message stayed on the screen")
     if bank:
         bank.kill()
     bad += errors

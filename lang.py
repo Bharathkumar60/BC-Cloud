@@ -343,6 +343,7 @@ TELUGU = {
     "Restart required to finish one or more changes.": "పూర్తి కావడానికి PC రీస్టార్ట్ చేయాలి.",
     "{} component(s) installed and verified.": "{} ఇన్ స్టాల్ అయ్యాయి, సరిచూసింది.",
     "Close": "మూసేయి",
+    "Skip": "స్కిప్",
     "Restart Windows": "Windows రీస్టార్ట్",
     "Tick the software to install (☐ in the first column). Only items that are not installed or have an update are "
     "installed.": "ఇన్ స్టాల్ చేయాల్సినవి టిక్ చేయండి (మొదటి కాలమ్ లో ☐). ఇన్ స్టాల్ కానివి, అప్ డేట్ ఉన్నవి మాత్రమే "

@@ -1322,9 +1322,21 @@ class App(tk.Tk):
     def _messages_arrived(self, _=None) -> None:
         self.messages = auth.cached_messages()
         self.refresh_bell()
+        self._end_ticker()
         self.show_new_messages()
         if self.page == "Notifications" and not self.locked():
             self.route("Notifications")
+
+    def _end_ticker(self) -> None:
+        """A scrolling line can stay for up to an hour. It goes at once when the admin hides or deletes it, and after a
+        minute when a newer message waits."""
+        i, end = lockui.FS_STATE.get("ticker") or (None, None)
+        if not end:
+            return
+        waiting = any(m.get("id") not in getattr(self, "_shown_ids", set()) for m in lockui.not_popped(self.messages))
+        if i not in {m.get("id") for m in self.messages} or \
+                waiting and time.time() - lockui.FS_STATE["open_since"] > notifystyles.SECONDS["top"]:
+            end()
 
     def show_new_messages(self) -> None:
         """The newest admin message comes up in the style the admin picked (notifystyles.py)."""
@@ -1363,7 +1375,7 @@ class App(tk.Tk):
             now = time.time()
             for m in self.messages:
                 i, every, until = m.get("id"), *notifystyles.repeat_of(m)
-                if not every or now >= until:
+                if not every or now >= until or notifystyles.skipped(m):
                     continue
                 last = self._repeat_at.setdefault(i, now)        # BC Cloud just started: the first one after a full wait
                 if now - last < every or self.locked() or getattr(self, "fs_open", False) or m in lockui.not_popped([m]):

@@ -719,7 +719,7 @@ def _fit_image(path: Path, width: int, height: int):
 
 
 AUTO_CLOSE_S = 15                                  # the message screen closes by itself after this
-FS_STATE = {"open_since": 0.0, "limit": AUTO_CLOSE_S, "how": None}  # when a message opened (0 = none), its seconds; read by the watchdog
+FS_STATE = {"open_since": 0.0, "limit": AUTO_CLOSE_S, "how": None, "ticker": None}  # when a message opened (0 = none), its seconds; read by the watchdog
 
 
 def closer(win, state: dict, on_done=None):

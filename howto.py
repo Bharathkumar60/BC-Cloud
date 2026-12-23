@@ -63,7 +63,7 @@ def show(app, colors: dict, pkg) -> tk.Toplevel:
     for i, line in enumerate(STEPS[pkg.id], 1):
         f = tk.Frame(w, bg="white")
         f.pack(fill="x", padx=22, pady=3)
-        tk.Label(f, text=str(i), bg="#E8F3FF", fg=C["blue"], width=3, font=("Segoe UI", 10, "bold")).pack(
+        tk.Label(f, text=str(i), bg=C["tint"], fg=C["blue"], width=3, font=("Segoe UI", 10, "bold")).pack(
             side="left", anchor="n", padx=(0, 10))
         tk.Label(f, text=T(line), bg="white", fg=C["text"], font=("Segoe UI", 10), wraplength=470, justify="left").pack(
             side="left", anchor="w")

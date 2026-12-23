@@ -22,6 +22,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 import updater as up
+import palette
 import whatsnew
 import tools
 import auth
@@ -85,13 +86,7 @@ ADMIN_BANK_FILE = up.ROOT / "admin_bank.json"      # the bank RD looks at (only 
 # desktop name for each quick link ("BC Cloud" is already the app's own icon, so the website gets another name)
 QUICK_LINK_DESKTOP = {"SBI Kiosk": "SBI Kiosk", "BC Cloud": "BC Cloud Website", "SBI BC Portal": "SBI BC Portal"}
 
-# V24.1 palette
-C = {
-    "navy": "#073B82", "blue": "#087BEF", "blue2": "#075CCB", "cyan": "#19B8E8",
-    "bg": "#F3F7FC", "white": "#FFFFFF", "text": "#142F4B", "muted": "#718096", "line": "#DCE6F0",
-    "green": "#18A66C", "green_bg": "#E9F8F1", "orange": "#E99A16", "orange_bg": "#FFF4DD",
-    "red": "#E74C55", "red_bg": "#FFECEE",
-}
+C = dict(palette.SBI)                              # changed in place to the colours of the bank (App._follow_bank)
 NAV = (("⌂", "Dashboard"), ("⇩", "Software"), ("▣", "Drivers"), ("✉", "Notifications"), ("⚒", "Device Tools"),
        ("◎", "Browser & Cookies"), ("✓", "System Check"), ("☻", "Profile"),
        ("⚙", "Settings"), ("ⓘ", "About"))
@@ -208,6 +203,7 @@ class App(tk.Tk):
         self.gate = kioskgate.Gate(self, C, lambda: kioskgate.for_bank(self.bank_name()) and not self.is_admin() and
                                    (load_kiosk_cfg() or {}).get("need_services") is not False)
         self.serial = ""                             # of the Morpho device that is plugged in
+        self._follow_bank()                          # the colours of the saved login, before anything is drawn
         self._styles()
         self._shell()
         self.after(3000, self._serial_tick)
@@ -339,12 +335,12 @@ class App(tk.Tk):
     def _styles(self) -> None:
         s = ttk.Style(self)
         s.theme_use("clam")
-        s.configure("Horizontal.TProgressbar", troughcolor="#E8EEF6", background=C["blue"], borderwidth=0, thickness=8)
+        s.configure("Horizontal.TProgressbar", troughcolor=C["tint2"], background=C["blue"], borderwidth=0, thickness=8)
         s.configure("Treeview", rowheight=26, font=("Segoe UI", 9), background="white", fieldbackground="white",
                     foreground=C["text"], borderwidth=0)
-        s.configure("Treeview.Heading", font=("Segoe UI Semibold", 9), background="#EEF4FB",
+        s.configure("Treeview.Heading", font=("Segoe UI Semibold", 9), background=C["note"],
                     foreground=C["text"], relief="flat")
-        s.map("Treeview", background=[("selected", "#E3F0FF")], foreground=[("selected", C["text"])])
+        s.map("Treeview", background=[("selected", C["tint2"])], foreground=[("selected", C["text"])])
 
     def _shell(self) -> None:
         self.header = header = tk.Frame(self, bg=C["white"], height=64, highlightbackground=C["line"], highlightthickness=1)
@@ -355,7 +351,12 @@ class App(tk.Tk):
         else:
             tk.Label(header, text="BC Cloud", bg="white", fg=C["blue"], font=("Segoe UI", 25, "bold")).pack(
                 side="left", padx=14)
-        tk.Frame(header, bg=C["line"], width=1, height=34).pack(side="left", padx=10)
+        self.head_line = tk.Frame(header, bg=C["line"], width=1, height=34)
+        self.head_line.pack(side="left", padx=10)
+        self.bank_btn = tk.Menubutton(header, bg=C["blue"], fg="white", activebackground=C["blue2"], activeforeground="white",
+                                      font=("Segoe UI Semibold", 11), padx=12, pady=5, cursor="hand2", relief="flat", bd=0)
+        self.bank_btn["menu"] = tk.Menu(self.bank_btn, tearoff=0, font=("Segoe UI", 11), bg="white", fg=C["text"],
+                                        activebackground=C["blue"], activeforeground="white")
         self.about_lbl = about = tk.Label(header, bg="white", fg=C["text"], justify="left", font=("Segoe UI", 10))
         about.pack(side="left", padx=4)
         header.bind("<Configure>", lambda e: self._header_room())
@@ -367,13 +368,13 @@ class App(tk.Tk):
         self.bell_btn = tk.Button(header, text="🔔", command=lambda: (self.open_messages(), self.poll_messages()), bg="white", fg=C["navy"], bd=0,
                                   font=("Segoe UI Emoji", 13), cursor="hand2", activebackground="white")
         self.bell_btn.pack(side="right", padx=(0, 8))
-        self.lang_sw = lockui.language_switch(header, "#EAF3FF", C["navy"], C["blue"], self.set_language)
+        self.lang_sw = lockui.language_switch(header, C["tint"], C["navy"], C["blue"], self.set_language)
         self.lang_sw.pack(side="right", padx=(0, 6))
         self.user_btn = tk.Button(header, text="", command=lambda: self.route("Profile", clicked=True), bg="white", fg=C["navy"], bd=0,
                                   font=("Segoe UI Semibold", 9), cursor="hand2", activebackground="white")
-        self.pw_btn = tk.Button(header, text=T("🔑 Change password"), command=self.change_password, bg="#EAF3FF",
+        self.pw_btn = tk.Button(header, text=T("🔑 Change password"), command=self.change_password, bg=C["tint"],
                                 fg=C["blue"], bd=0, font=("Segoe UI Semibold", 9), cursor="hand2", padx=8, pady=3,
-                                activebackground="#D8E8FB")
+                                activebackground=C["tint2"])
         self.top_status = tk.Label(header, text="● " + T("Ready"), bg=C["green_bg"], fg=C["green"],
                                    font=("Segoe UI Semibold", 9), padx=10, pady=4)
         self.top_status.pack(side="right", padx=10)
@@ -386,20 +387,20 @@ class App(tk.Tk):
         side.pack_propagate(False)
         tk.Label(side, text="BC CLOUD", bg=C["navy"], fg="white", font=("Segoe UI", 13, "bold")).pack(
             anchor="w", padx=11, pady=(10, 0))
-        self.side_lbl = tk.Label(side, bg=C["navy"], fg="#A9C9F2", font=("Segoe UI", 7, "bold"))
+        self.side_lbl = tk.Label(side, bg=C["navy"], fg=C["nav_text"], font=("Segoe UI", 7, "bold"))
         self.side_lbl.pack(anchor="w", padx=12, pady=(0, 6))
         self._bank_labels()
         self.nav: dict[str, tk.Button] = {}
         for icon, name in NAV:
             b = tk.Button(side, text=f" {icon}  {T(name)}", anchor="w", command=lambda n=name: self.route(n, clicked=True),
-                          bg=C["navy"], fg="white", activebackground="#1462B6", activeforeground="white", bd=0,
+                          bg=C["navy"], fg="white", activebackground=C["nav_on"], activeforeground="white", bd=0,
                           relief="flat", highlightthickness=0,
                           padx=10, pady=1, font=("Segoe UI", 11), cursor="hand2")
             b.pack(fill="x", padx=6, pady=0)
             self.nav[name] = b
         tk.Frame(side, bg=C["navy"]).pack(fill="both", expand=True)
-        tk.Frame(side, bg="#4773A9", height=1).pack(fill="x", padx=12)
-        tk.Label(side, text=T("Developed by"), bg=C["navy"], fg="#A9C1DE", font=("Segoe UI", 7)).pack(pady=(6, 0))
+        tk.Frame(side, bg=C["nav_line"], height=1).pack(fill="x", padx=12)
+        tk.Label(side, text=T("Developed by"), bg=C["navy"], fg=C["nav_text"], font=("Segoe UI", 7)).pack(pady=(6, 0))
         tk.Label(side, text=DEVELOPER, bg=C["navy"], fg="white", font=("Segoe UI Semibold", 9)).pack(pady=(0, 6))
 
         self.content = tk.Frame(body, bg=C["bg"])
@@ -455,13 +456,32 @@ class App(tk.Tk):
         if key != self._bank_for:
             self._bank_for = key
             self.bank.set(key)
+            if C != palette.of(key):
+                C.update(palette.of(key))
+                if hasattr(self, "nav"):             # not at the start: the window is drawn after this
+                    self._styles()
+                    self._draw_again()
             if self.statuses and not self.busy:
                 self._show_pending()
 
     def _bank_labels(self) -> None:
         self._follow_bank()
+        self._bank_picker()
         self.about_lbl.config(text=T(f"Software & Device\nManagement for {self.bank_name()} BC"))
         self.side_lbl.config(text=T(f"{self.bank_name()} BC POINT SUPPORT"))
+
+    def _bank_picker(self) -> None:
+        """Only for the admin: the bank to look at, in the top bar next to the logo, on every page."""
+        if not (self.is_admin() and self.session and self.manifest):
+            self.bank_btn.pack_forget()
+            return
+        menu = self.nametowidget(self.bank_btn["menu"])
+        menu.delete(0, "end")
+        for b in self.manifest.banks:
+            menu.add_command(label=("✓  " if b["id"] == self.bank_key() else "     ") + b.get("name", b["id"]),
+                             command=lambda i=b["id"]: self.after_idle(self.pick_bank, i))
+        self.bank_btn.config(text=f"{T('Bank:')} {self.bank_title()}  ▾")
+        self.bank_btn.pack(side="left", padx=(0, 8), after=self.head_line)
 
     def _header_room(self) -> None:
         """A narrow window: the line about BC Cloud goes first, then Change password (also in Profile),
@@ -494,8 +514,8 @@ class App(tk.Tk):
         line.pack(anchor="w", padx=(14, 0), pady=(1, 0))
         tk.Label(line, text=T(f"Serial number {self.serial}"), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(
             side="left")
-        copy = tk.Button(line, text=T("Copy"), bg="#EAF3FF", fg=C["blue"], bd=0, font=("Segoe UI Semibold", 8),
-                         cursor="hand2", padx=6, pady=0, activebackground="#D8E8FB")
+        copy = tk.Button(line, text=T("Copy"), bg=C["tint"], fg=C["blue"], bd=0, font=("Segoe UI Semibold", 8),
+                         cursor="hand2", padx=6, pady=0, activebackground=C["tint2"])
         copy.config(command=lambda: self.copy_serial(copy))
         copy.pack(side="left", padx=(6, 0))
         links = tk.Frame(parent, bg="white")
@@ -524,6 +544,10 @@ class App(tk.Tk):
         if code == lang.current():
             return
         lang.choose(code)
+        self._draw_again()
+
+    def _draw_again(self) -> None:
+        """The whole window once more, after another language or another bank's colours."""
         self.header.destroy()
         self.body.destroy()
         self._shell()
@@ -534,7 +558,7 @@ class App(tk.Tk):
         if self.overlay:
             keep = self.overlay.keep()
             self.overlay.destroy()
-            self.overlay = lockui.LoginOverlay(self, C, self.logo, resource_path("bc_cloud_logo.png"))
+            self.overlay = lockui.LoginOverlay(self, dict(palette.SBI), self.logo, resource_path("bc_cloud_logo.png"))
             self.overlay.restore(keep)
         if self.notice:
             self._show_notice()
@@ -550,7 +574,7 @@ class App(tk.Tk):
         self.page = name
         self._clicked = clicked
         for n, b in self.nav.items():
-            b.config(bg="#1462B6" if n == name else C["navy"])
+            b.config(bg=C["nav_on"] if n == name else C["navy"])
         pages = {"Dashboard": self.show_dashboard, "Device Tools": self.show_device_tools, "Software": self.show_software,
                  "Drivers": self.show_drivers, "Kiosk Portals": self.show_kiosk_portals,
                  "Community": self.show_community, "Browser & Cookies": self.show_browser_tools,
@@ -624,24 +648,24 @@ class App(tk.Tk):
     def show_dashboard(self) -> None:
         self.clear()
         self.heading("Dashboard", "BC Cloud • Software, driver and device management")
-        hero = tk.Frame(self.content, bg="#DDF1FF", highlightbackground="#B9DFF9", highlightthickness=1)
+        hero = tk.Frame(self.content, bg=C["hero"], highlightbackground=C["hero_line"], highlightthickness=1)
         hero.pack(fill="x", pady=(0, 8))
-        left = tk.Frame(hero, bg="#DDF1FF")
+        left = tk.Frame(hero, bg=C["hero"])
         left.pack(side="left", fill="both", expand=True, padx=12, pady=9)
-        tk.Label(left, text=T("Welcome to BC Cloud"), bg="#DDF1FF", fg="#092F72", font=("Segoe UI", 16, "bold")).pack(
+        tk.Label(left, text=T("Welcome to BC Cloud"), bg=C["hero"], fg=C["hero_text"], font=("Segoe UI", 16, "bold")).pack(
             anchor="w")
         needs = self.login_needs()
         if needs:
-            line = tk.Frame(left, bg="#DDF1FF")
+            line = tk.Frame(left, bg=C["hero"])
             line.pack(anchor="w", pady=(3, 0))
-            tk.Label(line, text=T("For login:"), bg="#DDF1FF", fg=C["text"], font=("Segoe UI", 9)).pack(side="left")
+            tk.Label(line, text=T("For login:"), bg=C["hero"], fg=C["text"], font=("Segoe UI", 9)).pack(side="left")
             for n, ok in needs:
-                tk.Label(line, text=f"{'✓' if ok else '✕'} {short_name(n)}", bg="#DDF1FF", fg=C["green" if ok else "red"],
+                tk.Label(line, text=f"{'✓' if ok else '✕'} {short_name(n)}", bg=C["hero"], fg=C["green" if ok else "red"],
                          font=("Segoe UI Semibold", 9)).pack(side="left", padx=(6, 0))
         else:
-            tk.Label(left, text=T("Detect • Compare • Download • Install • Repair"), bg="#DDF1FF", fg=C["text"],
+            tk.Label(left, text=T("Detect • Compare • Download • Install • Repair"), bg=C["hero"], fg=C["text"],
                      font=("Segoe UI", 9)).pack(anchor="w", pady=(3, 0))
-        actions = tk.Frame(hero, bg="#DDF1FF")
+        actions = tk.Frame(hero, bg=C["hero"])
         actions.pack(side="right", padx=6, pady=8)
         self.button(actions, "CHECK UPDATES", self.check_now, True).pack(side="left", padx=3)
         self.install_all_btn = self.button(actions, "INSTALL ALL", self.install_all, True)
@@ -661,7 +685,7 @@ class App(tk.Tk):
             f = tk.Frame(cards, bg="white", highlightbackground=C["line"], highlightthickness=1)
             f.grid(row=0, column=i, padx=(0, 8) if i < 3 else 0, sticky="nsew")
             cards.grid_columnconfigure(i, weight=1)
-            ibg = {"green": C["green_bg"], "blue": "#E8F3FF", "orange": C["orange_bg"], "red": C["red_bg"]}[kind]
+            ibg = {"green": C["green_bg"], "blue": C["tint"], "orange": C["orange_bg"], "red": C["red_bg"]}[kind]
             tk.Label(f, text=icon, bg=ibg, fg=C[kind], font=("Segoe UI", 16, "bold"), width=2).pack(
                 side="left", padx=8, pady=8)
             tx = tk.Frame(f, bg="white")
@@ -674,15 +698,8 @@ class App(tk.Tk):
         top.pack(fill="x")
         tk.Label(top, text=T("Software & Device Status"), bg="white", fg=C["text"],
                  font=("Segoe UI Semibold", 9)).pack(side="left", padx=8, pady=(6, 3))
-        if self.is_admin() and self.manifest:
-            banks = {b.get("name", b["id"]): b["id"] for b in self.manifest.banks}
-            box_ = ttk.Combobox(top, values=list(banks), state="readonly", width=14, font=("Segoe UI", 8))
-            box_.set(self.bank_title())
-            box_.bind("<<ComboboxSelected>>", lambda e: self.after_idle(self.pick_bank, banks[box_.get()]))
-            box_.pack(side="right", padx=(2, 8), pady=(4, 1))
-        else:                                        # by KO code: nothing to pick wrongly
-            tk.Label(top, text=self.bank_title(), bg="white", fg=C["text"], font=("Segoe UI Semibold", 9)).pack(
-                side="right", padx=(2, 8))
+        tk.Label(top, text=self.bank_title(), bg="white", fg=C["text"], font=("Segoe UI Semibold", 9)).pack(
+            side="right", padx=(2, 8))                 # by KO code; the admin picks another one in the top bar
         tk.Label(top, text=T("Bank:"), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(side="right")
         sel_btns = tk.Frame(top, bg="white")
         sel_btns.pack(side="right", padx=(0, 14))
@@ -758,27 +775,27 @@ class App(tk.Tk):
         row = tk.Frame(ql, bg="white")
         row.pack(fill="x", padx=8, pady=(0, 7))
         for fn, label, url in bank_links(self.bank_key()):
-            c = tk.Frame(row, bg="#F7FAFE", highlightbackground=C["line"], highlightthickness=1, cursor="hand2")
+            c = tk.Frame(row, bg=C["soft"], highlightbackground=C["line"], highlightthickness=1, cursor="hand2")
             c.pack(side="left", fill="x", expand=True, padx=4)
             img = self.link_imgs.get(fn)
-            ic = tk.Label(c, image=img, bg="#F7FAFE", cursor="hand2") if img else \
-                tk.Label(c, text=label[:1], bg="#F7FAFE", fg=C["blue"], font=("Segoe UI", 14, "bold"))
+            ic = tk.Label(c, image=img, bg=C["soft"], cursor="hand2") if img else \
+                tk.Label(c, text=label[:1], bg=C["soft"], fg=C["blue"], font=("Segoe UI", 14, "bold"))
             ic.pack(side="left", padx=8, pady=5)
-            tx = tk.Label(c, text=label, bg="#F7FAFE", fg=C["text"], font=("Segoe UI Semibold", 8), cursor="hand2")
+            tx = tk.Label(c, text=label, bg=C["soft"], fg=C["text"], font=("Segoe UI Semibold", 8), cursor="hand2")
             tx.pack(side="left", padx=(0, 7))
             for w in (c, ic, tx):
                 w.bind("<Button-1>", lambda e, u=url: self.open_link(u))
 
         bottom = tk.Frame(self.content, bg=C["bg"])
         bottom.pack(fill="x", pady=(5, 0))
-        lf = tk.Frame(bottom, bg="#EEF6FE", highlightbackground="#D7E7F7", highlightthickness=1)
+        lf = tk.Frame(bottom, bg=C["note"], highlightbackground=C["note_line"], highlightthickness=1)
         lf.pack(side="left", fill="x", expand=True)
-        tk.Label(lf, text=T("Major Updates"), bg="#EEF6FE", fg=C["text"], font=("Segoe UI Semibold", 8)).pack(
+        tk.Label(lf, text=T("Major Updates"), bg=C["note"], fg=C["text"], font=("Segoe UI Semibold", 8)).pack(
             side="left", padx=8, pady=3)
         upd = [p for p in pk if self.status_text(p) == "Update Available"]
         note = ", ".join(f"{p.name} {p.version}" for p in upd) if upd else T("Everything is on the latest GitHub release")
         note = note if len(note) <= 70 else note[:68] + "…"
-        tk.Label(lf, text=note, bg="#EEF6FE", fg=C["muted"], font=("Segoe UI", 7)).pack(side="left", padx=4)
+        tk.Label(lf, text=note, bg=C["note"], fg=C["muted"], font=("Segoe UI", 7)).pack(side="left", padx=4)
         tk.Label(bottom, text=T(f"BC Cloud • Developed by {DEVELOPER}"), bg=C["bg"], fg=C["muted"],
                  font=("Segoe UI Semibold", 7)).pack(side="right", padx=(8, 0))
 
@@ -834,11 +851,11 @@ class App(tk.Tk):
             grid.grid_columnconfigure(i, weight=1, uniform="drv")
             col = tk.Frame(grid, bg="white", highlightbackground=C["line"], highlightthickness=1)
             col.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 8, 0))
-            head = tk.Frame(col, bg="#EAF3FF")
+            head = tk.Frame(col, bg=C["tint"])
             head.pack(fill="x")
-            tk.Label(head, text=GROUP_ICONS.get(g, "▣"), bg="#EAF3FF", fg=C["blue"], font=("Segoe UI Symbol", 15)).pack(
+            tk.Label(head, text=GROUP_ICONS.get(g, "▣"), bg=C["tint"], fg=C["blue"], font=("Segoe UI Symbol", 15)).pack(
                 side="left", padx=(12, 6), pady=6)
-            tk.Label(head, text=T(g), bg="#EAF3FF", fg=C["text"], font=("Segoe UI Semibold", 10)).pack(side="left")
+            tk.Label(head, text=T(g), bg=C["tint"], fg=C["text"], font=("Segoe UI Semibold", 10)).pack(side="left")
             for n, p in enumerate(sorted(items, key=lambda p: not p.url)):
                 if n:
                     tk.Frame(col, bg=C["line"], height=1).pack(fill="x", padx=12)
@@ -916,9 +933,9 @@ class App(tk.Tk):
                              ("Re-enable Morpho USB", tools.enable_morpho_usb)):
                 self.button(rr, text, lambda fn=fn: self.run_tool(fn, confirm=True), False).pack(side="left", padx=(0, 8))
         if name == "MorphoAgent":
-            foot = tk.Frame(self.content, bg="#EEF6FE", highlightbackground="#D7E7F7", highlightthickness=1)
+            foot = tk.Frame(self.content, bg=C["note"], highlightbackground=C["note_line"], highlightthickness=1)
             foot.pack(fill="x", side="bottom", pady=(18, 0))
-            tk.Label(foot, text=f"BC Cloud • Developed by {DEVELOPER} • GitHub-controlled updates", bg="#EEF6FE",
+            tk.Label(foot, text=f"BC Cloud • Developed by {DEVELOPER} • GitHub-controlled updates", bg=C["note"],
                      fg=C["muted"], font=("Segoe UI", 8)).pack(pady=6)
 
     def show_device_tools(self) -> None:
@@ -1202,7 +1219,7 @@ class App(tk.Tk):
         else:
             tk.Label(band, text="BC Cloud", bg=C["navy"], fg="white", font=("Segoe UI", 24, "bold")).pack(
                 side="left", padx=20, pady=12)
-        tk.Label(band, text=T(f"BC Cloud Version {up.DISPLAY_VERSION} · build {up.APP_VERSION}"), bg=C["navy"], fg="#BFD3F2",
+        tk.Label(band, text=T(f"BC Cloud Version {up.DISPLAY_VERSION} · build {up.APP_VERSION}"), bg=C["navy"], fg=C["nav_text"],
                  font=("Segoe UI", 9)).pack(side="right", padx=20)
         cards = tk.Frame(self.content, bg=C["bg"])
         cards.pack(fill="x", pady=8)
@@ -1525,7 +1542,7 @@ class App(tk.Tk):
     def show_login(self, message: str = "", checking: bool = False) -> None:
         if not self.overlay:
             self._compact(True)
-            self.overlay = lockui.LoginOverlay(self, C, self.logo, resource_path("bc_cloud_logo.png"))
+            self.overlay = lockui.LoginOverlay(self, dict(palette.SBI), self.logo, resource_path("bc_cloud_logo.png"))
             if self.update_card is not None:
                 self.show_update_card(*self._upd_args)           # thin line on the login page
         self.overlay.lift()
@@ -1695,7 +1712,8 @@ class App(tk.Tk):
 
     def _on_checked(self, m: up.Manifest, statuses: dict) -> None:
         self.manifest, self.statuses = m, statuses
-        self._follow_bank()
+        self._bank_labels()
+        self._header_room()
         pending = self._show_pending()
         if up.app_update_available(m):
             auto = getattr(sys, "frozen", False) and auto_update_allowed(m.app["version"])
@@ -1779,11 +1797,11 @@ class App(tk.Tk):
         self.iw_bar.pack(fill="x", padx=16, pady=(0, 8))
         self.iw_rows = {}
         for p in pkgs:
-            r = tk.Frame(w, bg="#F7FAFE", highlightbackground=C["line"], highlightthickness=1)
+            r = tk.Frame(w, bg=C["soft"], highlightbackground=C["line"], highlightthickness=1)
             r.pack(fill="x", padx=16, pady=2)
-            tk.Label(r, text=p.name, bg="#F7FAFE", fg=C["text"], font=("Segoe UI Semibold", 9)).pack(
+            tk.Label(r, text=p.name, bg=C["soft"], fg=C["text"], font=("Segoe UI Semibold", 9)).pack(
                 side="left", padx=10, pady=5)
-            s = tk.Label(r, text=T("Waiting"), bg="#F7FAFE", fg=C["muted"], font=("Segoe UI Semibold", 9))
+            s = tk.Label(r, text=T("Waiting"), bg=C["soft"], fg=C["muted"], font=("Segoe UI Semibold", 9))
             s.pack(side="right", padx=10)
             self.iw_rows[p.id] = s
         self.iw_btns = tk.Frame(w, bg="white")
@@ -1980,7 +1998,7 @@ class App(tk.Tk):
             bar.lift()
             self.update_card = bar
             return
-        card = tk.Frame(self, bg="white", highlightbackground="#C9D8EC", highlightthickness=1)
+        card = tk.Frame(self, bg="white", highlightbackground=C["frame"], highlightthickness=1)
         card.place(relx=1, rely=1, x=-18, y=-18, anchor="se", width=330)
         row = tk.Frame(card, bg="white")
         row.pack(fill="x", padx=14, pady=(12, 4))

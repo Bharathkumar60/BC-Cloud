@@ -1437,7 +1437,7 @@ class App(tk.Tk):
 
     def show_login(self, message: str = "", checking: bool = False) -> None:
         if not self.overlay:
-            self.title("BC Cloud · Login")
+            self._compact(True)
             self.overlay = lockui.LoginOverlay(self, C, self.logo, resource_path("bc_cloud_logo.png"))
             if self.update_card is not None:
                 self.show_update_card(*self._upd_args)           # thin line on the login page
@@ -1448,6 +1448,27 @@ class App(tk.Tk):
             self.overlay.checking()
         else:
             self.overlay.ask(message)
+
+    def _compact(self, on: bool) -> None:
+        """The login page is a small window in the middle of the screen; after the login the full window comes back."""
+        if on:
+            self._was_max = self.state() == "zoomed"
+            if self._was_max:
+                self.state("normal")
+            self.update_idletasks()
+            self._full_geo = self.geometry()
+            w, h = lockui.LoginOverlay.SIZE
+            self.minsize(w, h)
+            self.geometry(f"{w}x{h}+{(self.winfo_screenwidth() - w) // 2}+{(self.winfo_screenheight() - h) // 2}")
+            self.resizable(False, False)
+            self.title("BC Cloud · Login")
+        else:
+            self.resizable(True, True)
+            self.geometry(self._full_geo)
+            self.minsize(900, 560)
+            self.title("BC Cloud")
+            if self._was_max and not self.hidden:
+                self.state("zoomed")
 
     def _on_auth(self, session, message: str) -> None:
         self._set_auth(session, message)
@@ -1474,7 +1495,7 @@ class App(tk.Tk):
         if self.overlay:
             self.overlay.destroy()
             self.overlay = None
-            self.title("BC Cloud")
+            self._compact(False)
             self.route(self.page)
             if self.update_card is not None:
                 self.show_update_card(*self._upd_args)           # back to the full card

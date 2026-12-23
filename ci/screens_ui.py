@@ -101,6 +101,24 @@ def fits(name):
             problems.append(f"{lang.current()} header: '{a.cget('text') if 'text' in a.keys() else a}' is cut")
 
 
+def login_fits(what):
+    """Nothing on the small login window is cut or on top of something else."""
+    o = app.overlay
+    settle(0.2)
+    right = o.uid.master.master.master.master
+    box, switch, help_ = right.winfo_children()[:3]
+    if (app.winfo_width(), app.winfo_height()) != o.SIZE:
+        problems.append(f"{lang.current()} {what}: window is {app.winfo_width()}x{app.winfo_height()}")
+    if box.winfo_y() < switch.winfo_y() + switch.winfo_height() or box.winfo_y() + box.winfo_height() > help_.winfo_y():
+        problems.append(f"{lang.current()} {what}: the form is {box.winfo_height()} px high, too much")
+    if help_.winfo_y() + help_.winfo_height() > right.winfo_height() - 26:
+        problems.append(f"{lang.current()} {what}: no room for the update line")
+    texts = [o.side.bbox(i) for i in o.side.find_all() if o.side.type(i) == "text"]
+    if any(b[2] > o.side.winfo_width() or b[3] > o.side.winfo_height() for b in texts) or \
+            any(a[3] > b[1] + 3 for a, b in zip(texts[2::2], texts[4::2])):
+        problems.append(f"{lang.current()} {what}: text on the blue side does not fit")
+
+
 def devices(name, first):
     def snap():
         d = [w for w in app.winfo_children() if isinstance(w, bc_cloud.tk.Toplevel)][-1]
@@ -123,6 +141,13 @@ def run():
         app.set_language(code)
         app.show_login("Wrong User ID or password" if code == "en" else "")
         shot(f"{code}-login")
+        login_fits("login")
+        app.show_update_card("1.0.99", False)
+        app.overlay.ask_new(auth.Session("t", "BC10001"), "")
+        shot(f"{code}-login-new-password")
+        login_fits("new password")
+        app.overlay.ask("")
+        app.hide_update_card()
         app._on_auth(auth.Session("t", "BC10001", "Ravi Kumar", "SBI", mobile="9000000000", district="Guntur", region="Vijayawada"), "")
         lockui.AGREED_FILE.unlink(missing_ok=True)
         app._later = False
@@ -134,6 +159,8 @@ def run():
             problems.append("I agree did not close the notice")
         app._serial_tick()
         app.check_rows = None
+        if app.winfo_width() < 900:
+            problems.append("the window stayed small after the login")
         if code == "en":                                 # a refresh must not count as reading
             app.route("Notifications")
             if [m["id"] for m in lockui.unread(app.messages)] != ["m1"]:

@@ -40,6 +40,7 @@ app.lock_url = ""
 if app.overlay:
     app.overlay.destroy()
     app.overlay = None
+    app._compact(False)
 win = app.gate.win
 
 
@@ -192,6 +193,7 @@ def run():
     if app.overlay:
         app.overlay.destroy()
         app.overlay = None
+        app._compact(False)
     app.session = auth.Session("t", "1A680001", "Ravi Kumar", "SBI")
     app._show_user()
     app.route("Profile")

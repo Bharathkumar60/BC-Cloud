@@ -826,6 +826,9 @@ def _dots(master):
         return None
 
 
+FINGERPRINT = "Fingerprint device"           # group name in the update list; nobody can work without one
+
+
 def device_picture(group: str, size: int, master):
     """A small drawing of the device: fingerprint reader, passbook printer or Micro ATM. None for others or without Pillow."""
     kind = next((k for k in ("Fingerprint", "Passbook", "Micro ATM") if group.startswith(k)), "")
@@ -875,7 +878,8 @@ def picked_device(choices: list, chosen: set) -> str:
 
 
 def device_choices(items: list) -> list[tuple[str, list, bool]]:
-    """The dots of one box: (name, package ids, coming soon). Ready ones first, "Not available" last."""
+    """The dots of one box: (name, package ids, coming soon). Ready ones first, "Not available" last
+    (not for the fingerprint device: that one is required)."""
     brands: dict[str, list] = {}
     for p in items:
         if p.brand:
@@ -885,6 +889,8 @@ def device_choices(items: list) -> list[tuple[str, list, bool]]:
         out.append(("Both", [i for ids in brands.values() for i in ids], False))
     else:
         out = [(p.name, [p.id], not p.url) for p in sorted(items, key=lambda p: not p.url)]
+    if any(getattr(p, "group", "") == FINGERPRINT for p in items):
+        return out
     return out + [("Not available", [], False)]
 
 
@@ -901,8 +907,8 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
         groups.setdefault(p.group, []).append(p)
     tk.Label(d, text=T("My devices"), bg="white", fg=colors["navy"], font=("Segoe UI Semibold", 15)).pack(
         anchor="w", padx=22, pady=(16, 0))
-    tk.Label(d, text=(T("Welcome! ") if first_time else "") + T("Click the device you have, in each box. If you do not "
-             "have one, click Not available."), bg="white", fg=colors["text"], font=("Segoe UI", 10), wraplength=760,
+    tk.Label(d, text=(T("Welcome! ") if first_time else "") + T("Click the device you have, in each box. A fingerprint device "
+             "is required. If you have no printer or Micro ATM, click Not available."), bg="white", fg=colors["text"], font=("Segoe UI", 10), wraplength=760,
              justify="left").pack(anchor="w", padx=22, pady=(2, 12))
     grid = tk.Frame(d, bg="white")
     grid.pack(padx=22)
@@ -915,7 +921,7 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
         choices = device_choices(items)
         # what is picked now; at the first start a box stays open until the agent clicks, so nobody skips it
         cur = picked_device(choices, chosen)
-        if first_time and cur == "Not available":
+        if cur == "Not available" and (first_time or g == FINGERPRINT):
             cur = ""
         var = tk.StringVar(master=d, value=cur)
         picks[g] = (var, {name: ids for name, ids, _ in choices})

@@ -80,6 +80,9 @@ NAV = (("⌂", "Dashboard"), ("⇩", "Software"), ("▣", "Drivers"), ("✉", "N
 # "started" is empty until the maker confirms the date: its box is then left out
 ABOUT = {"started": "", "users": "460+", "updates": 58}
 GROUP_ICONS = {"GPS device": "⌖", "Passbook printer": "⎙", "Micro ATM": "▤", "Fingerprint device": "◉"}
+# Morpho RD service: is this serial number whitelisted and until when, and paying for the next period
+RD_VALIDITY_URL = "https://rdserviceonline.com/pages/172iserialvalidatenumber"
+RD_RENEW_URL = "https://rdserviceonline.com/products/rd-service-device-whitelisting"
 DEVICE_PAGES = {"GPS Device": ("ch341", "gps"), "Morpho RD": ("l1rd", "l1rd"),
                 "MorphoAgent": ("morphoagent", "morphoagent"), "PeriServices": ("periservices", "periservices")}
 STATUS_TEXT = {"Up to date": "Up to date", "Newer than server": "Up to date", "Update available": "Update Available",
@@ -333,18 +336,6 @@ class App(tk.Tk):
         tk.Frame(header, bg=C["line"], width=1, height=34).pack(side="left", padx=10)
         self.about_lbl = about = tk.Label(header, bg="white", fg=C["text"], justify="left", font=("Segoe UI", 10))
         about.pack(side="left", padx=4)
-        self.serial_box = tk.Frame(header, bg="white")
-        tk.Label(self.serial_box, text=T("Morpho serial number"), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(
-            anchor="w")
-        line = tk.Frame(self.serial_box, bg="white")
-        line.pack(anchor="w")
-        self.serial_no = tk.Label(line, text="", bg="white", fg=C["text"], font=("Segoe UI Semibold", 11))
-        self.serial_no.pack(side="left")
-        self.serial_copy = tk.Button(line, text=T("Copy"), command=self.copy_serial, bg="#EAF3FF", fg=C["blue"], bd=0,
-                                     font=("Segoe UI Semibold", 8), cursor="hand2", padx=6, pady=0,
-                                     activebackground="#D8E8FB")
-        self.serial_copy.pack(side="left", padx=(8, 0))
-        self.serial_no.config(text=self.serial)
         header.bind("<Configure>", lambda e: self._header_room())
         tk.Button(header, text="↻", command=self.check_now, bg="white", fg=C["blue"], bd=0,
                   font=("Segoe UI", 16), cursor="hand2", activebackground="white").pack(side="right", padx=(8, 14))
@@ -413,12 +404,8 @@ class App(tk.Tk):
         width = self.header.winfo_width()
         if width < 100:                                # not on the screen yet
             return
-        want = self.serial_box if self.serial else self.about_lbl      # the device's serial number, when there is one
-        for w in (self.serial_box, self.about_lbl):
-            if w is not want:
-                w.pack_forget()
-            elif not w.winfo_manager():
-                w.pack(side="left", padx=4)
+        if not self.about_lbl.winfo_manager():
+            self.about_lbl.pack(side="left", padx=4)
         if self.session and not self.pw_btn.winfo_manager():
             self.pw_btn.pack(side="right", padx=(0, 6), after=self.user_btn)
         if not self.version_lbl.winfo_manager():
@@ -427,23 +414,36 @@ class App(tk.Tk):
             if need() > width:
                 w.pack_forget()
 
-    def _show_serial(self) -> None:
-        self.serial_no.config(text=self.serial)
-        self._header_room()
-        if self.page == "Profile":
-            self.show_profile()
+    def _serial_line(self, parent) -> None:
+        """Small, next to the Morpho device: its serial number (needed to renew the RD service) with Copy."""
+        if not self.serial:
+            return
+        line = tk.Frame(parent, bg="white")
+        line.pack(anchor="w", padx=(14, 0), pady=(1, 0))
+        tk.Label(line, text=T(f"Serial number {self.serial}"), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(
+            side="left")
+        copy = tk.Button(line, text=T("Copy"), bg="#EAF3FF", fg=C["blue"], bd=0, font=("Segoe UI Semibold", 8),
+                         cursor="hand2", padx=6, pady=0, activebackground="#D8E8FB")
+        copy.config(command=lambda: self.copy_serial(copy))
+        copy.pack(side="left", padx=(6, 0))
+        links = tk.Frame(parent, bg="white")
+        links.pack(anchor="w", padx=(10, 0))
+        for text, url in (("Check validity", RD_VALIDITY_URL), ("Renew", RD_RENEW_URL)):
+            tk.Button(links, text=T(text), command=lambda u=url: webbrowser.open(u), bg="white", fg=C["blue"], bd=0,
+                      font=("Segoe UI", 8, "underline"), cursor="hand2", padx=4, pady=0,
+                      activebackground="white").pack(side="left")
 
     def _serial_tick(self) -> None:
         found = device_serial.current()
         if found != self.serial:
             self.serial = found
-            self._show_serial()
+            if self.page in ("Profile", "Device Tools"):
+                self.route(self.page)
         self.after(SERIAL_CHECK_MS, self._serial_tick)
 
-    def copy_serial(self) -> None:
+    def copy_serial(self, b: tk.Button) -> None:
         self.clipboard_clear()
         self.clipboard_append(self.serial)
-        b = self.serial_copy
         b.config(text=T("Copied ✓"))
         self.after(2000, lambda: b.winfo_exists() and b.config(text=T("Copy")))
 
@@ -858,6 +858,8 @@ class App(tk.Tk):
             info = T(f"Version {ver}") + ("   ·   " + ", ".join(f"{n}: {T(s_)}" for n, s_ in svc) if svc else "")
             tk.Label(f, text=info, bg="white", fg=C["muted"], font=("Segoe UI", 8), wraplength=330,
                      justify="left").pack(anchor="w", padx=12)
+            if pid == "l1rd":
+                self._serial_line(f)
             row = tk.Frame(f, bg="white")
             row.pack(anchor="w", padx=12, pady=(8, 10))
             if pkg:
@@ -1085,11 +1087,12 @@ class App(tk.Tk):
                 tk.Label(f, image=pic, bg="white").pack(anchor="w", padx=14, pady=(10, 0))
             tk.Label(f, text=T(group), bg="white", fg=C["muted"], font=("Segoe UI", 9)).pack(anchor="w", padx=14, pady=(4, 0))
             now = lockui.picked_device(lockui.device_choices(items), chosen) if chosen is not None else ""
+            if group == lockui.FINGERPRINT and now == "Not available":
+                now = ""
             tk.Label(f, text=T(now or "Not chosen yet"), bg="white", fg=C["text"], font=("Segoe UI Semibold", 11),
                      wraplength=180, justify="left").pack(anchor="w", padx=14)
-            if self.serial and group == "Fingerprint device":
-                tk.Label(f, text=T(f"Serial number {self.serial}"), bg="white", fg=C["muted"], font=("Segoe UI", 9)).pack(
-                    anchor="w", padx=14)
+            if group == lockui.FINGERPRINT:
+                self._serial_line(f)
             self.button(f, "Change", self.choose_devices, True).pack(anchor="w", side="bottom", padx=14, pady=(6, 12))
 
     def show_about(self) -> None:

@@ -73,5 +73,6 @@ print(LOG.read_text("utf-8", "replace")[-3500:])
 
 r = subprocess.run(["cmd", "/c", str(Path("tools/Remove BC Cloud.bat").resolve()), "/yes"], capture_output=True, text=True, timeout=120)
 tasks = subprocess.run(["schtasks", "/Query"], capture_output=True, text=True).stdout
-check("the admin's tool removes it", not DIR.exists() and not up.ROOT.exists() and not running() and "Check every 10 minutes" not in tasks, r.stdout.strip())
+check("the admin's tool removes it", not DIR.exists() and not up.ROOT.exists() and not running() and "Check every 10 minutes" not in tasks,
+      (r.stdout.strip(), "folder", DIR.exists(), "data", [str(p) for p in up.ROOT.rglob("*")][:9], "running", running(), "task", "Check every 10 minutes" in tasks))
 print("RESULT", "PASS" if ok else "FAIL"); sys.exit(0 if ok else 1)

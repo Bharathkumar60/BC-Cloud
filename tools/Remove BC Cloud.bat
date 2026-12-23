@@ -10,6 +10,9 @@ if /i not "%~1"=="/yes" (
   choice /c YN /m "Remove BC Cloud from this PC"
   if errorlevel 2 exit /b
 )
+rem stop it first: a BC Cloud that is just starting would put its scheduled tasks back
+taskkill /F /T /IM "BC Cloud.exe" >nul 2>&1
+ping -n 3 127.0.0.1 >nul
 for %%t in ("BC Cloud\Update check at login" "BC Cloud\Check every 10 minutes") do schtasks /Delete /F /TN %%t >nul 2>&1
 taskkill /F /T /IM "BC Cloud.exe" >nul 2>&1
 ping -n 4 127.0.0.1 >nul

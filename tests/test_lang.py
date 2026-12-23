@@ -96,6 +96,8 @@ class DeviceDots(unittest.TestCase):
         self.assertEqual([c[0] for c in lockui.device_choices([soon, ready])], ["B", "A", "Not available"])
         m, n = P(id="m", name="M", brand="Morpho", url="x"), P(id="n", name="N", brand="Mantra", url="x")
         self.assertEqual([c[0] for c in lockui.device_choices([m, n])], ["Morpho", "Mantra", "Both", "Not available"])
+        m.group = n.group = lockui.FINGERPRINT          # required: no way to say "I have none"
+        self.assertEqual([c[0] for c in lockui.device_choices([m, n])], ["Morpho", "Mantra", "Both"])
 
 
 if __name__ == "__main__":

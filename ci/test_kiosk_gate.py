@@ -146,7 +146,7 @@ def run():
     s = pump(lambda: opened, 60)
     check(s, f"both started, then opened after {s} s")
     check(opened == [True] and win.state(PERI) == sw.RUNNING and win.state(RD) == sw.RUNNING, "both run")
-    check(box() is None, "the window is gone")
+    check(pump(lambda: box() is None, 3), "the window is gone")       # closed by the main loop
     # 5. cannot be started
     sc("config", PERI, "start=", "disabled")
     stop(PERI)
@@ -171,15 +171,15 @@ def run():
     if app.overlay:
         app.overlay.destroy()
         app.overlay = None
-    app.route("Dashboard")
     app.session = auth.Session("t", "1A680001", "Ravi Kumar", "SBI")
     app._show_user()
+    app.route("Profile")
     shot("serial-english")
     app.set_language("te")
     shot("serial-telugu")
     app.geometry("900x560")
     shot("serial-small-window")
-    button(app.header, lang.T("Copy")).invoke()
+    button(app.content, lang.T("Copy")).invoke()
     check(app.clipboard_get() == "2325I007910", "Copy puts the serial number on the clipboard")
 
 

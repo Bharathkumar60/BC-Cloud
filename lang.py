@@ -214,8 +214,8 @@ TELUGU = {
     "On this PC": "ఈ PC లో ఉన్నది",
     "SBI Kiosk opens only after PeriServices and the fingerprint service are running. BC Cloud starts them for you.":
         "PeriServices, ఫింగర్ ప్రింట్ సర్వీస్ పనిచేస్తుంటేనే SBI Kiosk ఓపెన్ అవుతుంది. BC Cloud వాటిని తానే స్టార్ట్ చేస్తుంది.",
-    "The serial number of your Morpho device is at the top, with a Copy button.":
-        "మీ Morpho డివైజ్ సీరియల్ నంబర్ పైన కనిపిస్తుంది, పక్కన కాపీ బటన్ ఉంది.",
+    "Profile shows the serial number of your Morpho device, with a Copy button.":
+        "మీ Morpho డివైజ్ సీరియల్ నంబర్ ప్రొఫైల్ లో కనిపిస్తుంది, పక్కన కాపీ బటన్ ఉంది.",
     "Scrolling messages now have a Skip button after the text has run 2 times.":
         "స్క్రోలింగ్ మెసేజ్ 2 సార్లు తిరిగిన తర్వాత Skip బటన్ వస్తుంది.",
     "Telugu / English button at the top, next to the bell. Change it at any time.":
@@ -306,8 +306,10 @@ TELUGU = {
     "Log out of BC Cloud on this PC?": "ఈ PC లో BC Cloud నుంచి లాగ్ అవుట్ అవ్వాలా?",
     # my devices
     "Welcome! ": "స్వాగతం! ",
-    "Click the device you have, in each box. If you do not have one, click Not available.":
-        "ప్రతి బాక్స్ లో మీ దగ్గర ఉన్న డివైజ్ మీద క్లిక్ చేయండి. లేకపోతే 'నా దగ్గర లేదు' మీద క్లిక్ చేయండి.",
+    "Click the device you have, in each box. A fingerprint device is required. If you have no printer or Micro ATM, "
+    "click Not available.":
+        "ప్రతి బాక్స్ లో మీ దగ్గర ఉన్న డివైజ్ మీద క్లిక్ చేయండి. ఫింగర్ ప్రింట్ డివైజ్ తప్పనిసరి. "
+        "ప్రింటర్, మైక్రో ATM లేకపోతే 'నా దగ్గర లేదు' క్లిక్ చేయండి.",
     "Not available": "నా దగ్గర లేదు",
     "Both": "రెండూ",
     "(Coming soon)": "(త్వరలో వస్తుంది)",
@@ -398,7 +400,8 @@ TELUGU = {
     "Install now": "ఇప్పుడే ఇన్ స్టాల్ చేయండి",
     "Open anyway": "అలాగే ఓపెన్ చేయండి",
     # Morpho serial number at the top
-    "Morpho serial number": "Morpho సీరియల్ నంబర్",
+    "Check validity": "వ్యాలిడిటీ చూడు",
+    "Renew": "రెన్యువల్",
     "Copy": "కాపీ",
     "Copied ✓": "కాపీ అయింది ✓",
     # BC Cloud's own update, clock icon

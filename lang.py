@@ -184,7 +184,6 @@ TELUGU = {
     "Your details and your devices": "మీ వివరాలు, మీ డివైజ్ లు",
     "Not logged in": "లాగిన్ అవ్వలేదు",
     "KO code": "KO కోడ్",
-    "Bank": "బ్యాంక్",
     "Phone number": "ఫోన్ నంబర్",
     "District": "జిల్లా",
     "Region": "రీజియన్",

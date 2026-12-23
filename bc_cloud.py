@@ -1003,18 +1003,18 @@ class App(tk.Tk):
         who.pack(side="left", fill="x", expand=True)
         tk.Label(who, text=(s.name or s.user_id) if s else T("Not logged in"), bg="white", fg=C["text"], anchor="w",
                  font=("Segoe UI Semibold", 15)).pack(fill="x")
-        tk.Label(who, text=f"{s.user_id}  ·  {self.bank_name()}" if s else "", bg="white", fg=C["muted"], anchor="w",
+        tk.Label(who, text=f"{T('KO code')} {s.user_id}  ·  {self.bank_name()}" if s else "", bg="white", fg=C["muted"], anchor="w",
                  font=("Segoe UI", 10)).pack(fill="x")
         if s:
             self.button(top, "Log out", self.logout, False).pack(side="right", padx=(0, 14))
             self.button(top, "Change password", self.change_password, False).pack(side="right", padx=8)
-        facts = [("KO code", s.user_id), ("Bank", self.bank_name()), ("Phone number", s.mobile), ("District", s.district),
+        facts = [("Phone number", s.mobile), ("District", s.district),
                  ("Region", s.region), ("This PC", auth.pc_name())] if s else []
         info = self.card(pady=6)
         for i, (label, value) in enumerate(f for f in facts if f[1]):
             box = tk.Frame(info, bg="white")
-            box.grid(row=i // 3, column=i % 3, sticky="nsew", padx=16, pady=5)
-            info.grid_columnconfigure(i % 3, weight=1, uniform="fact")
+            box.grid(row=0, column=i, sticky="nsew", padx=16, pady=5)
+            info.grid_columnconfigure(i, weight=1, uniform="fact")
             tk.Label(box, text=T(label), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(anchor="w")
             tk.Label(box, text=value, bg="white", fg=C["text"], font=("Segoe UI Semibold", 11)).pack(anchor="w")
         tk.Label(self.content, text=T("My devices"), bg=C["bg"], fg=C["text"], font=("Segoe UI Semibold", 13)).pack(

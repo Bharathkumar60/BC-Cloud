@@ -306,3 +306,20 @@ class ChildEnv(unittest.TestCase):
         self.assertNotIn("_PYI_APPLICATION_HOME_DIR", env)
         self.assertNotIn("_MEIPASS2", env)
         self.assertEqual(env["PATH"], "p")
+
+
+class InstallerBusy(unittest.TestCase):
+    def test_1618_waits_and_tries_again(self):
+        codes = [1618, 1618, 0]
+        with mock.patch.object(up, "run", lambda c, t, **k: codes.pop(0)), mock.patch.object(up.time, "sleep", lambda s: None):
+            self.assertEqual(up.run_waiting(["msiexec.exe"], 5), 0)
+
+    def test_1618_gives_up_after_the_wait(self):
+        clock = [0.0]
+
+        def tick():
+            clock[0] += 120
+            return clock[0]
+        with mock.patch.object(up, "run", lambda c, t, **k: 1618), mock.patch.object(up.time, "sleep", lambda s: None), \
+                mock.patch.object(up.time, "monotonic", tick):
+            self.assertEqual(up.run_waiting(["msiexec.exe"], 5), 1618)

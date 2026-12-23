@@ -14,13 +14,14 @@ env:
 jobs:
   as-is:
     runs-on: windows-latest
+    timeout-minutes: 40
     steps:
       - name: Install and uninstall each package as BC Cloud does today
         shell: powershell
         run: |
           function Windows($t) {
             Start-Sleep -Seconds 40
-            $w = Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { "$($_.ProcessName) [$($_.MainWindowTitle)]" }
+            $w = Get-Process | Where-Object { $_.MainWindowTitle -and $_.MainWindowTitle -notmatch 'hosted-compute-agent' } | ForEach-Object { "$($_.ProcessName) [$($_.MainWindowTitle)]" }
             $left = Get-Process -Name InnaITAPI,MFS100Driver,msiexec,DPInst,unins000,_iu14D2N -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessName }
             Write-Output "RESULT $t | windows: $($w -join '; ') | installer processes still running: $($left -join ', ')"
           }
@@ -28,9 +29,11 @@ jobs:
           foreach ($f in 'v1.0.2/Windows_L1RDService-HTTPs-LocalHost.1.exe','sbi-2026-12-21/MantraL1RDService.exe','v1.0.3/MorphoAgentSetupUpdater.exe') {
             $n = Split-Path $f -Leaf
             Invoke-WebRequest "$env:REL/$f" -OutFile $n
-            $p = Start-Process ".\$n" -ArgumentList $S -PassThru -Wait
+            $p = Start-Process ".\$n" -ArgumentList $S -PassThru
+            $null = $p.Handle
+            $p.WaitForExit(900000) | Out-Null
             Windows "install $n exit $($p.ExitCode)"
-            Get-Process -Name InnaITAPI -ErrorAction SilentlyContinue | Stop-Process -Force
+            Get-Process -Name InnaITAPI,MFS100Driver -ErrorAction SilentlyContinue | Stop-Process -Force
           }
           $u = Get-ChildItem HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall, HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall |
                Get-ItemProperty | Where-Object { $_.DisplayName -match 'Morpho|IDEMIA|L1|Mantra|Biometric|MFS|IriShield|Inspira|NEC' }
@@ -39,12 +42,15 @@ jobs:
             $cmd = $a.UninstallString
             if ($cmd -match 'unins\d{3}\.exe') {
               $exe = ($cmd -replace '^"([^"]+)".*$', '$1')
-              $p = Start-Process $exe -ArgumentList $S -PassThru -Wait
+              $p = Start-Process $exe -ArgumentList $S -PassThru
+              $null = $p.Handle
+              $p.WaitForExit(600000) | Out-Null
               Windows "uninstall $($a.DisplayName) exit $($p.ExitCode)"
             }
           }
   wrapper:
     runs-on: windows-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Install MorphoAgent through the BC Cloud script
@@ -61,8 +67,8 @@ jobs:
           Pop-Location
           Write-Output "script exit $rc"
           Start-Sleep -Seconds 40
-          $w = Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { "$($_.ProcessName) [$($_.MainWindowTitle)]" }
-          $left = Get-Process -Name InnaITAPI,MFS100Driver,msiexec,DPInst -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessName }
+          $w = Get-Process | Where-Object { $_.MainWindowTitle -and $_.MainWindowTitle -notmatch 'hosted-compute-agent' } | ForEach-Object { "$($_.ProcessName) [$($_.MainWindowTitle)]" }
+          $left = Get-Process -Name InnaITAPI,MFS100Driver,DPInst -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessName }
           Write-Output "RESULT wrapper | windows: $($w -join '; ') | installer processes still running: $($left -join ', ')"
           $u = Get-ChildItem HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall, HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall |
                Get-ItemProperty | Where-Object { $_.DisplayName -match 'Morpho|Biometric|MFS|Inspira' }
@@ -70,7 +76,11 @@ jobs:
           if ($rc -ne 0) { throw "install.ps1 exit $rc" }
           if ($left -contains 'InnaITAPI') { throw "SDK wizard still open" }
           if (-not ($u | Where-Object { $_.DisplayName -match 'Morpho' })) { throw "MorphoAgent not installed" }
-          if (-not ($u | Where-Object { $_.DisplayName -match 'Biometric' })) { throw "Biometric Common SDK not installed" }
+          if ($w) { throw "a window is open: $($w -join '; ')" }
+          if ($u | Where-Object { $_.DisplayName -match 'Biometric' }) { throw "Biometric Common SDK was installed" }
+          $svc = Get-Service MORPHO_Agent_Service -ErrorAction SilentlyContinue
+          Write-Output "SERVICE $($svc.Status)"
+          if (-not $svc -or $svc.Status -ne 'Running') { throw "MORPHO_Agent_Service not running" }
           Compress-Archive -Path pkg\* -DestinationPath MorphoAgent-1.11.23.616-silent.zip
           Write-Output "ZIP $((Get-FileHash MorphoAgent-1.11.23.616-silent.zip).Hash.ToLower()) $((Get-Item MorphoAgent-1.11.23.616-silent.zip).Length)"
       - if: inputs.publish == 'true'
@@ -81,3 +91,30 @@ jobs:
           target_commitish: main
           files: MorphoAgent-1.11.23.616-silent.zip
           make_latest: "false"
+  via-updater:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install MorphoAgent with BC Cloud's own updater and this branch's update list
+        shell: powershell
+        run: |
+          @'
+          import json, logging, sys, updater as up
+          logging.basicConfig(level=logging.INFO, stream=sys.stdout)
+          m = json.load(open("config/manifest-v2.json", encoding="utf-8"))
+          pkg = up.Package.from_dict(next(p for p in m["packages"] if p["id"] == "morphoagent"))
+          r = up.update_package(pkg, report=lambda s: print("REPORT", s))
+          print("RESULT", r.ok, r.message)
+          sys.exit(0 if r.ok else 1)
+          '@ | Set-Content t.py
+          python t.py
+          if ($LASTEXITCODE -ne 0) { throw "update_package failed" }
+          Get-Content "C:\ProgramData\BC Cloud\logs\morphoagent-install.log" -ErrorAction SilentlyContinue
+          $w = Get-Process | Where-Object { $_.MainWindowTitle -and $_.MainWindowTitle -notmatch 'hosted-compute-agent' } | ForEach-Object { "$($_.ProcessName) [$($_.MainWindowTitle)]" }
+          $left = Get-Process -Name InnaITAPI,MFS100Driver,DPInst -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessName }
+          Write-Output "WINDOWS: $($w -join '; ') | LEFT: $($left -join ', ')"
+          if ($w -or $left) { throw "something is still open" }

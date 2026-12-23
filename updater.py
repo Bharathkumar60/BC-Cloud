@@ -841,7 +841,7 @@ def remove_app(app: "InstalledApp", pkg: Package) -> int:
                 except OSError as e:
                     log.warning("backup %s: %s", cached, e)
                 msi_strip_selfreg(cached)
-    rc = run(cmd, UNINSTALL_TIMEOUT)
+    rc = run_waiting(cmd, UNINSTALL_TIMEOUT)
     if rc == 1603 and code:
         time.sleep(5)
         rc = run(["msiexec.exe", "/x", code, "/passive", "/norestart",
@@ -954,6 +954,25 @@ def run(cmd: list[str], timeout: int, cwd: Optional[Path] = None, output: Option
     finally:
         if out:
             out.close()
+
+
+MSI_BUSY = 1618                                   # another Windows Installer run is in progress
+MSI_BUSY_WAIT = 10 * 60
+
+
+def run_waiting(cmd: list[str], timeout: int, report: Callable[[str], None] = lambda s: None,
+                cwd: Optional[Path] = None, output: Optional[Path] = None) -> int:
+    """run(), but when Windows Installer is busy with something else (1618), wait and try again
+    for up to 10 minutes instead of failing the package."""
+    kw = {k: v for k, v in (("cwd", cwd), ("output", output)) if v is not None}
+    rc = run(cmd, timeout, **kw)
+    end = time.monotonic() + MSI_BUSY_WAIT
+    while rc == MSI_BUSY and time.monotonic() < end:
+        log.info("Windows Installer is busy (1618), waiting")
+        report("Waiting for another installation to finish")
+        time.sleep(30)
+        rc = run(cmd, timeout, **kw)
+    return rc
 
 
 def _bundled_machine_config() -> Path:
@@ -1116,7 +1135,7 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
             out_log = LOGS / f"{pkg.id}-install.log"
             if any("powershell" in a.lower() for a in pkg.install_cmd[:1]):
                 repair_dotnet_config()
-            rc = run(list(pkg.install_cmd), INSTALL_TIMEOUT, cwd=folder, output=out_log)
+            rc = run_waiting(list(pkg.install_cmd), INSTALL_TIMEOUT, report, cwd=folder, output=out_log)
             if rc in PS_HOST_FAILED:                 # give it a real console via cmd.exe and try once more
                 if repair_dotnet_config():
                     rc = run(list(pkg.install_cmd), INSTALL_TIMEOUT, cwd=folder, output=out_log)
@@ -1131,7 +1150,7 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
                         installer = fixed
                 except OSError as e:
                     log.warning("copy %s: %s", installer, e)
-            rc = run(install_command(installer, pkg, LOGS / f"{pkg.id}-install.log"), INSTALL_TIMEOUT)
+            rc = run_waiting(install_command(installer, pkg, LOGS / f"{pkg.id}-install.log"), INSTALL_TIMEOUT, report)
             if rc == 1603 and pkg.kind() == "msi":
                 # Some older installers only work with their progress window shown: retry once.
                 report("Retrying installation")

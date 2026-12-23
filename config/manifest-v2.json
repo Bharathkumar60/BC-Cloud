@@ -99,10 +99,9 @@
         "common"
       ],
       "version": "1.11.23.616",
-      "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/v1.0.3/MorphoAgentSetupUpdater.exe",
-      "sha256": "2ad405f9250f60a726c4377db27465272a6c9fbf0f5b91a45624079bb7ab1a4f",
-      "installer_type": "inno",
-      "silent_args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
+      "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/morphoagent-1.11.23.616-silent/MorphoAgent-1.11.23.616-silent.zip",
+      "sha256": "c7ecd106014e522e65e602e6e9ab0d0d5ea263c54628aeb7219d8425987081ac",
+      "installer_type": "zip",
       "match": [
         "Morpho\\s*Agent"
       ],
@@ -112,7 +111,16 @@
       "required": false,
       "group": "Fingerprint device",
       "brand": "Morpho",
-      "default_on": true
+      "default_on": true,
+      "install_cmd": [
+        "powershell.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "install.ps1"
+      ],
+      "notes": "Vendor MorphoAgentSetupUpdater.exe 1.11.23.616 with packages/morphoagent/install.ps1: runs the setup on a hidden desktop (its Install.bat command window, the Precision 'Biometric Common SDK' wizard and any Visual C++ prompt from the MFS100 driver stay off the CSP's screen), closes the SDK wizard, and closes leftovers so the next MSI does not get 1618."
     },
     {
       "id": "periservices",

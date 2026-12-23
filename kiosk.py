@@ -92,37 +92,14 @@ def _grant_users(path: Path) -> None:
                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
-# sites whose location "Allow" survives the clean-up (the CSP answers the box once, not on every login)
-KEEP_LOCATION_FOR = ("sbi",)
-
-
-def _kept_location() -> dict:
-    """The browser's own stored location answers for SBI sites, from the profile about to be deleted."""
-    try:
-        pj = json.loads((PROFILE / "Default" / "Preferences").read_text("utf-8"))
-        ex = pj.get("profile", {}).get("content_settings", {}).get("exceptions", {})
-    except (OSError, ValueError, AttributeError):
-        return {}
-    out = {}
-    for kind, entries in (ex or {}).items():
-        if "geolocation" not in kind or not isinstance(entries, dict):
-            continue
-        keep = {pat: v for pat, v in entries.items()
-                if any(h in pat.split(",")[0].lower() for h in KEEP_LOCATION_FOR)}
-        if keep:
-            out[kind] = keep
-    return out
-
-
-def _seed_profile(keep: dict | None = None) -> None:
+def _seed_profile() -> None:
     """Fresh profile with background running, password saving and autofill switched off."""
     (PROFILE / "Default").mkdir(parents=True, exist_ok=True)
     (PROFILE / "Local State").write_text(json.dumps({"background_mode": {"enabled": False}}), "utf-8")
     prefs = {"credentials_enable_service": False, "credentials_enable_autosignin": False,
              "profile": {"password_manager_enabled": False,
                          # receipts and other windows the bank portal opens must never be stopped
-                         "default_content_setting_values": {"popups": 1},
-                         "content_settings": {"exceptions": keep or {}}},
+                         "default_content_setting_values": {"popups": 1}},
              "autofill": {"enabled": False, "profile_enabled": False, "credit_card_enabled": False},
              "browser": {"has_seen_welcome_page": True}, "translate": {"enabled": False}}
     (PROFILE / "Default" / "Preferences").write_text(json.dumps(prefs), "utf-8")
@@ -158,15 +135,11 @@ def clean() -> bool:
     if in_use():
         return False
     try:
-        keep = None
         if _used():
-            keep = _kept_location()
             shutil.rmtree(PROFILE, ignore_errors=True)
-            if keep:
-                up.log.info("kiosk window: location answer kept for %s", ", ".join(sorted({p for v in keep.values() for p in v})))
             up.log.info("kiosk window closed: its cookies and history were deleted")
         if not (PROFILE / "Default" / "Preferences").exists():
-            _seed_profile(keep)
+            _seed_profile()
             _grant_users(DIR)
         return True
     except OSError as e:

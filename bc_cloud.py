@@ -28,6 +28,7 @@ import msgviews
 import notifystyles
 import kiosk
 import desklinks
+import installguard
 import videomsg
 import svcwatch
 
@@ -865,6 +866,8 @@ class App(tk.Tk):
         """Every 30 s: once the SBI Kiosk window is closed, delete its cookies and history."""
         if load_kiosk_cfg() or kiosk.PROFILE.exists():
             threading.Thread(target=kiosk.clean, daemon=True).start()
+        if getattr(sys, "frozen", False):            # a deleted icon comes back within half a minute
+            threading.Thread(target=lambda: (make_shortcut(), make_quick_link_shortcuts()), daemon=True).start()
         self.after(30000, self._kiosk_tick)
 
     def open_link(self, url: str) -> None:
@@ -1490,7 +1493,7 @@ class App(tk.Tk):
 TASK_LOGON = r"BC Cloud\Update check at login"
 TASK_TIMER = r"BC Cloud\Check every 10 minutes"
 OLD_TASKS = (r"BC Cloud\Update check every 3 hours", r"BC Cloud\Check every 30 minutes")
-INSTALL_DIR = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "BC Cloud"
+INSTALL_DIR = installguard.INSTALL_DIR
 INSTALLED_EXE = INSTALL_DIR / "BC Cloud.exe"
 PUBLIC_DESKTOP = Path(os.environ.get("PUBLIC", r"C:\Users\Public")) / "Desktop"
 SHORTCUT = PUBLIC_DESKTOP / "BC Cloud.lnk"
@@ -1580,29 +1583,32 @@ def make_quick_link_shortcuts() -> None:
 
 
 def install_self() -> Path:
-    """Keep BC Cloud in C:\\Program Files\\BC Cloud (only administrators can delete it there; there is no
+    """Keep BC Cloud in C:\\Program Files\\BC Cloud (protected by installguard; there is no
     uninstaller) and put the desktop icon there. Returns the exe the scheduled checks should run."""
     cur = Path(sys.executable)
     if os.name != "nt" or not getattr(sys, "frozen", False):
         return cur
     try:
-        if cur.resolve() != INSTALLED_EXE.resolve() and not _same_file(cur, INSTALLED_EXE):
-            INSTALL_DIR.mkdir(parents=True, exist_ok=True)
-            tmp = INSTALLED_EXE.with_suffix(".new")
-            shutil.copy2(cur, tmp)
-            try:
-                os.replace(tmp, INSTALLED_EXE)
-            except PermissionError:
-                # that copy is running (e.g. a background check): move it aside, Windows allows this
-                old = INSTALLED_EXE.with_name(f"{INSTALLED_EXE.stem}.{int(time.time())}.old")
-                os.replace(INSTALLED_EXE, old)
-                os.replace(tmp, INSTALLED_EXE)
+        INSTALL_DIR.mkdir(parents=True, exist_ok=True)
+        with installguard.unlocked():                    # locked again (or for the first time) at the end
+            copied = cur.resolve() != INSTALLED_EXE.resolve() and not _same_file(cur, INSTALLED_EXE)
+            if copied:
+                tmp = INSTALLED_EXE.with_suffix(".new")
+                shutil.copy2(cur, tmp)
+                try:
+                    os.replace(tmp, INSTALLED_EXE)
+                except PermissionError:
+                    # that copy is running (e.g. a background check): move it aside, Windows allows this
+                    old = INSTALLED_EXE.with_name(f"{INSTALLED_EXE.stem}.{int(time.time())}.old")
+                    os.replace(INSTALLED_EXE, old)
+                    os.replace(tmp, INSTALLED_EXE)
+            for f in INSTALL_DIR.glob("*.old"):           # left by earlier swaps, free once they exited
+                try:
+                    f.unlink()
+                except OSError:
+                    pass
+        if copied:
             make_shortcut(force=True)
-        for f in INSTALL_DIR.glob("*.old"):           # left by earlier swaps, free once they exited
-            try:
-                f.unlink()
-            except OSError:
-                pass
     except OSError as e:
         up.log.warning("install to Program Files: %s", e)    # e.g. that copy is running right now
     make_shortcut()

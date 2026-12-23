@@ -4,7 +4,7 @@ usage: test_login_icons.py OLD.exe NEW.exe"""
 import os, shutil, subprocess, sys, time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import auth, desklinks, kiosk, updater as up
+import auth, desklinks, installguard, kiosk, updater as up
 
 OLD, NEW = Path(sys.argv[1]), Path(sys.argv[2])
 EXE = desklinks.APP_EXE
@@ -57,7 +57,7 @@ check("old version: icons without login (the bug)", wait(lambda: len(icons()) ==
 time.sleep(5); shutil.copy2(DESK / "SBI Kiosk.lnk", MINE / "old copy.lnk")
 
 # 2. update while nobody is logged in
-kill("BC Cloud.exe"); os.replace(EXE, EXE.with_suffix(".old")); shutil.copy2(NEW, EXE); start("--tray", "--after-update")
+kill("BC Cloud.exe"); installguard.unlock(); os.replace(EXE, EXE.with_suffix(".old")); shutil.copy2(NEW, EXE); start("--tray", "--after-update")
 check("after the update, not logged in: icons gone", wait(lambda: not icons(), 120), icons())
 check("BC Cloud's own icon stays", (DESK / "BC Cloud.lnk").exists())
 check("the agent's own shortcut stays", (DESK / "My bank.url").exists())
@@ -69,6 +69,8 @@ check("...and the bank page does not open", not kiosk.in_use())
 kill("BC Cloud.exe"); server(False); login(); start("--tray")
 check("logged in, server down: icons there", wait(lambda: len(icons()) == 3, 120), icons()); time.sleep(5); shot("desktop-logged-in")
 shutil.copy2(DESK / "SBI Kiosk.lnk", MINE / "new copy.lnk")
+(DESK / "SBI Kiosk.lnk").unlink(); (DESK / "BC Cloud.lnk").unlink()
+t = wait(lambda: len(icons()) == 3 and (DESK / "BC Cloud.lnk").exists(), 60); check("deleted icons come back by themselves", t, f"{t} s"); time.sleep(3)
 browsers(); click(DESK / "SBI Kiosk.lnk"); t = wait(kiosk.in_use, 60); check("SBI Kiosk opens", t, f"{t} s")
 browsers(); click(DESK / "SBI BC Portal.lnk"); t = wait(lambda: "sbibc.csccloud.in" in cmdlines(), 40); check("SBI BC Portal opens", t, f"{t} s")
 browsers(); click(DESK / "BC Cloud Website.lnk"); t = wait(lambda: "bccloud.in" in cmdlines(), 40); check("BC Cloud Website opens", t, f"{t} s")
@@ -78,7 +80,7 @@ kill("BC Cloud.exe"); browsers(); click(DESK / "SBI Kiosk.lnk"); t = wait(kiosk.
 check("BC Cloud closed: click starts it and SBI Kiosk opens", t and running(), f"{t} s")
 
 # 5. BC Cloud cannot start at all: still opens for a logged-in CSP
-kill("BC Cloud.exe"); browsers(); os.replace(EXE, EXE.with_suffix(".away"))
+kill("BC Cloud.exe"); browsers(); installguard.unlock(); os.replace(EXE, EXE.with_suffix(".away"))
 click(DESK / "SBI Kiosk.lnk"); t = wait(kiosk.in_use, 120); check("BC Cloud broken: SBI Kiosk still opens", t, f"{t} s")
 kill("BC Cloud.exe"); os.replace(EXE.with_suffix(".away"), EXE); browsers()
 
@@ -93,7 +95,7 @@ kill("BC Cloud.exe"); browsers()
 for t in ("Update check at login", "Check every 10 minutes"):
     subprocess.run(["schtasks", "/Delete", "/F", "/TN", "BC Cloud\\" + t], capture_output=True)
 shutil.copy2(up.LOGS / "bc_cloud.log", "bc_cloud.log")
-shutil.rmtree(EXE.parent, ignore_errors=True); shutil.rmtree(up.ROOT, ignore_errors=True)
+installguard.unlock(); shutil.rmtree(EXE.parent, ignore_errors=True); shutil.rmtree(up.ROOT, ignore_errors=True)
 raw = (MINE / "new copy.lnk").read_bytes().replace(b"\0", b"").lower()
 check("copy holds no bank address", b"http" not in raw and b"sbi.bank" not in raw)
 click(MINE / "new copy.lnk"); time.sleep(20)

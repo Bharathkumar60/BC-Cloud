@@ -4,7 +4,7 @@ a = Analysis(
     datas=[("config/manifest-v2.json", "."), ("BC_Cloud.ico", "."), ("bc_cloud_logo.png", "."), ("netfx_machine.config", "."),
            ("link_bc.png", "."), ("link_b.png", "."), ("link_sbikiosk.png", "."),
            ("link_bc.ico", "."), ("link_b.ico", "."), ("link_sbikiosk.ico", ".")],
-    hiddenimports=["updater", "tools", "auth", "lockui", "kiosk", "desklinks", "videomsg", "notifystyles", "svcwatch", "PIL.Image", "PIL.ImageTk", "certifi", "pystray", "pystray._win32"],
+    hiddenimports=["updater", "tools", "auth", "lockui", "kiosk", "desklinks", "installguard", "videomsg", "notifystyles", "svcwatch", "PIL.Image", "PIL.ImageTk", "certifi", "pystray", "pystray._win32"],
 )
 pyz = PYZ(a.pure)
 exe = EXE(

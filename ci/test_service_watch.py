@@ -97,6 +97,18 @@ for n in healthy:
     check(t is not None, f"{n} runs again by itself after {t and round(t, 1)} s")
     tries = log_count(f"service {n} was stopped: starting it")
     check(tries >= 1, f"it was BC Cloud that started {n} (tries in its log: {tries})")
+for n in names:
+    if n in healthy:
+        continue                                  # e.g. Idemia: stays "starting" until a device is plugged in
+    print(f"{n}: state now {win.state(n)}", flush=True)
+    subprocess.run(["taskkill", "/F", "/FI", f"SERVICES eq {n}"], capture_output=True)
+    check(wait_state(n, sw.STOPPED, 20) is not None, f"{n} is stopped (its program was ended)")
+    t = time.time()
+    while win.state(n) not in (sw.START_PENDING, sw.RUNNING) and time.time() - t < 60:
+        time.sleep(0.25)
+    check(win.state(n) in (sw.START_PENDING, sw.RUNNING),
+          f"{n} is started again after {time.time() - t:.1f} s (state {win.state(n)})")
+    check(log_count(f"service {n} was stopped: starting it") >= 1, f"it was BC Cloud that started {n}")
 new = windows() - before
 check(not new, f"no new window on the screen: {new or 'none'}")
 

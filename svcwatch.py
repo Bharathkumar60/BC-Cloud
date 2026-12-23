@@ -40,7 +40,6 @@ MORPHO = ("l1rd", "morphoagent")
 STOPPED, START_PENDING, RUNNING = 1, 2, 4
 DISABLED = 4
 ERROR_ALREADY_RUNNING = 1056
-ERROR_NOT_FOUND = 1060
 
 
 def wanted_services(manifest, statuses: dict, chosen: set | None) -> list[tuple[str, str]]:

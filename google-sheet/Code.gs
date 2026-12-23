@@ -8,7 +8,9 @@
  *       Agent changed PC -> clear the PC ID cell (menu: BC Cloud > Reset PC for selected rows)
  *       New password     -> type it in the Password cell (the old login stops working)
  *   - Messages tab: Date, Title, Message, Poster link, Show (YES/NO). Every BC Cloud shows
- *     rows with Show = YES under the bell icon and pops up new ones once.
+ *     rows with Show = YES under the bell icon and pops up new ones once. "Send to" says who gets it:
+ *       empty = every CSP; "CSP: id, id"; "ADMIN: id, id" (the admin's own test IDs);
+ *       "DISTRICT: a | b"; "REGION: a | b" (from the District / Region columns of the Agents tab).
  *
  * Admin page: https://bharathkumar60.github.io/BC-Cloud/admin.html (log in with ADMIN_USER /
  * ADMIN_PASS from Project Settings > Script properties; run setupAdmin once to create them).
@@ -18,7 +20,7 @@
  */
 
 var AGENT_COLS = ['User ID', 'Password', 'Status', 'PC ID', 'PC Name', 'Last Seen', 'BC Cloud Version'];
-var MSG_HEADERS = ['Date', 'Title', 'Message', 'Poster link', 'Show', 'Video link'];
+var MSG_HEADERS = ['Date', 'Title', 'Message', 'Poster link', 'Show', 'Video link', 'Send to'];
 var MAX_FAILS = 10;               // wrong passwords per User ID per 15 minutes
 
 // ------------------------------------------------------------------ menu
@@ -74,11 +76,13 @@ function layout_(sh) {
   }
   if (!hdr) hdr = 1;
   var heads = sh.getRange(hdr, 1, 1, lastCol).getDisplayValues()[0];
-  var col = { header: hdr, name: 0, csp: 0, mobile: 0, bank: 0, place: [] };
+  var col = { header: hdr, name: 0, csp: 0, mobile: 0, bank: 0, district: 0, region: 0, place: [] };
   AGENT_COLS.forEach(function (h) { col[h] = 0; });
   heads.forEach(function (h, i) {
     var k = norm_(h);
     if (/district|mandal|village|city|town|state|location|place|address|branch/.test(k) && col.place.length < 3) col.place.push(i + 1);
+    if (!col.district && /^(district|dist)(name)?$/.test(k)) col.district = i + 1;
+    if (!col.region && /^(region|rbo)(name)?$/.test(k)) col.region = i + 1;
     AGENT_COLS.forEach(function (want) { if (!col[want] && k === norm_(want)) col[want] = i + 1; });
     if (!col.mobile && (k.indexOf('mobile') >= 0 || k.indexOf('phone') >= 0 || k.indexOf('contact') >= 0)) col.mobile = i + 1;
     else if (!col.bank && k.indexOf('bank') >= 0) col.bank = i + 1;
@@ -224,7 +228,7 @@ function touch_(a, version, extra) {
 function messages_() {
   var m = SpreadsheetApp.getActive().getSheetByName('Messages');
   if (!m || m.getLastRow() < 2) return [];
-  var rows = m.getRange(2, 1, m.getLastRow() - 1, 6).getValues(), out = [];
+  var rows = m.getRange(2, 1, m.getLastRow() - 1, 7).getValues(), out = [];
   rows.forEach(function (r, i) {
     if (String(r[4]).trim().toUpperCase() !== 'YES' || (!r[2] && !r[3] && !r[1] && !r[5])) return;
     var img = String(r[3] || '').trim(), mm = /\/d\/([A-Za-z0-9_-]{20,})|[?&]id=([A-Za-z0-9_-]{20,})/.exec(img);
@@ -233,6 +237,7 @@ function messages_() {
     var id = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(r[0]) + '|' + r[1] + '|' + r[2] + '|' + r[3] + (r[5] ? '|' + r[5] : ''))).slice(0, 12);
     var o = { id: id, date: date, title: String(r[1] || ''), text: String(r[2] || ''), image: img };
     if (String(r[5] || '').trim()) o.video = String(r[5]).trim();
+    if (String(r[6] || '').trim()) o.to = String(r[6]).trim();       // never leaves the server: see messagesFor_
     out.push(o);
   });
   return out.reverse();          // newest (lowest in the sheet) first
@@ -245,6 +250,61 @@ function cachedMessages_() {
   var m = messages_();
   try { c.put('messages', JSON.stringify(m), 60); } catch (e) {}
   return m;
+}
+
+/** "Send to" cell -> {kind, list}. Text it does not know goes to nobody rather than to everybody. */
+function parseTo_(s) {
+  s = String(s || '').trim();
+  if (!s || /^all$/i.test(s)) return { kind: 'all', list: [] };
+  var m = /^(csp|admin|district|region)\s*:\s*([\s\S]+)$/i.exec(s);
+  if (!m) return { kind: 'none', list: [] };
+  var kind = m[1].toLowerCase(), byId = kind === 'csp' || kind === 'admin';
+  return { kind: kind, list: m[2].split(byId ? /[\s,|]+/ : '|').map(function (x) { return x.trim(); }).filter(String) };
+}
+function same_(s) { return String(s || '').trim().replace(/\s+/g, ' ').toUpperCase(); }
+
+/** What the admin page chose -> text for the "Send to" cell. */
+function sendTo_(to) {
+  if (!to || to.kind === 'all') return '';
+  var byId = to.kind === 'csp' || to.kind === 'admin';
+  if (!byId && to.kind !== 'district' && to.kind !== 'region') throw new Error('Choose who gets the notification');
+  var list = (to.list || []).map(function (x) { return byId ? same_(x) : String(x).trim(); }).filter(String);
+  if (!list.length) throw new Error('Choose who gets the notification');
+  if (to.kind === 'admin') props_().setProperty('ADMIN_IDS', list.join(','));      // offered again next time
+  return to.kind.toUpperCase() + ': ' + list.join(byId ? ', ' : ' | ');
+}
+
+/** User ID -> [district, region]; kept 10 minutes, so the 3-minute polls do not read the sheet. */
+function groups_() {
+  var c = CacheService.getScriptCache(), v = c.get('groups');
+  if (v) return JSON.parse(v);
+  var sh = agentsSheet_(), col = layout_(sh), n = sh.getLastRow() - col.header, out = {};
+  if (n > 0 && col['User ID'] && (col.district || col.region)) {
+    sh.getRange(col.header + 1, 1, n, sh.getLastColumn()).getDisplayValues().forEach(function (r) {
+      var id = same_(r[col['User ID'] - 1]);
+      if (id) out[id] = [col.district ? same_(r[col.district - 1]) : '', col.region ? same_(r[col.region - 1]) : ''];
+    });
+  }
+  try { c.put('groups', JSON.stringify(out), 600); } catch (e) {}
+  return out;
+}
+
+/** The notices this User ID may see. The choice is made here, so an old BC Cloud never gets one meant for others. */
+function messagesFor_(userId, all) {
+  var id = same_(userId), g = null;
+  return all.filter(function (m) {
+    var to = parseTo_(m.to);
+    if (to.kind === 'all') return true;
+    if (!id || to.kind === 'none') return false;
+    if (to.kind === 'csp' || to.kind === 'admin') return to.list.some(function (x) { return same_(x) === id; });
+    g = g || groups_();
+    var mine = (g[id] || ['', ''])[to.kind === 'district' ? 0 : 1];
+    return !!mine && to.list.some(function (x) { return same_(x) === mine; });
+  }).map(function (m) {
+    var o = {};
+    for (var k in m) if (k !== 'to') o[k] = m[k];
+    return o;
+  });
 }
 
 function doGet(e) {
@@ -261,7 +321,7 @@ function doPost(e) {
   if (b.action === 'messages') {                         // quick poll every 3 minutes, no lock, no sheet
     var uid = String(b.user_id || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 30);
     if (uid) CacheService.getScriptCache().put('hb_' + uid, String(Date.now()) + '|' + String(b.app_version || '').slice(0, 20), 21600);
-    return out_({ ok: true, messages: cachedMessages_() });
+    return out_({ ok: true, messages: messagesFor_(uid, cachedMessages_()) });
   }
   var lock = LockService.getScriptLock();
   try { lock.waitLock(20000); } catch (err) { return out_({ ok: false, retry: true, message: 'Server busy, try again' }); }
@@ -290,7 +350,7 @@ function doPost(e) {
         }
       });
       return out_({ ok: true, token: token_(a.id, mid, eff), user_id: a.id, name: a.name, bank: a.bank,
-                    must_change: mustChange_(a), messages: messages_() });
+                    must_change: mustChange_(a), messages: messagesFor_(a.id, messages_()) });
     }
 
     if (b.action === 'changepass') {
@@ -316,7 +376,7 @@ function doPost(e) {
       if (a.pc !== mid) return out_({ ok: false, relogin: true, message: 'This User ID was moved to another PC. Please log in again.' });
       if (String(b.token || '') !== token_(a.id, mid, effPass_(a))) return out_({ ok: false, relogin: true, message: 'Password changed. Please log in again.' });
       touch_(a, b.app_version);
-      return out_({ ok: true, user_id: a.id, name: a.name, bank: a.bank, must_change: mustChange_(a), messages: messages_() });
+      return out_({ ok: true, user_id: a.id, name: a.name, bank: a.bank, must_change: mustChange_(a), messages: messagesFor_(a.id, messages_()) });
     }
     if (b.action === 'report') {
       if (!a || a.pc !== mid || String(b.token || '') !== token_(a.id, mid, effPass_(a)))
@@ -522,7 +582,7 @@ function adminData(t) {
       var g = function (k) { return col[k] ? String(r[col[k] - 1]).trim() : ''; };
       if (!g('User ID')) return;
       var live = String(hb['hb_' + g('User ID').toUpperCase()] || '').split('|');
-      agents.push({ id: g('User ID'), name: g('name'), csp: g('csp'), mobile: g('mobile'), bank: g('bank'), status: g('Status'),
+      agents.push({ id: g('User ID'), name: g('name'), csp: g('csp'), mobile: g('mobile'), bank: g('bank'), district: g('district'), region: g('region'), status: g('Status'),
                     pc: g('PC Name') || (g('PC ID') ? 'yes' : ''), ver: g('BC Cloud Version'),
                     seenTs: ts(seenRaw, i), seen: ts(seenRaw, i) ? fmt(ts(seenRaw, i)) : g('Last Seen'),
                     firstTs: ts(firstRaw, i), first: ts(firstRaw, i) ? fmt(ts(firstRaw, i)) : g('First Login'),
@@ -535,11 +595,12 @@ function adminData(t) {
   }
   var msgs = [], m = SpreadsheetApp.getActive().getSheetByName('Messages');
   if (m && m.getLastRow() > 1) {
-    m.getRange(2, 1, m.getLastRow() - 1, 6).getDisplayValues().forEach(function (r, i) {
-      msgs.push({ row: i + 2, date: r[0], title: r[1], text: r[2], poster: r[3], show: String(r[4]).toUpperCase() === 'YES', video: r[5] });
+    m.getRange(2, 1, m.getLastRow() - 1, 7).getDisplayValues().forEach(function (r, i) {
+      msgs.push({ row: i + 2, date: r[0], title: r[1], text: r[2], poster: r[3], show: String(r[4]).toUpperCase() === 'YES', video: r[5], to: parseTo_(r[6]) });
     });
   }
-  return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true, softwareUpload: true, softPinSet: softPinSet_() };
+  return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true, softwareUpload: true, softPinSet: softPinSet_(), sendTo: true,
+           adminIds: String(props_().getProperty('ADMIN_IDS') || '1A681P39,RDTEST') };
 }
 
 /** End the "Too many wrong tries" wait for these User IDs and PCs. */
@@ -598,6 +659,7 @@ function videoLink_(v) {
 
 function msgHeader_(m) {
   if (!m.getRange(1, 6).getValue()) m.getRange(1, 6).setValue('Video link');
+  if (!m.getRange(1, 7).getValue()) m.getRange(1, 7).setValue('Send to');
 }
 
 function msgRow_(row) {
@@ -613,7 +675,9 @@ function adminEditMessage(t, row, f) {
   var video = videoLink_(f.video);
   if (!title && !text && !poster && !video) throw new Error('Type a message or a poster link');
   if (poster && !/^https:\/\//.test(poster)) throw new Error('Poster link must start with https://');
+  var to = f.to === undefined ? null : sendTo_(f.to);        // an older admin app sends none: keep what it was
   msgHeader_(x.m);
+  if (to !== null) x.m.getRange(x.row, 7).setValue(to);
   x.m.getRange(x.row, 2, 1, 3).setValues([[title, text, poster]]);
   x.m.getRange(x.row, 6).setValue(video);
   CacheService.getScriptCache().remove('messages');
@@ -632,9 +696,9 @@ function adminDeleteMessage(t, row) {
     also where it was already closed. */
 function adminResendMessage(t, row) {
   needAdmin_(t);
-  var x = msgRow_(row), v = x.m.getRange(x.row, 1, 1, 6).getValues()[0];
+  var x = msgRow_(row), v = x.m.getRange(x.row, 1, 1, 7).getValues()[0];
   x.m.deleteRow(x.row);
-  x.m.appendRow([new Date(), v[1], v[2], v[3], 'YES', v[5]]);
+  x.m.appendRow([new Date(), v[1], v[2], v[3], 'YES', v[5], v[6]]);
   CacheService.getScriptCache().remove('messages');
   return {};
 }
@@ -674,10 +738,10 @@ function adminPostMessage(t, f) {
   var video = videoLink_(f.video);
   if (!title && !text && !poster && !video) throw new Error('Type a message or a poster link');
   if (poster && !/^https:\/\//.test(poster)) throw new Error('Poster link must start with https://');
-  var ss = SpreadsheetApp.getActive(), m = ss.getSheetByName('Messages');
+  var to = sendTo_(f.to), ss = SpreadsheetApp.getActive(), m = ss.getSheetByName('Messages');
   if (!m) { m = ss.insertSheet('Messages'); m.appendRow(MSG_HEADERS); }
   msgHeader_(m);
-  m.appendRow([new Date(), title, text, poster, 'YES', video]);
+  m.appendRow([new Date(), title, text, poster, 'YES', video, to]);
   CacheService.getScriptCache().remove('messages');
   return {};
 }

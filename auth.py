@@ -18,6 +18,7 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Optional
 
+import msgviews
 import notifystyles
 import updater as up
 
@@ -199,6 +200,8 @@ def fetch_messages(url: str) -> list:
     body = {"action": "messages"}
     if s:
         body["user_id"] = s.user_id               # "online now" heartbeat for the admin page (cache only)
+        import lockui
+        body["views"] = msgviews.for_server(lockui.popped_ids(), cached_messages())    # notification report
     d = _call(url, body)
     _remember_messages(d)
     return cached_messages()

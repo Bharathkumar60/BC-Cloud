@@ -68,7 +68,8 @@ C = {
 NAV = (("⌂", "Dashboard"), ("⇩", "Software"), ("▣", "Drivers"), ("✉", "Notifications"), ("⚒", "Device Tools"),
        ("◎", "Browser & Cookies"), ("✓", "System Check"), ("⚙", "Settings"), ("ⓘ", "About"))
 # About page, when the update list has no "about" of its own (the list can change these without a new BC Cloud)
-ABOUT = {"started": "September 2026", "users": "460+", "updates": 58}
+# "started" is empty until the maker confirms the date: its box is then left out
+ABOUT = {"started": "", "users": "460+", "updates": 58}
 GROUP_ICONS = {"GPS device": "⌖", "Passbook printer": "⎙", "Micro ATM": "▤", "Fingerprint device": "◉"}
 DEVICE_PAGES = {"GPS Device": ("ch341", "gps"), "Morpho RD": ("l1rd", "l1rd"),
                 "MorphoAgent": ("morphoagent", "morphoagent"), "PeriServices": ("periservices", "periservices")}
@@ -978,8 +979,9 @@ class App(tk.Tk):
                  font=("Segoe UI", 9)).pack(side="right", padx=20)
         cards = tk.Frame(self.content, bg=C["bg"])
         cards.pack(fill="x", pady=8)
-        for i, (label, value) in enumerate((("Made by", DEVELOPER), ("Started", str(facts["started"])),
-                                            ("Users", f"{facts['users']} CSPs"), ("Updates so far", str(facts["updates"])))):
+        boxes = [("Made by", DEVELOPER), ("Started", str(facts["started"])), ("Users", f"{facts['users']} CSPs"),
+                 ("Updates so far", str(facts["updates"]))]
+        for i, (label, value) in enumerate(b for b in boxes if b[1]):
             f = tk.Frame(cards, bg="white", highlightbackground=C["line"], highlightthickness=1)
             f.grid(row=0, column=i, padx=(0 if i == 0 else 8, 0), sticky="nsew")
             cards.grid_columnconfigure(i, weight=1, uniform="fact")

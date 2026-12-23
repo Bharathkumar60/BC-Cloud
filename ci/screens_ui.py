@@ -199,8 +199,18 @@ def run():
                 bank = "admin-bob"
                 if app.bank_key() != "bob":
                     problems.append("the admin could not pick a bank")
+                settle(0.3)
+                if not app.bank_btn.winfo_ismapped() or "Baroda" not in app.bank_btn.cget("text"):
+                    problems.append("the admin's bank list is not in the top bar")
+                if app.nametowidget(app.bank_btn["menu"]).index("end") + 1 != len(app.manifest.banks):
+                    problems.append("the admin's bank list does not have every bank")
             elif app.bank_key() == "sbi" or any("SBI" in p.name for p in app.packages()):
                 problems.append(f"{bank}: SBI's software is shown")
+            elif app.bank_btn.winfo_manager():
+                problems.append(f"{bank}: a CSP sees the admin's bank list")
+            own = bc_cloud.palette.of(app.bank_key())
+            if bc_cloud.C != own or app.side_lbl.master.cget("bg") != own["navy"]:
+                problems.append(f"{bank}: not in the colours of the bank")
             app.route("Dashboard")
             settle(0.3)
             fits("Dashboard")
@@ -216,6 +226,8 @@ def run():
         bc_cloud.ADMIN_BANK_FILE.unlink(missing_ok=True)
         app.session = auth.Session("t", "BC10001", "Ravi Kumar", "SBI")
         app._bank_labels()
+        if app.side_lbl.master.cget("bg") != bc_cloud.palette.SBI["navy"]:
+            problems.append("SBI is not blue again")
         app.about_tab = "new"
         app.geometry("960x620")
         settle()

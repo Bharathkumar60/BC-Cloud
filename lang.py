@@ -242,6 +242,7 @@ TELUGU = {
         "మీ Morpho డివైజ్ సీరియల్ నంబర్ ప్రొఫైల్ లో కనిపిస్తుంది, పక్కన కాపీ బటన్ ఉంది.",
     "Scrolling messages now have a Skip button after the text has run 2 times.":
         "స్క్రోలింగ్ మెసేజ్ 2 సార్లు తిరిగిన తర్వాత Skip బటన్ వస్తుంది.",
+    "BC Cloud has the colours of your own bank.": "BC Cloud మీ బ్యాంక్ కలర్ లో కనిపిస్తుంది.",
     "BOB, BOI, PNB and IDBI are here too. You see only the software of your own bank.":
         "BOB, BOI, PNB, IDBI కూడా వచ్చాయి. మీ బ్యాంక్ సాఫ్ట్ వేర్ మాత్రమే మీకు కనిపిస్తుంది.",
     "The Dashboard shows if everything needed for login is ready on this PC.":

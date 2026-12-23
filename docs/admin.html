@@ -163,6 +163,44 @@ table thead{display:none}table tr{display:grid;padding:8px 0;border-bottom:1px s
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .npw{display:inline-flex;align-items:center;gap:6px;margin-left:0;padding:2px 3px 2px 8px;font-size:12px;border:1.5px solid #D93848;border-radius:8px;background:#FFF5F6}
 .npw code{font-size:14px;font-weight:700;letter-spacing:.5px;color:#1B2B45}
+
+/* ---- full-colour look, same colours as the Android admin app */
+:root{--bg:#EDF3FB;--blue:#0A6FDB;--blue2:#0859B4;--green:#0F8A55;--red:#D43A45;--muted:#5B6B82;
+--g-blue:linear-gradient(135deg,#0B4FB3,#1673E0);--g-green:linear-gradient(135deg,#08703F,#12894F);--g-teal:linear-gradient(135deg,#0A6377,#0F8096);--g-violet:linear-gradient(135deg,#38439E,#5663CC);
+--g-amber:linear-gradient(135deg,#8A5200,#A86A08);--g-red:linear-gradient(135deg,#B0222F,#D43A45);--g-orange:linear-gradient(135deg,#B03F0A,#C85A1E)}
+main .card>button:not([class]),main form>button:not([class]),button.main{background:var(--g-blue);box-shadow:0 3px 10px #0b4fb340}
+button.green,a.btn{background:var(--g-green)}button.red{background:var(--g-red)}button:disabled{opacity:.55;cursor:default}
+button:focus-visible,summary:focus-visible{outline:3px solid #FFC83D;outline-offset:2px}
+aside{background:linear-gradient(180deg,#052C66,#073B82 45%,#0B58B8)}
+nav button{padding:8px 10px;margin:3px 0;color:#E3EEFF}nav svg{width:34px;height:34px;padding:7px;border-radius:11px;color:#fff;background:var(--c)}
+nav [data-v=home]{--c:var(--g-blue)}nav [data-v=notify]{--c:var(--g-orange)}nav [data-v=agents]{--c:var(--g-green)}nav [data-v=report]{--c:var(--g-violet)}nav [data-v=soft]{--c:var(--g-teal)}nav [data-v=add]{--c:var(--g-amber)}nav [data-v=pass]{--c:var(--g-red)}
+nav button.on,nav button.on:hover{background:#fff;color:var(--navy);font-weight:600;box-shadow:0 4px 14px #021d4a59}
+main section>.top{position:relative;overflow:hidden;align-items:center;padding:20px 24px;border-radius:18px;color:#fff;background:var(--c);box-shadow:0 6px 18px #0b2f662e}
+main section>.top::after{content:"";position:absolute;right:-50px;top:-90px;width:220px;height:220px;border-radius:50%;background:#ffffff1a;pointer-events:none}
+main section>.top .muted{color:#fff;opacity:.92}main section>.top button{position:relative;z-index:1;border:0}
+[data-p=home]{--c:linear-gradient(120deg,#073B82,#1673E0)}[data-p=notify]{--c:linear-gradient(120deg,#8F2F06,#C85A1E)}[data-p=agents]{--c:linear-gradient(120deg,#06573A,#12894F)}[data-p=report]{--c:linear-gradient(120deg,#2C3585,#5663CC)}[data-p=soft]{--c:linear-gradient(120deg,#08505F,#0F8096)}[data-p=add]{--c:linear-gradient(120deg,#6F4200,#A86A08)}[data-p=pass]{--c:linear-gradient(120deg,#8E1622,#D43A45)}
+.card{border:0;border-radius:18px;box-shadow:0 2px 12px #0b2f6617}
+.stat{position:relative;overflow:hidden;border:0;color:#fff;background:var(--g-blue);border-radius:18px;box-shadow:0 4px 12px #0b2f6626}
+.stat::after{content:"";position:absolute;right:-24px;top:-24px;width:90px;height:90px;border-radius:50%;background:#ffffff1f}
+.stat i{background:#ffffff33!important}.stat span{color:#fff}#stats .stat b{font-size:26px}
+.stat[data-g=pc],#rstats .stat:nth-child(2){background:var(--g-violet)}.stat[data-g=today],#rstats .stat:nth-child(3){background:var(--g-green)}.stat[data-g=blocked]{background:var(--g-red)}.stat[data-g=new]{background:var(--g-teal)}.stat[data-g=latest]{background:linear-gradient(135deg,#1F6E1F,#38853A)}.stat[data-g=old]{background:var(--g-orange)}#rstats .stat:nth-child(4){background:var(--g-amber)}
+.stat:hover{box-shadow:0 8px 20px #0b2f6640}.stat.on{box-shadow:0 0 0 3px #fff,0 0 0 6px #FFC83D}
+th{background:#DCE9FA;color:#0B3F86;border-bottom:0}tr:hover td{background:#F3F8FF}
+.pill.ok{background:#D9F3E6;color:#0B6E43}.pill.bad{background:#FFE1E4;color:#B0222F}.pill.wait{background:#FFEFC9;color:#7A4B00}
+.av{display:inline-grid;place-items:center;width:32px;height:32px;margin-right:10px;border-radius:10px;color:#fff;font-weight:700;font-size:12px;vertical-align:middle}
+.seg button{display:flex;align-items:center;gap:8px;padding:7px 14px 7px 7px;border-radius:99px;border:1.5px solid var(--line)}.seg button:hover{background:#F3F8FF}
+.seg button::before{content:attr(data-i);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--c);font-size:14px}
+.seg button[aria-pressed=true]{background:var(--c);border-color:transparent;box-shadow:0 4px 12px #0b2f6640}.seg button[aria-pressed=true]::before{background:#ffffff38}
+.seg [data-k=all]{--c:var(--g-blue)}.seg [data-k=admin]{--c:var(--g-violet)}.seg [data-k=csp]{--c:var(--g-green)}.seg [data-k=district]{--c:var(--g-orange)}.seg [data-k=region]{--c:var(--g-teal)}
+.pick{border:0;background:#F1F6FD;border-radius:14px;padding:12px}.pick select{font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips:not(:empty){margin-top:10px}.chips[hidden]{display:none}
+.chips button{display:flex;align-items:center;gap:8px;padding:6px 7px 6px 13px;border-radius:99px;font-size:13px;background:var(--g-orange)}.chips.region button{background:var(--g-teal)}.chips button::after{content:"✕";display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#ffffff33;font-size:11px}
+.sty label{padding:6px 4px 8px;border-radius:13px}.sty label:has(:checked){background:#E3EFFE;color:var(--blue2)}
+main #send{width:100%;padding:15px;font-size:16.5px;border-radius:14px;background:var(--g-orange)}
+.preview{border:0;border-radius:18px;background:linear-gradient(160deg,#DCE9FA,#F4F8FE);position:sticky;top:16px}.preview>.muted{font-weight:600;color:#0B3F86}
+.mcard{border:0;border-top:5px solid #12894F;box-shadow:0 3px 12px #0b2f661f}.mcard.off{border-top-color:#8A97A8}.mcard .mf{background:#F3F7FD;border-top:0}
+#dlg .box,#ed .box{border-radius:20px;box-shadow:0 20px 50px #021d4a59}
+@media(max-width:760px){nav svg{width:28px;height:28px;padding:5px}main section>.top{padding:16px 18px}.preview{position:static}.av{display:none}}
 </style>
 </head>
 <body>
@@ -232,8 +270,8 @@ table thead{display:none}table tr{display:grid;padding:8px 0;border-bottom:1px s
           <h2 id="ctitle">New notification</h2><p class="muted">Text, a poster, a video, or all.</p>
           <div class="editing" id="editbar" hidden><span id="edittx">Editing a sent notification</span><button class="sm ghost" id="cancel">Cancel</button></div>
           <div class="field" id="tof" hidden><label>Send to</label>
-            <div class="seg" id="tok"><button type="button" data-k="all">All CSPs</button><button type="button" data-k="admin">Admin only</button><button type="button" data-k="csp">Selected CSPs</button><button type="button" data-k="district">District</button><button type="button" data-k="region">Region</button></div>
-            <div class="pick" id="tob" hidden><input id="toq"><div class="opts" id="too"></div></div>
+            <div class="seg" id="tok"><button type="button" data-k="all" data-i="👥">All CSPs</button><button type="button" data-k="admin" data-i="🛡️">Admin only</button><button type="button" data-k="csp" data-i="✅">Selected CSPs</button><button type="button" data-k="district" data-i="📍">District</button><button type="button" data-k="region" data-i="🗺️">Region</button></div>
+            <div class="pick" id="tob" hidden><input id="toq" aria-label="User IDs"><select id="tos" aria-label="Choose" hidden></select><div class="chips" id="toc"></div><div class="opts" id="too"></div></div>
             <p class="muted" id="tox" style="margin:8px 0 0;font-size:12.5px"></p></div>
           <div class="field"><label>Style on the agent's screen</label>
             <div class="sty" id="sty" role="radiogroup" aria-label="Style on the agent's screen">
@@ -515,7 +553,7 @@ function drawGroup(){const q=$('gq').value.trim().toLowerCase();$('gq').style.di
     L.sort((a,b)=>firstAt(b)-firstAt(a)||seenAt(b)-seenAt(a));
     $('gth').innerHTML='<tr><th>User ID</th><th>Name</th><th>Mobile</th><th>PC</th><th>First login</th><th>Version</th></tr>';
     $('gc').textContent=`${total} agents started using BC Cloud on a PC (test IDs ${TEST_IDS.join(', ')} not counted). First-login dates are recorded from 22 Dec 2026.`;
-    $('gtb').innerHTML=L.slice(0,200).map(a=>`<tr><td class="id">${esc(a.id)}</td><td>${esc(a.name)}</td><td>${esc(a.mobile||'-')}</td><td>${esc(a.pc)}</td><td>${esc(firstAt(a)?fmtT(firstAt(a)):(a.first||'before 22 Dec'))}</td><td>${esc(dv(a.ver))}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">No new users yet.</td></tr>';return}
+    $('gtb').innerHTML=L.slice(0,200).map(a=>`<tr><td class="id">${esc(a.id)}</td><td>${av(a)}${esc(a.name)}</td><td>${esc(a.mobile||'-')}</td><td>${esc(a.pc)}</td><td>${esc(firstAt(a)?fmtT(firstAt(a)):(a.first||'before 22 Dec'))}</td><td>${esc(dv(a.ver))}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">No new users yet.</td></tr>';return}
   let L=D.agents.filter(a=>G==='all'||(G==='pc'&&a.pc)||(G==='today'&&isToday(seenAt(a)))||(G==='blocked'&&/blocked/i.test(a.status))||
     (G==='latest'&&a.pc&&a.ver===lv)||(G==='old'&&a.pc&&a.ver!==lv));
   const total=L.length;
@@ -524,7 +562,7 @@ function drawGroup(){const q=$('gq').value.trim().toLowerCase();$('gq').style.di
   $('gth').innerHTML=AH;
   $('gc').textContent=`${total} agents`+(q?` · ${L.length} match`:'')+(L.length>200?' · showing first 200, search to find others':'');
   $('gtb').innerHTML=L.slice(0,200).map(a=>{const bl=/blocked/i.test(a.status);
-    return `<tr><td class="id">${esc(a.id)}</td><td>${esc(a.name)}</td><td>${esc(a.mobile||'-')}</td>
+    return `<tr><td class="id">${esc(a.id)}</td><td>${av(a)}${esc(a.name)}</td><td>${esc(a.mobile||'-')}</td>
     <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span></td><td>${esc(a.pc||'-')}</td>
     <td>${seenCell(a)}</td><td class="nm">${a.ver?esc(dv(a.ver)):'-'}</td></tr>`}).join('')||'<tr><td colspan="7" class="muted">No agents in this group.</td></tr>';
 }
@@ -581,15 +619,18 @@ function setTo(kind,list){TO={kind:kind==='none'?'csp':kind,list:(list||[]).slic
   $('toq').value=kind==='admin'?(TO.list.length?TO.list:ids(D.adminIds||'')).join(', '):'';if(kind==='admin')TO.list=ids($('toq').value);drawTo()}
 function drawTo(){const k=TO.kind,q=up($('toq').value);$('tof').hidden=!D.sendTo;
   document.querySelectorAll('#tok button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
-  $('tob').hidden=k==='all';$('too').hidden=k==='admin';
-  $('toq').placeholder=k==='admin'?'Your test User IDs, with commas':k==='csp'?'Search name, User ID or mobile. Or paste many User IDs':'Search '+k;
+  $('tob').hidden=k==='all';const grp=k==='district'||k==='region';$('too').hidden=k==='admin'||grp;$('toq').hidden=grp;$('tos').hidden=$('toc').hidden=!grp;
+  $('toq').placeholder=k==='admin'?'Your test User IDs, with commas':'Search name, User ID or mobile. Or paste many User IDs';
   let o=[],blank=0;const on=new Set(TO.list.map(up));
   if(k==='csp')o=D.agents.map(a=>[a.id,`${a.name||''} (${a.id})`,a.mobile||'',up(a.name+' '+a.id+' '+a.mobile)]);
-  if(k==='district'||k==='region'){const M=new Map();D.agents.forEach(a=>{const v=up(a[k]);if(!v)return blank++;const e=M.get(v)||[String(a[k]).trim(),0];e[1]++;M.set(v,e)});
+  if(grp){const M=new Map();D.agents.forEach(a=>{const v=up(a[k]);if(!v)return blank++;const e=M.get(v)||[String(a[k]).trim(),0];e[1]++;M.set(v,e)});
     o=[...M].sort((x,y)=>x[0]<y[0]?-1:1).map(([v,[t,n]])=>[t,t,n+' CSPs',v])}
+  if(grp){const by=new Map(o.map(x=>[x[3],x])),left=o.filter(x=>!on.has(x[3]));$('toc').className='chips '+k;
+    $('tos').innerHTML=`<option value="">${!o.length?`No ${k} yet`:TO.list.length?`Add another ${k}…`:`Choose ${k}…`}</option>`+(left.length>1?`<option value="*">All ${k}s</option>`:'')+left.map(x=>`<option value="${esc(x[0])}">${esc(x[0])}  (${x[2]})</option>`).join('');
+    $('tos').disabled=!left.length;$('toc').innerHTML=TO.list.map(v=>{const x=by.get(up(v));return `<button type="button" data-x="${esc(v)}" title="Remove">${esc(v)}${x?' · '+parseInt(x[2]):''}</button>`}).join('')}
   const many=k==='csp'?q.split(/[\s,]+/).filter(Boolean):[],paste=many.length>1&&many.some(x=>D.agents.some(a=>up(a.id)===x));
   const L=o.filter(x=>!q||(paste?many.includes(up(x[0])):x[3].includes(q))).sort((x,y)=>on.has(up(y[0]))-on.has(up(x[0])));
-  $('too').innerHTML=(L.length>1&&(q||k!=='csp')?`<label><input type="checkbox" data-all ${L.every(x=>on.has(up(x[0])))?'checked':''}><b>Select all ${L.length}</b></label>`:'')+
+  $('too').innerHTML=(L.length>1&&q?`<label><input type="checkbox" data-all ${L.every(x=>on.has(up(x[0])))?'checked':''}><b>Select all ${L.length}</b></label>`:'')+
     L.slice(0,paste?500:120).map(x=>`<label><input type="checkbox" value="${esc(x[0])}" ${on.has(up(x[0]))?'checked':''}>${esc(x[1])}<span>${esc(x[2])}</span></label>`).join('')+
     (!paste&&L.length>120?`<p class="muted" style="margin:8px 4px 0">${L.length-120} more. Search to find them.</p>`:'');
   $('too')._l=L.map(x=>x[0]);
@@ -599,6 +640,8 @@ function drawTo(){const k=TO.kind,q=up($('toq').value);$('tof').hidden=!D.sendTo
     k!=='csp'&&!o.length?`The Agents tab in the Google Sheet has no ${TON[k]} filled in yet. Add a "${TON[k]}" column there first.`:
     `${n} CSPs will get it.${blank?` ${blank} CSPs have no ${k} in the Google Sheet and will not get it.`:''}`}
 $('tok').onclick=e=>{const b=e.target.closest('[data-k]');if(b&&b.dataset.k!==TO.kind)setTo(b.dataset.k)};
+$('tos').onchange=()=>{const v=$('tos').value;if(!v)return;TO.list=v==='*'?TO.list.concat([...$('tos').options].map(x=>x.value).filter(x=>x&&x!=='*')):TO.list.concat(v);drawTo()};
+$('toc').onclick=e=>{const b=e.target.closest('[data-x]');if(b){TO.list=TO.list.filter(x=>x!==b.dataset.x);drawTo()}};
 $('toq').oninput=()=>{if(TO.kind==='admin')TO.list=ids($('toq').value);drawTo()};
 $('too').onchange=e=>{const c=e.target,L=c.dataset.all!==undefined?$('too')._l:[c.value],S=new Set(L.map(up)),y=$('too').scrollTop;
   TO.list=TO.list.filter(x=>!S.has(up(x)));if(c.checked)TO.list.push(...L);
@@ -706,6 +749,9 @@ function drawMain(){const s=D.mainData;$('mdc').hidden=!s||!s.on;if(!s||!s.on)re
 async function syncMain(force){if(force&&!await ask('Is MAIN DATA right?','Agents who are no longer in MAIN DATA will be blocked and cannot log in. If they come back in MAIN DATA, they work again.','Yes, continue',1))return;
   $('mds').disabled=$('mdf').disabled=true;call('adminSyncMain',{force:!!force}).then(()=>{toast('Checked MAIN DATA');return load()}).catch(()=>{}).finally(()=>{$('mds').disabled=$('mdf').disabled=false})}
 $('mds').onclick=()=>syncMain();$('mdf').onclick=()=>syncMain(true);
+const AVC=['blue','green','teal','violet','amber','red','orange'];
+function av(a){const n=String(a.name||a.id).trim(),w=n.split(/\s+/),t=[...(w[0]||'')].slice(0,1).concat([...(w[1]||'')].slice(0,1)).join('');let h=0;for(const c of String(a.id))h=(h*31+c.charCodeAt(0))>>>0;
+  return `<span class="av" aria-hidden="true" style="background:var(--g-${AVC[h%7]})">${esc(t.toUpperCase())}</span>`}
 function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value;
   let L=D.agents.filter(a=>(!q||(a.id+' '+a.name+' '+a.mobile+' '+a.pc+' '+a.csp).toLowerCase().includes(q))&&
     (!f||(f==='on'&&a.pc)||(f==='new'&&!a.pc)||(f==='blocked'&&/blocked/i.test(a.status))||(f==='nomain'&&!a.main)||(f==='gone'&&a.main==='REMOVED')));
@@ -713,7 +759,7 @@ function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value;
   $('acount').textContent=`${D.agents.length} agents`+(L.length!==D.agents.length?` · ${L.length} shown`:'');
   const more=L.length>250;L=L.slice(0,250);
   $('tb').innerHTML=L.map((a,i)=>{const bl=/blocked/i.test(a.status);
-    return `<tr><td class="id">${esc(a.id)}</td><td>${esc(a.name)}</td><td>${esc(a.mobile||'-')}</td>
+    return `<tr><td class="id">${esc(a.id)}</td><td>${av(a)}${esc(a.name)}</td><td>${esc(a.mobile||'-')}</td>
     <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span>${a.pwdefault?'<div class="nm" style="color:#D93848">No password yet: press New password</div>':''}</td><td>${esc(a.pc||'-')}</td>
     <td>${seenCell(a)}</td><td class="nm">${a.ver?esc(dv(a.ver)):'-'}</td>
     <td>${NEWPW[a.id]?`<span class="npw" title="New password (shown only on this page)"><code>${esc(NEWPW[a.id])}</code><button class="sm green xs" data-copy="${esc(NEWPW[a.id])}">Copy</button></span>`:`<span class="one" data-id="${esc(a.id)}"><button class="sm ghost xs" data-a="newpass">🔑 New password</button></span>`} <details class="am"><summary>Actions ▾</summary><div class="acts" data-id="${esc(a.id)}">${bl?'<button class="sm green" data-a="unblock">Unblock</button>':'<button class="sm red" data-a="block">Block</button>'}

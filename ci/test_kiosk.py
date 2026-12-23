@@ -77,19 +77,19 @@ with sync_playwright() as p:
         pos = pg.evaluate("""new Promise(r=>{navigator.geolocation.getCurrentPosition(p=>r('position'),e=>r('error '+e.code+' '+e.message),{timeout:8000});setTimeout(()=>r('no answer (box shown?)'),12000)})""")
     except Exception as e:
         pos = str(e)[:100]
-    def shot(page, name):
+    def shot(page, name, hi=False):
         """Ask for location without waiting, then print a picture of the top of the screen (log only)."""
         try:
             import base64, io
             from PIL import ImageGrab
             page.bring_to_front()
-            page.evaluate("navigator.geolocation.getCurrentPosition(()=>{},()=>{},{timeout:60000})")
+            page.evaluate("h=>navigator.geolocation.getCurrentPosition(()=>{},()=>{},{timeout:60000,enableHighAccuracy:h})", hi)
             time.sleep(4)
             im = ImageGrab.grab(); im = im.crop((0, 0, min(900, im.size[0]), 420)); buf = io.BytesIO()
             im.save(buf, "PNG"); print(f"SHOT-{name}:" + base64.b64encode(buf.getvalue()).decode(), flush=True)
         except Exception as e:
             print("shot:", e)
-    shot(pg, "bank")
+    shot(pg, "bankhi", True)
     print("getCurrentPosition:", pos)
     # with the box showing nothing answers; without it the browser goes straight to Windows for the position
     # (this runner has no location, so "timeout" = asked Windows, i.e. no box)

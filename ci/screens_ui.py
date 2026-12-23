@@ -44,6 +44,7 @@ checks._answers = lambda port: port == 11100
 import bc_cloud  # noqa: E402
 import lang  # noqa: E402
 import lockui  # noqa: E402
+import rating  # noqa: E402
 from PIL import ImageGrab  # noqa: E402
 
 OUT = Path("screens")
@@ -131,6 +132,84 @@ def devices(name, first):
     lockui.choose_devices(app, bc_cloud.C, opts, {"l1rd", "morphoagent"}, first)
 
 
+def stars(code):
+    """The star rating: no way to skip it, a reason under 5 stars, and asked again until there are 5."""
+    sent = []
+    keep, auth.queue_event = auth.queue_event, lambda kind, *a, **k: sent.append((kind, k.get("rating"), k.get("detail")))
+    try:
+        rating.FILE.unlink(missing_ok=True)
+        rating._memory.clear()
+        app._rate_if_due()
+        if app.rate:
+            problems.append("the rating came without an installation")
+        app._just_installed = True
+        app.install_win = tk = bc_cloud.tk.Toplevel(app)
+        app._rate_if_due()
+        if app.rate:
+            problems.append("the rating came over the installation window")
+        tk.destroy()
+        app.geometry("900x560")
+        settle(2.4)
+        if not app.rate:
+            problems.append("no rating after an installation")
+            return
+        shot(f"{code}-rating")
+        app.rate.form.pick(2)
+        settle(0.2)
+        app.rate.form.send_btn.invoke()                  # no reason yet
+        if sent or not app.rate:
+            problems.append("2 stars went without a reason")
+        settle(0.2)
+        shot(f"{code}-rating-reason-missing")
+        app.rate.form.chips[rating.REASONS[1]].invoke()
+        app.rate.form.box.insert("1.0", "Morpho red light")
+        app.rate.form._keep()
+        app.set_language("en" if code == "te" else "te")  # nothing typed is lost
+        app.set_language(code)
+        settle(0.2)
+        box = app.rate.form.master
+        if box.winfo_height() > app.winfo_height() - 40:
+            problems.append(f"{code} rating: the card is {box.winfo_height()} px high, too much")
+        for b in app.rate.form.chips.values():
+            if b.winfo_width() + 1 < b.winfo_reqwidth():
+                problems.append(f"{code} rating: '{b.cget('text')}' is cut")
+        shot(f"{code}-rating-reason")
+        app.rate.form.send_btn.invoke()
+        if sent != [("rating", 2, "Fingerprint device does not work: Morpho red light")] or app.rate:
+            problems.append(f"the rating was not sent: {sent}")
+        user = app.session.user_id
+        if rating.due(user) or not rating.due(user, now=time.time() + 5 * 86400 + 60):
+            problems.append("2 stars: not asked again after 5 days")
+        rating.save(user, 2, time.time() - 6 * 86400)
+        app.first_questions()
+        if not app.rate:
+            problems.append("not asked again after 6 days")
+            return
+        app.rate.form.pick(5)
+        if app.rate or sent[-1] != ("rating", 5, "") or rating.due(user, True, time.time() + 99 * 86400):
+            problems.append("5 stars did not end it")
+        # the Feedback page: typing survives a refresh, stars are not needed
+        app.nav["Feedback"].invoke()
+        app._fb_form.box.insert("1.0", "Please add\nIDBI")
+        app.route("Feedback")
+        app._fb_form.send_btn.invoke()
+        settle(0.2)
+        if sent[-1] != ("feedback", 0, "Please add IDBI") or not app._fb_thanks:
+            problems.append(f"feedback was not sent: {sent[-1]}")
+        shot(f"{code}-feedback-thanks")
+        app.nav["Feedback"].invoke()
+        app._fb_form.pick(3)
+        settle(0.2)
+        fits("Feedback with stars")
+        shot(f"{code}-feedback-stars")
+        app._fb_draft.clear()
+    finally:
+        auth.queue_event = keep
+        app.close_rating()
+        app.geometry("960x620")
+        settle()
+
+
 def run():
     for _ in range(100):                                 # the first check of the update list
         settle(0.1)
@@ -157,6 +236,7 @@ def run():
         settle(0.3)
         if app.notice or not lockui.agreed():
             problems.append("I agree did not close the notice")
+        stars(code)
         app._serial_tick()
         app.check_rows = None
         if app.winfo_width() < 900:

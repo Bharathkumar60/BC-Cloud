@@ -48,6 +48,17 @@ def decode(messages: list) -> list:
     return out
 
 
+def repeat_of(m: dict) -> tuple[float, float]:
+    """(seconds between two showings, end time) of a scrolling message the admin set to repeat, else (0, 0)."""
+    r = m.get("repeat")
+    try:
+        if m.get("style") in ("top", "bottom") and not m.get("image") and float(r["every"]) >= 2:
+            return float(r["every"]) * 60, float(r["until"])
+    except (TypeError, KeyError, ValueError):
+        pass
+    return 0, 0
+
+
 def one_line(m: dict) -> str:
     return "   •   ".join(s.strip() for s in str(m.get("text") or "").replace("**", "").splitlines() if s.strip())
 

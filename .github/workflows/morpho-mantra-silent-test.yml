@@ -14,6 +14,7 @@ env:
 jobs:
   as-is:
     runs-on: windows-latest
+    timeout-minutes: 40
     steps:
       - name: Install and uninstall each package as BC Cloud does today
         shell: powershell
@@ -28,9 +29,11 @@ jobs:
           foreach ($f in 'v1.0.2/Windows_L1RDService-HTTPs-LocalHost.1.exe','sbi-2026-12-21/MantraL1RDService.exe','v1.0.3/MorphoAgentSetupUpdater.exe') {
             $n = Split-Path $f -Leaf
             Invoke-WebRequest "$env:REL/$f" -OutFile $n
-            $p = Start-Process ".\$n" -ArgumentList $S -PassThru -Wait
+            $p = Start-Process ".\$n" -ArgumentList $S -PassThru
+            $null = $p.Handle
+            $p.WaitForExit(900000) | Out-Null
             Windows "install $n exit $($p.ExitCode)"
-            Get-Process -Name InnaITAPI -ErrorAction SilentlyContinue | Stop-Process -Force
+            Get-Process -Name InnaITAPI,MFS100Driver -ErrorAction SilentlyContinue | Stop-Process -Force
           }
           $u = Get-ChildItem HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall, HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall |
                Get-ItemProperty | Where-Object { $_.DisplayName -match 'Morpho|IDEMIA|L1|Mantra|Biometric|MFS|IriShield|Inspira|NEC' }
@@ -39,12 +42,15 @@ jobs:
             $cmd = $a.UninstallString
             if ($cmd -match 'unins\d{3}\.exe') {
               $exe = ($cmd -replace '^"([^"]+)".*$', '$1')
-              $p = Start-Process $exe -ArgumentList $S -PassThru -Wait
+              $p = Start-Process $exe -ArgumentList $S -PassThru
+              $null = $p.Handle
+              $p.WaitForExit(600000) | Out-Null
               Windows "uninstall $($a.DisplayName) exit $($p.ExitCode)"
             }
           }
   wrapper:
     runs-on: windows-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Install MorphoAgent through the BC Cloud script
@@ -62,7 +68,7 @@ jobs:
           Write-Output "script exit $rc"
           Start-Sleep -Seconds 40
           $w = Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { "$($_.ProcessName) [$($_.MainWindowTitle)]" }
-          $left = Get-Process -Name InnaITAPI,MFS100Driver,msiexec,DPInst -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessName }
+          $left = Get-Process -Name InnaITAPI,MFS100Driver,DPInst -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessName }
           Write-Output "RESULT wrapper | windows: $($w -join '; ') | installer processes still running: $($left -join ', ')"
           $u = Get-ChildItem HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall, HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall |
                Get-ItemProperty | Where-Object { $_.DisplayName -match 'Morpho|Biometric|MFS|Inspira' }
@@ -70,7 +76,11 @@ jobs:
           if ($rc -ne 0) { throw "install.ps1 exit $rc" }
           if ($left -contains 'InnaITAPI') { throw "SDK wizard still open" }
           if (-not ($u | Where-Object { $_.DisplayName -match 'Morpho' })) { throw "MorphoAgent not installed" }
-          if (-not ($u | Where-Object { $_.DisplayName -match 'Biometric' })) { throw "Biometric Common SDK not installed" }
+          if ($w) { throw "a window is open: $($w -join '; ')" }
+          if ($u | Where-Object { $_.DisplayName -match 'Biometric' }) { throw "Biometric Common SDK was installed" }
+          $svc = Get-Service MORPHO_Agent_Service -ErrorAction SilentlyContinue
+          Write-Output "SERVICE $($svc.Status)"
+          if (-not $svc -or $svc.Status -ne 'Running') { throw "MORPHO_Agent_Service not running" }
           Compress-Archive -Path pkg\* -DestinationPath MorphoAgent-1.11.23.616-silent.zip
           Write-Output "ZIP $((Get-FileHash MorphoAgent-1.11.23.616-silent.zip).Hash.ToLower()) $((Get-Item MorphoAgent-1.11.23.616-silent.zip).Length)"
       - if: inputs.publish == 'true'

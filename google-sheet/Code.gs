@@ -204,7 +204,8 @@ function findAgent_(userId) {
       var v = sh.getRange(row, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
       var g = function (k) { return col[k] ? String(v[col[k] - 1]).trim() : ''; };
       return { sh: sh, col: col, row: row, id: g('User ID'), password: g('Password'), status: g('Status').toUpperCase(),
-               pc: g('PC ID'), pcName: g('PC Name'), name: g('name'), bank: (g('bank') || 'SBI').toUpperCase() };
+               pc: g('PC ID'), pcName: g('PC Name'), name: g('name'), bank: (g('bank') || 'SBI').toUpperCase(),
+               mobile: g('mobile'), district: g('district'), region: g('region') };
     }
   }
   return null;
@@ -373,7 +374,7 @@ function doPost(e) {
           a.sh.getRange(a.row, a.col['PC Name']).setValue(String(b.pc_name || '').slice(0, 60));
         }
       });
-      return out_({ ok: true, token: token_(a.id, mid, eff), user_id: a.id, name: a.name, bank: a.bank,
+      return out_({ ok: true, token: token_(a.id, mid, eff), user_id: a.id, name: a.name, bank: a.bank, mobile: a.mobile, district: a.district, region: a.region,
                     must_change: mustChange_(a), messages: messagesFor_(a.id, messages_()) });
     }
 
@@ -391,7 +392,7 @@ function doPost(e) {
       if (np.indexOf('*') === 0) return out_({ ok: false, message: 'Password must not start with *' });
       if (np.toUpperCase() === a.id.toUpperCase()) return out_({ ok: false, message: 'Password must not be the same as the User ID.' });
       a.sh.getRange(a.row, a.col.Password).setNumberFormat('@').setValue(np);
-      return out_({ ok: true, token: token_(a.id, mid, np), user_id: a.id, name: a.name, bank: a.bank });
+      return out_({ ok: true, token: token_(a.id, mid, np), user_id: a.id, name: a.name, bank: a.bank, mobile: a.mobile, district: a.district, region: a.region });
     }
 
     if (b.action === 'check') {
@@ -400,7 +401,7 @@ function doPost(e) {
       if (a.pc !== mid) return out_({ ok: false, relogin: true, message: 'This User ID was moved to another PC. Please log in again.' });
       if (String(b.token || '') !== token_(a.id, mid, effPass_(a))) return out_({ ok: false, relogin: true, message: 'Password changed. Please log in again.' });
       touch_(a, b.app_version);
-      return out_({ ok: true, user_id: a.id, name: a.name, bank: a.bank, must_change: mustChange_(a), messages: messagesFor_(a.id, messages_()) });
+      return out_({ ok: true, user_id: a.id, name: a.name, bank: a.bank, mobile: a.mobile, district: a.district, region: a.region, must_change: mustChange_(a), messages: messagesFor_(a.id, messages_()) });
     }
     if (b.action === 'report') {
       if (!a || a.pc !== mid || String(b.token || '') !== token_(a.id, mid, effPass_(a)))

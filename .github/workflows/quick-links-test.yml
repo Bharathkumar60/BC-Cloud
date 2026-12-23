@@ -6,7 +6,7 @@ on:
     inputs:
       old:
         description: "released build to update from"
-        default: "25.9.21"
+        default: "25.9.20"
 jobs:
   test:
     runs-on: windows-latest
@@ -22,7 +22,7 @@ jobs:
       - run: python ci/smoke_ui.py
       - run: pyinstaller --noconfirm BC_Cloud.spec
       - shell: bash
-        run: curl -sfL -o old.exe "https://github.com/Bharathkumar60/BC-Cloud/releases/download/app-v${{ github.event.inputs.old || '25.9.21' }}/BC.Cloud.exe"
+        run: curl -sfL -o old.exe "https://github.com/Bharathkumar60/BC-Cloud/releases/download/app-v${{ github.event.inputs.old || '25.9.20' }}/BC.Cloud.exe"
       - name: Fresh PC state for the real exe
         shell: pwsh
         run: Remove-Item -Recurse -Force "$env:ProgramData\BC Cloud" -ErrorAction SilentlyContinue; exit 0

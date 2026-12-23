@@ -164,9 +164,13 @@ def run():
     check(not kioskgate.needs(app.manifest.packages, set(), True, lambda p: False, win, []), "no fingerprint device: opens")
     # 7. serial number at the top
     import device_serial
-    check(isinstance(device_serial.usb_ids(), list), f"USB list can be read: {device_serial.usb_ids()[:3]}")
+    root = device_serial.usb_ids("ROOT")     # a cloud PC has no USB devices, the same question for another kind
+    check(root and all(i.upper().startswith("ROOT\\") for i in root), f"Windows gives the device names: {root[:3]}")
     device_serial.current = lambda: "2325I007910"
     app._serial_tick()
+    if app.overlay:
+        app.overlay.destroy()
+        app.overlay = None
     app.route("Dashboard")
     app.session = auth.Session("t", "1A680001", "Ravi Kumar", "SBI")
     app._show_user()

@@ -23,7 +23,7 @@ def find(ids: list[str]) -> str:
     return ""
 
 
-def usb_ids() -> list[str]:
+def usb_ids(kind: str = "USB") -> list[str]:
     """Names of the USB devices plugged in now."""
     if os.name != "nt":
         return []
@@ -31,10 +31,10 @@ def usb_ids() -> list[str]:
     flags = 0x1 | 0x100                      # CM_GETIDLIST_FILTER_ENUMERATOR | ..._PRESENT
     for _ in range(3):                       # the list can grow between the two calls
         n = ctypes.c_ulong()
-        if cfg.CM_Get_Device_ID_List_SizeW(ctypes.byref(n), "USB", flags) or not n.value:
+        if cfg.CM_Get_Device_ID_List_SizeW(ctypes.byref(n), kind, flags) or not n.value:
             return []
         buf = ctypes.create_unicode_buffer(n.value + 64)
-        if cfg.CM_Get_Device_ID_ListW("USB", buf, len(buf), flags) == 0:
+        if cfg.CM_Get_Device_ID_ListW(kind, buf, len(buf), flags) == 0:
             return [x for x in buf[:].split("\0") if x]
     return []
 

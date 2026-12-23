@@ -24,6 +24,7 @@ import updater as up
 import tools
 import auth
 import lockui
+import msgviews
 import notifystyles
 import kiosk
 import videomsg
@@ -348,7 +349,7 @@ class App(tk.Tk):
             anchor="w", padx=12, pady=(0, 6))
         self.nav: dict[str, tk.Button] = {}
         for icon, name in NAV:
-            b = tk.Button(side, text=f" {icon}  {T(name)}", anchor="w", command=lambda n=name: self.route(n),
+            b = tk.Button(side, text=f" {icon}  {T(name)}", anchor="w", command=lambda n=name: self.route(n, clicked=True),
                           bg=C["navy"], fg="white", activebackground="#1462B6", activeforeground="white", bd=0,
                           relief="flat", highlightthickness=0,
                           padx=10, pady=1, font=("Segoe UI", 11), cursor="hand2")
@@ -387,8 +388,10 @@ class App(tk.Tk):
         for w in self.content.winfo_children():
             w.destroy()
 
-    def route(self, name: str) -> None:
+    def route(self, name: str, clicked: bool = False) -> None:
+        """clicked: the agent opened the page (not a refresh by BC Cloud itself)."""
         self.page = name
+        self._clicked = clicked
         for n, b in self.nav.items():
             b.config(bg="#1462B6" if n == name else C["navy"])
         pages = {"Dashboard": self.show_dashboard, "Device Tools": self.show_device_tools, "Software": self.show_software,
@@ -690,7 +693,7 @@ class App(tk.Tk):
     def show_notifications(self) -> None:
         self.clear()
         self.heading("Notifications", "Messages from BC Cloud")
-        lockui.MessageList(self.content, self, C, self.messages, 640).pack(fill="both", expand=True)
+        lockui.MessageList(self.content, self, C, self.messages, 640, read=self._clicked).pack(fill="both", expand=True)
 
     def show_device(self, name: str) -> None:
         pid, svc_key = DEVICE_PAGES[name]
@@ -1134,9 +1137,16 @@ class App(tk.Tk):
         self.fs_open = True
         up.log.info("message on screen: %s", ", ".join(str(m.get("id")) for m in fresh))
 
+        newest, t0 = [fresh[0].get("id")], time.time()
+        lockui.FS_STATE["how"] = None
+        msgviews.record(newest, "s", only_over="bo")
+        msgviews.record([m.get("id") for m in fresh[1:]], "b")
+
         def done():
             self.fs_open = False
-            up.log.info("message closed")
+            how, seconds = lockui.FS_STATE.get("how") or ("x", time.time() - t0)       # a video has its own window
+            msgviews.record(newest, how, seconds, only_over="s")
+            up.log.info("message closed (%s, %d s)", how, seconds)
             self.refresh_bell()
         if os.name == "nt" and videomsg.video_of(fresh[0]):
             lockui.mark(fresh, seen=True, popped=True)

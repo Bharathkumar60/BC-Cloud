@@ -11,6 +11,7 @@ import tkinter as tk
 from tkinter import ttk
 
 import auth
+import msgviews
 import updater as up
 import lang
 from lang import T
@@ -48,7 +49,13 @@ def not_popped(messages: list) -> list:
     return [m for m in messages if m.get("id") not in s]
 
 
+def popped_ids() -> list:
+    return _seen()["popped"]
+
+
 def mark(messages: list, seen: bool = True, popped: bool = True) -> None:
+    if not popped:                                 # read in a list, not shown over the screen
+        msgviews.record([m.get("id") for m in messages], "l", only_over="bsto")
     d = _seen()
     for m in messages:
         if seen and m.get("id") not in d["seen"]:
@@ -414,9 +421,11 @@ class MessagesWindow(tk.Toplevel):
 
 class MessageList(tk.Frame):
     """The admin's messages as cards, newest first. Used by the bell's window and the Notifications page.
-    Opening it counts as reading them; one that has not popped up yet still pops up."""
+    Opening it counts as reading them; one that has not popped up yet still pops up.
+    read=False: only drawn again by BC Cloud itself, the agent may not be looking."""
 
-    def __init__(self, parent, app, colors: dict, messages: list, text_width: int):
+    def __init__(self, parent, app, colors: dict, messages: list, text_width: int,
+                 read: bool = True):
         super().__init__(parent, bg=colors["bg"])
         self.app, self.C, self.text_width = app, colors, text_width
         self.images: list = []
@@ -436,7 +445,8 @@ class MessageList(tk.Frame):
         for m in messages:
             self._card(m, m["id"] in new)
         self._wheel(self)
-        mark(messages, popped=False)
+        if read:
+            mark(messages, popped=False)
         app.refresh_bell()
 
     def _wheel(self, w) -> None:
@@ -656,15 +666,17 @@ def _fit_image(path: Path, width: int, height: int):
 
 
 AUTO_CLOSE_S = 15                                  # the message screen closes by itself after this
-FS_STATE = {"open_since": 0.0, "limit": AUTO_CLOSE_S}  # when a message opened (0 = none), its seconds; read by the watchdog
+FS_STATE = {"open_since": 0.0, "limit": AUTO_CLOSE_S, "how": None}  # when a message opened (0 = none), its seconds; read by the watchdog
 
 
 def closer(win, state: dict, on_done=None):
-    """The one way a message window closes, whatever its style. Safe to call twice."""
+    """The one way a message window closes, whatever its style. Safe to call twice.
+    A countdown sets state["auto"] first; FS_STATE["how"] then tells the report who closed it and after how long."""
     def close(_=None):
         if not state["open"]:
             return
         state["open"] = False
+        FS_STATE["how"] = ("t" if state.get("auto") else "x", time.time() - (FS_STATE["open_since"] or time.time()))
         FS_STATE["open_since"] = 0.0
         for step in ("withdraw", "unbind", "destroy"):  # hide first: even if a later step fails the screen is free
             try:
@@ -725,6 +737,7 @@ def show_fullscreen(messages: list, colors: dict, master=None, on_done=None) -> 
             return
         left["s"] -= 1
         if left["s"] <= 0:
+            state["auto"] = True
             close()
             return
         try:

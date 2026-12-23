@@ -119,11 +119,17 @@ def run():
         shot(f"{code}-login")
         app._on_auth(auth.Session("t", "BC10001", "Ravi Kumar", "SBI"), "")
         app.check_rows = None
+        if code == "en":                                 # a refresh must not count as reading
+            app.route("Notifications")
+            if [m["id"] for m in lockui.unread(app.messages)] != ["m1"]:
+                problems.append("a refresh marked messages as read")
         for _, page in bc_cloud.NAV:
-            app.route(page)
+            app.nav[page].invoke()
             settle(0.3)
             while app.checking:
                 settle(0.1)
+            if page == "Notifications" and lockui.unread(app.messages):
+                problems.append("opening Notifications did not mark them as read")
             shot(f"{code}-{page.lower().replace(' & ', '-').replace(' ', '-')}")
         devices(f"{code}-my-devices", True)
         app.geometry("900x560")

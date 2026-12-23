@@ -3,7 +3,7 @@
   full    covers the screen (lockui.show_fullscreen; the look for a message without a poster is here)
   toast   card at the bottom right, above the taskbar
   top     scrolling line across the top
-  bottom  scrolling line just above the taskbar
+  bottom  the same line, just above the taskbar
   popup   card in the middle of the screen
 
 A poster without a message text ("image") is shown as it is: only the picture, in the middle of the screen.
@@ -195,12 +195,11 @@ def _card(win, m: dict, close, k: float, popup: bool) -> None:
                   font=("Segoe UI", 12, "bold")).pack(pady=(0, 16))
 
 
-def _ticker(win, m: dict, close, k: float, width: int, top: bool, alive) -> None:
+def _ticker(win, m: dict, close, k: float, width: int, alive) -> None:
     """One line across the screen: the title stays at the left, the text runs from right to left."""
     import tkinter.font as tkfont
     h = int(46 * k)
-    bg, fg = (YELLOW, "#0B1E3F") if top else (NAVY, "white")
-    title_bg, title_fg = ("#D3121A", "white") if top else (NAVY, YELLOW)
+    bg, fg, title_bg, title_fg = YELLOW, "#0B1E3F", "#D3121A", "white"
     c = tk.Canvas(win, width=width, height=h, bg=bg, bd=0, highlightthickness=0)
     c.pack()
     big, font = tkfont.Font(family="Segoe UI", size=15, weight="bold"), tkfont.Font(family="Segoe UI", size=14,
@@ -212,24 +211,20 @@ def _ticker(win, m: dict, close, k: float, width: int, top: bool, alive) -> None
     if short != title or not text:                       # what does not fit at the left runs with the text
         text = title + ("   •   " + text if text else "")
         short += "…" if short != title else ""
-    icon = megaphone(int(h * 0.62), "white" if top else "#E3222A", "white")
+    icon = megaphone(int(h * 0.62), "white", "white")
     c._icon = icon
     iw = int(h * 0.62) if icon else 0
     end = 14 + iw + 12 + big.measure(short) + 18         # where the title block ends
     run = c.create_text(width, h // 2, text=text, fill=fg, font=font, anchor="w")
     slant = int(h * 0.35)
     c.create_polygon(0, 0, end + slant, 0, end, h, 0, h, fill=title_bg, outline=title_bg)      # hides the text behind it
-    if top:
-        for i in (1, 2):
-            x = end + i * 11
-            c.create_polygon(x + slant - 5, 0, x + slant, 0, x, h, x - 5, h, fill=title_bg, outline=title_bg)
-    else:
-        c.create_line(end + 6, h * 0.25, end + 6, h * 0.75, fill="#8FA6CC")
-        c.create_line(0, 1, width, 1, fill="#5B86E5", width=2)
+    for i in (1, 2):
+        x = end + i * 11
+        c.create_polygon(x + slant - 5, 0, x + slant, 0, x, h, x - 5, h, fill=title_bg, outline=title_bg)
     if icon:
         c.create_image(14, h // 2, image=icon, anchor="w")
     c.create_text(14 + iw + 12, h // 2, text=short, fill=title_fg, font=big, anchor="w")
-    win._xbtn = tk.Button(win, command=close, bg=title_bg if top else "#C62828", fg="white", bd=0, relief="flat",
+    win._xbtn = tk.Button(win, command=close, bg=title_bg, fg="white", bd=0, relief="flat",
                           activebackground="#8E0F14", activeforeground="white", font=("Segoe UI", 13, "bold"),
                           cursor="hand2", width=5)
     win._xbtn.place(x=width, y=0, height=h, anchor="ne")
@@ -344,13 +339,14 @@ def _open(messages: list, style: str, master, on_done, pic=None) -> None:
     left, top, right, bottom = _work_area(win)
     try:
         if style in ("top", "bottom"):
-            _ticker(win, m, close, k, right - left, style == "top", lambda: state["open"])
+            _ticker(win, m, close, k, right - left, lambda: state["open"])
         elif style == "image":
             _picture_window(win, pic, close)
         else:
             _card(win, m, close, k, style == "popup")
     except Exception as e:  # noqa: BLE001
         up.log.warning("message style %s: %s", style, e)
+        state["auto"] = True                              # not the CSP's doing
         close()
         return
 
@@ -378,6 +374,7 @@ def _open(messages: list, style: str, master, on_done, pic=None) -> None:
             return
         s = round(seconds - (time.time() - t0))
         if s <= 0:
+            state["auto"] = True
             close()
             return
         try:

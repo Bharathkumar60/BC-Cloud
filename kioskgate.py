@@ -1,11 +1,12 @@
-"""SBI Kiosk opens only when this PC is ready for it: PeriServices and a fingerprint (RD) service installed and running.
+"""SBI Kiosk opens only when this PC has everything it must have: the GPS driver, PeriServices, and the fingerprint
+device's software (RD service; for Morpho also MorphoAgent), installed and running. Printer and Micro ATM do not matter.
 
-* A stopped service is started first, then the kiosk opens by itself.
+* A stopped service is started first (also one that is set to Disabled), then the kiosk opens by itself.
 * Missing software: a small window says what is missing and installs it with one click, then the kiosk opens.
-* A CSP must never be locked out of work by something BC Cloud cannot put right. So nothing is asked for when the CSP
-  has no fingerprint device ("Not available"), or a device whose software is not in the update list; and after a start
-  or an installation that failed, the window also offers "Open anyway".
-* Any maker's RD service that runs is enough. "kiosk_window": {"need_services": false} in the update list turns this off.
+* "Not available" as fingerprint device: the kiosk does not open, the window asks for the device.
+* What BC Cloud cannot check does not stop a CSP: an RD service of any maker that runs is enough, a GPS on another
+  USB driver counts, and software that has no download in the update list is not asked for.
+* "kiosk_window": {"need_services": false} in the update list turns all of this off, without a new version.
 """
 from __future__ import annotations
 
@@ -16,13 +17,17 @@ import time
 import tkinter as tk
 from dataclasses import dataclass, field
 
+import device_serial
 import svcwatch as sw
-import tools
 import updater as up
 from lang import T
 
 FINGERPRINT = "Fingerprint device"           # group name in the update list
 RD_IDS = ("l1rd", "mantra-l1rd")
+IDEMIA = "Idemia_L1RD_Service"
+# USB chips of GPS devices that are not a CH341: Prolific, Silicon Labs, FTDI, u-blox
+OTHER_GPS_USB = re.compile(r"USB\\VID_(067B|10C4|0403|1546)&", re.I)
+OTHER_GPS_INF = re.compile(r"(ser2pl|silabser|slabvcp|ftdiport|ftdibus|ublox|ubx)", re.I)
 RD_NAME = re.compile(r"L1_?RD|AVDM|RDSERVICE|RDService|RDSrv")
 RD_TITLE = re.compile(r"L1 ?RD|L1 AVDM|\bRD ?Service|RDService|Registered Device")
 START_WAIT_S = 30
@@ -32,7 +37,7 @@ PENDING_OK_S = 8                             # Idemia's service stays "starting"
 @dataclass
 class Need:
     name: str
-    state: str                               # "missing" | "stopped" | "ask" (which fingerprint device?)
+    state: str                               # "missing" | "stopped" | "ask" (no fingerprint device was picked)
     pkgs: list = field(default_factory=list)
     services: list[str] = field(default_factory=list)
 
@@ -61,32 +66,53 @@ def rd_services() -> list[str]:
     return out
 
 
-def needs(packages, chosen: set | None, asked: bool, installed, win, rd: list[str]) -> list[Need]:
-    """What is not ready. installed(pkg) -> bool. asked: the CSP answered the fingerprint question.
-    win.state(service): see svcwatch. rd: the RD services on this PC."""
+def other_gps(usb: list[str], drivers) -> bool:
+    """A GPS that does not use the CH341 driver: its USB chip is plugged in, or that chip's driver is installed."""
+    return any(OTHER_GPS_USB.match(i) for i in usb) or any(OTHER_GPS_INF.match(d) for d in drivers)
+
+
+def gps_ready(pkg, status) -> bool:
+    if status and status.installed:          # found at the last check (every 10 minutes, and after each change)
+        return True
+    drivers = up.driver_store()
+    if not drivers:                          # Windows did not give the list: BC Cloud cannot tell
+        up.log.warning("SBI Kiosk: the GPS driver could not be checked")
+        return True
+    return pkg.detect_driver_inf.lower() in drivers or other_gps(device_serial.usb_ids(), drivers)
+
+
+def needs(packages, chosen: set | None, installed, win, rd: list[str]) -> list[Need]:
+    """What is not ready. installed(pkg) -> bool. win.state(service): see svcwatch. rd: the RD services on this PC."""
     by_id = {p.id: p for p in packages}
+    chosen = chosen or set()
     out = []
-    peri = by_id.get("periservices")
-    if peri:
-        have = [n for n in sw.SERVICES["periservices"] if win.state(n)]
+
+    def software(pid: str) -> None:
+        p = by_id.get(pid)
+        if not p:
+            return
+        have = [n for n in sw.SERVICES.get(pid, ()) if win.state(n)]
         if have:
             if not any(win.state(n) == sw.RUNNING for n in have):
-                out.append(Need(peri.name, "stopped", services=have))
-        elif peri.url and not installed(peri):
-            out.append(Need(peri.name, "missing", [peri]))
+                out.append(Need(p.name, "stopped", [p] if p.url else [], have))
+        elif p.url and not installed(p):
+            out.append(Need(p.name, "missing", [p]))
 
-    chosen = chosen or set()
+    software("ch341")
+    software("periservices")
     mine = [by_id[i] for i in RD_IDS if i in by_id and i in chosen]
-    if any(win.state(n) == sw.RUNNING for n in rd):
-        return out
-    if rd:
-        wish = [n for p in mine for n in sw.SERVICES[p.id] if n in rd]
-        out.append(Need("Fingerprint RD service", "stopped", services=wish or rd))
-    elif mine:
-        if not any(installed(p) for p in mine) and any(p.url for p in mine):
-            out += [Need(p.name, "missing", [p]) for p in mine if p.url]
-    elif not asked:
-        out.append(Need("Fingerprint RD service", "ask"))
+    if not any(win.state(n) == sw.RUNNING for n in rd):
+        if rd:
+            wish = [n for p in mine for n in sw.SERVICES[p.id] if n in rd]
+            pkgs = [p for p in mine if p.url and any(n in rd for n in sw.SERVICES[p.id])]
+            out.append(Need("Fingerprint RD service", "stopped", pkgs, wish or rd))
+        elif mine:
+            if not any(installed(p) for p in mine):
+                out += [Need(p.name, "missing", [p]) for p in mine if p.url]
+        else:
+            out.append(Need(FINGERPRINT, "ask"))
+    if "morphoagent" in chosen and (IDEMIA in rd or any(p.id == "l1rd" for n in out for p in n.pkgs)):
+        software("morphoagent")              # not when another maker's RD service does the work
     return out
 
 
@@ -120,11 +146,12 @@ class Gate:
     def _look(self) -> list[Need]:
         m = self.app.manifest
         apps = up.list_installed_apps()
-        found = needs(m.packages if m else [], up.my_devices(), up.device_asked(FINGERPRINT),
-                      lambda p: bool(up.package_status(p, apps).installed), self.win, rd_services())
-        if tools.MORPHO_USB_OFF.exists():    # the Morpho device is switched off on purpose for a repair
-            found = [n for n in found if n.name != "Fingerprint RD service"]
-        return found
+
+        def installed(p) -> bool:
+            if p.id == "ch341":
+                return gps_ready(p, self.app.statuses.get(p.id))
+            return bool(up.package_status(p, apps).installed)
+        return needs(m.packages if m else [], up.my_devices(), installed, self.win, rd_services())
 
     def _ready(self, go, tried: bool) -> tuple[bool, bool]:
         if not self.win or not self.enabled():
@@ -152,6 +179,8 @@ class Gate:
     def _start(self, names: list[str]) -> None:
         for n in names:
             if self.win.state(n) == sw.STOPPED:
+                if self.win.disabled(n):     # nothing else can start it, and the CSP asked for SBI Kiosk
+                    up.run(["sc.exe", "config", n, "start=", "auto"], 30)
                 code = self.win.start(n)
                 up.log.info("SBI Kiosk: starting service %s (%s)", n, code or "ok")
         t = time.time()
@@ -195,11 +224,11 @@ class Gate:
         tk.Label(w, text=T(head), bg="white", fg=C["navy"], font=("Segoe UI Semibold", 14)).pack(
             anchor="w", padx=22, pady=(18, 2))
         text = {"wait": "It opens by itself when everything is running.",
-                "ask": "SBI Kiosk needs the software below. BC Cloud puts it right first, then opens SBI Kiosk.",
-                "tried": "Restart the PC and try again. If you must work now, you can open SBI Kiosk anyway."}[mode]
+                "ask": "SBI Kiosk needs what is shown below. BC Cloud puts it right first, then opens SBI Kiosk.",
+                "tried": "Restart the PC and try again. If it still does not open, tell BC Cloud support what is shown here."}[mode]
         tk.Label(w, text=T(text), bg="white", fg=C["text"], font=("Segoe UI", 10), wraplength=430,
                  justify="left").pack(anchor="w", padx=22, pady=(0, 10))
-        look = {"missing": ("Not Installed", "red"), "stopped": ("Not running", "red"), "ask": ("Not chosen", "orange")}
+        look = {"missing": ("Not Installed", "red"), "stopped": ("Not running", "red"), "ask": ("Not chosen", "red")}
         for n in found:
             f = tk.Frame(w, bg="#F7FAFE", highlightbackground=C["line"], highlightthickness=1)
             f.pack(fill="x", padx=22, pady=2)
@@ -215,11 +244,11 @@ class Gate:
             if any(n.state == "ask" for n in found):
                 app.button(row, "Choose fingerprint device", lambda: self._choose(go), True).pack(side="right")
             elif pkgs:
-                app.button(row, "Install now", lambda: self._install(pkgs, found, go), True).pack(side="right")
-            else:
-                app.button(row, "Try again", lambda: self._again(go), True).pack(side="right")
+                again = all(n.state == "stopped" for n in found)      # it is there, but does not run
+                app.button(row, "Reinstall" if again else "Install now", lambda: self._install(pkgs, go), True).pack(
+                    side="right")
             if mode == "tried":
-                app.button(row, "Open anyway", lambda: self._anyway(go), False).pack(side="right", padx=8)
+                app.button(row, "Try again", lambda: self._again(go), not pkgs).pack(side="right", padx=8)
         app.button(row, "Close", self.close, False).pack(side="left")
         w.update_idletasks()
         w.geometry(f"+{(w.winfo_screenwidth() - w.winfo_reqwidth()) // 2}"
@@ -232,29 +261,21 @@ class Gate:
         self.close()
         threading.Thread(target=self._run, args=(go, tried), daemon=True, name="kiosk-gate").start()
 
-    def _anyway(self, go) -> None:
-        up.log.info("SBI Kiosk: opened anyway by the agent")
-        self.close()
-        threading.Thread(target=go, args=(False,), daemon=True).start()
-
     def _choose(self, go) -> None:
         self.close()
         self.app.show_window()
         self.app.choose_devices()
-        if up.device_asked(FINGERPRINT):
+        if set(RD_IDS) & (up.my_devices() or set()):
             self._again(go)
 
-    def _install(self, pkgs, found, go) -> None:
-        if self.app.locked():                # server not reachable, so nothing can be installed now
-            self.show(found, go, "tried")
-            return
+    def _install(self, pkgs, go) -> None:
         if self.app.busy:                    # the 10-minute check: a few seconds
-            self.app.after(500, lambda: self._install(pkgs, found, go))
+            self.app.after(500, lambda: self._install(pkgs, go))
             return
         self.close()
         self.after_install = go
         self.app.show_window()
-        self.app.run_install(pkgs, ask=False)
+        self.app.run_install(pkgs, force=True, ask=False)      # force: also what is there but does not run
 
     def installed(self) -> None:
         """The installation started here has ended, well or not: look again."""

@@ -84,7 +84,7 @@ wait(lambda: len(icons()) == 3, 120); time.sleep(5); browsers(); click(DESK / "S
 check("PeriServices and RD service missing: the window says so", wait(lambda: "SBI Kiosk" in windows().splitlines(), 60)); shot("gate")
 time.sleep(10); check("...and SBI Kiosk does not open", not kiosk.in_use())
 kill("BC Cloud.exe")
-for i in ("periservices", "mantra-l1rd"):
+for i in ("ch341", "periservices", "mantra-l1rd"):
     r = up.update_package(next(p for p in m.packages if p.id == i)); check(i + " installed", r.ok, r.message)
 browsers()
 

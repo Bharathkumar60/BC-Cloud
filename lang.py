@@ -218,6 +218,10 @@ TELUGU = {
         "మీ Morpho డివైజ్ సీరియల్ నంబర్ ప్రొఫైల్ లో కనిపిస్తుంది, పక్కన కాపీ బటన్ ఉంది.",
     "Scrolling messages now have a Skip button after the text has run 2 times.":
         "స్క్రోలింగ్ మెసేజ్ 2 సార్లు తిరిగిన తర్వాత Skip బటన్ వస్తుంది.",
+    "The login page is a small window again, with the same new look.":
+        "లాగిన్ పేజీ మళ్ళీ చిన్న విండో లో వస్తుంది, చూడడానికి కొత్త డిజైన్ అలాగే ఉంది.",
+    "If another installation is still running, BC Cloud waits and tries again instead of failing.":
+        "ఇంకో ఇన్ స్టాల్ నడుస్తుంటే BC Cloud ఆగి, మళ్ళీ ప్రయత్నిస్తుంది. ఫెయిల్ అవ్వదు.",
     "Telugu / English button at the top, next to the bell. Change it at any time.":
         "పైన బెల్ పక్కన తెలుగు / English బటన్. ఎప్పుడైనా మార్చుకోవచ్చు.",
     "Profile page: your details, and your devices. Change a device there when you buy a new one.":

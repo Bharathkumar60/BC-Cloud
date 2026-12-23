@@ -1,6 +1,10 @@
 """The versions of BC Cloud: a name for each one (rivers of the Telugu states) and what came with it. Shown on the
 About page, newest first. A new release adds its lines on top; lang.py needs the Telugu of every line."""
 VERSIONS = (
+    ("1.0.20", "Nagavali", (
+        "The login page is a small window again, with the same new look.",
+        "If another installation is still running, BC Cloud waits and tries again instead of failing.",
+    )),
     ("1.0.19", "Godavari", (
         "Telugu / English button at the top, next to the bell. Change it at any time.",
         "Profile page: your details, and your devices. Change a device there when you buy a new one.",

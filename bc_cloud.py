@@ -347,8 +347,9 @@ class App(tk.Tk):
         header.bind("<Configure>", lambda e: self._header_room())
         tk.Button(header, text="↻", command=self.check_now, bg="white", fg=C["blue"], bd=0,
                   font=("Segoe UI", 16), cursor="hand2", activebackground="white").pack(side="right", padx=(8, 14))
-        tk.Label(header, text="v " + up.DISPLAY_VERSION, bg="white", fg=C["blue"],
-                 font=("Segoe UI Semibold", 10)).pack(side="right", padx=(0, 18))
+        self.version_lbl = tk.Label(header, text="v " + up.DISPLAY_VERSION, bg="white", fg=C["blue"],
+                                    font=("Segoe UI Semibold", 10))
+        self.version_lbl.pack(side="right", padx=(0, 18))
         self.bell_btn = tk.Button(header, text="🔔", command=lambda: (self.open_messages(), self.poll_messages()), bg="white", fg=C["navy"], bd=0,
                                   font=("Segoe UI Emoji", 13), cursor="hand2", activebackground="white")
         self.bell_btn.pack(side="right", padx=(0, 8))
@@ -399,7 +400,8 @@ class App(tk.Tk):
         self.side_lbl.config(text=T(f"{self.bank_name()} BC POINT SUPPORT"))
 
     def _header_room(self) -> None:
-        """A narrow window: the line about BC Cloud goes first, then the Change password button (it is in Profile too)."""
+        """A narrow window: the line about BC Cloud goes first, then Change password (also in Profile),
+        then the version number (also in Settings and About)."""
         def need():
             total = 0
             for w in self.header.winfo_children():
@@ -418,7 +420,9 @@ class App(tk.Tk):
                 w.pack(side="left", padx=4)
         if self.session and not self.pw_btn.winfo_manager():
             self.pw_btn.pack(side="right", padx=(0, 6), after=self.user_btn)
-        for w in (self.about_lbl, self.pw_btn):
+        if not self.version_lbl.winfo_manager():
+            self.version_lbl.pack(side="right", padx=(0, 18), before=self.bell_btn)
+        for w in (self.about_lbl, self.pw_btn, self.version_lbl):
             if need() > width:
                 w.pack_forget()
 
@@ -1081,7 +1085,7 @@ class App(tk.Tk):
             tk.Label(f, text=T(group), bg="white", fg=C["muted"], font=("Segoe UI", 9)).pack(anchor="w", padx=14, pady=(4, 0))
             now = lockui.picked_device(lockui.device_choices(items), chosen) if chosen is not None else ""
             tk.Label(f, text=T(now or "Not chosen yet"), bg="white", fg=C["text"], font=("Segoe UI Semibold", 11),
-                     wraplength=205, justify="left").pack(anchor="w", padx=14)
+                     wraplength=180, justify="left").pack(anchor="w", padx=14)
             if self.serial and group == "Fingerprint device":
                 tk.Label(f, text=T(f"Serial number {self.serial}"), bg="white", fg=C["muted"], font=("Segoe UI", 9)).pack(
                     anchor="w", padx=14)

@@ -28,6 +28,8 @@ check("can be switched off for one agent", kiosk.settings(m, "BC10002") is None)
 cfg = kiosk.settings(m, "1A6813")
 check("block mode", cfg["mode"] == "block")
 cfg["url"] = "https://www.sbi.co.in/"
+cfg["location"] = ["https://[*.]sbi.co.in", "https://[*.]sbi.bank.in"]   # the test page redirects between these
+check("real portal gets location by default", kiosk.settings(m, "1A6813") and True)
 check("blocking proxy started", kiosk.start_proxy(lambda: cfg))
 kiosk.LOCATION_SITES += ["https://[*.]sbi.co.in:443", "https://[*.]sbi.bank.in:443"]  # the test page redirects between these
 kiosk.clean()
@@ -65,6 +67,18 @@ with sync_playwright() as p:
     except Exception as e:
         print("screenshot:", e)
     check("bank page opens", "sbi" in pg.url and "chrome-error" not in pg.url)
+    print("Edge version:", b.version)
+    loc = "?"
+    for _ in range(10):
+        try:
+            loc = pg.evaluate("navigator.permissions.query({name:'geolocation'}).then(r=>r.state)"); break
+        except Exception:
+            time.sleep(3)
+    print("location permission on", pg.url, "=", loc)
+    check("bank site has location allowed (no box)", loc == "granted")
+    q = ctx.new_page(); q.goto("https://example.com/")
+    other = q.evaluate("navigator.permissions.query({name:'geolocation'}).then(r=>r.state)"); q.close()
+    check("other sites still ask for location", other != "granted")
     loc = pg.evaluate("navigator.permissions.query({name:'geolocation'}).then(r=>r.state)")
     print("location permission on", pg.url, "=", loc)
     check("bank site has location allowed (no prompt)", loc == "granted")

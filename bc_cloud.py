@@ -26,6 +26,7 @@ import auth
 import lockui
 import notifystyles
 import kiosk
+import desklinks
 import videomsg
 import svcwatch
 
@@ -149,6 +150,7 @@ class App(tk.Tk):
         self.bank = tk.StringVar(value="sbi")
         self.install_win: tk.Toplevel | None = None
         self.session: auth.Session | None = None
+        self._login_checked = False                # the saved login was checked (or refused) at start-up
         self.lock_url = auth.lock_url({})          # remembered from an earlier start, "" = lock not switched on yet
         self.messages: list = auth.cached_messages()
         self.overlay: lockui.LoginOverlay | None = None
@@ -169,7 +171,8 @@ class App(tk.Tk):
         self._start_tray()
         if os.name == "nt":
             kiosk.start_proxy(load_kiosk_cfg)        # blocked sites in the SBI Kiosk window are refused here
-            threading.Thread(target=kiosk.watch_open_requests, args=(load_kiosk_cfg,), daemon=True).start()
+            threading.Thread(target=desklinks.watch, args=(self._icon_allowed, self._icon_denied, load_kiosk_cfg),
+                             daemon=True, name="desktop-icons").start()
             self.after(5000, self._kiosk_tick)
         svcwatch.start(self)                         # starts stopped PeriServices / RD services again
         self.after(1000, self._watch_show_flag)
@@ -866,11 +869,29 @@ class App(tk.Tk):
     def open_link(self, url: str) -> None:
         """Quick links: SBI Kiosk opens in the locked kiosk window when this agent has it."""
         if os.name == "nt" and load_kiosk_cfg() and url.rstrip("/") == load_kiosk_cfg()["url"].rstrip("/"):
-            if kiosk.LNK.exists():
+            if desklinks.saved("sbikiosk"):
                 self.set_status("Opening SBI Kiosk…", "orange")
-                threading.Thread(target=kiosk.handle_open, args=(load_kiosk_cfg(),), daemon=True).start()
+                threading.Thread(target=desklinks.open_key, args=("sbikiosk", load_kiosk_cfg()), daemon=True).start()
                 return
         webbrowser.open(url)
+
+    # ------------------------------------------------------------------ desktop icons (desklinks.py)
+    def _icon_allowed(self) -> bool:
+        """Worker thread. BC Cloud may have been started by this very click: wait for its login check."""
+        end = time.time() + 45
+        while not auth.may_open(self.session) and not self._login_checked and time.time() < end:
+            time.sleep(0.5)
+        return auth.may_open(self.session)
+
+    def _icon_denied(self, key: str) -> None:
+        name = next((QUICK_LINK_DESKTOP.get(label, label) for png, label, _ in QUICK_LINKS
+                     if desklinks.key_of(png) == key), "this")
+        self.events.put(("call", self._ask_login_for, name))
+
+    def _ask_login_for(self, name: str) -> None:
+        self.show_window()
+        if self.overlay and self.overlay.form.winfo_manager():      # not while a new password is being chosen
+            self.overlay.ask(f"Log in to BC Cloud to open {name}.")
 
     # ------------------------------------------------------------------ check
     def _periodic_check(self) -> None:
@@ -994,6 +1015,11 @@ class App(tk.Tk):
             self.overlay.ask(message)
 
     def _on_auth(self, session, message: str) -> None:
+        self._set_auth(session, message)
+        self._login_checked = True
+        threading.Thread(target=make_quick_link_shortcuts, daemon=True).start()    # icons only while logged in
+
+    def _set_auth(self, session, message: str) -> None:
         if session is None:
             self.session = None
             self.show_login(message)
@@ -1077,6 +1103,7 @@ class App(tk.Tk):
             self.user_btn.pack_forget()
             self.pw_btn.pack_forget()
             self.show_login("")
+            threading.Thread(target=make_quick_link_shortcuts, daemon=True).start()    # takes the icons away
 
     def change_password(self) -> None:
         if self.session and self.lock_url:
@@ -1510,27 +1537,6 @@ def make_shortcut(force: bool = False) -> None:
         up.log.warning("shortcut: %s", e)
 
 
-QUICK_LINKS_STAMP = up.ROOT / "quick_links.json"     # desktop icons BC Cloud made: name -> url|icon
-QUICK_LINK_OLD_NAMES = ("SBI Unify",)               # earlier desktop names, removed when found
-
-
-def _link_shortcut(lnk: Path, url: str, ico: Path) -> bool:
-    """Desktop .lnk that opens url in the default browser with our own icon.
-    (.url files often show the browser's icon instead of IconFile, so a real .lnk is used.)"""
-    ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:BCC_LNK);"
-          "$s.TargetPath=$env:windir+'\\explorer.exe';$s.Arguments='\"'+$env:BCC_URL+'\"';"
-          "$s.IconLocation=$env:BCC_ICO+',0';$s.Description=$env:BCC_URL;$s.Save()")
-    env = up.child_env()
-    env.update(BCC_LNK=str(lnk), BCC_URL=url, BCC_ICO=str(ico))
-    try:
-        subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps],
-                       capture_output=True, stdin=subprocess.DEVNULL, timeout=60, env=env, check=False,
-                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    except Exception as e:  # noqa: BLE001
-        up.log.warning("quick link shortcut %s: %s", lnk.name, e)
-    return lnk.exists()
-
-
 KIOSK_CFG_FILE = up.ROOT / "kiosk_window.json"
 
 
@@ -1558,62 +1564,11 @@ def save_kiosk_cfg(cfg: dict | None) -> None:
 
 
 def make_quick_link_shortcuts() -> None:
-    """Dashboard Quick Links as desktop icons with their own logos, always present (like the BC Cloud icon).
-    Old or renamed ones that BC Cloud made are removed, so there is always exactly one of each."""
+    """Dashboard Quick Links as desktop icons with their own logos: there while a CSP is logged in, removed otherwise."""
     if os.name != "nt":
         return
-    try:
-        stamp = json.loads(QUICK_LINKS_STAMP.read_text("utf-8"))
-    except (OSError, ValueError):
-        stamp = {}
-    icons = up.ROOT / "icons"
-    want = {}
-    for png, label, url in QUICK_LINKS:
-        want[QUICK_LINK_DESKTOP.get(label, label)] = (png, url)
-    # remove what BC Cloud made earlier under names it no longer uses, and the old .url copies
-    for n in set(stamp) | set(QUICK_LINK_OLD_NAMES) | set(want):
-        for ext in (".url", ".lnk"):
-            f = PUBLIC_DESKTOP / f"{n}{ext}"
-            if (n not in want or ext == ".url") and f.exists():
-                try:
-                    f.unlink()
-                except OSError as e:
-                    up.log.warning("remove old shortcut %s: %s", f.name, e)
-    new_stamp = {}
-    kcfg = load_kiosk_cfg()
-    kexe = kiosk.browser() if kcfg else None
-    for name, (png, url) in want.items():
-        lnk = PUBLIC_DESKTOP / f"{name}.lnk"
-        ico = icons / png.replace(".png", ".ico")
-        src = resource_path(ico.name)
-        mark = f"{url}|{src.stat().st_size if src.exists() else 0}"
-        as_kiosk = bool(kexe) and url.rstrip("/") == kcfg["url"].rstrip("/")
-        if as_kiosk:
-            mark += "|kiosk|" + json.dumps(kcfg, sort_keys=True) + "|" + str(kexe)
-            if not kiosk.LNK.exists():
-                stamp.pop(name, None)
-        if lnk.exists() and stamp.get(name) == mark and ico.exists():
-            new_stamp[name] = mark
-            continue
-        try:
-            icons.mkdir(parents=True, exist_ok=True)
-            if src.exists():
-                shutil.copy2(src, ico)
-            try:
-                up.repair_dotnet_config()
-            except Exception:  # noqa: BLE001
-                pass
-            if lnk.exists():
-                lnk.unlink()
-            if (kiosk.make_shortcut(kcfg, lnk, ico) if as_kiosk else _link_shortcut(lnk, url, ico)):
-                new_stamp[name] = mark
-        except OSError as e:
-            up.log.warning("quick link shortcut %s: %s", name, e)
-    if new_stamp != stamp:
-        try:
-            QUICK_LINKS_STAMP.write_text(json.dumps(new_stamp), encoding="utf-8")
-        except OSError:
-            pass
+    desklinks.sync([(png, QUICK_LINK_DESKTOP.get(label, label), url) for png, label, url in QUICK_LINKS],
+                   resource_path, load_kiosk_cfg())
 
 
 def install_self() -> Path:

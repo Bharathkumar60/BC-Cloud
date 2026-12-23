@@ -2,7 +2,7 @@
 social sites do not, this PC's device services work, pop-ups the page opens work, closing deletes cookies and history."""
 import http.server, json, os, subprocess, sys, threading, time
 sys.path.insert(0, os.getcwd())
-import updater as up, kiosk
+import updater as up, kiosk, desklinks
 from playwright.sync_api import sync_playwright
 
 ok = True
@@ -30,10 +30,10 @@ check("block mode", cfg["mode"] == "block")
 cfg["url"] = "https://www.sbi.co.in/"
 check("blocking proxy started", kiosk.start_proxy(lambda: cfg))
 exe = kiosk.browser(); print("browser", exe)
-desk = up.ROOT / "test-desktop"; desk.mkdir(parents=True, exist_ok=True)
-check("shortcuts made", kiosk.make_shortcut(cfg, desk / "SBI Kiosk.lnk", up.ROOT / "x.ico"))
+kiosk.prepare(); lnk = up.ROOT / "kiosk-test.lnk"
+check("shortcut made", desklinks._make_lnk(lnk, str(exe), kiosk.arg_line(cfg), up.ROOT / "x.ico", "SBI Kiosk", str(exe.parent)))
 r = subprocess.run(["powershell", "-NoProfile", "-Command",
-                    f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{kiosk.LNK}');$s.Arguments"],
+                    f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{lnk}');$s.Arguments"],
                    capture_output=True, text=True)
 print("lnk args length", len(r.stdout.strip()))
 check("shortcut uses the blocking proxy script, no warning-bar flag", "kiosk.pac" in r.stdout and "host-resolver" not in r.stdout)

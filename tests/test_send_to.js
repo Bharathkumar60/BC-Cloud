@@ -1,32 +1,33 @@
 // node tests/test_send_to.js : who gets a notification, with a small stand-in for the Google Sheet
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert'), crypto = require('crypto');
 class Sheet {
+  getDataRange() { return this.getRange(1, 1, this.rows.length, this.w) }
   constructor(name, rows) { this.name = name; this.rows = rows; this.w = Math.max(...rows.map(r => r.length)); }
   getName() { return this.name } getLastRow() { return this.rows.length } getLastColumn() { return this.w }
   appendRow(r) { this.rows.push(r) } deleteRow(n) { this.rows.splice(n - 1, 1) }
   getRange(r, c, h = 1, w = 1) {
     const at = () => Array.from({ length: h }, (_, i) => Array.from({ length: w }, (_, j) => (this.rows[r - 1 + i] || [])[c - 1 + j] ?? ''));
-    const put = v => { for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) this.rows[r - 1 + i][c - 1 + j] = v[i][j] };
-    const o = { getValues: at, getDisplayValues: () => at().map(x => x.map(String)), getValue: () => at()[0][0], getDisplayValue: () => String(at()[0][0]),
+    const put = v => { for (let i = 0; i < h; i++) { const R = this.rows[r - 1 + i] ??= []; for (let j = 0; j < w; j++) { R[c - 1 + j] = v[i][j]; this.w = Math.max(this.w, c + j) } } };
+    const o = { setFormulas: () => o, getValues: at, getDisplayValues: () => at().map(x => x.map(String)), getValue: () => at()[0][0], getDisplayValue: () => String(at()[0][0]),
       setValue: v => (put([[v]]), o), setValues: v => (put(v), o), setNumberFormat: () => o, setFontWeight: () => o, setBackground: () => o, setFontColor: () => o };
     return o;
   }
 }
-function server(agents) {
+function server(agents, main) {
   const sheets = { Agents: new Sheet('Agents', agents), Messages: new Sheet('Messages', [['Date', 'Title', 'Message', 'Poster link', 'Show', 'Video link']]) };
   const cache = {}, props = { SECRET: 's' };
   const ctx = { console, Logger: { log() {} }, Session: { getScriptTimeZone: () => 'Asia/Kolkata' },
-    SpreadsheetApp: { getActive: () => ({ getSheetByName: n => sheets[n] || null, getSheets: () => Object.values(sheets) }) },
-    CacheService: { getScriptCache: () => ({ get: k => cache[k] ?? null, put: (k, v) => { cache[k] = v }, remove: k => { delete cache[k] }, getAll: () => ({}) }) },
+    SpreadsheetApp: { openById: () => ({ getSheetByName: () => main }), getActive: () => ({ getSheetByName: n => sheets[n] || null, getSheets: () => Object.values(sheets) }) },
+    CacheService: { getScriptCache: () => ({ get: k => cache[k] ?? null, put: (k, v) => { cache[k] = v }, remove: k => { delete cache[k] }, removeAll: ks => ks.forEach(k => delete cache[k]), getAll: () => ({}) }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = v } }) },
     ContentService: { MimeType: {}, createTextOutput: t => ({ setMimeType: () => t }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-    Utilities: { DigestAlgorithm: {}, formatDate: () => '23-12-2026', base64EncodeWebSafe: b => Buffer.from(b).toString('base64url'),
+    Utilities: { getUuid: () => crypto.randomUUID(), DigestAlgorithm: {}, formatDate: () => '23-12-2026', base64EncodeWebSafe: b => Buffer.from(b).toString('base64url'),
       computeDigest: (_, s) => [...crypto.createHash('md5').update(s).digest()], computeHmacSha256Signature: (s, k) => [...crypto.createHmac('sha256', k).update(s).digest()] } };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../google-sheet/Code.gs'), 'utf8') + '\nneedAdmin_ = function () {};', ctx);
   const api = b => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ machine_id: 'a'.repeat(64), ...b }) } }));
-  return { api, sheets, props, admin: (action, x) => { const r = api({ action, token: 't', ...x }); assert(r.ok, r.message); return r.data },
+  return { api, sheets, props, cache, ctx, admin: (action, x) => { const r = api({ action, token: 't', ...x }); assert(r.ok, r.message); return r.data },
     sees: id => { const r = api({ action: 'messages', user_id: id }); assert(r.messages.every(m => !('to' in m))); return r.messages.map(m => m.title).sort().join() } };
 }
 const H = ['Name', 'CSP Code', 'Mobile', 'Bank', 'User ID', 'Password', 'Status', 'PC ID', 'PC Name', 'Last Seen', 'BC Cloud Version', 'District', 'Region'];
@@ -53,4 +54,41 @@ const d = s.admin('adminData'); assert(d.sendTo && d.adminIds === 'RDTEST' && d.
 assert.equal(JSON.stringify(d.messages.find(m => m.title === 'reg').to), '{"kind":"region","list":["Vijayawada","X"]}');
 const p = server([H.slice(0, 11), A('C1').slice(0, 11)]);                                         // today's sheet: no District / Region
 p.admin('adminPostMessage', { msg: { title: 'd', text: 'x', to: { kind: 'district', list: ['Guntur'] } } }); assert.equal(p.sees('C1'), '');
-console.log('send-to tests: OK');
+
+// ---- MAIN DATA sync
+const MH = ['BC_CODE', 'BC NAME', '', 'DISTRICT', 'BANK', '', 'Region', 'Category', 'New District'];
+const M = (id, nd = 'Guntur', bank = 'STATE BANK OF INDIA', name = id, mob = '9000000001') => [id, name, mob, 'OLD', bank, 'acc', 'REG 1 - X', 'RURAL', nd];
+const many = Array.from({ length: 40 }, (_, i) => 'M1A' + (100 + i));
+const master = new Sheet('Main Data', [MH, ...many.map(i => M(i)), M('NEWSBI1', 'ANANTAPUR'), M('NEWBOB1', 'Dr. B.R. Ambedkar Konaseema', 'BANK OF BARODA')]);
+const q = server([H.slice(0, 11), ...many.map(i => A(i).slice(0, 11)), A('RDTEST').slice(0, 11)], master);
+const clock = { t: Date.now() }; q.ctx.Date = class extends Date { constructor(...a) { a.length ? super(...a) : super(clock.t) } static now() { return clock.t } };
+const later = () => { clock.t += 11 * 60e3 }, rows = () => q.sheets.Agents.rows, of = id => rows().find(r => r[4] === id), run = force => q.admin('adminSyncMain', { force });
+assert.equal(run(), null);                                                                       // not set up: nothing happens
+q.props.MAIN_SHEET = 'x'; q.props.MAIN_ADD = 'SBI';
+const before = JSON.stringify(rows()); let r = run();
+assert.equal(JSON.stringify(rows()), before);                                                     // trial run writes nothing
+assert.deepEqual([r.linked, r.added, r.onlyMain, r.notInMain], [40, 1, 2, 1]);
+q.props.MAIN_SYNC = 'on'; rows().find(r => r[4] === many[0])[2] = '9111111111';
+r = run(); assert(!r.error, r.error); assert.equal(r.linked, 40);
+assert.equal(of(many[0])[2], '9111111111');                                                       // first link keeps BC Cloud's own mobile
+assert(of('NEWSBI1') && of('NEWSBI1')[13 - 2] === 'Anantapur' && !of('NEWBOB1')); assert(of('NEWSBI1')[5].startsWith('*NEW*'));
+assert.equal(of('RDTEST')[6], 'ACTIVE'); assert.equal(q.sees('RDTEST'), '');
+r = run(); assert.deepEqual([r.linked, r.added, r.updated, r.missing], [0, 0, 0, 0]);             // second pass: nothing to do
+master.rows[1] = M(many[0], 'Palnadu', 'SBI', 'New Name', '9222222222'); r = run(); assert.equal(r.updated, 1);
+assert.deepEqual([of(many[0])[0], of(many[0])[2], of(many[0])[11]], ['New Name', '9222222222', 'Palnadu']);
+q.admin('adminPostMessage', { msg: { title: 'pal', text: 'x', to: { kind: 'district', list: ['palnadu'] } } });
+assert.equal(q.sees(many[0]), 'pal'); assert.equal(q.sees(many[1]), '');
+const cut = master.rows.splice(2, 1)[0]; run(); assert.equal(of(many[1])[6], 'ACTIVE');            // gone once: only noted
+later(); r = run(); assert.equal(r.blocked, 1); assert.equal(of(many[1])[6], 'BLOCKED');
+q.admin('adminAction', { op: 'unblock', user_id: many[1] }); later(); run(); assert.equal(of(many[1])[6], 'ACTIVE');   // the admin's unblock wins
+q.admin('adminAction', { op: 'block', user_id: many[1] }); master.rows.push(cut); r = run(); assert.equal(r.back, 1); assert.equal(of(many[1])[6], 'ACTIVE');
+q.admin('adminAction', { op: 'block', user_id: many[2] }); later(); run(); assert.equal(of(many[2])[6], 'BLOCKED');   // the admin's own block stays
+const all = master.rows; master.rows = all.slice(0, 20); r = run(); assert(/only 19 members/.test(r.error)); later(); run();
+master.rows = [['x'], ['y']]; assert(run().error); master.rows = [MH]; assert(run().error);
+master.rows = [MH, ...all.slice(1, 28), ...Array.from({ length: 15 }, (_, i) => M('ZZZ' + 100 + i, 'Guntur', 'BOB'))]; r = run(); later(); r = run();   // right size, wrong people
+assert(r.held > 10 && !r.blocked); assert.equal(rows().filter(x => x[6] === 'BLOCKED').length, 1);
+r = run(true); assert(r.blocked > 10);                                                            // the admin confirmed it
+master.rows = all; r = run(); assert(r.back > 10); assert.equal(rows().filter(x => x[6] === 'BLOCKED').length, 1); master.rows.push(M('NEWSBI2'), M('NEWBOB2', '', 'BANK OF BARODA')); r = run(); assert.equal(r.added, 1); assert(of('NEWSBI2'));
+q.admin('adminAction', { op: 'delete', user_id: 'NEWSBI2' }); r = run(); assert.equal(r.added, 0); assert(!of('NEWSBI2'));   // deleted by the admin: stays deleted
+q.api({}); JSON.parse(q.ctx.doGet({ parameter: { action: 'uploadQueue' } }));
+console.log('send-to and MAIN DATA tests: OK');

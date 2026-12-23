@@ -76,12 +76,13 @@ function layout_(sh) {
   }
   if (!hdr) hdr = 1;
   var heads = sh.getRange(hdr, 1, 1, lastCol).getDisplayValues()[0];
-  var col = { header: hdr, name: 0, csp: 0, mobile: 0, bank: 0, district: 0, region: 0, place: [] };
+  var col = { header: hdr, name: 0, csp: 0, mobile: 0, bank: 0, district: 0, region: 0, sync: 0, place: [] };
   AGENT_COLS.forEach(function (h) { col[h] = 0; });
   heads.forEach(function (h, i) {
     var k = norm_(h);
     if (/district|mandal|village|city|town|state|location|place|address|branch/.test(k) && col.place.length < 3) col.place.push(i + 1);
     if (!col.district && /^(district|dist)(name)?$/.test(k)) col.district = i + 1;
+    if (!col.sync && k === 'maindata') col.sync = i + 1;
     if (!col.region && /^(region|rbo)(name)?$/.test(k)) col.region = i + 1;
     AGENT_COLS.forEach(function (want) { if (!col[want] && k === norm_(want)) col[want] = i + 1; });
     if (!col.mobile && (k.indexOf('mobile') >= 0 || k.indexOf('phone') >= 0 || k.indexOf('contact') >= 0)) col.mobile = i + 1;
@@ -308,7 +309,7 @@ function messagesFor_(userId, all) {
 }
 
 function doGet(e) {
-  if (e && e.parameter && e.parameter.action === 'uploadQueue') return out_({ ok: true, jobs: uploadQueue_() });   // for the GitHub poll
+  if (e && e.parameter && e.parameter.action === 'uploadQueue') { syncMainIfDue_(); return out_({ ok: true, jobs: uploadQueue_() }); }   // for the GitHub poll
   return out_({ ok: true, service: 'BC Cloud' });
 }
 
@@ -473,6 +474,184 @@ function makeWhatsAppLinks() {
   sh.getRange(col.header + 1, headCol, n, 1).setFormulas(f);
 }
 
+// ------------------------------------------------------------------ MAIN DATA (the admin's own master list)
+// Another Google Sheet, only ever read. Script properties:
+//   MAIN_SHEET  its spreadsheet ID (not in this file: the repo is public)     MAIN_TAB  tab name, "Main Data" if empty
+//   MAIN_SYNC   "on" = write the changes; anything else = only count them (trial run)
+//   MAIN_ADD    "all", "SBI" (only that bank) or "new" (only codes added to the sheet after the start)
+// The "Main Data" column of the Agents tab holds what was last taken over for that CSP:
+//   empty = never in MAIN DATA (left alone)   "OK <hash>"   "MISSING <time>"   "REMOVED <date>" (blocked by the sync)
+// It runs at most every 10 minutes, started by the GitHub poll and by the admin page, so it needs no trigger.
+
+var MAIN_EVERY_MS = 10 * 60 * 1000, MAIN_MAX_GONE = 10;
+
+function mainDistrict_(s) {
+  s = String(s || '').trim().replace(/\s+/g, ' ');
+  if (/konaseema/i.test(s)) return 'Konaseema';                         // also "Dr. B.R. Ambedkar Konaseema"
+  if (s.length > 4 && s === s.toUpperCase() && !/^(SPSR|YSR|NTR)\b/.test(s))
+    s = s.toLowerCase().replace(/(^|\s)\S/g, function (c) { return c.toUpperCase(); });
+  return s;
+}
+function mainBank_(s) {
+  var k = norm_(s);
+  var m = { statebankofindia: 'SBI', bankofbaroda: 'BOB', bankofindia: 'BOI', punjabnationalbank: 'PNB', idbibank: 'IDBI',
+            indianbank: 'INDIAN BANK', indianbk: 'INDIAN BANK' };
+  return m[k] || String(s || '').trim().toUpperCase();
+}
+
+/** MAIN DATA as [{id, name, mobile, bank, district, region}]. Throws when it does not look like the list. */
+function readMain_() {
+  var id = props_().getProperty('MAIN_SHEET');
+  if (!id) return null;
+  var sh = SpreadsheetApp.openById(id).getSheetByName(props_().getProperty('MAIN_TAB') || 'Main Data');
+  if (!sh || sh.getLastRow() < 2) throw new Error('MAIN DATA tab is missing or empty');
+  var v = sh.getDataRange().getDisplayValues(), at = {};                 // all rows, also those a filter hides
+  v[0].forEach(function (h, i) { at[norm_(h)] = i; });
+  ['bccode', 'bcname', 'newdistrict', 'region', 'bank'].forEach(function (k) {
+    if (at[k] === undefined) throw new Error('MAIN DATA has no column for ' + k);
+  });
+  var mob = at.mobile !== undefined ? at.mobile : at.mobileno !== undefined ? at.mobileno : at.bcname + 1;   // its heading is empty
+  var seen = {}, out = [];
+  v.slice(1).forEach(function (r) {
+    var code = same_(r[at.bccode]).replace(/\s/g, '');
+    if (!/^[A-Z0-9_-]{4,20}$/.test(code) || seen[code]) return;
+    seen[code] = 1;
+    var m = String(r[mob] || '').replace(/\D/g, '');
+    out.push({ id: code, name: String(r[at.bcname]).trim(), mobile: m.length >= 10 && m.length <= 12 ? m.slice(-10) : '', bank: mainBank_(r[at.bank]),
+               district: mainDistrict_(r[at.newdistrict]), region: String(r[at.region] || '').trim() });
+  });
+  return out;
+}
+
+function mainHash_(x) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5,
+    [x.name, x.mobile, x.bank, x.district, x.region].join('|'))).slice(0, 10);
+}
+
+function agentCol_(sh, col, key, title) {
+  if (col[key]) return;
+  var c = sh.getLastColumn() + 1;
+  sh.getRange(col.header, c).setValue(title).setFontWeight('bold').setBackground('#073B82').setFontColor('#FFFFFF');
+  col[key] = c;
+}
+
+/** One pass. force = the admin looked at a big drop and says it is right. Returns the counts, also kept in the MAIN_STATUS property for the admin page. */
+function syncMain_(force) {
+  var p = props_(), on = p.getProperty('MAIN_SYNC') === 'on', now = Date.now(), st = { at: now, on: on };
+  try {
+    var main = readMain_();                                              // outside the lock: logins do not wait for it
+    if (!main) return null;
+    st.rows = main.length;
+    var last = +(p.getProperty('MAIN_ROWS') || 0);
+    if (!main.length || (!force && main.length < last * 0.9)) { st.drop = !!main.length; throw new Error('MAIN DATA has only ' + main.length + ' members, it had ' + last + '. Nothing was changed.'); }
+    var lock = LockService.getScriptLock(); lock.waitLock(20000);
+    try { applyMain_(main, on, now, st, force); } finally { lock.releaseLock(); }
+    if (on) {
+      if (!st.held) p.setProperty('MAIN_ROWS', String(main.length));
+      if (st.added || st.updated || st.linked) CacheService.getScriptCache().remove('groups');
+      if (st.added) try { makeWhatsAppLinks(); } catch (e) {}
+    }
+  } catch (e) { st.error = String((e && e.message) || e); }
+  p.setProperty('MAIN_STATUS', JSON.stringify(st));
+  return st;
+}
+
+function applyMain_(main, on, now, st, force) {
+  var p = props_(), sh = agentsSheet_(), col = layout_(sh);
+  if (!col['User ID']) throw new Error('Agents tab has no User ID column');
+  if (on) {
+    agentCol_(sh, col, 'district', 'District'); agentCol_(sh, col, 'region', 'Region'); agentCol_(sh, col, 'sync', 'Main Data');
+  }
+  var n = sh.getLastRow() - col.header, w = sh.getLastColumn();
+  var rows = n > 0 ? sh.getRange(col.header + 1, 1, n, w).getDisplayValues() : [];
+  var byId = {}, have = {}, today = Utilities.formatDate(new Date(now), Session.getScriptTimeZone(), 'dd-MM-yyyy');
+  main.forEach(function (x) { byId[x.id] = x; });
+  st.linked = st.updated = st.added = st.blocked = st.back = st.notInMain = st.missing = 0;
+  var put = function (i, key, val) {                                     // an empty cell in MAIN DATA never wipes a value here
+    if (!col[key] || val === '' || String(rows[i][col[key] - 1]).trim() === val) return;
+    if (!on) return;
+    var c = sh.getRange(col.header + 1 + i, col[key]);
+    if (key === 'mobile') c.setNumberFormat('@');
+    c.setValue(val);
+  };
+  var gone = [];
+  rows.forEach(function (r, i) {
+    var id = same_(r[col['User ID'] - 1]);
+    if (!id) return;
+    have[id] = 1;
+    var x = byId[id], mark = col.sync ? String(r[col.sync - 1]).trim() : '';
+    if (!x) {
+      if (!mark) st.notInMain++;
+      else if (mark.indexOf('REMOVED') !== 0) gone.push({ i: i, mark: mark });
+      return;
+    }
+    var ok = 'OK ' + mainHash_(x);
+    if (mark === ok) return;
+    if (!mark) {                                                         // first meeting: only what BC Cloud did not have
+      st.linked++;
+      if (same_(r[col.name - 1]) !== same_(x.name)) st.nameDiff = (st.nameDiff || 0) + 1;
+      if (x.mobile && String(r[col.mobile - 1]).replace(/\D/g, '').slice(-10) !== x.mobile) st.mobileDiff = (st.mobileDiff || 0) + 1;
+    } else {
+      if (mark.indexOf('REMOVED') === 0) {
+        st.back++;
+        if (same_(r[col.Status - 1]) === 'BLOCKED' && mark.indexOf('was blocked') < 0) put(i, 'Status', 'ACTIVE');
+      } else st.updated++;
+      put(i, 'name', x.name); put(i, 'mobile', x.mobile); put(i, 'bank', x.bank);
+    }
+    put(i, 'district', x.district); put(i, 'region', x.region); put(i, 'sync', ok);
+  });
+
+  // gone from MAIN DATA: noted first, login blocked when still gone in a later pass. Many at once = a broken sheet, not people leaving
+  st.missing = gone.length;
+  if (gone.length > MAIN_MAX_GONE && !force) st.held = gone.length;
+  else gone.forEach(function (g) {
+    var m = /^MISSING (\d+)$/.exec(g.mark);
+    if (!m && !force) put(g.i, 'sync', 'MISSING ' + now);
+    else if (force || now - m[1] >= MAIN_EVERY_MS * 0.9) {
+      var was = same_(rows[g.i][col.Status - 1]) === 'BLOCKED';           // blocked by the admin before: stays so if the row returns
+      st.blocked++; put(g.i, 'Status', 'BLOCKED'); put(g.i, 'sync', 'REMOVED ' + today + (was ? ' (was blocked)' : ''));
+    }
+  });
+
+  // in MAIN DATA only
+  var rule = p.getProperty('MAIN_ADD') || '', skip = {}, add = [];
+  (p.getProperty('MAIN_SKIP') || '').split(',').forEach(function (c) { if (c) skip[c] = 1; });
+  var fresh = main.filter(function (x) { return !have[x.id]; });
+  st.onlyMain = fresh.length;
+  if (on && rule && p.getProperty('MAIN_SKIP') === null) {               // the start: remember who the admin left out
+    fresh.forEach(function (x) { if (rule === 'new' || (rule !== 'all' && x.bank !== rule)) skip[x.id] = 1; });
+    p.setProperty('MAIN_SKIP', Object.keys(skip).join(','));
+  }
+  if (rule) add = fresh.filter(function (x) { return !skip[x.id] && (rule === 'all' || rule === 'new' || x.bank === rule); });
+  st.added = add.length;
+  if (!on || !add.length) return;
+  var dp = defaultPass_(), block = add.map(function (x) {
+    var r = [];
+    for (var c = 0; c < w; c++) r.push('');
+    var set = function (k, v) { if (col[k]) r[col[k] - 1] = v; };
+    set('name', x.name); set('csp', x.id); set('mobile', x.mobile); set('bank', x.bank); set('district', x.district); set('region', x.region);
+    set('User ID', x.id); set('Password', dp ? DEFAULT_MARK : NEW_MARK + newPassword_()); set('Status', 'ACTIVE'); set('sync', 'OK ' + mainHash_(x));
+    return r;
+  });
+  var start = sh.getLastRow() + 1;
+  ['csp', 'mobile', 'User ID', 'Password'].forEach(function (k) { if (col[k]) sh.getRange(start, col[k], block.length, 1).setNumberFormat('@'); });
+  sh.getRange(start, 1, block.length, w).setValues(block);
+}
+
+/** Called often; really runs once in 10 minutes. */
+function syncMainIfDue_() {
+  try {
+    var c = CacheService.getScriptCache();
+    if (!props_().getProperty('MAIN_SHEET') || c.get('mainsync')) return;
+    c.put('mainsync', '1', MAIN_EVERY_MS / 1000);
+    syncMain_();
+  } catch (e) {}
+}
+function mainStatus_() { try { return JSON.parse(props_().getProperty('MAIN_STATUS') || 'null'); } catch (e) { return null; } }
+function adminSyncMain(t, force) { needAdmin_(t); return syncMain_(!!force); }
+/** Run in the editor: counts only, no names. */
+function testMainData() { Logger.log('MAINDATA ' + JSON.stringify(syncMain_())); }
+
 // ------------------------------------------------------------------ admin page (docs/admin.html)
 // One login for the admin: post messages, add agents, block / unblock, reset PC, new password.
 // The admin User ID and password are in Project Settings > Script properties (ADMIN_USER, ADMIN_PASS).
@@ -582,7 +761,7 @@ function adminData(t) {
       var g = function (k) { return col[k] ? String(r[col[k] - 1]).trim() : ''; };
       if (!g('User ID')) return;
       var live = String(hb['hb_' + g('User ID').toUpperCase()] || '').split('|');
-      agents.push({ id: g('User ID'), name: g('name'), csp: g('csp'), mobile: g('mobile'), bank: g('bank'), district: g('district'), region: g('region'), status: g('Status'),
+      agents.push({ id: g('User ID'), name: g('name'), csp: g('csp'), mobile: g('mobile'), bank: g('bank'), district: g('district'), region: g('region'), main: g('sync').split(' ')[0], status: g('Status'),
                     pc: g('PC Name') || (g('PC ID') ? 'yes' : ''), ver: g('BC Cloud Version'),
                     seenTs: ts(seenRaw, i), seen: ts(seenRaw, i) ? fmt(ts(seenRaw, i)) : g('Last Seen'),
                     firstTs: ts(firstRaw, i), first: ts(firstRaw, i) ? fmt(ts(firstRaw, i)) : g('First Login'),
@@ -599,7 +778,7 @@ function adminData(t) {
       msgs.push({ row: i + 2, date: r[0], title: r[1], text: r[2], poster: r[3], show: String(r[4]).toUpperCase() === 'YES', video: r[5], to: parseTo_(r[6]) });
     });
   }
-  return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true, softwareUpload: true, softPinSet: softPinSet_(), sendTo: true,
+  return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true, softwareUpload: true, softPinSet: softPinSet_(), sendTo: true, mainData: mainStatus_(),
            adminIds: String(props_().getProperty('ADMIN_IDS') || '1A681P39,RDTEST') };
 }
 
@@ -621,7 +800,11 @@ function adminAction(t, action, userId) {
     if (action !== 'block' && action !== 'delete') clearFails_([a.id], [a.pc]);   // a fresh start also ends a wrong-password lock
     if (action === 'block') a.sh.getRange(a.row, a.col.Status).setValue('BLOCKED');
     else if (action === 'unblock') a.sh.getRange(a.row, a.col.Status).setValue('ACTIVE');
-    else if (action === 'delete') a.sh.deleteRow(a.row);
+    else if (action === 'delete') {
+      a.sh.deleteRow(a.row);
+      var sk = props_().getProperty('MAIN_SKIP');                         // still in MAIN DATA: the sync must not add it again
+      if (sk !== null) props_().setProperty('MAIN_SKIP', (sk ? sk + ',' : '') + same_(a.id));
+    }
     else if (action === 'unlock') clearFails_([a.id], [a.pc]);
     else if (action === 'resetpc') { a.sh.getRange(a.row, a.col['PC ID']).clearContent(); a.sh.getRange(a.row, a.col['PC Name']).clearContent(); }
     else if (action === 'newpass') {
@@ -999,6 +1182,7 @@ function adminApi_(b) {
       case 'adminEditMessage': return { ok: true, data: adminEditMessage(b.token, b.row, b.msg || {}) };
       case 'adminResendMessage': return { ok: true, data: adminResendMessage(b.token, b.row) };
       case 'adminDeleteMessage': return { ok: true, data: adminDeleteMessage(b.token, b.row) };
+      case 'adminSyncMain': return { ok: true, data: adminSyncMain(b.token, b.force) };
       case 'adminReport': return { ok: true, data: adminReport(b.token) };
       case 'adminUploadPoster': return { ok: true, data: adminUploadPoster(b.token, b.data) };
       case 'adminChangePass': return { ok: true, token: adminChangePass(b.token, b.old_pass, b.new_pass) };

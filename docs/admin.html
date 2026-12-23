@@ -266,8 +266,9 @@ table thead{display:none}table tr{display:grid;padding:8px 0;border-bottom:1px s
 
     <section data-p="agents" hidden>
       <div class="top"><div><h1>Agents</h1><div class="muted" id="acount"></div></div><button class="ghost" data-go="add">Add agent</button></div>
+      <div class="card" id="mdc" hidden style="padding:14px 22px"><div class="toolbar" style="margin:0;align-items:center"><div style="flex:1 1 300px"><b>MAIN DATA</b><div class="muted" id="mdx" style="margin:0"></div></div><button class="sm red" id="mdf" hidden>MAIN DATA is right, continue</button><button class="sm ghost" id="mds">Update now</button></div></div>
       <div class="card">
-        <div class="toolbar"><input id="q" placeholder="Search by name, User ID, mobile or PC"><select id="f"><option value="">All agents</option><option value="on">Logged in on a PC</option><option value="new">Not logged in yet</option><option value="blocked">Blocked</option></select></div>
+        <div class="toolbar"><input id="q" placeholder="Search by name, User ID, mobile or PC"><select id="f"><option value="">All agents</option><option value="on">Logged in on a PC</option><option value="new">Not logged in yet</option><option value="blocked">Blocked</option><option value="nomain">Not in MAIN DATA</option><option value="gone">Removed from MAIN DATA</option></select></div>
         <div class="scroll"><table><thead><tr><th>User ID</th><th>Name</th><th>Mobile</th><th>Status</th><th>PC</th><th>Last seen</th><th>Version</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table></div>
         <div id="res"></div>
       </div>
@@ -685,9 +686,18 @@ function waLink(u){try{const i=u.indexOf('?text='),m=i>0&&/^Namaste (.*), BC Clo
 // agents
 const NEWPW={};   // passwords made on this page just now: shown in the agent's row with Copy (not stored anywhere)
 $('q').addEventListener('input',drawAgents);$('f').addEventListener('change',drawAgents);
+// the admin's own master sheet: the server takes changes over every 10 minutes (syncMain_ in Code.gs)
+function drawMain(){const s=D.mainData;$('mdc').hidden=!s||!s.on;if(!s||!s.on)return;const no=D.agents.filter(a=>!a.main).length;
+  $('mdx').textContent=s.error?`${s.error} (${fmtT(s.at)})`:`${s.rows} members · checked ${fmtT(s.at)}`+(no?` · ${no} here are not in MAIN DATA`:'')+
+    (s.held?` · ${s.held} agents are missing from MAIN DATA at once, so nobody was blocked. Is that right?`:'');
+  $('mdx').style.color=s.error||s.held?'#D93848':'';$('mdf').hidden=!(s.drop||s.held)}
+async function syncMain(force){if(force&&!await ask('Is MAIN DATA right?','Agents who are no longer in MAIN DATA will be blocked and cannot log in. If they come back in MAIN DATA, they work again.','Yes, continue',1))return;
+  $('mds').disabled=$('mdf').disabled=true;call('adminSyncMain',{force:!!force}).then(()=>{toast('Checked MAIN DATA');return load()}).catch(()=>{}).finally(()=>{$('mds').disabled=$('mdf').disabled=false})}
+$('mds').onclick=()=>syncMain();$('mdf').onclick=()=>syncMain(true);
 function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value;
   let L=D.agents.filter(a=>(!q||(a.id+' '+a.name+' '+a.mobile+' '+a.pc+' '+a.csp).toLowerCase().includes(q))&&
-    (!f||(f==='on'&&a.pc)||(f==='new'&&!a.pc)||(f==='blocked'&&/blocked/i.test(a.status))));
+    (!f||(f==='on'&&a.pc)||(f==='new'&&!a.pc)||(f==='blocked'&&/blocked/i.test(a.status))||(f==='nomain'&&!a.main)||(f==='gone'&&a.main==='REMOVED')));
+  drawMain();
   $('acount').textContent=`${D.agents.length} agents`+(L.length!==D.agents.length?` · ${L.length} shown`:'');
   const more=L.length>250;L=L.slice(0,250);
   $('tb').innerHTML=L.map((a,i)=>{const bl=/blocked/i.test(a.status);

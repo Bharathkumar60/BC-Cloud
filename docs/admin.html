@@ -202,6 +202,7 @@ main section>.top{margin:0 -32px 24px;padding:18px 32px;min-height:78px;align-it
 .pill{border-radius:4px;padding:2px 8px;font-weight:500}.pill.wait{color:var(--orange)}.live{background:var(--green);box-shadow:none;width:8px;height:8px}
 details.am summary{border-color:#C5CEDA;border-radius:5px}.npw{border:1px solid #C5CEDA;border-radius:5px;background:#F7F9FC}
 /* notification form */
+.bks{display:flex;flex-wrap:wrap;gap:10px}.bks button{flex:1 1 130px;max-width:220px;display:grid;gap:2px;text-align:left;padding:11px 14px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;font-weight:500}.bks button:hover{background:#F1F4F8}.bks b{font-size:22px;line-height:1.2}.bks span{font-size:13.5px;font-weight:600}.bks small{color:var(--muted);font-size:12px;font-weight:400}.bks button[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);background:#F1F6FD}
 .seg{gap:0;border:1px solid #C5CEDA;border-radius:6px;overflow:hidden;width:max-content;max-width:100%}.seg button{border:0;border-radius:0;padding:9px 15px;font-size:13.5px;font-weight:500;box-shadow:1px 0 0 #D9DFE8,0 1px 0 #D9DFE8}
 .seg button:hover{background:#F1F4F8}.seg button[aria-pressed=true]{background:var(--blue);color:#fff}.seg button:focus-visible{outline-offset:-3px;outline-color:#7FA6DC}
 .pick{border-color:var(--line);border-radius:6px;background:#F7F9FC;padding:12px}
@@ -270,6 +271,7 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
     <section data-p="home">
       <div class="top"><div><h1>Dashboard</h1><div class="muted" id="today"></div></div><button class="ghost" id="refresh">Refresh</button></div>
       <div class="stats" id="stats"></div>
+      <div class="card" id="bkc" style="margin-bottom:22px"><h2>Bank wise</h2><p class="muted">From the Bank column of your agent list. Press a bank to see its CSPs below.</p><div id="bks" class="bks"></div></div>
       <div class="card" id="grp" style="margin-bottom:22px">
         <div class="top" style="margin:0 0 12px"><div><h2 id="gt">Agents</h2><div class="muted" id="gc"></div></div>
           <input id="gq" name="search-gq" autocomplete="off" placeholder="Search name, User ID, mobile or PC" style="max-width:320px"></div>
@@ -289,7 +291,7 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
           <h2 id="ctitle">New notification</h2><p class="muted">Text, a poster, a video, or all.</p>
           <div class="editing" id="editbar" hidden><span id="edittx">Editing a sent notification</span><button class="sm ghost" id="cancel">Cancel</button></div>
           <div class="field" id="tof" hidden><label>Send to</label>
-            <div class="seg" id="tok"><button type="button" data-k="all">All CSPs</button><button type="button" data-k="admin">Admin only</button><button type="button" data-k="csp">Selected CSPs</button><button type="button" data-k="district">District</button><button type="button" data-k="region">Region</button></div>
+            <div class="seg" id="tok"><button type="button" data-k="all">All CSPs</button><button type="button" data-k="admin">Admin only</button><button type="button" data-k="csp">Selected CSPs</button><button type="button" data-k="district">District</button><button type="button" data-k="region">Region</button><button type="button" data-k="bank" id="tokb" hidden>Bank</button></div>
             <div class="pick" id="tob" hidden><input id="toq" name="search-toq" autocomplete="off" aria-label="User IDs"><select id="tos" aria-label="Choose" hidden></select><div class="chips" id="toc"></div><div class="opts" id="too"></div></div>
             <p class="muted" id="tox" style="margin:8px 0 0;font-size:12.5px"></p></div>
           <div class="field"><label>Style on the agent's screen</label>
@@ -340,8 +342,8 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
       <div class="top"><div><h1>Agents</h1><div class="muted" id="acount"></div></div><button class="ghost" data-go="add">Add agent</button></div>
       <div class="card" id="mdc" hidden style="padding:14px 22px"><div class="toolbar" style="margin:0;align-items:center"><div style="flex:1 1 300px"><b>MAIN DATA</b><div class="muted" id="mdx" style="margin:0"></div></div><button class="sm red" id="mdf" hidden>MAIN DATA is right, continue</button><button class="sm ghost" id="mds">Update now</button></div></div>
       <div class="card">
-        <div class="toolbar"><input id="q" name="search-q" autocomplete="off" placeholder="Search by name, User ID, mobile or PC"><select id="f"><option value="">All agents</option><option value="on">Logged in on a PC</option><option value="new">Not logged in yet</option><option value="blocked">Blocked</option><option value="nomain">Not in MAIN DATA</option><option value="gone">Removed from MAIN DATA</option></select></div>
-        <div class="scroll"><table><thead><tr><th>User ID</th><th>Name</th><th>Mobile</th><th>Status</th><th>PC</th><th>Last seen</th><th>Version</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table></div>
+        <div class="toolbar"><input id="q" name="search-q" autocomplete="off" placeholder="Search by name, User ID, mobile or PC"><select id="fb" aria-label="Bank"><option value="*">All banks</option></select><select id="f" aria-label="Show"><option value="">All agents</option><option value="on">Logged in on a PC</option><option value="new">Not logged in yet</option><option value="blocked">Blocked</option><option value="nomain">Not in MAIN DATA</option><option value="gone">Removed from MAIN DATA</option></select></div>
+        <div class="scroll"><table><thead><tr><th>User ID</th><th>Name</th><th>Bank</th><th>Mobile</th><th>Status</th><th>PC</th><th>Last seen</th><th>Version</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table></div>
         <div id="res"></div>
       </div>
       <form class="card" id="dpf" style="max-width:720px;display:none"><!-- not used: the admin gives each agent a New password. Remove display:none to bring it back. -->
@@ -398,7 +400,7 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
           <div class="field"><label for="an">Agent name</label><input id="an" placeholder="Full name"></div>
           <div class="field"><label for="ac">CSP code <span class="muted">(becomes the User ID)</span></label><input id="ac" placeholder="Leave empty for a BC number"></div>
           <div class="field"><label for="am">WhatsApp number</label><input id="am" inputmode="numeric" placeholder="10-digit mobile"></div>
-          <div class="field"><label for="ab">Bank</label><select id="ab"><option>SBI</option><option>BOB</option><option>BOI</option><option>PNB</option><option>IDBI</option></select></div>
+          <div class="field"><label for="ab">Bank</label><select id="ab"><option>SBI</option><option>BOB</option><option>BOI</option><option>PNB</option><option>IDBI</option><option>INDIAN BANK</option></select></div>
         </div>
         <button id="addb">Create ID and password</button>
         <div id="ares"></div>
@@ -420,7 +422,7 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
 <div id="ed"><div class="box"><h3>Edit agent <span id="eid" class="muted"></span></h3><div style="height:14px"></div>
   <div class="field"><label for="en">Agent name</label><input id="en"></div>
   <div class="field"><label for="em">WhatsApp number</label><input id="em" inputmode="numeric"></div>
-  <div class="field"><label for="eb">Bank</label><select id="eb"><option>SBI</option><option>BOB</option><option>BOI</option><option>PNB</option><option>IDBI</option></select></div>
+  <div class="field"><label for="eb">Bank</label><select id="eb"></select></div>
   <div class="row" style="display:flex;gap:10px;justify-content:flex-end"><button class="ghost" id="ec">Cancel</button><button id="es">Save</button></div></div></div>
 <div id="toast"></div>
 
@@ -574,25 +576,35 @@ function loadGH(){
   page(1).then(L=>{GH.rel=L.filter(r=>/^app-v/.test(r.tag_name)).map(r=>({v:r.tag_name.slice(5),d:(r.assets||[]).filter(a=>/^BC\.Cloud\.exe$/i.test(a.name)).reduce((n,a)=>n+a.download_count,0),at:r.published_at}));
     GH.downloads=GH.rel.reduce((n,r)=>n+r.d,0);drawAll()}).catch(()=>{GH.downloads='-';drawAll()});
 }
-const AH='<tr><th>User ID</th><th>Name</th><th>Mobile</th><th>Status</th><th>PC</th><th>Last seen</th><th>Version</th></tr>';
+// bank wise: the short name comes from the server (mainBank_ in Code.gs). A blank bank is its own group, never SBI
+const BANKS=['SBI','BOB','BOI','PNB','IDBI','INDIAN BANK'],bankOf=a=>String(a.bank||'').trim().toUpperCase(),bankName=b=>b||'No bank',bankCell=a=>bankOf(a)?esc(bankOf(a)):'<span style="color:#B3261E">No bank</span>';
+let BK=null;const inBank=a=>BK===null||bankOf(a)===BK;       // the bank chosen on the Dashboard; null = all
+function bankList(){const n={};D.agents.forEach(a=>{const b=bankOf(a);n[b]=(n[b]||0)+1});const r=b=>b===''?99:(BANKS.indexOf(b)+1||50);return Object.keys(n).sort((x,y)=>r(x)-r(y)||(x<y?-1:1)).map(b=>[b,n[b]])}
+function drawBanks(){const L=bankList(),A=D.agents;if(BK!==null&&!L.some(x=>x[0]===BK))BK=null;
+  const card=(k,t,X)=>`<button type="button" data-b="${esc(k)}" aria-pressed="${k==='*'?BK===null:BK===k}"><b>${X.length}</b><span>${esc(t)}</span><small>${X.filter(a=>a.pc).length} on a PC${(n=>n?` · ${n} blocked`:'')(X.filter(a=>/blocked/i.test(a.status)).length)}</small></button>`;
+  $('bks').innerHTML=card('*','All banks',A)+L.map(([b])=>card(b,bankName(b),A.filter(a=>bankOf(a)===b))).join('');
+  const v=$('fb').value,h='<option value="*">All banks</option>'+L.map(([b,n])=>`<option value="${esc(b)}">${esc(bankName(b))} (${n})</option>`).join('');
+  if($('fb')._h!==h){$('fb')._h=$('fb').innerHTML=h;$('fb').value=[...$('fb').options].some(o=>o.value===v)?v:'*'}}   // left alone while it is open
+$('bks').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;BK=b.dataset.b==='*'?null:b.dataset.b;drawBanks();G='all';document.querySelectorAll('#stats .stat').forEach(x=>x.classList.toggle('on',x.dataset.g===G));$('gq').value='';drawGroup()});
+const AH='<tr><th>User ID</th><th>Name</th><th>Bank</th><th>Mobile</th><th>Status</th><th>PC</th><th>Last seen</th><th>Version</th></tr>';
 function drawGroup(){const q=$('gq').value.trim().toLowerCase();$('gq').style.display=G==='dl'?'none':'';
-  $('gt').textContent=GT[G];
+  $('gt').textContent=GT[G]+(BK===null?'':' · '+bankName(BK));
   if(G==='dl'){const R=(GH.rel||[]).filter(r=>r.d);$('gth').innerHTML='<tr><th>Version</th><th>Released</th><th>Downloads</th></tr>';
     $('gc').textContent=`${GH.downloads??0} downloads of BC.Cloud.exe from the GitHub link. Counts downloads, not people; automatic updates are not counted.`;
     $('gtb').innerHTML=R.map(r=>`<tr><td><b>v${esc(r.v)}</b></td><td>${esc((r.at||'').slice(0,10))}</td><td>${r.d}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">No downloads yet.</td></tr>';return}
-  if(G==='place'){const M={};D.agents.filter(a=>a.pc).forEach(a=>{const k=a.place||'(no place in the agent list)';(M[k]=M[k]||[]).push(a)});
+  if(G==='place'){const M={};D.agents.filter(a=>a.pc&&inBank(a)).forEach(a=>{const k=a.place||'(no place in the agent list)';(M[k]=M[k]||[]).push(a)});
     let K=Object.keys(M).sort((x,y)=>M[y].length-M[x].length);if(q)K=K.filter(k=>k.toLowerCase().includes(q)||M[k].some(a=>(a.id+' '+a.name).toLowerCase().includes(q)));
     $('gth').innerHTML='<tr><th>Place</th><th>Agents on a PC</th><th>Who</th></tr>';
     $('gc').textContent='Place comes from the district / mandal / village columns of your agent list.';
     $('gtb').innerHTML=K.map(k=>`<tr><td><b>${esc(k)}</b></td><td>${M[k].length}</td><td class="nm">${M[k].slice(0,8).map(a=>esc(a.name||a.id)).join(', ')}${M[k].length>8?' …':''}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">No agent is on a PC yet.</td></tr>';return}
   const lv=GH.latest;
-  if(G==='new'){let L=D.agents.filter(isNew);const total=L.length;
+  if(G==='new'){let L=D.agents.filter(isNew).filter(inBank);const total=L.length;
     if(q)L=L.filter(a=>(a.id+' '+a.name+' '+a.mobile+' '+a.pc+' '+(a.place||'')).toLowerCase().includes(q));
     L.sort((a,b)=>firstAt(b)-firstAt(a)||seenAt(b)-seenAt(a));
     $('gth').innerHTML='<tr><th>User ID</th><th>Name</th><th>Mobile</th><th>PC</th><th>First login</th><th>Version</th></tr>';
     $('gc').textContent=`${total} agents started using BC Cloud on a PC (test IDs ${TEST_IDS.join(', ')} not counted). First-login dates are recorded from 22 Dec 2026.`;
     $('gtb').innerHTML=L.slice(0,200).map(a=>`<tr><td class="id">${esc(a.id)}</td><td>${esc(a.name)}</td><td>${esc(a.mobile||'-')}</td><td>${esc(a.pc)}</td><td>${esc(firstAt(a)?fmtT(firstAt(a)):(a.first||'before 22 Dec'))}</td><td>${esc(dv(a.ver))}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">No new users yet.</td></tr>';return}
-  let L=D.agents.filter(a=>G==='all'||(G==='pc'&&a.pc)||(G==='today'&&isToday(seenAt(a)))||(G==='blocked'&&/blocked/i.test(a.status))||
+  let L=D.agents.filter(inBank).filter(a=>G==='all'||(G==='pc'&&a.pc)||(G==='today'&&isToday(seenAt(a)))||(G==='blocked'&&/blocked/i.test(a.status))||
     (G==='latest'&&a.pc&&a.ver===lv)||(G==='old'&&a.pc&&a.ver!==lv));
   const total=L.length;
   if(q)L=L.filter(a=>(a.id+' '+a.name+' '+a.mobile+' '+a.pc+' '+a.csp+' '+(a.place||'')).toLowerCase().includes(q));
@@ -600,9 +612,9 @@ function drawGroup(){const q=$('gq').value.trim().toLowerCase();$('gq').style.di
   $('gth').innerHTML=AH;
   $('gc').textContent=`${total} agents`+(q?` · ${L.length} match`:'')+(L.length>200?' · showing first 200, search to find others':'');
   $('gtb').innerHTML=L.slice(0,200).map(a=>{const bl=/blocked/i.test(a.status);
-    return `<tr><td class="id">${esc(a.id)}</td><td>${esc(a.name)}</td><td>${esc(a.mobile||'-')}</td>
+    return `<tr><td class="id">${esc(a.id)}</td><td>${esc(a.name)}</td><td>${bankCell(a)}</td><td>${esc(a.mobile||'-')}</td>
     <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span></td><td>${esc(a.pc||'-')}</td>
-    <td>${seenCell(a)}</td><td class="nm">${a.ver?esc(dv(a.ver)):'-'}</td></tr>`}).join('')||'<tr><td colspan="7" class="muted">No agents in this group.</td></tr>';
+    <td>${seenCell(a)}</td><td class="nm">${a.ver?esc(dv(a.ver)):'-'}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">No agents in this group.</td></tr>';
 }
 $('stats').addEventListener('click',ev=>{const c=ev.target.closest('.stat');if(!c)return;G=c.dataset.g;
   document.querySelectorAll('#stats .stat').forEach(x=>x.classList.toggle('on',x===c));$('gq').value='';drawGroup()});
@@ -616,7 +628,7 @@ function drawAll(){
   $('stats').innerHTML=[['all','users',A.length,'Total agents'],['pc','pc',onpc,'Logged in on a PC'],['today','clock',today,`Online today (${A.filter(isLive).length} now)`],['blocked','block',blocked,'Blocked'],
     ['new','plus',A.filter(isNew).length,'New users'],['latest','check',lv?onLatest:'…',lv?`Updated to ${dv(lv)}`:'Updated'],['old','warn',lv?old:'…','On an old version']]
     .map(([k,i,n,l])=>stat(i,n,l,` data-g="${k}" title="Show these agents below"`,G===k?' on':'')).join('');
-  drawGroup();
+  drawBanks();drawGroup();
   const rec=A.filter(a=>seenAt(a)).sort((a,b)=>seenAt(b)-seenAt(a)).slice(0,6);
   $('recent').className='';$('recent').innerHTML=rec.length?rec.map(a=>`<div class="msg"><div class="dot"></div><div class="tx"><b>${esc(a.name||a.id)}</b>${isLive(a)?' <span class="pill ok">Online now</span>':''}<p>${esc(a.id)} · ${esc(a.pc||'-')} · ${esc(dv(a.ver))} · ${esc(fmtT(seenAt(a)))}</p></div></div>`).join(''):'<p class="muted">No agent has logged in yet.</p>';
   const lm=D.messages.find(m=>m.show);$('lastmsg').className='';
@@ -679,18 +691,18 @@ function getRepeat(){if(!scrolls()||$('rpe').value==='0')return null;const u=end
 const repText=r=>`every ${hm(r.every)} until ${fmtT(r.until*1000)}`,repeats=m=>m.show&&m.repeat&&m.repeat.until*1000>Date.now();
 ['rpe','rpl','rpu','tmn','tmu'].forEach(i=>$(i).addEventListener('input',drawRepeat));setTime(0);
 // who gets it: chosen here, filtered by the server (messagesFor_ in Code.gs)
-const TON={all:'All CSPs',admin:'Admin only',csp:'Selected CSPs',district:'District',region:'Region',none:'Nobody'};
-let TO={kind:'all',list:[]};
+const TON={all:'All CSPs',admin:'Admin only',csp:'Selected CSPs',district:'District',region:'Region',bank:'Bank',none:'Nobody'};
+let TO={kind:'all',list:[]};const isGrp=k=>k==='district'||k==='region'||k==='bank';
 const up=s=>String(s||'').trim().replace(/\s+/g,' ').toUpperCase(),ids=s=>[...new Set(s.split(/[\s,]+/).map(up).filter(Boolean))];
 function toCount(t){const L=new Set(t.list.map(up)),A=D.agents;
-  return t.kind==='all'?A.length:t.kind==='none'?0:A.filter(a=>L.has(up(t.kind==='district'||t.kind==='region'?a[t.kind]:a.id))).length}
+  return t.kind==='all'?A.length:t.kind==='none'?0:A.filter(a=>L.has(up(isGrp(t.kind)?a[t.kind]:a.id))).length}
 function toText(t){t=t||{kind:'all',list:[]};if(t.kind==='all'||t.kind==='none')return TON[t.kind];
   const n=t.list.length;return TON[t.kind]+': '+(t.kind==='csp'&&n>3?n+' CSPs':t.list.slice(0,4).join(', ')+(n>4?` +${n-4}`:''))}
 function setTo(kind,list){TO={kind:kind==='none'?'csp':kind,list:(list||[]).slice()};
   $('toq').value=kind==='admin'?(TO.list.length?TO.list:ids(D.adminIds||'')).join(', '):'';if(kind==='admin')TO.list=ids($('toq').value);drawTo()}
 function drawTo(){const k=TO.kind,q=up($('toq').value);$('tof').hidden=!D.sendTo;
   document.querySelectorAll('#tok button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
-  $('tob').hidden=k==='all';const grp=k==='district'||k==='region';$('too').hidden=k==='admin'||grp;$('toq').hidden=grp;$('tos').hidden=$('toc').hidden=!grp;
+  $('tob').hidden=k==='all';const grp=isGrp(k);$('tokb').hidden=!D.sendBank;$('too').hidden=k==='admin'||grp;$('toq').hidden=grp;$('tos').hidden=$('toc').hidden=!grp;
   $('toq').placeholder=k==='admin'?'Your test User IDs, with commas':'Search name, User ID or mobile. Or paste many User IDs';
   let o=[],blank=0;const on=new Set(TO.list.map(up));
   if(k==='csp')o=D.agents.map(a=>[a.id,`${a.name||''} (${a.id})`,a.mobile||'',up(a.name+' '+a.id+' '+a.mobile)]);
@@ -771,7 +783,7 @@ const NX={sent:'Every CSP this notification was sent to.',seen:'Closed it after 
 function loadViews(){if(!D.views)return;return call('adminViews').then(d=>{V={};for(const k in d.views){const o=V[k]={};d.views[k].split(',').forEach(x=>{const p=x.split('~');if(p.length===4)o[p[0]]={c:p[1],s:+p[2],t:p[3]*1000}})}
   drawMsgs();drawRep()}).catch(()=>{})}
 function repOf(m){const L=new Set(((m.to||{}).list||[]).map(up)),k=(m.to||{}).kind||'all';
-  return D.agents.filter(a=>k==='all'||k!=='none'&&L.has(up(k==='district'||k==='region'?a[k]:a.id))).map(a=>{const w=V[up(a.id)],v=w&&w[m.id];
+  return D.agents.filter(a=>k==='all'||k!=='none'&&L.has(up(isGrp(k)?a[k]:a.id))).map(a=>{const w=V[up(a.id)],v=w&&w[m.id];
     const[g,t]=v&&v.c!=='o'&&v.c!=='b'?(v.c==='l'?['seen','Read under the bell']:v.c==='x'?(v.s>3?['seen',`Closed after ${v.s} seconds`]:['skip',v.s<1?'Closed at once':`Closed after ${v.s} second${v.s>1?'s':''}`]):v.c==='t'?['auto',`Closed by itself after ${v.s} seconds`]:['auto','Came on the screen']):
       /blocked/i.test(a.status)?['never','Blocked']:!a.pc?['never','Never logged in']:v&&v.c==='b'?['no','Only under the bell: a newer one was shown']:m.ts&&seenAt(a)<m.ts?['off','PC not on since then']:!w||v?['old',v?'Shown before its BC Cloud could report':'BC Cloud not updated yet']:['no','Not shown yet'];
     return{a,g,t,at:v&&v.c!=='o'?v.t:0}})}
@@ -848,7 +860,7 @@ function waLink(u){try{const i=u.indexOf('?text=');if(i<0)return u;const t=decod
 
 // agents
 const NEWPW={};   // passwords made on this page just now: shown in the agent's row with Copy (not stored anywhere)
-$('q').addEventListener('input',drawAgents);$('f').addEventListener('change',drawAgents);
+$('q').addEventListener('input',drawAgents);$('f').addEventListener('change',drawAgents);$('fb').addEventListener('change',drawAgents);
 // the admin's own master sheet: the server takes changes over every 10 minutes (syncMain_ in Code.gs)
 function drawMain(){const s=D.mainData;$('mdc').hidden=!s||!s.on;if(!s||!s.on)return;const no=D.agents.filter(a=>!a.main).length;
   $('mdx').textContent=s.error?`${s.error} (${fmtT(s.at)})`:`${s.rows} members · checked ${fmtT(s.at)}`+(no?` · ${no} here are not in MAIN DATA`:'')+
@@ -857,20 +869,20 @@ function drawMain(){const s=D.mainData;$('mdc').hidden=!s||!s.on;if(!s||!s.on)re
 async function syncMain(force){if(force&&!await ask('Is MAIN DATA right?','Agents who are no longer in MAIN DATA will be blocked and cannot log in. If they come back in MAIN DATA, they work again.','Yes, continue',1))return;
   $('mds').disabled=$('mdf').disabled=true;call('adminSyncMain',{force:!!force}).then(()=>{toast('Checked MAIN DATA');return load()}).catch(()=>{}).finally(()=>{$('mds').disabled=$('mdf').disabled=false})}
 $('mds').onclick=()=>syncMain();$('mdf').onclick=()=>syncMain(true);
-function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value;
-  let L=D.agents.filter(a=>(!q||(a.id+' '+a.name+' '+a.mobile+' '+a.pc+' '+a.csp).toLowerCase().includes(q))&&
+function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value,fb=$('fb').value;
+  let L=D.agents.filter(a=>(fb==='*'||bankOf(a)===fb)&&(!q||(a.id+' '+a.name+' '+a.mobile+' '+a.pc+' '+a.csp).toLowerCase().includes(q))&&
     (!f||(f==='on'&&a.pc)||(f==='new'&&!a.pc)||(f==='blocked'&&/blocked/i.test(a.status))||(f==='nomain'&&!a.main)||(f==='gone'&&a.main==='REMOVED')));
   drawMain();
   $('acount').textContent=`${D.agents.length} agents`+(L.length!==D.agents.length?` · ${L.length} shown`:'');
-  const more=L.length>250;L=L.slice(0,250);
+  const more=L.length>600;L=L.slice(0,600);
   $('tb').innerHTML=L.map((a,i)=>{const bl=/blocked/i.test(a.status);
-    return `<tr><td class="id">${esc(a.id)}</td><td>${esc(a.name)}</td><td>${esc(a.mobile||'-')}</td>
+    return `<tr><td class="id">${esc(a.id)}</td><td>${esc(a.name)}</td><td>${bankCell(a)}</td><td>${esc(a.mobile||'-')}</td>
     <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span>${a.pwdefault?'<div class="nm" style="color:#B3261E">No password yet: press New password</div>':''}</td><td>${esc(a.pc||'-')}</td>
     <td>${seenCell(a)}</td><td class="nm">${a.ver?esc(dv(a.ver)):'-'}</td>
     <td>${NEWPW[a.id]?`<span class="npw" title="New password (shown only on this page)"><code>${esc(NEWPW[a.id])}</code><button class="sm green xs" data-copy="${esc(NEWPW[a.id])}">Copy</button></span>`:`<span class="one" data-id="${esc(a.id)}"><button class="sm ghost xs" data-a="newpass">New password</button></span>`} <details class="am"><summary>Actions ▾</summary><div class="acts" data-id="${esc(a.id)}">${bl?'<button class="sm green" data-a="unblock">Unblock</button>':'<button class="sm red" data-a="block">Block</button>'}
     ${a.locked?'<button class="sm red" data-a="unlock" title="Locked for 15 minutes after many wrong passwords">Unlock</button>':''}${a.pc?'<button class="sm ghost" data-a="resetpc">Reset PC</button>':''}<button class="sm ghost" data-a="edit">Edit</button>
     ${a.wa?`<a class="btn" href="${esc(waLink(a.wa))}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="sm redo" data-a="delete">Delete</button></div></details>${a.locked?'<span class="pill bad" style="margin-left:6px">Locked</span>':''}</td></tr>`}).join('')+
-    (more?'<tr><td colspan="8" class="muted">Showing 250. Search to find others.</td></tr>':'');
+    (more?'<tr><td colspan="9" class="muted">Showing 600. Search to find others.</td></tr>':'');
 }
 document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('am')&&d.open)document.querySelectorAll('details.am[open]').forEach(x=>{if(x!==d)x.open=false})},true);
 const ACT={block:['Block this agent?','BC Cloud stops working on their PC until you unblock.','Block',1],
@@ -893,7 +905,7 @@ $('tb').addEventListener('click',async ev=>{const c=ev.target.closest('button[da
 
 // edit agent
 let editId='';
-function openEdit(a){if(!a)return;editId=a.id;$('eid').textContent=a.id;$('en').value=a.name;$('em').value=a.mobile;$('eb').value=(a.bank||'SBI').toUpperCase();$('ed').style.display='grid';$('en').focus()}
+function openEdit(a){if(!a)return;editId=a.id;$('eid').textContent=a.id;$('en').value=a.name;$('em').value=a.mobile;$('eb').innerHTML=(bankOf(a)?'':'<option value="">Not set</option>')+[...new Set(BANKS.concat(bankOf(a)||[]))].map(b=>`<option>${esc(b)}</option>`).join('');$('eb').value=bankOf(a);$('ed').style.display='grid';$('en').focus()}
 $('ec').onclick=()=>{$('ed').style.display='none'};
 $('es').onclick=()=>{const agent={name:$('en').value,mobile:$('em').value,bank:$('eb').value};if(!agent.name.trim())return toast('Type the agent name');
   $('es').disabled=true;call('adminEditAgent',{user_id:editId,agent}).then(()=>{$('ed').style.display='none';toast('Saved');load()}).catch(()=>{}).finally(()=>$('es').disabled=false)};

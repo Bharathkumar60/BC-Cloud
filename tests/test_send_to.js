@@ -110,6 +110,20 @@ for (const action of ['adminDeleteMessage', 'adminResendMessage', 'adminShowMess
   for (const old of [page.a, page.c]) assert(!tw.api({ action, token: 't', ...old, msg: { title: 'z', text: 'z' } }).ok);
 assert.equal(titles(), 'c2,d,b'); tw.admin('adminDeleteMessage', { row: 2 }); assert.equal(titles(), 'd,b');          // an older phone app: row only
 
+// ---- bank wise: only that bank, whatever the name in the sheet looks like; a blank or unknown bank is never SBI
+const B = (id, bank) => { const r = A(id, 'Guntur', 'R'); r[3] = bank; return r };
+const k = server([H, B('S1', 'SBI'), B('S2', 'State  Bank of India'), B('B1', 'BOB'), B('B2', 'bank of baroda'), B('P1', 'PNB'), B('I1', 'INDIAN BANK'), B('N1', ''), B('U1', 'xyz')]);
+const send = (title, list) => k.admin('adminPostMessage', { msg: { title, text: 'x', to: { kind: 'bank', list } } }), who = t => ['S1', 'S2', 'B1', 'B2', 'P1', 'I1', 'N1', 'U1', 'NOBODY', ''].filter(i => k.sees(i).split(',').includes(t)).join();
+send('sbi', ['SBI']); send('bob', ['Bank of Baroda']); send('two', ['PNB', 'INDIAN BANK']); send('odd', ['XYZ']);
+assert.deepEqual(['sbi', 'bob', 'two', 'odd'].map(who), ['S1,S2', 'B1,B2', 'P1,I1', 'U1']);
+assert.equal(k.api({ action: 'login', user_id: 'B1', password: 'secret1' }).messages.map(m => m.title).join(), 'bob');      // also at login
+assert.equal(k.api({ action: 'login', user_id: 'N1', password: 'secret1' }).messages.length, 0);
+assert(!k.api({ action: 'adminPostMessage', token: 't', msg: { title: 'x', to: { kind: 'bank', list: [] } } }).ok);
+const kd = k.admin('adminData'); assert(kd.sendBank); assert.equal(kd.agents.map(a => a.bank).join(), 'SBI,SBI,BOB,BOB,PNB,INDIAN BANK,,XYZ');
+assert.equal(JSON.stringify(kd.messages.find(m => m.title === 'two').to), '{"kind":"bank","list":["PNB","INDIAN BANK"]}');
+k.admin('adminEditAgent', { user_id: 'N1', agent: { name: 'N1', mobile: '9', bank: '' } }); assert.equal(k.admin('adminData').agents[6].bank, '');
+k.admin('adminEditAgent', { user_id: 'N1', agent: { name: 'N1', mobile: '9', bank: 'PNB' } }); assert.equal(who('two'), 'P1,I1,N1');        // at once
+
 // ---- MAIN DATA sync
 const MH = ['BC_CODE', 'BC NAME', '', 'DISTRICT', 'BANK', '', 'Region', 'Category', 'New District'];
 const M = (id, nd = 'Guntur', bank = 'STATE BANK OF INDIA', name = id, mob = '9000000001') => [id, name, mob, 'OLD', bank, 'acc', 'REG 1 - X', 'RURAL', nd];

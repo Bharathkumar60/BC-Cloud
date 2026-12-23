@@ -20,8 +20,8 @@ ls -l
 printf "BC Cloud exe for in-app updates (served from raw.githubusercontent.com).\nBC.Cloud-<build>.exe = that build (the newest three are kept). BC.Cloud.exe = the newest.\n" > README.md
 git add . && git -c user.name="BC Cloud" -c user.email="noreply@anthropic.com" commit -qm "BC Cloud $V download
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_014jLuGVqLfxnwyacauQJJ6Z"
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014jLuGWHM6bPPCCp4c9TfsP"
 git push -q -f https://github.com/Bharathkumar60/BC-Cloud.git app-download:app-download 2>&1 | grep -v "^remote:\|negotiation\|acknowledg" || true
 for try in 1 2 3 4 5 6 7 8; do             # GitHub sometimes needs a minute before it serves the new file
   sleep 8
@@ -42,8 +42,8 @@ json.dump(d,open(p,'w'),indent=2,ensure_ascii=False); open(p,'a').write('\n')
 PY
 git commit -qam "Release BC Cloud $V
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_014jLuGVqLfxnwyacauQJJ6Z"
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014jLuGWHM6bPPCCp4c9TfsP"
 git push -q https://github.com/Bharathkumar60/BC-Cloud.git HEAD:main HEAD:bc-cloud-v25
 rm -f /mnt/project-files/bc-cloud-v25/BC\ Cloud\ [0-9]*.exe
 D=$(grep -oP "DISPLAY_VERSION = \"\K[^\"]+" updater.py); cp /tmp/r.exe "/mnt/project-files/bc-cloud-v25/BC Cloud $D.exe"

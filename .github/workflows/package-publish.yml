@@ -1,0 +1,48 @@
+name: Admin upload - publish
+# Started by the BC Cloud server when the admin presses Publish for a checked upload.
+on:
+  workflow_dispatch:
+    inputs:
+      job: {description: "Upload job id", required: true}
+      version: {description: "Version as Windows Apps list shows it", required: true}
+      name: {description: "Name (new software only)", required: false, default: ""}
+      bank: {description: "Bank id (new software only)", required: false, default: "common"}
+      testers: {description: "Tester User IDs, comma separated (new software)", required: false, default: ""}
+permissions:
+  contents: write
+concurrency: {group: manifest-main, cancel-in-progress: false}
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 0}
+      - name: Get the checked upload
+        env: {JOB: "${{ inputs.job }}"}
+        run: |
+          [[ "$JOB" =~ ^[a-z0-9-]{6,40}$ ]] || exit 1
+          git fetch -q origin staging && git show "origin/staging:staging/$JOB.json" > upload.json && cat upload.json
+          python -c "import json,sys; d=json.load(open('upload.json')); sys.exit(0 if d.get('status')=='ready' else 'not ready: '+str(d.get('status')))"
+      - name: Check the release file is the one that was checked
+        run: |
+          python - <<'PY'
+          import hashlib, json, urllib.request
+          d = json.load(open("upload.json")); h = hashlib.sha256()
+          with urllib.request.urlopen(d["url"], timeout=600) as r:
+              for c in iter(lambda: r.read(1 << 20), b""): h.update(c)
+          assert h.hexdigest() == d["sha256"], "file changed since it was checked"
+          print("same file", d["sha256"][:16])
+          PY
+      - name: Update the software list
+        env: {V: "${{ inputs.version }}", N: "${{ inputs.name }}", B: "${{ inputs.bank }}", T: "${{ inputs.testers }}"}
+        run: python ci/apply_upload.py upload.json "$V" "$N" "$B" "$T" && git diff --stat
+      - name: Make it live
+        env: {JOB: "${{ inputs.job }}"}
+        run: |
+          git config user.name "BC Cloud admin upload"; git config user.email "actions@users.noreply.github.com"
+          git commit -qam "Admin upload $JOB published: $(python -c "import json;d=json.load(open('upload.json'));print(d['pkg'],'${{ inputs.version }}')")"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
+          git push -q origin HEAD:bc-cloud-v25 || git push -q -f origin HEAD:bc-cloud-v25
+          git checkout -q -B staging origin/staging
+          python -c "import json;p='staging/$JOB.json';d=json.load(open(p));d['status']='published';json.dump(d,open(p,'w'),indent=1)"
+          git commit -qam "upload $JOB published" && git push -q origin staging

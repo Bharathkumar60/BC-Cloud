@@ -1,0 +1,77 @@
+name: Admin upload - check installer
+# Started by the BC Cloud server when the admin uploads an installer on the admin page.
+# Gets the file from Google Drive, reads its name / version / installer type, puts it in a GitHub release
+# and writes staging/<job>.json on the "staging" branch. Nothing reaches CSP PCs until "Admin upload - publish".
+on:
+  workflow_dispatch:
+    inputs:
+      job: {description: "Upload job id", required: true}
+      drive_id: {description: "Google Drive file id", required: true}
+      file_name: {description: "File name", required: true}
+      pkg: {description: "Package id from the software list, or new", required: true}
+permissions:
+  contents: write
+concurrency: {group: staging-branch, cancel-in-progress: false}
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check inputs
+        env: {JOB: "${{ inputs.job }}", PKG: "${{ inputs.pkg }}", FN: "${{ inputs.file_name }}", DID: "${{ inputs.drive_id }}"}
+        run: |
+          [[ "$JOB" =~ ^[a-z0-9-]{6,40}$ ]] || { echo "bad job"; exit 1; }
+          [[ "$PKG" =~ ^[a-z0-9-]{2,40}$ ]] || { echo "bad package id"; exit 1; }
+          [[ "$DID" =~ ^[A-Za-z0-9_-]{20,}$ ]] || { echo "bad drive id"; exit 1; }
+          [[ "$FN" =~ ^[A-Za-z0-9._()\ +-]{3,120}\.(exe|msi|zip)$ ]] || { echo "bad file name"; exit 1; }
+      - run: sudo apt-get install -y -qq msitools >/dev/null && pip install -q pefile
+      - name: Download from Google Drive
+        env: {DID: "${{ inputs.drive_id }}", FN: "${{ inputs.file_name }}"}
+        run: |
+          mkdir -p up
+          curl -sSL --fail -o "up/$FN" "https://drive.usercontent.google.com/download?id=$DID&export=download&confirm=t"
+          if head -c 200 "up/$FN" | grep -qi "<html"; then echo "Drive gave a web page, not the file (is it shared as Anyone with the link?)"; exit 1; fi
+          ls -l up
+      - name: Read the installer
+        env: {FN: "${{ inputs.file_name }}"}
+        run: python ci/inspect_installer.py "up/$FN" > info.json && cat info.json
+      - name: Put it in a release
+        env: {GH_TOKEN: "${{ github.token }}", JOB: "${{ inputs.job }}", FN: "${{ inputs.file_name }}"}
+        run: |
+          gh release create "upload-$JOB" "up/$FN" --title "Admin upload $JOB" --notes "Uploaded from the admin page. Not live until published." --latest=false --target main
+      - name: Write the result for the admin page
+        env: {JOB: "${{ inputs.job }}", PKG: "${{ inputs.pkg }}", FN: "${{ inputs.file_name }}", REPO: "${{ github.repository }}"}
+        run: |
+          python - <<'PY'
+          import json, os, urllib.parse
+          info = json.load(open("info.json"))
+          m = json.load(open("config/manifest-v2.json"))
+          pkg = os.environ["PKG"]
+          cur = next((p for p in m["packages"] if p["id"] == pkg), None)
+          info.update(job=os.environ["JOB"], pkg=pkg, status="ready",
+                      url=f"https://github.com/{os.environ['REPO']}/releases/download/upload-{os.environ['JOB']}/{urllib.parse.quote(os.environ['FN'])}",
+                      current={"name": cur["name"], "version": cur.get("version", ""), "type": cur.get("installer_type", ""),
+                               "silent_args": cur.get("silent_args", "")} if cur else None)
+          if cur and cur.get("installer_type") and cur["installer_type"] not in (info["type"], "exe") and info["type"] != "exe":
+              info["warning"] = f"The old version was {cur['installer_type']}, this file is {info['type']}."
+          json.dump(info, open("result.json", "w"), indent=1, ensure_ascii=False)
+          print(json.dumps(info, indent=1))
+          PY
+      - name: Save on the staging branch
+        env: {JOB: "${{ inputs.job }}"}
+        run: |
+          git config user.name "BC Cloud admin upload"; git config user.email "actions@users.noreply.github.com"
+          git fetch -q origin staging || true
+          if git rev-parse -q --verify origin/staging >/dev/null; then git checkout -q -B staging origin/staging; else git checkout -q --orphan staging; git rm -rq --cached . ; fi
+          mkdir -p staging && cp result.json "staging/$JOB.json"
+          git add "staging/$JOB.json" && git commit -qm "upload $JOB ready" && git push -q origin staging
+      - name: Report a failure to the admin page
+        if: failure()
+        env: {JOB: "${{ inputs.job }}"}
+        run: |
+          git config user.name "BC Cloud admin upload"; git config user.email "actions@users.noreply.github.com"
+          git stash -u -q || true
+          git fetch -q origin staging || true
+          if git rev-parse -q --verify origin/staging >/dev/null; then git checkout -q -f -B staging origin/staging; else git checkout -q -f --orphan staging; git rm -rqf --cached . ; fi
+          mkdir -p staging && echo "{\"job\":\"$JOB\",\"status\":\"failed\",\"log\":\"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" > "staging/$JOB.json"
+          git add "staging/$JOB.json" && git commit -qm "upload $JOB failed" && git push -q origin staging

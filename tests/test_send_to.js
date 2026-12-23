@@ -1,13 +1,15 @@
 // node tests/test_send_to.js : who gets a notification, with a small stand-in for the Google Sheet
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert'), crypto = require('crypto');
+// like Google Sheets: ' keeps text as it is, = and + become a formula, 24/12 a date
+const typed = v => typeof v !== 'string' ? v : v[0] === "'" ? v.slice(1) : /^[=+]/.test(v) ? '#ERROR!' : /^\d+\/\d+$/.test(v) ? new Date(0) : v;
 class Sheet {
   getDataRange() { return this.getRange(1, 1, this.rows.length, this.w) }
   constructor(name, rows) { this.name = name; this.rows = rows; this.w = Math.max(...rows.map(r => r.length)); }
   getName() { return this.name } getLastRow() { return this.rows.length } getLastColumn() { return this.w }
-  appendRow(r) { this.rows.push(r) } deleteRow(n) { this.rows.splice(n - 1, 1) }
+  appendRow(r) { this.rows.push(r.map(typed)) } deleteRow(n) { this.rows.splice(n - 1, 1) }
   getRange(r, c, h = 1, w = 1) {
     const at = () => Array.from({ length: h }, (_, i) => Array.from({ length: w }, (_, j) => (this.rows[r - 1 + i] || [])[c - 1 + j] ?? ''));
-    const put = v => { for (let i = 0; i < h; i++) { const R = this.rows[r - 1 + i] ??= []; for (let j = 0; j < w; j++) { R[c - 1 + j] = v[i][j]; this.w = Math.max(this.w, c + j) } } };
+    const put = v => { for (let i = 0; i < h; i++) { const R = this.rows[r - 1 + i] ??= []; for (let j = 0; j < w; j++) { R[c - 1 + j] = typed(v[i][j]); this.w = Math.max(this.w, c + j) } } };
     const o = { setFormulas: () => o, getValues: at, getDisplayValues: () => at().map(x => x.map(String)), getValue: () => at()[0][0], getDisplayValue: () => String(at()[0][0]),
       setValue: v => (put([[v]]), o), setValues: v => (put(v), o), setNumberFormat: () => o, setFontWeight: () => o, setBackground: () => o, setFontColor: () => o };
     return o;
@@ -17,7 +19,7 @@ function server(agents, main) {
   const sheets = { Agents: new Sheet('Agents', agents), Messages: new Sheet('Messages', [['Date', 'Title', 'Message', 'Poster link', 'Show', 'Video link']]) };
   const cache = {}, props = { SECRET: 's' };
   const ctx = { console, Logger: { log() {} }, Session: { getScriptTimeZone: () => 'Asia/Kolkata' },
-    SpreadsheetApp: { openById: () => ({ getSheetByName: () => main }), getActive: () => ({ getSheetByName: n => sheets[n] || null, getSheets: () => Object.values(sheets), insertSheet: n => sheets[n] = new Sheet(n, [[]]) }) },
+    SpreadsheetApp: { flush() {}, openById: () => ({ getSheetByName: () => main }), getActive: () => ({ getSheetByName: n => sheets[n] || null, getSheets: () => Object.values(sheets), insertSheet: n => sheets[n] = new Sheet(n, [[]]) }) },
     CacheService: { getScriptCache: () => ({ get: k => cache[k] ?? null, put: (k, v) => { cache[k] = v }, remove: k => { delete cache[k] }, removeAll: ks => ks.forEach(k => delete cache[k]), getAll: ks => Object.fromEntries(ks.filter(k => k in cache).map(k => [k, cache[k]])) }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = v } }) },
     ContentService: { MimeType: {}, createTextOutput: t => ({ setMimeType: () => t }) },
@@ -77,13 +79,36 @@ const rid = z.api({ action: 'messages', user_id: 'C1' }).messages[0].id;
 z.admin('adminEditMessage', { row: 2, msg: { title: 'r', text: 'x' } }); assert.equal(rep()[0].every, 15);      // an older admin app keeps it
 z.admin('adminEditMessage', { row: 2, ...say(null) }); assert.equal(rep()[0], undefined);                          // stop
 assert.equal(z.api({ action: 'messages', user_id: 'C1' }).messages[0].id, rid);                                   // and it is not shown as new
-for (const bad of [{ every: 1, until: end }, { every: 15, until: nowS() - 5 }, { every: 'x', until: end }, { every: 15 }]) assert(!z.api({ action: 'adminPostMessage', token: 't', ...say(bad) }).ok);
+for (const bad of [{ every: 0.4, until: end }, { every: 1441, until: end }, { every: 15, until: nowS() - 5 }, { every: 'x', until: end }, { every: 15 }]) assert(!z.api({ action: 'adminPostMessage', token: 't', ...say(bad) }).ok);
 z.admin('adminEditMessage', { row: 2, ...say({ every: 5, until: nowS() + 90 * 86400 }) }); assert(rep()[0].until <= nowS() + 30 * 86400 + 1);
 z.sheets.Messages.rows[1][7] = `5|${nowS() - 9}`; delete z.cache.messages; assert.equal(rep()[0], undefined);      // over
 z.sheets.Messages.rows[1][0] = vm.runInContext('new Date(Date.now() - 864e5)', z.ctx); z.sheets.Messages.rows[1][7] = `5|${nowS() - 86400 + 3600}`;
 z.admin('adminResendMessage', { row: 2 }); assert(Math.abs(rep()[0].until - nowS() - 3600) < 3);                  // resend: one hour again
 z.admin('adminShowMessage', { row: 2, show: false }); assert.equal(rep().length, 0);
 assert(z.admin('adminData').repeat && z.admin('adminData').messages[0].repeat.every === 5);
+
+// ---- seconds on screen, 1 minute repeat, and text that Google Sheets would change
+const y = server([H, A('C1', '', '')]), got = () => y.api({ action: 'messages', user_id: 'C1' }).messages;
+y.admin('adminPostMessage', { msg: { title: 'old app', text: 'x' } }); assert(!('secs' in got()[0]));
+y.admin('adminPostMessage', { msg: { title: '=1+1', text: '+91 9000000000', secs: 5, repeat: { every: 1, until: end } } });
+assert.deepEqual([got()[0].secs, got()[0].repeat.every, got()[0].title, got()[0].text], [5, 1, '=1+1', '+91 9000000000']);
+y.admin('adminEditMessage', { row: 3, msg: { title: '24/12', text: 'x' } }); assert.deepEqual([got()[0].secs, got()[0].title], [5, '24/12']);
+y.admin('adminResendMessage', { row: 3 }); assert.deepEqual([got()[0].secs, got()[0].title, got().length], [5, '24/12', 2]);
+y.admin('adminEditMessage', { row: 3, msg: { title: '24/12', text: 'x', secs: 0 } }); assert(!('secs' in got()[0]));
+for (const secs of [2, 3601, 'x', -5]) assert(!y.api({ action: 'adminPostMessage', token: 't', msg: { title: 'b', text: 'x', secs } }).ok);
+assert(y.admin('adminData').screenTime);
+
+// ---- two admins at once: the row on an older page is wrong, the id is right
+const tw = server([H, A('C1', '', '')]), titles = () => tw.sheets.Messages.rows.slice(1).map(r => r[1]).join();
+for (const t of ['a', 'b', 'c', 'd']) tw.admin('adminPostMessage', { msg: { title: t, text: 'x' } });
+const page = Object.fromEntries(tw.admin('adminData').messages.map(m => [m.title, { row: m.row, id: m.id }]));
+tw.admin('adminDeleteMessage', page.a); assert.equal(titles(), 'b,c,d');
+tw.admin('adminEditMessage', { ...page.c, msg: { title: 'c2', text: 'x' } }); assert.equal(titles(), 'b,c2,d');
+tw.admin('adminShowMessage', { ...page.d, show: false }); assert.equal(tw.sheets.Messages.rows[3][4], 'NO');
+tw.admin('adminResendMessage', page.b); assert.equal(titles(), 'c2,d,b');
+for (const action of ['adminDeleteMessage', 'adminResendMessage', 'adminShowMessage', 'adminEditMessage'])          // gone or changed: nothing is touched
+  for (const old of [page.a, page.c]) assert(!tw.api({ action, token: 't', ...old, msg: { title: 'z', text: 'z' } }).ok);
+assert.equal(titles(), 'c2,d,b'); tw.admin('adminDeleteMessage', { row: 2 }); assert.equal(titles(), 'd,b');          // an older phone app: row only
 
 // ---- MAIN DATA sync
 const MH = ['BC_CODE', 'BC NAME', '', 'DISTRICT', 'BANK', '', 'Region', 'Category', 'New District'];

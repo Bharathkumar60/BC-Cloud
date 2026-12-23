@@ -388,7 +388,8 @@
       "uninstall_infs": [
         "ebsd165b.inf",
         "ebsgep0b.inf"
-      ]
+      ],
+      "default_on": true
     },
     {
       "id": "ingenico-micro-old",

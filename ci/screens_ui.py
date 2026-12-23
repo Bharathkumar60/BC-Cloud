@@ -199,6 +199,8 @@ def run():
                 bank = "admin-bob"
                 if app.bank_key() != "bob":
                     problems.append("the admin could not pick a bank")
+                if "epson-plq35" not in [p.id for p in app.my_packages()]:
+                    problems.append("admin, BOB: the passbook printer is missing on the Dashboard")
             elif app.bank_key() == "sbi" or any("SBI" in p.name for p in app.packages()):
                 problems.append(f"{bank}: SBI's software is shown")
             app.route("Dashboard")

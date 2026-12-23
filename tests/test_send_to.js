@@ -4,22 +4,22 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const typed = v => typeof v !== 'string' ? v : v[0] === "'" ? v.slice(1) : /^[=+]/.test(v) ? '#ERROR!' : /^\d+\/\d+$/.test(v) ? new Date(0) : v;
 class Sheet {
   getDataRange() { return this.getRange(1, 1, this.rows.length, this.w) }
-  constructor(name, rows) { this.name = name; this.rows = rows; this.w = Math.max(...rows.map(r => r.length)); }
+  constructor(name, rows) { this.name = name; this.rows = rows; this.w = Math.max(0, ...rows.map(r => r.length)); }
   getName() { return this.name } getLastRow() { return this.rows.length } getLastColumn() { return this.w }
-  appendRow(r) { this.rows.push(r.map(typed)) } deleteRow(n) { this.rows.splice(n - 1, 1) }
+  appendRow(r) { this.rows.push(r.map(typed)); this.w = Math.max(this.w, r.length) } deleteRow(n) { this.rows.splice(n - 1, 1) } deleteRows(n, k) { this.rows.splice(n - 1, k) }
   getRange(r, c, h = 1, w = 1) {
     const at = () => Array.from({ length: h }, (_, i) => Array.from({ length: w }, (_, j) => (this.rows[r - 1 + i] || [])[c - 1 + j] ?? ''));
     const put = v => { for (let i = 0; i < h; i++) { const R = this.rows[r - 1 + i] ??= []; for (let j = 0; j < w; j++) { R[c - 1 + j] = typed(v[i][j]); this.w = Math.max(this.w, c + j) } } };
     const o = { setFormulas: () => o, getValues: at, getDisplayValues: () => at().map(x => x.map(String)), getValue: () => at()[0][0], getDisplayValue: () => String(at()[0][0]),
-      setValue: v => (put([[v]]), o), setValues: v => (put(v), o), setNumberFormat: () => o, setFontWeight: () => o, setBackground: () => o, setFontColor: () => o };
+      setValue: v => (put([[v]]), o), clearContent: () => (put([['']]), o), setValues: v => (put(v), o), setNumberFormat: () => o, setFontWeight: () => o, setBackground: () => o, setFontColor: () => o };
     return o;
   }
 }
-function server(agents, main) {
+function server(agents, main, realLogin) {
   const sheets = { Agents: new Sheet('Agents', agents), Messages: new Sheet('Messages', [['Date', 'Title', 'Message', 'Poster link', 'Show', 'Video link']]) };
   const cache = {}, props = { SECRET: 's' };
   const ctx = { console, Logger: { log() {} }, Session: { getScriptTimeZone: () => 'Asia/Kolkata' },
-    SpreadsheetApp: { flush() {}, openById: () => ({ getSheetByName: () => main }), getActive: () => ({ getSheetByName: n => sheets[n] || null, getSheets: () => Object.values(sheets), insertSheet: n => sheets[n] = new Sheet(n, [[]]) }) },
+    SpreadsheetApp: { flush() {}, openById: () => ({ getSheetByName: () => main }), getActive: () => ({ getSheetByName: n => sheets[n] || null, getSheets: () => Object.values(sheets), insertSheet: n => sheets[n] = new Sheet(n, []) }) },
     CacheService: { getScriptCache: () => ({ get: k => cache[k] ?? null, put: (k, v) => { cache[k] = v }, remove: k => { delete cache[k] }, removeAll: ks => ks.forEach(k => delete cache[k]), getAll: ks => Object.fromEntries(ks.filter(k => k in cache).map(k => [k, cache[k]])) }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = v } }) },
     ContentService: { MimeType: {}, createTextOutput: t => ({ setMimeType: () => t }) },
@@ -27,7 +27,7 @@ function server(agents, main) {
     Utilities: { getUuid: () => crypto.randomUUID(), DigestAlgorithm: {}, formatDate: () => '23-12-2026', base64EncodeWebSafe: b => Buffer.from(b).toString('base64url'),
       computeDigest: (_, s) => [...crypto.createHash('md5').update(s).digest()], computeHmacSha256Signature: (s, k) => [...crypto.createHmac('sha256', k).update(s).digest()] } };
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '../google-sheet/Code.gs'), 'utf8') + '\nneedAdmin_ = function () {};', ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../google-sheet/Code.gs'), 'utf8') + (realLogin ? '' : `\nneedAdmin_ = function () { ACTOR = { main: true, id: 'ADMIN', name: '' } };`), ctx);
   const api = b => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ machine_id: 'a'.repeat(64), ...b }) } }));
   return { api, sheets, props, cache, ctx, admin: (action, x) => { const r = api({ action, token: 't', ...x }); assert(r.ok, r.message); return r.data },
     sees: id => { const r = api({ action: 'messages', user_id: id }); assert(r.messages.every(m => !('to' in m))); return r.messages.map(m => m.title).sort().join() } };
@@ -159,6 +159,19 @@ assert(r.held > 10 && !r.blocked); assert.equal(rows().filter(x => x[6] === 'BLO
 r = run(true); assert(r.blocked > 10);                                                            // the admin confirmed it
 master.rows = all; r = run(); assert(r.back > 10); assert.equal(rows().filter(x => x[6] === 'BLOCKED').length, 1); master.rows.push(M('NEWSBI2'), M('NEWBOB2', '', 'BANK OF BARODA')); r = run(); assert.equal(r.added, 1); assert(of('NEWSBI2'));
 q.admin('adminAction', { op: 'delete', user_id: 'NEWSBI2' }); r = run(); assert.equal(r.added, 0); assert(!of('NEWSBI2'));   // deleted by the admin: stays deleted
+// Indian Bank is left out of BC Cloud: never added, changed or blocked, and it does not look like people leaving
+later(); run(); const nAll = rows().length, blockedNow = () => rows().filter(x => x[6] === 'BLOCKED').length, bl = blockedNow();
+for (let i = 0; i < 15; i++) master.rows.push(M('IND' + 100 + i, 'Guntur', i % 2 ? 'INDIAN BANK' : 'Indian Bank')); master.rows.push(M('BOI1', 'Guntur', 'BANK OF INDIA'));
+q.props.MAIN_ADD = 'all'; r = run(); assert.equal(rows().filter(x => /^IND/.test(x[4])).length, 0); assert(of('BOI1') && of('BOI1')[3] === 'BOI');
+master.rows.find(x => x[0] === many[5])[4] = 'INDIAN BANK'; r = run(); later(); r = run(); later(); r = run();
+assert(!r.error && !r.held, r.error); assert.equal(of(many[5])[6], 'ACTIVE'); assert.equal(blockedNow(), bl);
+// taking them off the Agents tab: exactly that bank, copied to its own tab first
+const g0 = [H.slice(0, 11), B('S1', 'SBI'), B('X1', 'INDIAN BANK'), B('O1', 'BOI'), B('O2', 'Bank of India'), B('X2', 'Indian  Bank'), B('N1', ''), B('X3', 'INDIAN BK'), B('Z1', 'STATE BANK OF INDIA')].map(x => x.slice(0, 11));
+const dr = server(g0.map(x => x.slice())), left = () => dr.sheets.Agents.rows.slice(1).map(x => x[4]).join();
+let c = dr.ctx.droppedBanksCheck(); assert.deepEqual([c.found, c.removed, dr.sheets.Agents.rows.length], [3, 0, 9]);
+c = dr.ctx.droppedBanksRemove(); assert.deepEqual([c.removed, c.left, left()], [3, 5, 'S1,O1,O2,N1,Z1']);
+assert.equal(JSON.stringify(dr.sheets[c.tab].rows.map(x => x.slice(0, 11))), JSON.stringify([0, 2, 5, 7].map(i => g0[i])));
+assert.equal(dr.ctx.droppedBanksRemove().removed, 0); assert(!dr.api({ action: 'login', user_id: 'X1', password: 'secret1' }).ok); assert(dr.api({ action: 'login', user_id: 'O2', password: 'secret1' }).ok);
 q.api({}); JSON.parse(q.ctx.doGet({ parameter: { action: 'uploadQueue' } }));
 console.log('send-to and MAIN DATA tests: OK');
 
@@ -172,3 +185,92 @@ console.log('send-to and MAIN DATA tests: OK');
   o.props.OWNER_IDS = 'c2, 1A6813';
   assert.deepStrictEqual(['1A6813', 'C1', 'C2'].map(who), [true, false, true]);
 }
+
+// Bank = Admin (an employee): full access in BC Cloud, only from the admin page, and MAIN DATA never touches it
+{
+  const master = new Sheet('Main Data', [MH, M('CSP1'), M('EMP2'), M('XBAD', 'Guntur', 'Admin'), ...Array.from({ length: 20 }, (_, i) => M('F' + 1000 + i))]);
+  const o = server([H, A('CSP1', '', ''), A('EMP2', '', '')], master), row = id => o.sheets.Agents.rows.find(r => r[4] === id);
+  Object.assign(o.props, { MAIN_SHEET: 'm', MAIN_SYNC: 'on', MAIN_ADD: 'all', DEFAULT_PASS: 'first123' });
+  const run = () => o.admin('adminSyncMain', { force: true });
+  const login = (id, pw = 'secret1') => { const r = o.api({ action: 'login', user_id: id, password: pw }); assert(r.ok, r.message);
+    const c = o.api({ action: 'check', user_id: id, token: r.token }); assert.deepStrictEqual([c.admin, c.bank], [r.admin, r.bank]); return [r.admin, r.bank].join() };
+  const p1 = o.admin('adminAddAgent', { agent: { name: 'Emp', csp: 'emp1', mobile: '9000000009', bank: 'ADMIN' } }).password;
+  const p2 = o.admin('adminEditAgent', { user_id: 'EMP2', agent: { name: 'Emp two', mobile: '9', bank: 'ADMIN' } }).password;
+  assert.equal(login('EMP1', p1), 'true,SBI'); assert.equal(login('EMP2', p2), 'true,SBI'); assert.equal(login('CSP1'), 'false,SBI');
+  for (let i = 0; i < 3; i++) { const r = run(); assert(!r.error, r.error); assert.equal(r.blocked + r.missing + r.notInMain, 0, JSON.stringify(r)) }
+  master.rows.find(r => r[0] === 'EMP2')[1] = 'Changed'; run(); master.rows = master.rows.filter(r => r[0] !== 'EMP2'); run(); run();
+  const after = [row('EMP1'), row('EMP2')].map(r => r.slice()); assert.equal(after.map(r => r[3] + r[6]).join(), 'ADMINACTIVE,ADMINACTIVE'); assert.equal(after[1][0], 'Emp two');
+  assert.equal(login('EMP2', p2), 'true,SBI');
+  assert.equal(login('XBAD', 'first123'), 'false,SBI');                       // "Admin" in MAIN DATA gives nothing
+  const d = o.admin('adminData'); assert(d.adminBank); assert.equal(d.agents.filter(a => a.bank === 'ADMIN').map(a => a.id).join(), 'EMP2,EMP1');
+  o.admin('adminPostMessage', { msg: { title: 'sbi', text: 'x', to: { kind: 'bank', list: ['SBI'] } } }); o.admin('adminPostMessage', { msg: { title: 'emp', text: 'x', to: { kind: 'bank', list: ['ADMIN'] } } });
+  assert.equal(o.sees('CSP1'), 'sbi'); assert.equal(o.sees('EMP1'), 'emp');
+  o.admin('adminEditAgent', { user_id: 'EMP2', agent: { name: 'Emp two', mobile: '9', bank: 'BOB' } }); assert.equal(login('EMP2', p2), 'false,BOB');   // taken back
+}
+
+// ---- the admin page with an employee's own ID: everything except software and Admin users; checked by the server
+{
+  const o = server([H, A('C1', '', ''), A('E1', '', ''), A('E2', '', ''), A('1A6813', '', '')], undefined, true), row = id => o.sheets.Agents.rows.find(r => r[4] === id);
+  Object.assign(o.props, { ADMIN_USER: 'ADMIN', ADMIN_PASS: 'mainpass1', DEFAULT_PASS: 'first123', SOFT_PIN: 'x' });
+  const go = (action, x) => o.api({ action, ...x }), no = (r, re) => { assert.equal(r.ok, false); assert(re.test(r.message), r.message) };
+  const wait = () => Object.keys(o.cache).forEach(k => { if (/^fail/.test(k)) delete o.cache[k] });
+  const main = go('adminLogin', { user: 'admin', pass: 'mainpass1' }), M_ = main.token; assert(main.ok && main.dev);
+  assert.deepEqual(go('adminData', { token: M_ }).data.me, { main: true, id: 'ADMIN', name: '' });
+  // a CSP cannot get in, whatever is right about the password
+  no(go('adminLogin', { user: 'C1', pass: 'secret1' }), /Wrong admin/); no(go('adminLogin', { user: '1A6813', pass: 'secret1' }), /Wrong admin/); no(go('adminLogin', { user: '', pass: '' }), /Wrong admin/); wait();
+  // made by the main admin: a password of its own, never the default one every CSP knows
+  const add = go('adminAddAgent', { token: M_, agent: { name: 'Emp', csp: 'emp9', mobile: '9000000009', bank: 'Admin' } }).data; assert(/^\w{8}$/.test(add.password) && add.wa.includes(add.password));
+  const ed = go('adminEditAgent', { token: M_, user_id: 'E1', agent: { name: 'Emp one', mobile: '9000000001', bank: 'ADMIN' } }).data; assert(/^\w{8}$/.test(ed.password) && ed.wa);
+  assert(!go('adminEditAgent', { token: M_, user_id: 'E1', agent: { name: 'Emp one', mobile: '9000000001', bank: 'ADMIN' } }).data.password);      // only when it becomes one
+  go('adminEditAgent', { token: M_, user_id: 'E2', agent: { name: 'Emp two', mobile: '9', bank: 'ADMIN' } });
+  go('adminSetDefaultPass', { token: M_, pass: 'other123' }); assert(row('E1')[5].startsWith('*NEW*')); assert.equal(row('C1')[5], '*DEFAULT*');
+  row('E2')[5] = '*DEFAULT*'; no(go('adminLogin', { user: 'E2', pass: 'other123' }), /Wrong/); no(go('login', { user_id: 'E2', password: 'other123' }), /No password|Wrong/); wait();
+  // first login: an own password first
+  const first = go('adminLogin', { user: 'e1', pass: ed.password }); assert(first.choose && !first.token && !first.ok);
+  for (const [np, re] of [['short1', /8 char/], ['other123', /default/], [ed.password, /given/], ['=A1&B2&C3', /start/], ['*NEW*abcdef', /start/]]) no(go('adminLogin', { user: 'E1', pass: ed.password, new_pass: np }), re);
+  no(go('adminLogin', { user: 'E1', pass: 'wrong', new_pass: 'ownpass11' }), /Wrong/); assert(row('E1')[5].startsWith('*NEW*'));
+  const li = go('adminLogin', { user: 'E1', pass: ed.password, new_pass: 'ownpass11' }), E = li.token; assert(li.ok && /^E\.E1\./.test(E)); assert.equal(row('E1')[5], 'ownpass11');
+  assert(go('adminLogin', { user: 'E1', pass: 'ownpass11', dev: li.dev }).ok); assert(go('login', { user_id: 'E1', password: 'ownpass11' }).admin);
+  // allowed
+  const d = go('adminData', { token: E }).data; assert.deepEqual(d.me, { main: false, id: 'E1', name: 'Emp one' }); assert.equal(d.softwareUpload, false);
+  assert.equal(d.agents.filter(a => a.locked_admin).map(a => a.id).join(), 'E1,E2,1A6813,EMP9'); assert.equal(d.agents.filter(a => a.locked_admin && a.wa).length, 0);
+  assert(!JSON.stringify(d).includes(add.password) && !JSON.stringify(d).includes('ownpass11'));
+  const np = go('adminAction', { token: E, op: 'newpass', user_id: 'C1' }); assert(np.ok && np.data.password);
+  for (const op of ['block', 'unblock', 'resetpc', 'unlock']) assert(go('adminAction', { token: E, op, user_id: 'C1' }).ok);
+  assert(go('adminAddAgent', { token: E, agent: { name: 'New', csp: 'C7', mobile: '9', bank: 'BOB' } }).ok); assert(go('adminEditAgent', { token: E, user_id: 'C7', agent: { name: 'New 7', mobile: '9', bank: 'PNB' } }).ok);
+  assert(go('adminPostMessage', { token: E, msg: { title: 'hello', text: 'x' } }).ok); assert.equal(go('adminReport', { token: E }).data.log, null); assert(go('adminViews', { token: E }).ok);
+  assert(go('adminAction', { token: E, op: 'delete', user_id: 'C7' }).ok);
+  // refused: software, Admin users, RD's own ID, making an Admin
+  const before = JSON.stringify(o.sheets.Agents.rows), soft = /Software page/, prot = /Only the main admin/;
+  for (const [a, x] of [['adminUploadStart', { file: { name: 'a.exe', size: 5000 } }], ['adminUploadCheck', { upload: { fileId: 'x'.repeat(25), pkg: 'l1rd' } }], ['adminUploadPublish', { upload: { job: 'abcdefg', version: '1' } }], ['adminUploadStatus', { job: 'abcdefg' }], ['adminSoftPin', { pin: '1234' }], ['adminSoftPin', { new_pin: '1234' }]]) no(go(a, { token: E, ...x }), soft);
+  for (const id of ['E1', 'E2', 'EMP9', '1a6813', ' 1A6813 ']) { for (const op of ['block', 'unblock', 'delete', 'resetpc', 'newpass', 'unlock']) no(go('adminAction', { token: E, op, user_id: id }), prot);
+    no(go('adminEditAgent', { token: E, user_id: id, agent: { name: 'x', mobile: '1', bank: 'SBI' } }), prot) }
+  for (const bank of ['ADMIN', 'admin', ' Admin ']) { no(go('adminEditAgent', { token: E, user_id: 'C1', agent: { name: 'x', mobile: '1', bank } }), prot); no(go('adminAddAgent', { token: E, agent: { name: 'x', csp: 'X1', bank } }), prot) }
+  for (const bank of ['="ADMIN"', '+"ADMIN"', '{"ADMIN"}']) { no(go('adminEditAgent', { token: E, user_id: 'C1', agent: { name: 'x', bank } }), /Choose the bank/); no(go('adminAddAgent', { token: E, agent: { name: 'x', csp: 'X1', bank } }), /Choose the bank/) }
+  no(go('adminAddAgent', { token: E, agent: { name: 'x', csp: '=A1', bank: 'SBI' } }), /CSP code/); no(go('adminAddAgent', { token: E, agent: { name: 'x', csp: 'admin', bank: 'SBI' } }), /already/);
+  assert.equal(JSON.stringify(o.sheets.Agents.rows), before);
+  go('adminEditAgent', { token: E, user_id: 'C1', agent: { name: '={"n","","","ADMIN"}', mobile: '9', bank: 'SBI' } }); assert.equal(row('C1')[0], '={"n","","","ADMIN"}');      // kept as text
+  no(go('adminChangePass', { token: E, old_pass: 'mainpass1', new_pass: 'takeover1' }), /Current password/); assert.equal(o.props.ADMIN_PASS, 'mainpass1');
+  // forged or foreign tokens
+  for (const t of ['', 'E.E1.' + '0'.repeat(64), E.replace('E.E1.', 'E.E2.'), E.replace('E.E1.', 'E.C1.'), E.replace('E.E1.', 'E.ADMIN.'), go('login', { user_id: 'E1', password: 'ownpass11' }).token]) no(go('adminData', { token: t }), /log in again/);
+  // an employee's browser key gives no extra tries for the main password
+  wait(); for (let i = 0; i < 5; i++) no(go('adminLogin', { user: 'ADMIN', pass: 'guess' + i, dev: li.dev }), /Wrong/);
+  no(go('adminLogin', { user: 'ADMIN', pass: 'guess', dev: li.dev }), /Too many/); assert(go('adminLogin', { user: 'ADMIN', pass: 'mainpass1', dev: main.dev }).ok); wait();
+  // own password; then the old token is dead. Block, bank change, new password and delete end it at once
+  let t = go('adminChangePass', { token: E, old_pass: 'ownpass11', new_pass: 'ownpass22' }).token; assert(t); no(go('adminData', { token: E }), /log in again/); assert(go('adminData', { token: t }).ok);
+  const act = (op, id = 'E1') => assert(go('adminAction', { token: M_, op, user_id: id }).ok), dead = () => { no(go('adminData', { token: t }), /log in again/); no(go('adminPostMessage', { token: t, msg: { title: 'late' } }), /log in again/) };
+  act('block'); dead(); no(go('adminLogin', { user: 'E1', pass: 'ownpass22' }), /blocked/); act('unblock'); assert(go('adminData', { token: t }).ok);
+  go('adminEditAgent', { token: M_, user_id: 'E1', agent: { name: 'E', mobile: '9', bank: 'SBI' } }); dead(); no(go('adminLogin', { user: 'E1', pass: 'ownpass22' }), /Wrong/); wait();
+  const again = go('adminEditAgent', { token: M_, user_id: 'E1', agent: { name: 'E', mobile: '9', bank: 'ADMIN' } }).data.password; dead();
+  t = go('adminLogin', { user: 'E1', pass: again, new_pass: 'ownpass33' }).token; assert(go('adminData', { token: t }).ok); act('newpass'); dead();
+  act('delete'); dead(); assert(go('adminData', { token: M_ }).ok);
+  // who did what: for the main admin, without passwords
+  const log = go('adminReport', { token: M_ }).data.log, has = (id, a, x) => log.some(l => l.id === id && l.action === a && l.target === x);
+  assert(has('E1', 'newpass', 'C1') && has('E1', 'add agent', 'C7') && has('ADMIN', 'add agent', 'EMP9') && has('ADMIN', 'block', 'E1') && has('E1', 'own password', '')); assert(log.some(l => l.id === 'E1' && l.action === 'send notification' && l.detail === 'hello'));
+  assert(log.every(l => l.ts > 0));
+  assert(!/ownpass|mainpass|other123/.test(JSON.stringify(log)) && !JSON.stringify(log).includes(add.password));
+  // what a PC sends never becomes a formula
+  const mid = go('login', { user_id: 'C1', password: go('adminAction', { token: M_, op: 'newpass', user_id: 'C1' }).data.password, pc_name: '=IMPORTXML("x")', app_version: '=1+1' }); assert(mid.ok, mid.message);
+  assert.equal(row('C1')[8], '=IMPORTXML("x")'); assert.equal(row('C1')[10], '=1+1');
+}
+console.log('admin tests: OK');

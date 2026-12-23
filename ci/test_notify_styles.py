@@ -1,6 +1,6 @@
 """CI (Windows): the five notification styles. Each one closes with one real click on ✕ and by itself; the four small
 ones never take the keyboard from the window the CSP is typing in. Saves a picture of each in screens/."""
-import json, os, sys, tempfile, time
+import base64, io, json, os, sys, tempfile, time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ["PROGRAMDATA"] = tempfile.mkdtemp()
@@ -94,7 +94,10 @@ def main():
             w = wins()
             if len(w) != 1:
                 bad.append(f"{style}/{n}: {len(w)} windows"); continue
-            ImageGrab.grab().save(OUT / f"style-{style}-{n}.png")
+            im = ImageGrab.grab(); im.save(OUT / f"style-{style}-{n}.png")
+            if NT:                                          # also in the log, like test_fullscreen_click.py
+                b = io.BytesIO(); im.convert("RGB").save(b, "JPEG", quality=80)
+                print(f"IMG {style}-{n} " + base64.b64encode(b.getvalue()).decode(), flush=True)
             print(style, n, w[0].geometry(), "front:", fg(), flush=True)
             if NT and style != "full":
                 if fg() != "BANK PAGE":

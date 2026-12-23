@@ -170,6 +170,7 @@ table thead{display:none}table tr{display:grid;padding:8px 0;border-bottom:1px s
       <button data-v="notify"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>Notifications</button>
       <button data-v="agents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-4-5.5"/></svg>Agents</button>
       <button data-v="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</button>
+      <button data-v="soft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Software</button>
       <button data-v="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add agent</button>
       <button data-v="pass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Change password</button>
     </nav>
@@ -246,6 +247,22 @@ table thead{display:none}table tr{display:grid;padding:8px 0;border-bottom:1px s
       </div>
     </section>
 
+    <section data-p="soft" hidden>
+      <div class="top"><div><h1>Software</h1><div class="muted">Upload a new version or a new software. Agents' PCs install it silently after you press Publish.</div></div></div>
+      <div class="card" style="max-width:820px">
+        <h2>Upload installer</h2>
+        <p class="muted" id="supst"></p>
+        <div class="grid2">
+          <div class="field"><label for="spk">Software</label><select id="spk"></select></div>
+          <div class="field"><label for="sfi">Installer file <span class="muted">(.exe, .msi or .zip)</span></label><input id="sfi" type="file" accept=".exe,.msi,.zip"></div>
+        </div>
+        <button id="sup">Upload and check</button>
+        <div id="sbar" hidden style="margin-top:12px;background:#E3ECF7;border-radius:6px;height:10px;overflow:hidden"><div id="sbarv" style="height:100%;width:0;background:var(--blue)"></div></div>
+        <p class="muted" id="sprog"></p>
+        <div id="sres"></div>
+      </div>
+      <div class="card" style="max-width:820px"><h2>Software list now</h2><div id="slist" class="muted">Loading…</div></div>
+    </section>
     <section data-p="add" hidden>
       <div class="top"><div><h1>Add agent</h1><div class="muted">Creates a User ID and password you can send on WhatsApp.</div></div></div>
       <div class="card" style="max-width:720px">
@@ -356,6 +373,53 @@ const isNew=a=>a.pc&&!TEST_IDS.includes(String(a.id).toUpperCase());
 function dv(v){if(!v)return '-';if(v===GH.latest&&GH.display)return 'v'+GH.display;return parseInt(v)>=25?'build '+v:'v'+v}
 const GT={all:'All agents',pc:'Logged in on a PC',today:'Online today',blocked:'Blocked agents',latest:'Updated to the latest version',old:'Still on an old version',dl:'Downloads per BC Cloud version',new:'New users: first login on a PC',place:'Agents on a PC by place'};
 // newest BC Cloud in the update list, read again on every refresh (the page may stay open across releases)
+// ---------------------------------------------------------------- software upload (admin page -> Google Drive -> GitHub)
+const TESTERS='1A681P39,RDTEST';let SM=null;
+function loadSoft(){fetch('https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/main/config/manifest-v2.json?'+Date.now()).then(r=>r.json()).then(m=>{SM=m;
+  const P=m.packages||[];$('spk').innerHTML=P.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (now ${esc(p.version||'-')})</option>`).join('')+'<option value="new">➕ New software</option>';
+  $('slist').innerHTML='<table><tr><th>Software</th><th>Version</th><th>Type</th><th>Agents</th></tr>'+P.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.version||'-')}</td><td>${esc(p.installer_type||'')}</td><td>${p.testers&&p.testers.length?'Test: '+esc(p.testers.join(', ')):(p.url?'Everyone':'Coming soon')}</td></tr>`).join('')+'</table>'}).catch(()=>{$('slist').textContent='Could not load the list.'})}
+document.querySelector('nav button[data-v="soft"]').addEventListener('click',()=>{loadSoft();
+  $('supst').innerHTML=D&&D.softwareUpload?'':'<b style="color:#D93848">Upload is not set up yet: the server needs the GitHub key. Claude will tell you the steps.</b>';$('sup').disabled=!(D&&D.softwareUpload)});
+const sprog=t=>{$('sprog').textContent=t};
+async function putDrive(url,file){const CH=16*1024*1024;let off=0,res=null;$('sbar').hidden=false;
+  while(off<file.size){const end=Math.min(off+CH,file.size);
+    for(let tr=0;;tr++){try{const r=await fetch(url,{method:'PUT',headers:{'Content-Range':`bytes ${off}-${end-1}/${file.size}`},body:file.slice(off,end)});
+        if(r.status===308||r.ok){if(r.ok)res=await r.json();break}throw new Error('Drive '+r.status)}
+      catch(e){if(tr>=4)throw e;sprog('Network problem, trying again…');await new Promise(z=>setTimeout(z,3000*(tr+1)))}}
+    off=end;$('sbarv').style.width=(100*off/file.size).toFixed(1)+'%';sprog(`Uploading ${(off/1048576).toFixed(0)} of ${(file.size/1048576).toFixed(0)} MB…`)}
+  return res}
+$('sup').onclick=async()=>{const f=$('sfi').files[0],pkg=$('spk').value;if(!f)return toast('Choose the installer file');
+  const cur=(SM.packages||[]).find(p=>p.id===pkg);
+  if(!await ask('Upload this file?',`${f.name} (${(f.size/1048576).toFixed(0)} MB) for ${cur?cur.name:'a new software'}. Nothing reaches agents until you check it and press Publish.`,'Upload'))return;
+  $('sup').disabled=true;$('sres').innerHTML='';
+  try{const st=await call('adminUploadStart',{file:{name:f.name,size:f.size}});const d=await putDrive(st.url,f);
+    sprog('Uploaded. GitHub is checking the file (2–5 minutes)…');const c=await call('adminUploadCheck',{upload:{fileId:d.id,pkg}});pollSoft(c.job,0)}
+  catch(e){sprog('Upload failed: '+e.message);$('sup').disabled=false}};
+function pollSoft(job,n){call('adminUploadStatus',{job}).then(d=>{
+  if(d.status==='checking'){if(n>60){sprog('The check is taking long. Open Software again later.');$('sup').disabled=false;return}setTimeout(()=>pollSoft(job,n+1),10000);return}
+  $('sup').disabled=false;if(d.status==='failed'){sprog('');$('sres').innerHTML=`<p style="color:#D93848"><b>The check failed.</b> Is the file a real installer? <a href="${esc(d.log)}" target="_blank">Details</a></p>`;return}
+  if(d.status==='published'){sprog('');$('sres').innerHTML='<p><b style="color:#18A66C">✓ Published.</b></p>';return}
+  sprog('');drawCheck(d)}).catch(()=>setTimeout(()=>pollSoft(job,n+1),15000))}
+function drawCheck(d){const isNew=!d.current,mb=(d.size/1048576).toFixed(1);
+  const silent=d.silent_known?`<b style="color:#18A66C">✓ Silent install: ${esc(d.type.toUpperCase())} (${esc(d.silent_args)})</b>`:`<b style="color:#D93848">✗ Installer type not recognised: it may show windows on agents' PCs.</b>`;
+  $('sres').innerHTML=`<div class="card" style="background:#F6FAFF;margin-top:14px"><h2>Check before publishing</h2>
+  <table><tr><td>File</td><td><b>${esc(d.file)}</b> · ${mb} MB</td></tr><tr><td>Name inside the file</td><td>${esc(d.name||'(not found)')}</td></tr>
+  ${isNew?'':`<tr><td>Software</td><td>${esc(d.current.name)} — now version <b>${esc(d.current.version||'-')}</b></td></tr>`}
+  <tr><td>Install</td><td>${isNew?silent:`<b style="color:#18A66C">✓ Same silent settings as before (${esc(d.current.silent_args||d.current.type)})</b>`}</td></tr></table>
+  ${d.warning?`<p style="color:#D93848"><b>⚠ ${esc(d.warning)}</b></p>`:''}
+  <div class="grid2" style="margin-top:12px"><div class="field"><label for="sv">Version (as Windows "Apps" list shows it after install)</label><input id="sv" value="${esc(d.version||'')}"></div>
+  ${isNew?`<div class="field"><label for="sn">Name agents see</label><input id="sn" value="${esc(d.name||'')}"></div>
+  <div class="field"><label for="sb">Bank</label><select id="sb"><option value="sbi">SBI</option><option value="common">All banks</option><option value="bob">BOB</option><option value="boi">BOI</option><option value="pnb">PNB</option><option value="idbi">IDBI</option></select></div>
+  <div class="field"><label for="st">Test first on these User IDs</label><input id="st" value="${TESTERS}"></div>`:''}</div>
+  <p class="muted">${isNew?'A new software goes only to the test User IDs first. When it installs well there, ask Claude to turn it on for everyone.':'After Publish, every agent PC with this software updates it silently at its next check (within about 10 minutes when BC Cloud is open).'}</p>
+  <button id="spub" class="green">Publish</button></div>`;
+  $('spub').onclick=async()=>{const v=$('sv').value.trim();if(!v)return toast('Type the version');
+    if(isNew&&!$('sn').value.trim())return toast('Type the name');
+    if(!isNew&&v===d.current.version)return toast('This version is already in the list');
+    const who=isNew?'the test User IDs ('+$('st').value+')':'every agent PC that has '+d.current.name;
+    if(!await ask('Publish now?',`${isNew?$('sn').value:d.current.name} version ${v} goes to ${who}.`,'Publish'))return;
+    $('spub').disabled=true;call('adminUploadPublish',{upload:{job:d.job,version:v,name:isNew?$('sn').value:'',bank:isNew?$('sb').value:'',testers:isNew?$('st').value:''}})
+      .then(()=>{$('sres').innerHTML='<p><b>Publishing…</b> The software list updates in about a minute.</p>';setTimeout(loadSoft,90000)}).catch(()=>{$('spub').disabled=false})}}
 function loadLatest(){fetch('https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/main/config/manifest-v2.json?'+Date.now()).then(r=>r.json()).then(m=>{const v=(m.app||{}).version||'';if(v&&(v!==GH.latest)){GH.latest=v;GH.display=(m.app||{}).display||'';if(D)drawAll()}}).catch(()=>{})}
 function loadGH(){
   const all=[];const page=n=>fetch(`https://api.github.com/repos/Bharathkumar60/BC-Cloud/releases?per_page=100&page=${n}`).then(r=>r.json()).then(L=>{

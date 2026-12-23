@@ -525,7 +525,7 @@ function adminData(t) {
       msgs.push({ row: i + 2, date: r[0], title: r[1], text: r[2], poster: r[3], show: String(r[4]).toUpperCase() === 'YES', video: r[5] });
     });
   }
-  return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true };
+  return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true, softwareUpload: !!props_().getProperty('GH_TOKEN') };
 }
 
 /** End the "Too many wrong tries" wait for these User IDs and PCs. */
@@ -732,6 +732,102 @@ function adminUploadPoster(t, data) {
   return { link: 'https://drive.google.com/file/d/' + f.getId() + '/view' };
 }
 
+/* ------------------------------------------------------------------ admin upload of new software
+   The admin page sends the installer straight to the admin's Google Drive (resumable upload, so big files work),
+   then GitHub Actions copies it into a release and reads its name / version / installer type (package-stage.yml).
+   The admin checks that and presses Publish (package-publish.yml). The GitHub key (script property GH_TOKEN,
+   fine-grained, "Actions: read and write" on the BC-Cloud repo only) never leaves this script. */
+var GH_REPO = 'Bharathkumar60/BC-Cloud';
+var ADMIN_ORIGIN = 'https://bharathkumar60.github.io';
+
+function uploadFolder_() {
+  var p = props_(), id = p.getProperty('UPLOAD_FOLDER');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
+  var f = DriveApp.createFolder('BC Cloud software uploads');
+  p.setProperty('UPLOAD_FOLDER', f.getId());
+  return f;
+}
+
+function ghToken_() {
+  var t = props_().getProperty('GH_TOKEN');
+  if (!t) throw new Error('Software upload is not set up yet (GitHub key missing).');
+  return t;
+}
+
+function ghDispatch_(workflow, inputs) {
+  var r = UrlFetchApp.fetch('https://api.github.com/repos/' + GH_REPO + '/actions/workflows/' + workflow + '/dispatches', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + ghToken_(), Accept: 'application/vnd.github+json', 'User-Agent': 'BC-Cloud-admin' },
+    payload: JSON.stringify({ ref: 'main', inputs: inputs })
+  });
+  if (r.getResponseCode() !== 204) throw new Error('GitHub did not start the job (' + r.getResponseCode() + '). Check the GitHub key.');
+}
+
+/** Step 1: a Drive upload link the admin page sends the file to (the file never passes through this script). */
+function adminUploadStart(t, f) {
+  needAdmin_(t);
+  var name = String(f.name || '').trim(), size = +f.size || 0;
+  if (!/^[A-Za-z0-9._()\ +-]{3,120}\.(exe|msi|zip)$/i.test(name)) throw new Error('Choose an .exe, .msi or .zip file (simple file name, no special characters).');
+  if (size < 1024 || size > 1500 * 1024 * 1024) throw new Error('File size must be under 1.5 GB.');
+  ghToken_();
+  var r = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true', {
+    method: 'post', contentType: 'application/json; charset=UTF-8', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), Origin: ADMIN_ORIGIN,
+               'X-Upload-Content-Type': 'application/octet-stream', 'X-Upload-Content-Length': String(size) },
+    payload: JSON.stringify({ name: name, parents: [uploadFolder_().getId()] })
+  });
+  var url = r.getHeaders()['Location'] || r.getHeaders()['location'];
+  if (r.getResponseCode() !== 200 || !url) throw new Error('Google Drive did not accept the upload (' + r.getResponseCode() + ').');
+  return { url: url };
+}
+
+/** Step 2: the file is in Drive. Share it for the GitHub job only and start the check. */
+function adminUploadCheck(t, f) {
+  needAdmin_(t);
+  var id = String(f.fileId || ''), pkg = String(f.pkg || '').trim().toLowerCase();
+  if (!/^[A-Za-z0-9_-]{20,}$/.test(id)) throw new Error('Upload not found');
+  if (!/^[a-z0-9-]{2,40}$/.test(pkg)) throw new Error('Choose the software');
+  var file = DriveApp.getFileById(id), inFolder = false, ps = file.getParents();
+  while (ps.hasNext()) if (ps.next().getId() === uploadFolder_().getId()) inFolder = true;
+  if (!inFolder) throw new Error('Upload not found');
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  var job = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyMMdd-HHmmss') + '-' + Utilities.getUuid().slice(0, 4);
+  props_().setProperty('UPLOAD_' + job, id);
+  ghDispatch_('package-stage.yml', { job: job, drive_id: id, file_name: file.getName(), pkg: pkg });
+  return { job: job };
+}
+
+/** The check's result (staging/<job>.json on the staging branch), or {status:'checking'}. */
+function adminUploadStatus(t, job) {
+  needAdmin_(t);
+  if (!/^[a-z0-9-]{6,40}$/.test(String(job))) throw new Error('Bad job');
+  var r = UrlFetchApp.fetch('https://api.github.com/repos/' + GH_REPO + '/contents/staging/' + job + '.json?ref=staging', {
+    muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ghToken_(), Accept: 'application/vnd.github.raw+json', 'User-Agent': 'BC-Cloud-admin' } });
+  if (r.getResponseCode() === 404) return { status: 'checking' };
+  if (r.getResponseCode() !== 200) throw new Error('GitHub answered ' + r.getResponseCode());
+  var d = JSON.parse(r.getContentText());
+  if (d.status !== 'checking') {                       // done: the Drive copy is no longer shared
+    var fid = props_().getProperty('UPLOAD_' + job);
+    if (fid) { try { DriveApp.getFileById(fid).setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); } catch (e) {} }
+  }
+  return d;
+}
+
+/** Step 3: the admin checked name and version: put it in the software list. */
+function adminUploadPublish(t, f) {
+  needAdmin_(t);
+  var job = String(f.job || ''), version = String(f.version || '').trim();
+  if (!/^[a-z0-9-]{6,40}$/.test(job)) throw new Error('Bad job');
+  if (!/^[0-9A-Za-z][0-9A-Za-z.\-_ ]{0,40}$/.test(version)) throw new Error('Type the version');
+  var testers = String(f.testers || '').toUpperCase().replace(/[^A-Z0-9,]/g, '');
+  ghDispatch_('package-publish.yml', { job: job, version: version, name: String(f.name || '').trim().slice(0, 80),
+                                       bank: String(f.bank || 'common').toLowerCase().replace(/[^a-z]/g, '') || 'common', testers: testers });
+  return {};
+}
+
+/** Run once from the editor after adding GH_TOKEN: allows Drive uploads and GitHub calls (Google asks for permission). */
+function authorizeUploads() { uploadFolder_(); UrlFetchApp.fetch('https://api.github.com/zen'); }
+
 function adminApi_(b) {
   try {
     switch (b.action) {
@@ -740,6 +836,10 @@ function adminApi_(b) {
       case 'adminSetDefaultPass': return { ok: true, data: adminSetDefaultPass(b.token, b.pass) };
       case 'adminAction': return { ok: true, data: adminAction(b.token, b.op, b.user_id) };
       case 'adminAddAgent': return { ok: true, data: adminAddAgent(b.token, b.agent || {}) };
+      case 'adminUploadStart': return { ok: true, data: adminUploadStart(b.token, b.file || {}) };
+      case 'adminUploadCheck': return { ok: true, data: adminUploadCheck(b.token, b.upload || {}) };
+      case 'adminUploadStatus': return { ok: true, data: adminUploadStatus(b.token, b.job) };
+      case 'adminUploadPublish': return { ok: true, data: adminUploadPublish(b.token, b.upload || {}) };
       case 'adminPostMessage': return { ok: true, data: adminPostMessage(b.token, b.msg || {}) };
       case 'adminShowMessage': return { ok: true, data: adminShowMessage(b.token, b.row, !!b.show) };
       case 'adminEditAgent': return { ok: true, data: adminEditAgent(b.token, b.user_id, b.agent || {}) };

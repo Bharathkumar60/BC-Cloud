@@ -206,6 +206,7 @@ def run():
             fits("Dashboard")
             shot(f"{code}-bank-{bank.lower().replace(' ', '-')}")
             app.route("Browser & Cookies")
+            settle(0.15)
             fits("Browser & Cookies")
             for p in app.my_packages():
                 if not p.url and p.id in bc_cloud.howto.STEPS:

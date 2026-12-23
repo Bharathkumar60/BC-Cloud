@@ -3,11 +3,13 @@ name: Bank packages install test
 # Publishes nothing.
 on:
   workflow_dispatch:
+    inputs:
+      publish: {description: "yes = keep the tested BOB and BOI MSI as release files (not in the software list)", default: "no"}
   push:
     branches: ["banks/**"]
     paths: ["ci/bank_packages.py", ".github/workflows/bank-packages-test.yml"]
 permissions:
-  contents: read
+  contents: write
 jobs:
   periservices:
     runs-on: windows-latest
@@ -28,6 +30,21 @@ jobs:
           Copy-Item (Get-ChildItem bob2 -Recurse -Filter *.msi | select -First 1).FullName bankpk\bob.msi
           Copy-Item (Get-ChildItem boi -Recurse -Filter *.msi | select -First 1).FullName bankpk\boi.msi
       - run: python ci/bank_packages.py
+      - if: inputs.publish == 'yes'
+        shell: pwsh
+        run: |
+          mkdir rel | Out-Null
+          Copy-Item bankpk\bob.msi rel\BOB-PeriServices-1.0.60.msi; Copy-Item bankpk\boi.msi rel\BOI-PeriServices-1.0.36.msi
+          Get-ChildItem rel | % { "RESULT sha256 $((Get-FileHash $_.FullName).Hash.ToLower()) $($_.Name) $($_.Length)" }
+      - if: inputs.publish == 'yes'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: bank-periservices-trial-1
+          name: BOB 1.0.60 and BOI 1.0.36 PeriServices (for one test PC each)
+          prerelease: true
+          make_latest: "false"
+          files: rel/*
+          body: The MSI files from the NICT packages, unchanged. Installed on test Windows only. Not signed by their maker, and not in BC Cloud's software list until they have worked on a real bank PC.
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: peri-logs, path: "C:/ProgramData/BC Cloud/logs/", if-no-files-found: ignore}

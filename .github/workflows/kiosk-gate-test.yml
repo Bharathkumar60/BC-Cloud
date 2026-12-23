@@ -1,0 +1,34 @@
+name: Test SBI Kiosk needs its services
+# Real PeriServices and Mantra RD service on a fresh Windows PC (ci/test_kiosk_gate.py). Never publishes anything.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["svc/portal*"]
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pillow certifi pystray
+      - run: python -X utf8 ci/test_kiosk_gate.py
+      - name: Pictures in the log
+        if: always()
+        shell: bash
+        run: for f in screens/*.png; do echo "PIC $(basename "$f") $(base64 -w0 "$f")"; done
+  pages:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pillow certifi pystray
+      - run: python -m unittest discover -s tests
+      - run: python ci/smoke_ui.py
+      - run: python -X utf8 ci/screens_ui.py

@@ -33,11 +33,14 @@ import checks
 import lang
 from lang import T
 import svcwatch
+import kioskgate
+import device_serial
 
 DEVELOPER = "Bharath Kumar"
 CHECK_EVERY_MS = 10 * 60 * 1000              # re-check the update list (new BC Cloud, drivers) every 10 minutes
 VERIFY_EVERY_S = 60 * 60                     # full login re-check with the server at most once an hour
 MESSAGES_EVERY_MS = 3 * 60 * 1000            # look for new admin messages every 3 minutes
+SERIAL_CHECK_MS = 15000                      # was a fingerprint device plugged in or out?
 REPEAT_CHECK_MS = 5000                       # is a repeating message due again?
 
 KIOSK_URLS = {
@@ -52,6 +55,7 @@ KIOSK_URLS = {
     "HDFC Bank Kiosk": "https://agentapp.ddp.hdfcbank.com/ddp-agent-portal/ddp/login",
     "Axis Bank Kiosk": "https://cscaxiskbs.in/",
 }
+SBI_KIOSKS = (KIOSK_URLS["SBI Kiosk (NEW)"], KIOSK_URLS["SBI Kiosk (OLD)"])    # these need PeriServices and the RD service
 QUICK_LINKS = (
     ("link_sbikiosk.png", "SBI Kiosk", "https://fi.sbi.bank.in/unifyapp/login/"),
     ("link_bc.png", "BC Cloud", "https://www.bccloud.in/"),
@@ -172,8 +176,11 @@ class App(tk.Tk):
         self._status = ("Ready", "green")
         self.update_card: tk.Frame | None = None
 
+        self.gate = kioskgate.Gate(self, C, lambda: (load_kiosk_cfg() or {}).get("need_services") is not False)
+        self.serial = ""                             # of the Morpho device that is plugged in
         self._styles()
         self._shell()
+        self.after(3000, self._serial_tick)
         self.refresh_bell()
         if self.lock_url:
             self.show_login(checking=True)
@@ -187,7 +194,7 @@ class App(tk.Tk):
         self._start_tray()
         if os.name == "nt":
             kiosk.start_proxy(load_kiosk_cfg)        # blocked sites in the SBI Kiosk window are refused here
-            threading.Thread(target=desklinks.watch, args=(self._icon_allowed, self._icon_denied, load_kiosk_cfg),
+            threading.Thread(target=desklinks.watch, args=(self._icon_allowed, self._icon_denied, self._open_icon),
                              daemon=True, name="desktop-icons").start()
             self.after(5000, self._kiosk_tick)
         svcwatch.start(self)                         # starts stopped PeriServices / RD services again
@@ -320,13 +327,22 @@ class App(tk.Tk):
         tk.Frame(header, bg=C["line"], width=1, height=34).pack(side="left", padx=10)
         about = tk.Label(header, text=T("Software & Device\nManagement for SBI BC"), bg="white", fg=C["text"],
                          justify="left", font=("Segoe UI", 10))
-        about.pack(side="left", padx=4)
+        self.about_line = about
+        self.serial_box = tk.Frame(header, bg="white")
+        tk.Label(self.serial_box, text=T("Morpho serial number"), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(
+            anchor="w")
+        line = tk.Frame(self.serial_box, bg="white")
+        line.pack(anchor="w")
+        self.serial_no = tk.Label(line, text="", bg="white", fg=C["text"], font=("Segoe UI Semibold", 11))
+        self.serial_no.pack(side="left")
+        self.serial_copy = tk.Button(line, text=T("Copy"), command=self.copy_serial, bg="#EAF3FF", fg=C["blue"], bd=0,
+                                     font=("Segoe UI Semibold", 8), cursor="hand2", padx=6, pady=0,
+                                     activebackground="#D8E8FB")
+        self.serial_copy.pack(side="left", padx=(8, 0))
+        self._show_serial()
 
         def room(e):                                  # a narrow window: the status matters more than this line
-            if e.width < 950:
-                about.pack_forget()
-            elif not about.winfo_manager():
-                about.pack(side="left", padx=4)
+            self._show_serial(e.width >= 950)
         header.bind("<Configure>", room)
         tk.Button(header, text="↻", command=self.check_now, bg="white", fg=C["blue"], bd=0,
                   font=("Segoe UI", 16), cursor="hand2", activebackground="white").pack(side="right", padx=(8, 14))
@@ -370,6 +386,30 @@ class App(tk.Tk):
 
         self.content = tk.Frame(body, bg=C["bg"])
         self.content.pack(side="right", fill="both", expand=True, padx=14, pady=10)
+
+    def _show_serial(self, room: bool = True) -> None:
+        """Next to the logo: the device's serial number when there is one, else the line about BC Cloud."""
+        self.serial_no.config(text=self.serial)
+        want = self.serial_box if self.serial else self.about_line if room else None
+        for w in (self.serial_box, self.about_line):
+            if w is not want:
+                w.pack_forget()
+            elif not w.winfo_manager():
+                w.pack(side="left", padx=4)
+
+    def _serial_tick(self) -> None:
+        found = device_serial.current()
+        if found != self.serial:
+            self.serial = found
+            self._show_serial(self.winfo_width() >= 950)
+        self.after(SERIAL_CHECK_MS, self._serial_tick)
+
+    def copy_serial(self) -> None:
+        self.clipboard_clear()
+        self.clipboard_append(self.serial)
+        b = self.serial_copy
+        b.config(text=T("Copied ✓"))
+        b.after(2000, lambda: b.config(text=T("Copy")))
 
     def set_language(self, code: str) -> None:
         """English / Telugu: draw everything again in that language, on the page the agent is on."""
@@ -455,7 +495,7 @@ class App(tk.Tk):
                 chosen |= {p.id for p in opts if p.default_on}
         res = lockui.choose_devices(self, C, opts, chosen, first_time)
         if res is not None:
-            up.save_my_devices(res)
+            up.save_my_devices(res, {p.group for p in opts})
             self.route(self.page)
 
     def status_text(self, pkg: up.Package) -> str:
@@ -854,9 +894,9 @@ class App(tk.Tk):
         row.pack(anchor="w", pady=8)
         self.button(row, "Open SBI Kiosk (NEW)", lambda: self.open_link(KIOSK_URLS["SBI Kiosk (NEW)"]),
                     False).pack(side="left", padx=(0, 8))
-        self.button(row, "SBI Kiosk in normal browser", lambda: webbrowser.open(KIOSK_URLS["SBI Kiosk (NEW)"]),
+        self.button(row, "SBI Kiosk in normal browser", lambda: self.open_link(KIOSK_URLS["SBI Kiosk (NEW)"], True),
                     False).pack(side="left", padx=(0, 8))
-        self.button(row, "Open SBI Kiosk (OLD)", lambda: webbrowser.open(KIOSK_URLS["SBI Kiosk (OLD)"]),
+        self.button(row, "Open SBI Kiosk (OLD)", lambda: self.open_link(KIOSK_URLS["SBI Kiosk (OLD)"]),
                     False).pack(side="left")
 
     def show_system(self) -> None:
@@ -1055,16 +1095,39 @@ class App(tk.Tk):
             threading.Thread(target=kiosk.clean, daemon=True).start()
         self.after(30000, self._kiosk_tick)
 
-    def open_link(self, url: str) -> None:
-        """Quick links: SBI Kiosk opens in the locked kiosk window when this agent has it."""
+    def open_link(self, url: str, normal: bool = False) -> None:
+        """Quick links. SBI Kiosk opens only when PeriServices and the RD service run (kioskgate.py), and in the locked
+        kiosk window when this agent has it (not with normal=True)."""
+        if url.startswith(SBI_KIOSKS):
+            self.gate.open(lambda started: self.events.put(("call", self._open_page, url, normal, started)))
+        else:
+            webbrowser.open(url)
+
+    def _open_page(self, url: str, normal: bool, started: bool) -> None:
+        if normal:
+            webbrowser.open(url)
+            return
         if os.name == "nt" and load_kiosk_cfg() and url.rstrip("/") == load_kiosk_cfg()["url"].rstrip("/"):
             if desklinks.saved("sbikiosk"):
                 self.set_status("Opening SBI Kiosk…", "orange")
-                threading.Thread(target=desklinks.open_key, args=("sbikiosk", load_kiosk_cfg()), daemon=True).start()
+                threading.Thread(target=desklinks.open_key, args=("sbikiosk", self._kiosk_cfg(started)),
+                                 daemon=True).start()
                 return
         webbrowser.open(url)
 
+    def _kiosk_cfg(self, started: bool) -> dict | None:
+        """The kiosk settings; an RD service that was started a moment ago is not restarted again."""
+        cfg = load_kiosk_cfg()
+        return dict(cfg, restart_l1=False) if cfg and started else cfg
+
     # ------------------------------------------------------------------ desktop icons (desklinks.py)
+    def _open_icon(self, key: str) -> None:
+        """Worker thread: a desktop icon was clicked and a CSP is logged in."""
+        if key == "sbikiosk":
+            self.gate.open(lambda started: desklinks.open_key(key, self._kiosk_cfg(started)))
+        else:
+            desklinks.open_key(key, load_kiosk_cfg())
+
     def _icon_allowed(self) -> bool:
         """Worker thread. BC Cloud may have been started by this very click: wait for its login check."""
         end = time.time() + 45
@@ -1508,6 +1571,7 @@ class App(tk.Tk):
     def _install_done(self, results) -> None:
         failed = [(p, r) for p, r in results if not r.ok]
         self.flush_report()
+        self.gate.installed()
         if any(r.ok for _, r in results) and not self.hidden:
             self.after(1500, self.ask_rating)
         reboot = any(r.reboot for _, r in results)

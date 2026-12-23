@@ -266,13 +266,13 @@ def open_key(key: str, kcfg: dict | None) -> bool:
     return launch(key)
 
 
-def watch(allowed, denied, get_cfg) -> None:
+def watch(allowed, denied, opener) -> None:
     """Thread: a desktop icon was clicked (open.cmd left a flag). allowed() may wait for the login check at start-up;
-    denied(key) shows the login."""
+    opener(key) opens the page, denied(key) shows the login."""
     def work(key: str) -> None:
         try:
             if allowed():
-                open_key(key, get_cfg())
+                opener(key)
             else:
                 up.log.info("desktop icon %s: nobody is logged in", key)
                 denied(key)

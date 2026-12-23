@@ -4,7 +4,7 @@ name: Test auto-start of stopped services
 on:
   workflow_dispatch:
   push:
-    branches: ["svc/**"]
+    branches: ["svc/auto*"]
 permissions:
   contents: read
 jobs:

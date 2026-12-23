@@ -65,6 +65,17 @@ time.sleep(15); browsers(); click(MINE / "old copy.lnk")
 check("copy of an old icon: login window comes", wait(lambda: "BC Cloud" in windows(), 60)); time.sleep(3); shot("copy-asks-login")
 check("...and the bank page does not open", not kiosk.in_use())
 
+# SBI Kiosk opens only with PeriServices and an RD service (kioskgate.py): before they are there, a click does not open it
+m = up.load_manifest(Path("config/manifest-v2.json"))
+kill("BC Cloud.exe"); up.save_my_devices(["mantra-l1rd"], {"Fingerprint device"}); login(); start("--tray")
+wait(lambda: len(icons()) == 3, 120); time.sleep(5); browsers(); click(DESK / "SBI Kiosk.lnk")
+check("PeriServices and RD service missing: the window says so", wait(lambda: "SBI Kiosk" in windows().splitlines(), 60)); shot("gate")
+time.sleep(10); check("...and SBI Kiosk does not open", not kiosk.in_use())
+kill("BC Cloud.exe")
+for i in ("periservices", "mantra-l1rd"):
+    r = up.update_package(next(p for p in m.packages if p.id == i)); check(i + " installed", r.ok, r.message)
+browsers()
+
 # 3. logged in, our server unreachable
 kill("BC Cloud.exe"); server(False); login(); start("--tray")
 check("logged in, server down: icons there", wait(lambda: len(icons()) == 3, 120), icons()); time.sleep(5); shot("desktop-logged-in")

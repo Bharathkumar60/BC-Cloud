@@ -63,6 +63,12 @@ QUICK_LINKS = (
     ("link_bc.png", "BC Cloud", "https://www.bccloud.in/"),
     ("link_b.png", "SBI BC Portal", "http://sbibc.csccloud.in/vle/login.jsp"),
 )
+# Dashboard links of the other banks. No picture yet: the tile shows the first letter. IDBI has no confirmed address.
+BANK_LINKS = {
+    "bob": (("", "BOB Kiosk", KIOSK_URLS["Bank of Baroda Kiosk"]), QUICK_LINKS[1]),
+    "pnb": (("", "PNB Kiosk", KIOSK_URLS["PNB Bank Kiosk"]), QUICK_LINKS[1]),
+    "idbi": (QUICK_LINKS[1],),
+}
 # desktop name for each quick link ("BC Cloud" is already the app's own icon, so the website gets another name)
 QUICK_LINK_DESKTOP = {"SBI Kiosk": "SBI Kiosk", "BC Cloud": "BC Cloud Website", "SBI BC Portal": "SBI BC Portal"}
 
@@ -167,6 +173,7 @@ class App(tk.Tk):
         self.page = "Dashboard"
         self.selected: set[str] = set()              # package ids ticked on the dashboard
         self.bank = tk.StringVar(value="sbi")
+        self._bank_for = "sbi"                       # the bank self.bank was last set for
         self.install_win: tk.Toplevel | None = None
         self.session: auth.Session | None = None
         self._login_checked = False                # the saved login was checked (or refused) at start-up
@@ -395,7 +402,20 @@ class App(tk.Tk):
         s = self.session or auth.load()
         return bool(s and s.admin)
 
+    def bank_key(self) -> str:
+        return up.bank_id(self.manifest, self.session.bank if self.session else "")
+
+    def _follow_bank(self) -> None:
+        """The software list of the logged-in KO code's own bank (the CSP can still pick another in the list)."""
+        key = self.bank_key()
+        if key != self._bank_for:
+            self._bank_for = key
+            self.bank.set(key)
+            if self.statuses and not self.busy:
+                self._show_pending()
+
     def _bank_labels(self) -> None:
+        self._follow_bank()
         self.about_lbl.config(text=T(f"Software & Device\nManagement for {self.bank_name()} BC"))
         self.side_lbl.config(text=T(f"{self.bank_name()} BC POINT SUPPORT"))
 
@@ -532,7 +552,7 @@ class App(tk.Tk):
     def choose_devices(self, first_time: bool = False) -> None:
         if not self.manifest:
             return
-        opts = [p for p in self.packages("all") if not p.required and p.group]
+        opts = [p for p in self.packages(self.bank_key()) if not p.required and p.group]
         if not opts:
             return
         chosen = up.my_devices()
@@ -679,7 +699,7 @@ class App(tk.Tk):
             anchor="w", padx=8, pady=(6, 4))
         row = tk.Frame(ql, bg="white")
         row.pack(fill="x", padx=8, pady=(0, 7))
-        for fn, label, url in QUICK_LINKS:
+        for fn, label, url in BANK_LINKS.get(self.bank_key(), QUICK_LINKS):
             c = tk.Frame(row, bg="#F7FAFE", highlightbackground=C["line"], highlightthickness=1, cursor="hand2")
             c.pack(side="left", fill="x", expand=True, padx=4)
             img = self.link_imgs.get(fn)
@@ -744,7 +764,7 @@ class App(tk.Tk):
         self.clear()
         self.heading("Drivers", "Drivers for the devices at your BC point")
         groups: dict[str, list[up.Package]] = {}
-        for p in self.packages("all"):
+        for p in self.packages(self.bank_key()):
             if p.category == "Driver":
                 groups.setdefault(p.group or ("GPS device" if p.id == "ch341" else "Other"), []).append(p)
         if not groups:
@@ -906,7 +926,7 @@ class App(tk.Tk):
     def show_community(self) -> None:
         self.clear()
         self.heading("Community", "Optional devices and utilities • not included in Install All")
-        items = [p for p in self.packages("all") if not p.required]
+        items = [p for p in self.packages(self.bank_key()) if not p.required]
         for p in items:
             f = self.card()
             if p.url:
@@ -1082,7 +1102,7 @@ class App(tk.Tk):
         self._device_pics = []
         chosen = up.my_devices()
         groups: dict[str, list] = {}
-        for p in self.packages("all"):
+        for p in self.packages(self.bank_key()):
             if not p.required and p.group:
                 groups.setdefault(p.group, []).append(p)
         for i, (group, items) in enumerate(groups.items()):
@@ -1590,9 +1610,9 @@ class App(tk.Tk):
             return
         self.msg_win = lockui.MessagesWindow(self, C, self.messages)
 
-    def _on_checked(self, m: up.Manifest, statuses: dict) -> None:
-        self.manifest, self.statuses = m, statuses
-        chosen = up.my_devices()
+    def _show_pending(self) -> list[up.Package]:
+        """What this PC still needs for its bank; the line at the top says how much."""
+        m, statuses, chosen = self.manifest, self.statuses, up.my_devices()
         pending = [p for p in self.packages() if statuses.get(p.id) and statuses[p.id].needs_action
                    and up.wanted(p, statuses[p.id], chosen)]
         if m.source != "online":
@@ -1604,6 +1624,12 @@ class App(tk.Tk):
             self.set_status(" · ".join(parts), "orange")
         else:
             self.set_status("Up to date", "green")
+        return pending
+
+    def _on_checked(self, m: up.Manifest, statuses: dict) -> None:
+        self.manifest, self.statuses = m, statuses
+        self._follow_bank()
+        pending = self._show_pending()
         if up.app_update_available(m):
             auto = getattr(sys, "frozen", False) and auto_update_allowed(m.app["version"])
             self.show_update_card(up.display_version(m.app), auto)

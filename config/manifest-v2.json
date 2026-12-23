@@ -151,14 +151,81 @@
       "delete_services": [
         "PinpadService"
       ],
-      "strip_selfreg": true
+      "strip_selfreg": true,
+      "own_versions": "^1\\.1\\."
+    },
+    {
+      "id": "bob-periservices",
+      "name": "BOB PeriServices",
+      "category": "Software",
+      "banks": [
+        "bob"
+      ],
+      "required": false,
+      "version": "1.0.60",
+      "own_versions": "^1\\.0\\.",
+      "url": "",
+      "installer_type": "msi",
+      "silent_args": "/qn /norestart",
+      "match": [
+        "^PeriServiceSetup"
+      ],
+      "stop_services": [
+        "PinpadService"
+      ],
+      "start_services": [
+        "PinpadService"
+      ],
+      "delete_services": [
+        "PinpadService"
+      ],
+      "remove_paths": [
+        "C:\\TCSKioskPinpad"
+      ],
+      "strip_selfreg": true,
+      "notes": "DRAFT, not tested on a PC. TCS PeriServiceSetup 1.0.60 for Bank of Baroda, from https://nict.ind.in/bob.html (zip sha256 3b6a116b61abe9da5755066e1464924a5ba5e0d8c25e042b990f02e9882f2b82; no signature). Same name, service and folder as SBI's 1.1.x, so a PC can hold only one of the two."
+    },
+    {
+      "id": "pnb-iwinnac",
+      "name": "PNB iWinNAC",
+      "category": "Software",
+      "banks": [
+        "pnb"
+      ],
+      "required": false,
+      "version": "",
+      "url": "",
+      "installer_type": "zip",
+      "match": [
+        "^iWinNAC"
+      ],
+      "notes": "DRAFT. Integra iWinNAC. Official file: https://bcportal.pnbfikiosk.pnb.bank.in/kiosk/Download/iwinnac.zip (site opens 08:00-20:00 IST). Service 'Integra WinNAC', port 12030. The Apps list shows another number (0.0.36) than the release (0.0.4.4)."
+    },
+    {
+      "id": "idbi-iwinnac",
+      "name": "IDBI iWinNAC",
+      "category": "Software",
+      "banks": [
+        "idbi"
+      ],
+      "required": false,
+      "version": "",
+      "url": "",
+      "installer_type": "zip",
+      "match": [
+        "^iWinNAC"
+      ],
+      "notes": "DRAFT. Integra iWinNAC 0.0.4.5 as listed on bccloud.in. No official IDBI download page found."
     },
     {
       "id": "mantra-l1rd",
       "name": "Mantra L1 RD Service",
       "category": "Software",
       "banks": [
-        "sbi"
+        "sbi",
+        "bob",
+        "pnb",
+        "idbi"
       ],
       "required": false,
       "version": "1.5.2",

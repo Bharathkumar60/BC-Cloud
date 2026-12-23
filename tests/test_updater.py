@@ -53,6 +53,26 @@ class ManifestParsing(unittest.TestCase):
         self.assertEqual([p.id for p in m.for_bank("sbi")], ["c", "s"])
         self.assertEqual(len(m.for_bank("all")), 3)
 
+    def test_bank_of_the_login(self):
+        m = up.parse_manifest(json.loads(MANIFEST.read_text("utf-8")), "bundled")
+        for name, want in (("", "sbi"), ("SBI", "sbi"), ("BOB", "bob"), ("Bank of Baroda", "bob"), ("PNB", "pnb"),
+                           ("IDBI", "idbi"), ("BOI", "boi"), ("INDIAN BANK", "indianbank")):
+            self.assertEqual(up.bank_id(m, name), want, name)
+        for bank in ("bob", "boi", "pnb", "idbi", "indianbank"):
+            self.assertNotIn("periservices", [p.id for p in m.for_bank(bank)], bank)
+        self.assertNotIn("bob-periservices", [p.id for p in m.for_bank("sbi")])
+
+    def test_periservices_of_the_other_bank(self):
+        m = up.parse_manifest(json.loads(MANIFEST.read_text("utf-8")), "bundled")
+        by = {p.id: p for p in m.packages}
+        bob, sbi = by["bob-periservices"], by["periservices"]
+        self.assertEqual(up.package_status(bob, [app("PeriServiceSetup", "1.1.84")]).state, "No download link yet")
+        bob.url = "x"
+        for pkg, ver, want in ((bob, "1.1.84", "Update available"), (bob, "1.0.59", "Update available"),
+                               (bob, "1.0.60", "Up to date"), (sbi, "1.0.60", "Update available"),
+                               (sbi, "1.1.84", "Up to date"), (sbi, "1.1.85", "Newer than server")):
+            self.assertEqual(up.package_status(pkg, [app("PeriServiceSetup", ver)]).state, want, ver)
+
     def test_offline_fallback(self):
         with tempfile.TemporaryDirectory() as d, \
                 mock.patch.object(up, "CACHED_MANIFEST", Path(d) / "cache.json"), \

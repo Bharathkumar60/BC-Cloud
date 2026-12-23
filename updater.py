@@ -155,6 +155,8 @@ class Package:
     trial_url: str = ""
     brand: str = ""                       # inside a group: Morpho / Mantra -> one, the other or both
     default_on: bool = False              # optional, but counted as picked until the agent chooses
+    own_versions: str = ""                # regex. SBI and BOB both call their software "PeriServiceSetup": a version that
+                                          # does not match is the other bank's build and is replaced, even when higher
     group: str = ""                       # optional device type, e.g. "Passbook printer": the agent picks theirs
     notes: str = ""
 
@@ -188,6 +190,18 @@ class Manifest:
         if bank_id in ("", "all"):
             return list(self.packages)
         return [p for p in self.packages if bank_id in p.banks or "common" in p.banks]
+
+
+def bank_id(m: "Manifest | None", name: str) -> str:
+    """Update-list id of the bank the login server names ("BOB", "Bank of Baroda"). No name = SBI, as always.
+    A bank that is not in the list gets its own (unknown) id: only the common software, never SBI's."""
+    key = re.sub(r"[^a-z]", "", (name or "").lower())
+    if not key:
+        return "sbi"
+    for b in (m.banks if m else []):
+        if key in (b["id"], re.sub(r"[^a-z]", "", b.get("name", "").lower())):
+            return b["id"]
+    return key
 
 
 MY_DEVICES_FILE = ROOT / "my_devices.json"
@@ -580,6 +594,8 @@ def _package_status(pkg: Package, apps: list[InstalledApp]) -> Status:
         installed = _load_state().get(pkg.id, "")
         if not installed:
             return Status(pkg, "?", "Update available", entries)
+    if pkg.own_versions and not re.search(pkg.own_versions, installed):
+        return Status(pkg, installed, "Update available", entries)
     c = compare_versions(installed, pkg.version)
     state = "Update available" if c < 0 else ("Up to date" if c == 0 else "Newer than server")
     return Status(pkg, installed, state, entries)

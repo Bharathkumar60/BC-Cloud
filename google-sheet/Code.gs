@@ -302,7 +302,7 @@ function cachedMessages_() {
 function parseTo_(s) {
   s = String(s || '').trim();
   if (!s || /^all$/i.test(s)) return { kind: 'all', list: [] };
-  var m = /^(csp|admin|district|region)\s*:\s*([\s\S]+)$/i.exec(s);
+  var m = /^(csp|admin|district|region|bank)\s*:\s*([\s\S]+)$/i.exec(s);
   if (!m) return { kind: 'none', list: [] };
   var kind = m[1].toLowerCase(), byId = kind === 'csp' || kind === 'admin';
   return { kind: kind, list: m[2].split(byId ? /[\s,|]+/ : '|').map(function (x) { return x.trim(); }).filter(String) };
@@ -313,25 +313,27 @@ function same_(s) { return String(s || '').trim().replace(/\s+/g, ' ').toUpperCa
 function sendTo_(to) {
   if (!to || to.kind === 'all') return '';
   var byId = to.kind === 'csp' || to.kind === 'admin';
-  if (!byId && to.kind !== 'district' && to.kind !== 'region') throw new Error('Choose who gets the notification');
+  if (!byId && !(to.kind in GROUPS)) throw new Error('Choose who gets the notification');
   var list = (to.list || []).map(function (x) { return byId ? same_(x) : String(x).trim(); }).filter(String);
   if (!list.length) throw new Error('Choose who gets the notification');
   if (to.kind === 'admin') props_().setProperty('ADMIN_IDS', list.join(','));      // offered again next time
   return to.kind.toUpperCase() + ': ' + list.join(byId ? ', ' : ' | ');
 }
 
-/** User ID -> [district, region]; kept 10 minutes, so the 3-minute polls do not read the sheet. */
+/** Where groups_() keeps each kind of group. The bank is compared by its short name: "State Bank of India" is SBI. */
+var GROUPS = { district: 0, region: 1, bank: 2 };
+/** User ID -> [district, region, bank]; kept 10 minutes, so the 3-minute polls do not read the sheet. */
 function groups_() {
-  var c = CacheService.getScriptCache(), v = c.get('groups');
+  var c = CacheService.getScriptCache(), v = c.get('groups2');
   if (v) return JSON.parse(v);
   var sh = agentsSheet_(), col = layout_(sh), n = sh.getLastRow() - col.header, out = {};
-  if (n > 0 && col['User ID'] && (col.district || col.region)) {
+  if (n > 0 && col['User ID'] && (col.district || col.region || col.bank)) {
     sh.getRange(col.header + 1, 1, n, sh.getLastColumn()).getDisplayValues().forEach(function (r) {
       var id = same_(r[col['User ID'] - 1]);
-      if (id) out[id] = [col.district ? same_(r[col.district - 1]) : '', col.region ? same_(r[col.region - 1]) : ''];
+      if (id) out[id] = [col.district ? same_(r[col.district - 1]) : '', col.region ? same_(r[col.region - 1]) : '', col.bank ? mainBank_(r[col.bank - 1]) : ''];
     });
   }
-  try { c.put('groups', JSON.stringify(out), 600); } catch (e) {}
+  try { c.put('groups2', JSON.stringify(out), 600); } catch (e) {}
   return out;
 }
 
@@ -344,8 +346,8 @@ function messagesFor_(userId, all) {
     if (!id || to.kind === 'none') return false;
     if (to.kind === 'csp' || to.kind === 'admin') return to.list.some(function (x) { return same_(x) === id; });
     g = g || groups_();
-    var mine = (g[id] || ['', ''])[to.kind === 'district' ? 0 : 1];
-    return !!mine && to.list.some(function (x) { return same_(x) === mine; });
+    var mine = (g[id] || [])[GROUPS[to.kind]];
+    return !!mine && to.list.some(function (x) { return (to.kind === 'bank' ? mainBank_(x) : same_(x)) === mine; });
   }).map(function (m) {
     var o = {};
     for (var k in m) if (k !== 'to') o[k] = m[k];
@@ -598,7 +600,7 @@ function mainBank_(s) {
   var k = norm_(s);
   var m = { statebankofindia: 'SBI', bankofbaroda: 'BOB', bankofindia: 'BOI', punjabnationalbank: 'PNB', idbibank: 'IDBI',
             indianbank: 'INDIAN BANK', indianbk: 'INDIAN BANK' };
-  return m[k] || String(s || '').trim().toUpperCase();
+  return m[k] || same_(s);
 }
 
 /** MAIN DATA as [{id, name, mobile, bank, district, region}]. Throws when it does not look like the list. */
@@ -650,7 +652,7 @@ function syncMain_(force) {
     try { applyMain_(main, on, now, st, force); } finally { lock.releaseLock(); }
     if (on) {
       if (!st.held) p.setProperty('MAIN_ROWS', String(main.length));
-      if (st.added || st.updated || st.linked) CacheService.getScriptCache().remove('groups');
+      if (st.added || st.updated || st.linked) CacheService.getScriptCache().remove('groups2');
       if (st.added) try { makeWhatsAppLinks(); } catch (e) {}
     }
   } catch (e) { st.error = String((e && e.message) || e); }
@@ -873,7 +875,7 @@ function adminData(t) {
       var g = function (k) { return col[k] ? String(r[col[k] - 1]).trim() : ''; };
       if (!g('User ID')) return;
       var live = String(hb['hb_' + g('User ID').toUpperCase()] || '').split('|');
-      agents.push({ id: g('User ID'), name: g('name'), csp: g('csp'), mobile: g('mobile'), bank: g('bank'), district: g('district'), region: g('region'), main: g('sync').split(' ')[0], status: g('Status'),
+      agents.push({ id: g('User ID'), name: g('name'), csp: g('csp'), mobile: g('mobile'), bank: mainBank_(g('bank')), district: g('district'), region: g('region'), main: g('sync').split(' ')[0], status: g('Status'),
                     pc: g('PC Name') || (g('PC ID') ? 'yes' : ''), ver: g('BC Cloud Version'),
                     seenTs: ts(seenRaw, i), seen: ts(seenRaw, i) ? fmt(ts(seenRaw, i)) : g('Last Seen'),
                     firstTs: ts(firstRaw, i), first: ts(firstRaw, i) ? fmt(ts(firstRaw, i)) : g('First Login'),
@@ -891,7 +893,7 @@ function adminData(t) {
       msgs.push({ row: i + 2, id: msgId_(raw[i]), ts: raw[i][0] instanceof Date ? raw[i][0].getTime() : 0, date: r[0], title: r[1], text: r[2], poster: r[3], show: String(r[4]).toUpperCase() === 'YES', video: r[5], to: parseTo_(r[6]), repeat: parseRepeat_(raw[i][7]), secs: parseSecs_(raw[i][8]) });
     });
   }
-  return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true, softwareUpload: true, softPinSet: softPinSet_(), sendTo: true, views: true, repeat: true, screenTime: true, mainData: mainStatus_(),
+  return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true, softwareUpload: true, softPinSet: softPinSet_(), sendTo: true, sendBank: true, views: true, repeat: true, screenTime: true, mainData: mainStatus_(),
            adminIds: String(props_().getProperty('ADMIN_IDS') || OWNER_ID) };
 }
 
@@ -941,6 +943,7 @@ function adminEditAgent(t, userId, f) {
     if (a.col.name) a.sh.getRange(a.row, a.col.name).setValue(name);
     if (a.col.mobile && f.mobile !== undefined) a.sh.getRange(a.row, a.col.mobile).setNumberFormat('@').setValue(String(f.mobile || '').replace(/\D/g, ''));
     if (a.col.bank && f.bank) a.sh.getRange(a.row, a.col.bank).setValue(String(f.bank).toUpperCase());
+    CacheService.getScriptCache().remove('groups2');           // a bank-wise notification goes by the new bank at once
     return {};
   } finally { lock.releaseLock(); }
 }
@@ -1050,6 +1053,7 @@ function adminAddAgent(t, f) {
     sh.getRange(row, col.Status).setValue('ACTIVE');
     var out = { id: id, password: pw === DEFAULT_MARK ? 'default (must change)' : plainPass_(pw), wa: waLink_(mobile, name, id, pw) };
   } finally { lock.releaseLock(); }
+  CacheService.getScriptCache().remove('groups2');
   try { makeWhatsAppLinks(); } catch (e) {}      // outside the lock: logins never wait for this
   return out;
 }

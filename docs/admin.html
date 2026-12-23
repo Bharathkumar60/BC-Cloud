@@ -189,6 +189,8 @@ main section>.top{margin:0 -32px 24px;padding:18px 32px;min-height:78px;align-it
 .card{border-radius:8px;border-color:var(--line);padding:20px 22px}.card h2{font-size:16px;font-weight:600}
 #slock{width:min(420px,100%);margin:max(0px,calc((100vh - 78px - 247px)/2 - 24px)) auto 0}
 .pv.pic{border:0;border-radius:0}.pv.pic .hd,.pv.pic b,.pv.pic p{display:none}.pv.pic .bd{padding:0;position:relative}.pv.pic img{margin:0;border-radius:0}.pv.pic .bd::after{content:"✕ 15";position:absolute;right:0;top:0;background:#C62828;color:#fff;font-weight:700;font-size:13px;padding:4px 10px}
+/* the PIN is dots but not a password field: Chrome filled it with the saved admin login, and "ADMIN" into a search box */
+.pin{-webkit-text-security:disc;letter-spacing:.1em}
 /* numbers */
 .stats,#stats{gap:12px}.stat,#stats .stat{flex-direction:column;align-items:stretch;gap:8px;border-radius:8px;padding:14px 16px;border-color:var(--line)}
 .stat:hover{border-color:#93A5BF}.stat.on{border-color:var(--blue);box-shadow:inset 0 -3px 0 var(--blue)}#rstats .stat{cursor:default}#rstats .stat:hover{border-color:var(--line)}
@@ -269,7 +271,7 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
       <div class="stats" id="stats"></div>
       <div class="card" id="grp" style="margin-bottom:22px">
         <div class="top" style="margin:0 0 12px"><div><h2 id="gt">Agents</h2><div class="muted" id="gc"></div></div>
-          <input id="gq" placeholder="Search name, User ID, mobile or PC" style="max-width:320px"></div>
+          <input id="gq" name="search-gq" autocomplete="off" placeholder="Search name, User ID, mobile or PC" style="max-width:320px"></div>
         <div class="scroll" style="max-height:440px;overflow:auto"><table><thead id="gth"></thead><tbody id="gtb"></tbody></table></div>
       </div>
       <div class="two">
@@ -287,7 +289,7 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
           <div class="editing" id="editbar" hidden><span id="edittx">Editing a sent notification</span><button class="sm ghost" id="cancel">Cancel</button></div>
           <div class="field" id="tof" hidden><label>Send to</label>
             <div class="seg" id="tok"><button type="button" data-k="all">All CSPs</button><button type="button" data-k="admin">Admin only</button><button type="button" data-k="csp">Selected CSPs</button><button type="button" data-k="district">District</button><button type="button" data-k="region">Region</button></div>
-            <div class="pick" id="tob" hidden><input id="toq" aria-label="User IDs"><select id="tos" aria-label="Choose" hidden></select><div class="chips" id="toc"></div><div class="opts" id="too"></div></div>
+            <div class="pick" id="tob" hidden><input id="toq" name="search-toq" autocomplete="off" aria-label="User IDs"><select id="tos" aria-label="Choose" hidden></select><div class="chips" id="toc"></div><div class="opts" id="too"></div></div>
             <p class="muted" id="tox" style="margin:8px 0 0;font-size:12.5px"></p></div>
           <div class="field"><label>Style on the agent's screen</label>
             <div class="sty" id="sty" role="radiogroup" aria-label="Style on the agent's screen">
@@ -322,7 +324,7 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
       <div class="top"><div><h1>Agents</h1><div class="muted" id="acount"></div></div><button class="ghost" data-go="add">Add agent</button></div>
       <div class="card" id="mdc" hidden style="padding:14px 22px"><div class="toolbar" style="margin:0;align-items:center"><div style="flex:1 1 300px"><b>MAIN DATA</b><div class="muted" id="mdx" style="margin:0"></div></div><button class="sm red" id="mdf" hidden>MAIN DATA is right, continue</button><button class="sm ghost" id="mds">Update now</button></div></div>
       <div class="card">
-        <div class="toolbar"><input id="q" placeholder="Search by name, User ID, mobile or PC"><select id="f"><option value="">All agents</option><option value="on">Logged in on a PC</option><option value="new">Not logged in yet</option><option value="blocked">Blocked</option><option value="nomain">Not in MAIN DATA</option><option value="gone">Removed from MAIN DATA</option></select></div>
+        <div class="toolbar"><input id="q" name="search-q" autocomplete="off" placeholder="Search by name, User ID, mobile or PC"><select id="f"><option value="">All agents</option><option value="on">Logged in on a PC</option><option value="new">Not logged in yet</option><option value="blocked">Blocked</option><option value="nomain">Not in MAIN DATA</option><option value="gone">Removed from MAIN DATA</option></select></div>
         <div class="scroll"><table><thead><tr><th>User ID</th><th>Name</th><th>Mobile</th><th>Status</th><th>PC</th><th>Last seen</th><th>Version</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table></div>
         <div id="res"></div>
       </div>
@@ -339,7 +341,7 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
       <div class="top"><div><h1>Reports</h1><div class="muted">How agents use BC Cloud: opens, installs, uninstalls and their star rating.</div></div><button class="ghost" id="rrefresh">Refresh</button></div>
       <div class="stats" id="rstats"></div>
       <div class="card">
-        <div class="toolbar"><input id="rq" placeholder="Search by name, User ID or PC"></div>
+        <div class="toolbar"><input id="rq" name="search-rq" autocomplete="off" placeholder="Search by name, User ID or PC"></div>
         <div class="scroll"><table><thead><tr><th>User ID</th><th>Name</th><th>PC</th><th>Opened</th><th>Installed</th><th>Failed</th><th>Uninstalled</th><th>Rating</th><th>Last used</th><th>Installed items</th></tr></thead><tbody id="rtb"><tr><td colspan="10" class="muted">Loading…</td></tr></tbody></table></div>
       </div>
       <div class="card"><h2>Latest activity</h2><p class="muted">Newest first, last 150 events.</p>
@@ -352,8 +354,8 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
       <div class="card" id="slock">
         <h2 id="slh">Software PIN</h2>
         <p class="muted" id="slm">Type the Software PIN to open this page.</p>
-        <div class="field"><label for="spin">PIN</label><input id="spin" type="password" inputmode="numeric" autocomplete="off" maxlength="12"></div>
-        <div class="field" id="spin2f" hidden><label for="spin2">Type the PIN again</label><input id="spin2" type="password" inputmode="numeric" autocomplete="off" maxlength="12"></div>
+        <div class="field"><label for="spin">PIN</label><input id="spin" class="pin" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12"></div>
+        <div class="field" id="spin2f" hidden><label for="spin2">Type the PIN again</label><input id="spin2" class="pin" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12"></div>
         <button id="sunl">Open</button>
         <p class="muted" id="slerr" style="color:#B3261E"></p>
       </div>
@@ -389,7 +391,7 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
     <section data-p="pass" hidden>
       <div class="top"><div><h1>Change admin password</h1><div class="muted">Use at least 8 characters. Other admin sessions are logged out.</div></div></div>
       <form class="card" id="pf" style="max-width:480px">
-        <div class="field"><label for="op">Current password</label><input id="op" type="password" autocomplete="current-password"></div>
+        <div class="field"><label for="op">Current password</label><input id="op" type="password" autocomplete="new-password"></div>
         <div class="field"><label for="np">New password</label><input id="np" type="password" autocomplete="new-password"></div>
         <div class="field"><label for="np2">New password again</label><input id="np2" type="password" autocomplete="new-password"></div>
         <button type="submit" id="pb">Change password</button>
@@ -588,6 +590,8 @@ function drawGroup(){const q=$('gq').value.trim().toLowerCase();$('gq').style.di
 }
 $('stats').addEventListener('click',ev=>{const c=ev.target.closest('.stat');if(!c)return;G=c.dataset.g;
   document.querySelectorAll('#stats .stat').forEach(x=>x.classList.toggle('on',x===c));$('gq').value='';drawGroup()});
+// a search box only takes what the admin types in it, never what the browser fills in
+document.addEventListener('input',e=>{if(/^(gq|q|rq)$/.test(e.target.id)&&document.activeElement!==e.target)e.target.value=''},true);
 $('gq').addEventListener('input',drawGroup);
 function drawAll(){
   const A=D.agents,blocked=A.filter(a=>/blocked/i.test(a.status)).length,onpc=A.filter(a=>a.pc).length,today=A.filter(a=>isToday(seenAt(a))).length;

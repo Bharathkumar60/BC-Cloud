@@ -539,7 +539,7 @@ function adminData(t) {
       msgs.push({ row: i + 2, date: r[0], title: r[1], text: r[2], poster: r[3], show: String(r[4]).toUpperCase() === 'YES', video: r[5] });
     });
   }
-  return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true, softwareUpload: true };
+  return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true, softwareUpload: true, softPinSet: softPinSet_() };
 }
 
 /** End the "Too many wrong tries" wait for these User IDs and PCs. */
@@ -794,9 +794,38 @@ function uploadQueue_() {
   return out;
 }
 
-/** Step 1: a Drive upload link the admin page sends the file to (the file never passes through this script). */
-function adminUploadStart(t, f) {
+/** Software PIN: a second lock on the Software page. Only a salted hash is kept, in script property SOFT_PIN;
+ *  the PIN is never in the page, the repository or the sheet. 5 wrong tries lock the Software page for 15 minutes. */
+function pinHash_(pin) { return token_('SOFTPIN', 'pin', String(pin)); }
+function softPinSet_() { return !!props_().getProperty('SOFT_PIN'); }
+function needSoftPin_(pin) {
+  var h = props_().getProperty('SOFT_PIN');
+  if (!h) throw new Error('Set the Software PIN first.');
+  var cache = CacheService.getScriptCache(), n = +(cache.get('softpin_fails') || 0);
+  if (n >= 5) throw new Error('Too many wrong PINs. Try again after 15 minutes.');
+  if (pinHash_(String(pin || '')) !== h) {
+    cache.put('softpin_fails', String(n + 1), 900);
+    throw new Error('Wrong Software PIN.');
+  }
+}
+/** Check the PIN (opening the page), set it the first time, or change it (old PIN needed). */
+function adminSoftPin(t, pin, newPin) {
   needAdmin_(t);
+  if (newPin !== undefined && newPin !== null && newPin !== '') {
+    newPin = String(newPin);
+    if (!/^[0-9]{4,12}$/.test(newPin)) throw new Error('PIN must be 4 to 12 digits.');
+    if (softPinSet_()) needSoftPin_(pin);
+    props_().setProperty('SOFT_PIN', pinHash_(newPin));
+    return { pinSet: true };
+  }
+  needSoftPin_(pin);
+  CacheService.getScriptCache().remove('softpin_fails');
+  return { ok: true };
+}
+
+/** Step 1: a Drive upload link the admin page sends the file to (the file never passes through this script). */
+function adminUploadStart(t, f, pin) {
+  needAdmin_(t); needSoftPin_(pin);
   var name = String(f.name || '').trim(), size = +f.size || 0;
   if (!/^[A-Za-z0-9._()\ +-]{3,120}\.(exe|msi|zip)$/i.test(name)) throw new Error('Choose an .exe, .msi or .zip file (simple file name, no special characters).');
   if (size < 1024 || size > 1500 * 1024 * 1024) throw new Error('File size must be under 1.5 GB.');
@@ -812,8 +841,8 @@ function adminUploadStart(t, f) {
 }
 
 /** Step 2: the file is in Drive. Share it for the GitHub job only and queue the check. */
-function adminUploadCheck(t, f) {
-  needAdmin_(t);
+function adminUploadCheck(t, f, pin) {
+  needAdmin_(t); needSoftPin_(pin);
   var id = String(f.fileId || ''), pkg = String(f.pkg || '').trim().toLowerCase();
   if (!/^[A-Za-z0-9_-]{20,}$/.test(id)) throw new Error('Upload not found');
   if (!/^[a-z0-9-]{2,40}$/.test(pkg)) throw new Error('Choose the software');
@@ -852,8 +881,8 @@ function adminUploadStatus(t, job) {
 }
 
 /** Step 3: the admin checked name and version: queue it for the software list. */
-function adminUploadPublish(t, f) {
-  needAdmin_(t);
+function adminUploadPublish(t, f, pin) {
+  needAdmin_(t); needSoftPin_(pin);
   var job = String(f.job || ''), version = String(f.version || '').trim();
   if (!/^[a-z0-9-]{6,40}$/.test(job)) throw new Error('Bad job');
   if (!/^[0-9A-Za-z][0-9A-Za-z.\-_ ]{0,40}$/.test(version)) throw new Error('Type the version');
@@ -895,10 +924,11 @@ function adminApi_(b) {
       case 'adminSetDefaultPass': return { ok: true, data: adminSetDefaultPass(b.token, b.pass) };
       case 'adminAction': return { ok: true, data: adminAction(b.token, b.op, b.user_id) };
       case 'adminAddAgent': return { ok: true, data: adminAddAgent(b.token, b.agent || {}) };
-      case 'adminUploadStart': return { ok: true, data: adminUploadStart(b.token, b.file || {}) };
-      case 'adminUploadCheck': return { ok: true, data: adminUploadCheck(b.token, b.upload || {}) };
+      case 'adminUploadStart': return { ok: true, data: adminUploadStart(b.token, b.file || {}, b.pin) };
+      case 'adminUploadCheck': return { ok: true, data: adminUploadCheck(b.token, b.upload || {}, b.pin) };
+      case 'adminSoftPin': return { ok: true, data: adminSoftPin(b.token, b.pin, b.new_pin) };
       case 'adminUploadStatus': return { ok: true, data: adminUploadStatus(b.token, b.job) };
-      case 'adminUploadPublish': return { ok: true, data: adminUploadPublish(b.token, b.upload || {}) };
+      case 'adminUploadPublish': return { ok: true, data: adminUploadPublish(b.token, b.upload || {}, b.pin) };
       case 'adminPostMessage': return { ok: true, data: adminPostMessage(b.token, b.msg || {}) };
       case 'adminShowMessage': return { ok: true, data: adminShowMessage(b.token, b.row, !!b.show) };
       case 'adminEditAgent': return { ok: true, data: adminEditAgent(b.token, b.user_id, b.agent || {}) };

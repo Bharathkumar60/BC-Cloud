@@ -789,7 +789,7 @@ function adminData(t) {
     });
   }
   return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true, softwareUpload: true, softPinSet: softPinSet_(), sendTo: true, mainData: mainStatus_(),
-           adminIds: String(props_().getProperty('ADMIN_IDS') || '1A681P39,RDTEST') };
+           adminIds: String(props_().getProperty('ADMIN_IDS') || '1A6813') };
 }
 
 /** End the "Too many wrong tries" wait for these User IDs and PCs. */

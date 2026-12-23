@@ -1,0 +1,35 @@
+name: Test auto-start of stopped services
+# Installs the real bank software on a fresh Windows PC, stops its services and checks that the built BC Cloud.exe
+# starts them again. Never publishes anything. (ci/probe_services.py lists the services a package adds.)
+on:
+  workflow_dispatch:
+  push:
+    branches: ["svc/**"]
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pillow certifi pystray
+      - run: python -m unittest discover -s tests -v
+      - run: python ci/smoke_ui.py
+  real:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [periservices, l1rd, morphoagent, mantra-l1rd]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pyinstaller pillow certifi pystray
+      - run: pyinstaller --noconfirm BC_Cloud.spec
+      - run: python ci/test_service_watch.py ${{ matrix.package }}

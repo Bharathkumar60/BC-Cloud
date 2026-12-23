@@ -28,6 +28,7 @@ import msgviews
 import notifystyles
 import kiosk
 import videomsg
+import svcwatch
 
 DEVELOPER = "Bharath Kumar"
 CHECK_EVERY_MS = 10 * 60 * 1000              # re-check the update list (new BC Cloud, drivers) every 10 minutes
@@ -171,6 +172,7 @@ class App(tk.Tk):
             kiosk.start_proxy(load_kiosk_cfg)        # blocked sites in the SBI Kiosk window are refused here
             threading.Thread(target=kiosk.watch_open_requests, args=(load_kiosk_cfg,), daemon=True).start()
             self.after(5000, self._kiosk_tick)
+        svcwatch.start(self)                         # starts stopped PeriServices / RD services again
         self.after(1000, self._watch_show_flag)
         self._beat = time.time()
         threading.Thread(target=self._message_watchdog, daemon=True, name="message-watchdog").start()

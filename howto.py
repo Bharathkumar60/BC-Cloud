@@ -41,9 +41,8 @@ STEPS = {
         *_IWINNAC,
     ),
     "epson-plq35": (
-        SAFE,
-        "Connect the printer with the USB cable and switch it on.",
-        "Right-click PLQ35_x64, choose Run as administrator, accept the licence and wait until setup is complete.",
+        "Press Install next to Epson PLQ-35 in BC Cloud. No other window opens.",
+        "Connect the printer with the USB cable and switch it on. Windows adds the printer by itself.",
         "In the printer's own menu: Interface USB, Emulation PR2.",
         "Print one test passbook from BOB Kiosk.",
     ),

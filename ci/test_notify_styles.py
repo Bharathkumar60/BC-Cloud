@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ["PROGRAMDATA"] = tempfile.mkdtemp()
 import updater as up
 up.load_manifest = lambda *a, **k: up.Manifest({}, [], [], {}, "none")
-import auth, lockui, notifystyles, bc_cloud
+import auth, lockui, msgviews, notifystyles, bc_cloud
 import tkinter as tk
 from PIL import ImageGrab
 auth.fetch_messages = lambda url: auth.cached_messages()
@@ -54,6 +54,11 @@ def send(style, title, text, n, image=""):
     auth.MESSAGES_FILE.write_text(json.dumps([{"id": f"{style}-{n}", "date": "23-12-2026",
         "title": title + notifystyles.MARKS.get(style, ""), "text": text, "image": image}]), encoding="utf-8")
     app._messages_arrived()
+
+
+def view(i):
+    d = json.loads(msgviews.FILE.read_text("utf-8")) if msgviews.FILE.exists() else {}
+    return d.get(i, ["none", 0, 0])
 
 
 def fg():
@@ -104,6 +109,7 @@ def main():
         for n, (title, text) in enumerate((("TEST NOTIFICATION", TEXT[style]), ("🚨 SBI Server Maintenance – December 2026", LONG))):
             before = fg()
             send(style, title, text, n)
+            ticker = style in ("top", "bottom")
             pump(2.5)
             w = wins()
             if len(w) != 1:
@@ -112,6 +118,9 @@ def main():
             if NT:                                          # also in the log, like test_fullscreen_click.py
                 b = io.BytesIO(); im.convert("RGB").save(b, "JPEG", quality=80)
                 print(f"IMG {style}-{n} " + base64.b64encode(b.getvalue()).decode(), flush=True)
+            if ticker:
+                c0, t0 = time.process_time(), time.time(); pump(3)
+                print(f"{style} {n}: processor {100 * (time.process_time() - c0) / (time.time() - t0):.0f}% of one core, stays {lockui.FS_STATE['limit']} s")
             print(style, n, w[0].geometry(), "front:", fg(), flush=True)
             if NT and style != "full":
                 if fg() != "BANK PAGE":
@@ -126,9 +135,15 @@ def main():
                 if NT and style != "full":                 # back to the bank page for the next one
                     x.SetCursorPos(400, 175); x.mouse_event(2, 0, 0, 0, 0); x.mouse_event(4, 0, 0, 0, 0); pump(0.5)
             else:
-                pump(8.5)
+                end = lockui.FS_STATE["open_since"] + lockui.FS_STATE["limit"] + 2
+                while wins() and time.time() < end:
+                    pump(0.2)
                 if wins():
                     bad.append(f"{style}: did not close by itself")
+            v = view(f"{style}-{n}")
+            print("   report:", v, flush=True)
+            if v[0] != ("x" if n == 0 else "t") or not 1 <= v[1] <= 250:
+                bad.append(f"{style}/{n}: report says {v}")
             if app.fs_open or lockui.FS_STATE["open_since"]:
                 bad.append(f"{style}/{n}: still counted as open")
             app._messages_arrived(); pump(0.5)

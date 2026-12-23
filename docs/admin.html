@@ -365,8 +365,8 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
         <div class="scroll"><table><thead><tr><th>User ID</th><th>Name</th><th>PC</th><th>Opened</th><th>Installed</th><th>Failed</th><th>Uninstalled</th><th>Rating</th><th>Last used</th><th>Installed items</th></tr></thead><tbody id="rtb"><tr><td colspan="10" class="muted">Loading…</td></tr></tbody></table></div>
       </div>
       <div class="card" id="fbc" hidden><h2>Ratings and feedback</h2><p class="muted" id="fbn"></p>
-        <div class="toolbar"><select id="fbf" aria-label="Which ratings"><option value="low">1 to 4 stars and messages</option><option value="text">Only with a reason or message</option><option value="*">All</option></select></div>
-        <div class="scroll"><table><thead><tr><th>Date &amp; time</th><th>User ID</th><th>Name</th><th>Bank</th><th>Mobile</th><th>Stars</th><th>Reason / message</th><th>Version</th></tr></thead><tbody id="fbb"></tbody></table></div>
+        <div class="toolbar"><select id="fbf" style="min-width:260px" aria-label="Which ratings"><option value="low">1 to 4 stars and messages</option><option value="text">Only with a reason or message</option><option value="*">All</option></select></div>
+        <div class="scroll"><table><thead><tr><th>Date &amp; time</th><th>Agent</th><th>Stars</th><th>Reason / message</th><th>Mobile</th><th>Bank</th><th>Version</th></tr></thead><tbody id="fbb"></tbody></table></div>
       </div>
       <div class="card"><h2>Latest activity</h2><p class="muted">Newest first, last 150 events.</p>
         <div class="scroll"><table><thead><tr><th>Date &amp; time</th><th>User ID</th><th>Name</th><th>Event</th><th>Item</th><th>Result</th></tr></thead><tbody id="rev"></tbody></table></div>
@@ -496,7 +496,7 @@ function drawFeedback(){const F=R&&R.feedback;$('fbc').hidden=!F;if(!F)return;
   $('fbn').textContent='Last rating of each agent: '+[5,4,3,2,1].map(n=>`${n}★ ${now[n]}`).join('  ·  ')+'. Under 5 stars, BC Cloud asks again every 5 days.';
   const f=$('fbf').value,L=F.filter(e=>f==='*'||(f==='text'?e.text:e.stars<5));
   $('fbb').innerHTML=L.length?L.map(e=>{const a=D&&D.agents?D.agents.find(x=>String(x.id).toUpperCase()===String(e.id).toUpperCase()):null;
-    return `<tr><td>${esc(fmtT(e.ts))}</td><td class="id">${esc(e.id)}</td><td>${esc(e.name||'-')}</td><td>${a?bankCell(a):'-'}</td><td>${esc(a&&a.mobile||'-')}</td><td>${stars(e.stars)}</td><td style="min-width:220px;overflow-wrap:anywhere">${esc(e.text||'-')}</td><td>${esc(e.ver||'-')}</td></tr>`}).join(''):'<tr><td colspan="8" class="muted">Nothing here yet.</td></tr>'}
+    return `<tr><td>${esc(fmtT(e.ts))}</td><td class="id">${esc(e.id)}<div class="muted">${esc(e.name||'')}</div></td><td>${stars(e.stars)}</td><td style="min-width:220px;white-space:normal;overflow-wrap:anywhere">${esc(e.text||'-')}</td><td>${esc(a&&a.mobile||'-')}</td><td>${a?bankCell(a):'-'}</td><td>${esc(e.ver||'-')}</td></tr>`}).join(''):'<tr><td colspan="7" class="muted">Nothing here yet.</td></tr>'}
 $('fbf').addEventListener('change',drawFeedback);
 function drawLog(){const L=R&&R.log;$('logc').hidden=!L;if(L)$('logb').innerHTML=L.length?L.map(l=>`<tr><td>${esc(fmtT(l.ts))}</td><td>${esc(l.id)}${l.name?'<div class="muted">'+esc(l.name)+'</div>':''}</td><td>${esc(l.action)}</td><td>${esc(l.target||'-')}</td><td class="muted">${esc(l.detail||'-')}</td></tr>`).join(''):'<tr><td colspan="5" class="muted">Nothing yet.</td></tr>'}
 $('rq').addEventListener('input',drawReport);$('rrefresh').onclick=()=>loadReport(true);

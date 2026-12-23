@@ -184,7 +184,7 @@ class App(tk.Tk):
         self._status = ("Ready", "green")
         self.update_card: tk.Frame | None = None
 
-        self.gate = kioskgate.Gate(self, C, lambda: kioskgate.for_bank(self.bank_name()) and
+        self.gate = kioskgate.Gate(self, C, lambda: kioskgate.for_bank(self.bank_name()) and not self.is_admin() and
                                    (load_kiosk_cfg() or {}).get("need_services") is not False)
         self.serial = ""                             # of the Morpho device that is plugged in
         self._styles()
@@ -389,6 +389,11 @@ class App(tk.Tk):
         While BC Cloud is still starting, the saved login tells it: a desktop icon can be clicked before that."""
         s = self.session or auth.load()
         return (s.bank if s else "").strip().upper() or "SBI"
+
+    def is_admin(self) -> bool:
+        """RD's own User ID, as the login server says (the saved login while BC Cloud is still starting)."""
+        s = self.session or auth.load()
+        return bool(s and s.admin)
 
     def _bank_labels(self) -> None:
         self.about_lbl.config(text=T(f"Software & Device\nManagement for {self.bank_name()} BC"))

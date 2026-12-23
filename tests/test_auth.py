@@ -98,6 +98,16 @@ class AuthTests(unittest.TestCase):
         self.assertEqual(auth.load().token, "t" * 64)
         self.assertEqual(auth.cached_messages(), [dict(msgs[0], style="full")])
 
+    def test_admin_only_while_the_server_says_so(self):
+        with reply({"ok": True, "token": "a" * 64, "user_id": "BC1", "admin": True}):
+            s = auth.login(URL, "BC1", "default")
+        self.assertTrue(s.admin and auth.load().admin)
+        for answer in ({"admin": False}, {"admin": "yes"}, {}):
+            s.admin = True
+            with reply({"ok": True, **answer}):
+                auth.verify(URL, s)
+            self.assertFalse(s.admin or auth.load().admin, answer)
+
     def test_default_password_must_change(self):
         with reply({"ok": True, "token": "a" * 64, "user_id": "BC1", "must_change": True}):
             s = auth.login(URL, "BC1", "default")

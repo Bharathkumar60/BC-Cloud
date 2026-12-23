@@ -147,3 +147,14 @@ master.rows = all; r = run(); assert(r.back > 10); assert.equal(rows().filter(x 
 q.admin('adminAction', { op: 'delete', user_id: 'NEWSBI2' }); r = run(); assert.equal(r.added, 0); assert(!of('NEWSBI2'));   // deleted by the admin: stays deleted
 q.api({}); JSON.parse(q.ctx.doGet({ parameter: { action: 'uploadQueue' } }));
 console.log('send-to and MAIN DATA tests: OK');
+
+// SBI Kiosk without the bank software: RD's own User ID only, whatever the test notifications were sent to
+{
+  const o = server([H, A('1A6813', '', ''), A('C1', '', ''), A('C2', '', '')]), who = id => {
+    const r = o.api({ action: 'login', user_id: id, password: 'secret1' }); assert(r.ok, r.message);
+    const c = o.api({ action: 'check', user_id: id, token: r.token }); assert(c.ok && c.admin === r.admin, c.message); return r.admin };
+  o.props.ADMIN_IDS = 'C1';
+  assert.deepStrictEqual(['1a6813', 'C1', 'C2'].map(who), [true, false, false]);
+  o.props.OWNER_IDS = 'c2, 1A6813';
+  assert.deepStrictEqual(['1A6813', 'C1', 'C2'].map(who), [true, false, true]);
+}

@@ -184,6 +184,13 @@ function plainPass_(pw) { pw = String(pw || ''); return pw.indexOf(NEW_MARK) ===
 /** Must the agent choose an own password (default password, or one the admin just gave)? */
 function mustChange_(a) { return a.password === DEFAULT_MARK || String(a.password).indexOf(NEW_MARK) === 0; }
 
+var OWNER_ID = '1A6813';
+/** RD's own User ID: BC Cloud opens SBI Kiosk there without the bank software. Other IDs: Script property OWNER_IDS.
+ *  Not ADMIN_IDS: that one changes with every test notification, and may hold a CSP's ID. */
+function isOwner_(id) {
+  return String(props_().getProperty('OWNER_IDS') || OWNER_ID).split(/[\s,|]+/).map(same_).filter(String).indexOf(same_(id)) >= 0;
+}
+
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 function token_(userId, machineId, password) {
@@ -390,7 +397,7 @@ function doPost(e) {
           a.sh.getRange(a.row, a.col['PC Name']).setValue(String(b.pc_name || '').slice(0, 60));
         }
       });
-      return out_({ ok: true, token: token_(a.id, mid, eff), user_id: a.id, name: a.name, bank: a.bank, mobile: a.mobile, district: a.district, region: a.region,
+      return out_({ ok: true, token: token_(a.id, mid, eff), user_id: a.id, name: a.name, bank: a.bank, mobile: a.mobile, district: a.district, region: a.region, admin: isOwner_(a.id),
                     must_change: mustChange_(a), messages: messagesFor_(a.id, messages_()) });
     }
 
@@ -408,7 +415,7 @@ function doPost(e) {
       if (np.indexOf('*') === 0) return out_({ ok: false, message: 'Password must not start with *' });
       if (np.toUpperCase() === a.id.toUpperCase()) return out_({ ok: false, message: 'Password must not be the same as the User ID.' });
       a.sh.getRange(a.row, a.col.Password).setNumberFormat('@').setValue(np);
-      return out_({ ok: true, token: token_(a.id, mid, np), user_id: a.id, name: a.name, bank: a.bank, mobile: a.mobile, district: a.district, region: a.region });
+      return out_({ ok: true, token: token_(a.id, mid, np), user_id: a.id, name: a.name, bank: a.bank, mobile: a.mobile, district: a.district, region: a.region, admin: isOwner_(a.id) });
     }
 
     if (b.action === 'check') {
@@ -417,7 +424,7 @@ function doPost(e) {
       if (a.pc !== mid) return out_({ ok: false, relogin: true, message: 'This User ID was moved to another PC. Please log in again.' });
       if (String(b.token || '') !== token_(a.id, mid, effPass_(a))) return out_({ ok: false, relogin: true, message: 'Password changed. Please log in again.' });
       touch_(a, b.app_version);
-      return out_({ ok: true, user_id: a.id, name: a.name, bank: a.bank, mobile: a.mobile, district: a.district, region: a.region, must_change: mustChange_(a), messages: messagesFor_(a.id, messages_()) });
+      return out_({ ok: true, user_id: a.id, name: a.name, bank: a.bank, mobile: a.mobile, district: a.district, region: a.region, admin: isOwner_(a.id), must_change: mustChange_(a), messages: messagesFor_(a.id, messages_()) });
     }
     if (b.action === 'report') {
       if (!a || a.pc !== mid || String(b.token || '') !== token_(a.id, mid, effPass_(a)))
@@ -885,7 +892,7 @@ function adminData(t) {
     });
   }
   return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true, softwareUpload: true, softPinSet: softPinSet_(), sendTo: true, views: true, repeat: true, screenTime: true, mainData: mainStatus_(),
-           adminIds: String(props_().getProperty('ADMIN_IDS') || '1A6813') };
+           adminIds: String(props_().getProperty('ADMIN_IDS') || OWNER_ID) };
 }
 
 /** End the "Too many wrong tries" wait for these User IDs and PCs. */

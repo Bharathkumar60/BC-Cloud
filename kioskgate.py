@@ -6,7 +6,7 @@ device's software (RD service; for Morpho also MorphoAgent), installed and runni
 * "Not available" as fingerprint device: the kiosk does not open, the window asks for the device.
 * What BC Cloud cannot check does not stop a CSP: an RD service of any maker that runs is enough, a GPS on another
   USB driver counts, and software that has no download in the update list is not asked for.
-* Only for SBI KO codes (for_bank).
+* Only for SBI KO codes (for_bank), and not for RD's own User ID (App.is_admin): that PC has no bank software.
 * "kiosk_window": {"need_services": false} in the update list turns all of this off, without a new version.
 """
 from __future__ import annotations

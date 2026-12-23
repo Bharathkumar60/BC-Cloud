@@ -373,7 +373,7 @@
       "match": [
         "EPSON PLQ-35"
       ],
-      "notes": "No download yet: Epson's setup (signed by Epson, from https://nict.ind.in/bob.html) has no silent switch and was not tried with a printer. Steps: howto.py.",
+      "notes": "Epson's own signed driver 1.0.1.0 (from https://nict.ind.in/bob.html), unchanged, with packages/epson-plq35/install.ps1: no window. Tested on Windows without a printer (.github/workflows/plq35-test.yml). url stays empty until it has printed on a real PLQ-35 at a BOB CSP; then trial_url for that CSP first (testers). Release: bob-epson-plq35-1.0.",
       "uninstall_first": false,
       "install_cmd": [
         "powershell.exe",

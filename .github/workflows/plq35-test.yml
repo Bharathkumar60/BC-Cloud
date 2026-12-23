@@ -2,8 +2,6 @@ name: Epson PLQ-35 package (Bank of Baroda passbook printer)
 # Builds the package from Epson's own signed driver files (unchanged) and tests it on Windows.
 # publish = yes: only when every check passes, the zip becomes a release file. The software list is not touched.
 on:
-  push:
-    branches: ["banks/plq35"]
   workflow_dispatch:
     inputs:
       publish: {description: "yes = publish the tested zip", default: "no"}

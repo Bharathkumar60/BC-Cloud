@@ -284,6 +284,8 @@ def run():
                     problems.append("the admin's bank list is not in the top bar")
                 if app.nametowidget(app.bank_btn["menu"]).index("end") + 1 != len(app.manifest.banks):
                     problems.append("the admin's bank list does not have every bank")
+                if "epson-plq35" not in [p.id for p in app.my_packages()]:
+                    problems.append("admin, BOB: the passbook printer is missing on the Dashboard")
             elif app.bank_key() == "sbi" or any("SBI" in p.name for p in app.packages()):
                 problems.append(f"{bank}: SBI's software is shown")
             elif app.bank_btn.winfo_manager():

@@ -215,6 +215,7 @@ console.log('send-to and MAIN DATA tests: OK');
   assert.equal(login('EMP2', p2), 'true,SBI');
   assert.equal(login('XBAD', 'first123'), 'false,SBI');                       // "Admin" in MAIN DATA gives nothing
   const d = o.admin('adminData'); assert(d.adminBank); assert.equal(d.agents.filter(a => a.bank === 'ADMIN').map(a => a.id).join(), 'EMP2,EMP1');
+  o.props.OWNER_IDS = 'CSP1'; assert.equal(o.admin('adminData').agents.filter(a => a.admin).map(a => a.id).sort().join(), 'CSP1,EMP1,EMP2'); delete o.props.OWNER_IDS;     // not CSPs: in no count
   o.admin('adminPostMessage', { msg: { title: 'sbi', text: 'x', to: { kind: 'bank', list: ['SBI'] } } }); o.admin('adminPostMessage', { msg: { title: 'emp', text: 'x', to: { kind: 'bank', list: ['ADMIN'] } } });
   assert.equal(o.sees('CSP1'), 'sbi'); assert.equal(o.sees('EMP1'), 'emp');
   o.admin('adminEditAgent', { user_id: 'EMP2', agent: { name: 'Emp two', mobile: '9', bank: 'BOB' } }); assert.equal(login('EMP2', p2), 'false,BOB');   // taken back

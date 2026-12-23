@@ -1031,6 +1031,7 @@ function adminData(t) {
                     pwdefault: g('Password') === DEFAULT_MARK,
                     place: col.place.map(function (c) { return String(r[c - 1]).trim(); }).filter(String).join(', '),
                     locked_admin: !isMain_() && guarded_(g('User ID'), g('bank')),
+                    admin: guarded_(g('User ID'), g('bank')) || undefined,       // not a CSP: the page and the phone app leave them out of every count
                     wa: (guarded_(g('User ID'), g('bank')) && !isMain_()) || (isAdminBank_(g('bank')) && g('Password') === DEFAULT_MARK) ? ''      // the link holds the password
                         : waLink_(g('mobile'), g('name'), g('User ID'), g('Password'), isAdminBank_(g('bank'))) });
     });

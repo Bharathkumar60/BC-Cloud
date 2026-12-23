@@ -625,7 +625,8 @@ class App(tk.Tk):
         """What this PC needs: required software + the devices the agent picked (or already has)."""
         chosen, login = up.my_devices(), LOGIN_NEEDS.get(self.bank_key(), ())
         return [p for p in self.packages() if up.wanted(p, self.statuses.get(p.id), chosen)
-                or (p.id in login and p.id in howto.STEPS)]      # needed, even if BC Cloud cannot install it yet
+                or (p.id in login and p.id in howto.STEPS)       # needed, even if BC Cloud cannot install it yet
+                or (p.default_on and p.group == "Passbook printer" and self.is_admin())]    # the bank's usual printer
 
     def choose_devices(self, first_time: bool = False) -> None:
         if not self.manifest:

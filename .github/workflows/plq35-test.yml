@@ -1,0 +1,43 @@
+name: Epson PLQ-35 package (Bank of Baroda passbook printer)
+# Builds the package from Epson's own signed driver files (unchanged) and tests it on Windows.
+# publish = yes: only when every check passes, the zip becomes a release file. The software list is not touched.
+on:
+  workflow_dispatch:
+    inputs:
+      publish: {description: "yes = publish the tested zip", default: "no"}
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python -m pip install certifi
+      - shell: pwsh
+        run: |
+          curl.exe -sfL --retry 3 -o p.zip "https://nict.ind.in/downloads/bob/27062025/Epson%20PLQ-35%20Setup.zip"
+          Expand-Archive p.zip p
+          $e = (Get-ChildItem p -Recurse -Filter PLQ35_x64*.exe | select -First 1).FullName
+          if ((Get-FileHash $e).Hash -ne '480b5034f9289f3103593fef1d380f62284564d419c9edbc74df970dcaab3b15') { throw 'Epson file changed' }
+          $g = Get-AuthenticodeSignature $e; "RESULT Epson setup: $($g.Status) $($g.SignerCertificate.Subject)"
+          if ($g.Status -ne 'Valid' -or $g.SignerCertificate.Subject -notmatch 'EPSON') { throw 'signature' }
+          7z x -y -ox $e | Out-Null
+          mkdir pk, out | Out-Null
+          Copy-Item (Get-ChildItem x -Recurse -Directory -Filter WINX64 | select -First 1).FullName pk\WINX64 -Recurse
+          Copy-Item packages\epson-plq35\install.ps1 pk\
+          Get-ChildItem pk\WINX64 -Filter *.cat | % { $c = Get-AuthenticodeSignature $_.FullName; "RESULT $($_.Name): $($c.Status) $($c.SignerCertificate.Subject)" }
+          Compress-Archive pk\* out\Epson-PLQ35-Driver-1.0.zip
+          "RESULT sha256 $((Get-FileHash out\Epson-PLQ35-Driver-1.0.zip).Hash.ToLower())"
+      - run: python -X utf8 ci/test_plq35.py out/Epson-PLQ35-Driver-1.0.zip
+      - if: inputs.publish == 'yes'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: bob-epson-plq35-1.0
+          name: Epson PLQ-35 driver 1.0.1.0 (BOB)
+          target_commitish: ${{ github.sha }}
+          make_latest: "false"
+          files: out/Epson-PLQ35-Driver-1.0.zip
+          body: Epson's own signed PLQ-35 driver 1.0.1.0, unchanged, with BC Cloud's silent install script.

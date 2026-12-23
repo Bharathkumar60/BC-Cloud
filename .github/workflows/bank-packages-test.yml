@@ -39,9 +39,8 @@ jobs:
       - if: inputs.publish == 'yes'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: bank-periservices-trial-1
+          tag_name: bank-periservices-trial-2
           name: BOB 1.0.60 and BOI 1.0.36 PeriServices (for one test PC each)
-          prerelease: true
           make_latest: "false"
           files: rel/*
           body: The MSI files from the NICT packages, unchanged. Installed on test Windows only. Not signed by their maker, and not in BC Cloud's software list until they have worked on a real bank PC.

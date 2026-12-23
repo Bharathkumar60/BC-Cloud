@@ -73,6 +73,18 @@ with sync_playwright() as p:
         except Exception:
             time.sleep(3)
     print("location permission on", pg.url, "=", loc)
+    try:
+        pos = pg.evaluate("""new Promise(r=>{navigator.geolocation.getCurrentPosition(p=>r('position'),e=>r('error '+e.code+' '+e.message),{timeout:8000});setTimeout(()=>r('no answer (box shown?)'),12000)})""")
+    except Exception as e:
+        pos = str(e)[:100]
+    print("getCurrentPosition:", pos)
+    try:
+        q = ctx.new_page(); q.goto("edge://policy/"); time.sleep(3)
+        t = q.inner_text("body"); i = t.find("PreciseGeolocation"); print("edge://policy:", t[i-50:i+300] if i >= 0 else "not listed"); q.close()
+    except Exception as e:
+        print("policy page:", str(e)[:100])
+    r2 = subprocess.run(["reg", "query", r"HKLM\SOFTWARE\Policies\Microsoft\Edge\PreciseGeolocationAllowedForUrls"], capture_output=True, text=True)
+    print("registry:", r2.stdout.strip(), r2.stderr.strip())
     check("bank site has location allowed (no box)", loc == "granted")
     q = ctx.new_page(); q.goto("https://example.com/")
     other = q.evaluate("navigator.permissions.query({name:'geolocation'}).then(r=>r.state)"); q.close()

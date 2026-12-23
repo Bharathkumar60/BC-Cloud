@@ -15,6 +15,11 @@ class Styles(unittest.TestCase):
         self.assertEqual(ns.split_title("🚨 సెలవు"), ("🚨 సెలవు", "full"))
         self.assertEqual(ns.split_title(""), ("", "full"))
 
+    def test_only_a_picture(self):
+        self.assertTrue(ns.image_only({"title": "Holiday", "text": " ", "image": "https://x/y.jpg"}))
+        self.assertFalse(ns.image_only({"text": "Closed today", "image": "https://x/y.jpg"}))
+        self.assertFalse(ns.image_only({"text": "", "image": ""}))
+
     def test_marks_match_the_admin_page(self):
         js = re.search(r"const MARK=\{(.*?)\};", (ROOT / "docs/admin.html").read_text("utf-8")).group(1)
         page = {k: v.encode().decode("unicode_escape") for k, v in re.findall(r"(\w+):'([^']+)'", js)}

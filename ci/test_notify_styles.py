@@ -1,4 +1,4 @@
-"""CI (Windows): the five notification styles. Each one closes with one real click on ✕ and by itself; the four small
+"""CI (Windows): the five notification styles, and a message with only a picture. Each one closes with one real click on ✕ and by itself; the four small
 ones never take the keyboard from the window the CSP is typing in. Saves a picture of each in screens/."""
 import base64, io, json, os, sys, tempfile, time
 from pathlib import Path
@@ -13,7 +13,7 @@ auth.fetch_messages = lambda url: auth.cached_messages()
 auth.verify = lambda url, s: s
 NT = os.name == "nt"
 OUT = Path("screens"); OUT.mkdir(exist_ok=True)
-notifystyles.SECONDS.update(toast=9, popup=9, top=9, bottom=9)      # shorter, so the test ends sooner
+notifystyles.SECONDS.update(toast=9, popup=9, top=9, bottom=9, image=9)      # shorter, so the test ends sooner
 lockui.AUTO_CLOSE_S = 9
 app = bc_cloud.App(hidden=True)
 app.lock_url = "https://bc-cloud-test.invalid/exec"
@@ -26,6 +26,20 @@ TEXT = {"full": "This is a Full Screen Notification\nfrom BC Cloud.", "toast": "
 LONG = ("ప్రియమైన CSP లకు, **ఈ రోజు** సాయంత్రం 6 గంటలకు SBI సర్వర్ పని చేయదు. Please finish your work before 6 PM.\n" * 4).strip()
 
 
+def poster(name, w, h):
+    from PIL import Image, ImageDraw
+    p = Path(tempfile.mkdtemp()) / f"{name}.jpg"
+    im = Image.new("RGB", (w, h), "#FFF3C4"); d = ImageDraw.Draw(im)
+    d.rectangle([w // 40, w // 40, w - w // 40, h - w // 40], outline="#C4161C", width=max(2, w // 60))
+    d.ellipse([w * .3, h * .3, w * .7, h * .3 + w * .4], fill="#0B57D0"); im.save(p, quality=90)
+    return p
+
+
+POSTERS = {"tall": (2160, 2700), "wide": (3000, 1000), "small": (300, 200), "broken": None}
+FILES = {k: poster(k, *v) if v else None for k, v in POSTERS.items()}
+lockui.fetch_poster = lambda m: FILES[m["image"].rsplit("/", 1)[1]]
+
+
 def wins():
     return [w for w in app.winfo_children() if isinstance(w, tk.Toplevel) and w.title() == "BC Cloud message"]
 
@@ -36,9 +50,9 @@ def pump(sec):
         app.update(); time.sleep(0.01)
 
 
-def send(style, title, text, n):
+def send(style, title, text, n, image=""):
     auth.MESSAGES_FILE.write_text(json.dumps([{"id": f"{style}-{n}", "date": "23-12-2026",
-        "title": title + notifystyles.MARKS.get(style, ""), "text": text, "image": ""}]), encoding="utf-8")
+        "title": title + notifystyles.MARKS.get(style, ""), "text": text, "image": image}]), encoding="utf-8")
     app._messages_arrived()
 
 
@@ -120,6 +134,44 @@ def main():
             app._messages_arrived(); pump(0.5)
             if wins():
                 bad.append(f"{style}/{n}: came back"); [z.destroy() for z in wins()]
+    # only a picture: its own shape, in the middle, never the whole screen, the keyboard stays in the bank page
+    sw, sh = app.winfo_screenwidth(), app.winfo_screenheight()
+    for n, (name, size) in enumerate(POSTERS.items()):
+        send("full", "Poster" if n else "", "", 10 + n, "https://bc-cloud-test.invalid/" + name)
+        pump(2.5)
+        w = wins()
+        if len(w) != 1:
+            bad.append(f"image/{name}: {len(w)} windows"); continue
+        w = w[0]; im = ImageGrab.grab(); im.save(OUT / f"image-{name}.png")
+        if NT:
+            b = io.BytesIO(); im.convert("RGB").save(b, "JPEG", quality=80)
+            print(f"IMG image-{name} " + base64.b64encode(b.getvalue()).decode(), flush=True)
+        ww, wh = w.winfo_width(), w.winfo_height()
+        print("image", name, w.geometry(), "screen", sw, sh, "front:", fg(), flush=True)
+        if size:
+            if abs(ww / wh - size[0] / size[1]) > 0.05 or ww > sw * .95 or wh > sh * .92 or ww > size[0] + 2:
+                bad.append(f"image/{name}: wrong size {ww}x{wh}")
+        if abs(w.winfo_rootx() + ww / 2 - sw / 2) > 5:
+            bad.append(f"image/{name}: not in the middle")
+        if NT:
+            if fg() != "BANK PAGE":
+                bad.append(f"image/{name}: took the keyboard ({fg()!r})")
+            key("A"); typed += "a"; pump(0.4)
+            if out.read_text().lower() != typed:
+                bad.append(f"image/{name}: typing lost")
+        if n % 2 == 0:
+            click(w._xbtn); pump(1)
+            if NT:
+                x.SetCursorPos(400, 175); x.mouse_event(2, 0, 0, 0, 0); x.mouse_event(4, 0, 0, 0, 0); pump(0.5)
+        else:
+            pump(8.5)
+        if wins():
+            bad.append(f"image/{name}: did not close")
+        if app.fs_open or lockui.FS_STATE["open_since"]:
+            bad.append(f"image/{name}: still counted as open")
+        app._messages_arrived(); pump(0.5)
+        if wins():
+            bad.append(f"image/{name}: came back"); [z.destroy() for z in wins()]
     if bank:
         bank.kill()
     bad += errors

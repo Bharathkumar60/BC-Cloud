@@ -6,6 +6,8 @@
   bottom  scrolling line just above the taskbar
   popup   card in the middle of the screen
 
+A poster without a message text ("image") is shown as it is: only the picture, in the middle of the screen.
+
 Every style closes with ✕ and also by itself. Only "full" takes the keyboard: the others never do, so a CSP who is
 typing in a bank page is not interrupted.
 
@@ -15,6 +17,7 @@ and a BC Cloud too old to know the styles just shows the message full screen.
 from __future__ import annotations
 
 import os
+import threading
 import time
 import tkinter as tk
 
@@ -23,7 +26,7 @@ import updater as up
 # keep in step with docs/admin.html (MARK) and the Android admin app
 MARKS = {"toast": "\u200b\u200b\u200c\u200b", "top": "\u200b\u200c\u200b\u200b",
          "bottom": "\u200b\u200c\u200c\u200b", "popup": "\u200b\u200b\u200b\u200b"}
-SECONDS = {"toast": 20, "popup": 30, "top": 60, "bottom": 60}      # closes by itself after this
+SECONDS = {"toast": 20, "popup": 30, "top": 60, "bottom": 60, "image": 15}      # closes by itself after this
 RED, YELLOW, NAVY = "#C4161C", "#FFE100", "#06205C"
 
 
@@ -246,16 +249,86 @@ def _ticker(win, m: dict, close, k: float, width: int, top: bool, alive) -> None
     move()
 
 
+# ---------------------------------------------------------------- only a picture
+
+def image_only(m: dict) -> bool:
+    return bool(m.get("image")) and not str(m.get("text") or "").strip()
+
+
+def _load_picture(m: dict, width: int, height: int):
+    """Worker thread: download the poster and make it fit in width x height. None if that fails."""
+    import lockui
+    try:
+        from PIL import Image, ImageOps
+        path = lockui.fetch_poster(m)
+        if not path:
+            return None
+        with Image.open(path) as src:
+            src.draft("RGB", (width, height))             # a big JPEG opens faster, already smaller
+            im = ImageOps.exif_transpose(src).convert("RGBA")
+        im.thumbnail((width, height), Image.LANCZOS)      # only ever smaller, always in its own shape
+        flat = Image.new("RGB", im.size, "white")
+        flat.paste(im, mask=im.getchannel("A"))
+        return flat
+    except Exception as e:  # noqa: BLE001
+        up.log.warning("poster picture: %s", e)
+        return None
+
+
+def _show_image(messages: list, master, on_done) -> None:
+    """Load the picture first, then open its window: the CSP never sees an empty one."""
+    import lockui
+    m = messages[0]
+    left, top, right, bottom = _work_area(master)
+    size = int((right - left) * 0.9), int((bottom - top) * 0.88)
+    lockui.FS_STATE.update(open_since=time.time(), limit=60)
+    got: list = []
+    threading.Thread(target=lambda: got.append(_load_picture(m, *size)), daemon=True).start()
+
+    def poll():                                           # Tk only from the main thread
+        if not got:
+            master.after(150, poll)
+        elif got[0]:
+            _open(messages, "image", master, on_done, got[0])
+        else:
+            text = "The picture could not load. Open BC Cloud and press the 🔔 bell to see it."
+            _open([dict(m, text=text)] + messages[1:], "popup", master, on_done)
+    poll()
+
+
+def _picture_window(win, pic, close) -> None:
+    """Just the picture, with a red ✕ on its top right corner."""
+    from PIL import ImageTk
+    win.configure(bg="#8796AD")
+    img = ImageTk.PhotoImage(pic, master=win)
+    f = tk.Frame(win, bg="white", width=max(120, pic.width), height=max(60, pic.height))
+    f.pack_propagate(False)
+    f.pack(padx=1, pady=1)
+    _picture(f, img, "white").pack(expand=True)
+    win._xbtn = tk.Button(win, command=close, bg="#C62828", fg="white", activebackground="#8E0F14", bd=0,
+                          activeforeground="white", relief="flat", font=("Segoe UI", 15, "bold"), cursor="hand2",
+                          width=5, pady=2)
+    win._xbtn.place(relx=1, x=-1, y=1, anchor="ne")
+
+
 def show(messages: list, colors: dict, master, on_done=None) -> None:
     """Show the newest message in its own style."""
     import lockui
     if not messages:
         return
     m = messages[0]
-    style = m.get("style")
-    if style not in SECONDS or m.get("image"):            # a poster needs the whole screen
+    if image_only(m):
+        _show_image(messages, master, on_done)
+    elif m.get("style") not in MARKS or m.get("image"):   # a poster beside a text needs the whole screen
         lockui.show_fullscreen(messages, colors, master=master, on_done=on_done)
-        return
+    else:
+        _open(messages, m["style"], master, on_done)
+
+
+def _open(messages: list, style: str, master, on_done, pic=None) -> None:
+    """One small window: it opens without taking the keyboard, counts down in its ✕ and closes."""
+    import lockui
+    m = messages[0]
     seconds = SECONDS[style]
     win = tk.Toplevel(master)
     win.title("BC Cloud message")                         # BC Cloud's 5 s sweep looks for this title
@@ -272,6 +345,8 @@ def show(messages: list, colors: dict, master, on_done=None) -> None:
     try:
         if style in ("top", "bottom"):
             _ticker(win, m, close, k, right - left, style == "top", lambda: state["open"])
+        elif style == "image":
+            _picture_window(win, pic, close)
         else:
             _card(win, m, close, k, style == "popup")
     except Exception as e:  # noqa: BLE001
@@ -282,7 +357,7 @@ def show(messages: list, colors: dict, master, on_done=None) -> None:
     def place():
         w, h = win.winfo_reqwidth(), win.winfo_reqheight()
         x, y = {"top": (left, top), "bottom": (left, bottom - h), "toast": (right - w - 16, bottom - h - 16),
-                "popup": ((left + right - w) // 2, (top + bottom - h) // 2)}[style]
+                }.get(style, ((left + right - w) // 2, (top + bottom - h) // 2))
         win.geometry(f"{w}x{h}+{x}+{y}")
 
     def settle(n=0):                                      # the text finds its height a moment after it is drawn

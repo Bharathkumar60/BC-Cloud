@@ -187,6 +187,8 @@ aside .bottom{padding:14px 22px 0}aside .bottom button{background:none;border:1p
 main{padding:0 32px 40px}main section:not([data-p=agents]){max-width:none}
 main section>.top{margin:0 -32px 24px;padding:18px 32px;min-height:78px;align-items:center;background:#fff;border-bottom:1px solid var(--line)}.top h1{font-size:21px;font-weight:600;margin-bottom:3px}
 .card{border-radius:8px;border-color:var(--line);padding:20px 22px}.card h2{font-size:16px;font-weight:600}
+#slock{width:min(420px,100%);margin:max(0px,calc((100vh - 78px - 24px - 290px)/2 - 24px)) auto 0}
+.pv.pic{border:0;border-radius:0}.pv.pic .hd,.pv.pic b,.pv.pic p{display:none}.pv.pic .bd{padding:0;position:relative}.pv.pic img{margin:0;border-radius:0}.pv.pic .bd::after{content:"✕ 15";position:absolute;right:0;top:0;background:#C62828;color:#fff;font-weight:700;font-size:13px;padding:4px 10px}
 /* numbers */
 .stats,#stats{gap:12px}.stat,#stats .stat{flex-direction:column;align-items:stretch;gap:8px;border-radius:8px;padding:14px 16px;border-color:var(--line)}
 .stat:hover{border-color:#93A5BF}.stat.on{border-color:var(--blue);box-shadow:inset 0 -3px 0 var(--blue)}#rstats .stat{cursor:default}#rstats .stat:hover{border-color:var(--line)}
@@ -347,7 +349,7 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
 
     <section data-p="soft" hidden>
       <div class="top"><div><h1>Software</h1><div class="muted">Upload a new version or a new software. Agents' PCs install it silently after you press Publish.</div></div></div>
-      <div class="card" style="max-width:420px" id="slock">
+      <div class="card" id="slock">
         <h2 id="slh">Software PIN</h2>
         <p class="muted" id="slm">Type the Software PIN to open this page.</p>
         <div class="field"><label for="spin">PIN</label><input id="spin" type="password" inputmode="numeric" autocomplete="off" maxlength="12"></div>
@@ -619,7 +621,7 @@ const style=()=>media()?'full':document.querySelector('[name=sty]:checked').valu
 function setStyle(s){document.querySelector(`[name=sty][value=${s}]`).checked=true}
 function drawStyle(){const md=media(),s=style(),t=esc($('mt').value.replace(/\*\*/g,'')||'Title'),x=esc($('mx').value.replace(/\*\*/g,'')||'Your message appears here.');
   $('sty').classList.toggle('no',md);document.querySelectorAll('[name=sty]').forEach(r=>r.disabled=md&&r.value!=='full');if(md)setStyle('full');
-  $('styx').textContent=md?'With a poster or a video the message always covers the full screen.':STY[s][1];
+  $('styx').textContent=md?$('mv').value.trim()?'A video always covers the full screen.':$('mx').value.trim()?'A poster with a message covers the full screen. Leave the message empty to show only the picture.':'Only the picture shows, in the middle of the screen. The title stays under the bell. Closes with ✕ or by itself after 15 seconds.':STY[s][1];
   $('scr').hidden=md;$('pvc').hidden=!md;$('scr').className='scr '+s;
   $('scr').innerHTML=s==='full'?`<div class="f"><em>✕</em><b>${t}</b><p>${x}</p><u>OK</u></div>`:
     s==='top'||s==='bottom'?`<div class="l"><b>${t}</b><span>${x.replace(/\s*\n\s*/g,' • ')}</span><em>✕</em></div>`:
@@ -665,7 +667,7 @@ $('too').onchange=e=>{const c=e.target,L=c.dataset.all!==undefined?$('too')._l:[
   TO.list=TO.list.filter(x=>!S.has(up(x)));if(c.checked)TO.list.push(...L);
   if(c.dataset.all!==undefined)drawTo();else{drawTo();$('too').scrollTop=y}};
 let editRow=0;const UP={link:'',data:''};   // last uploaded poster: preview it from the PC copy
-function pv(){drawStyle();$('pvt').textContent=$('mt').value||'Title';$('pvv').hidden=!$('mv').value.trim();$('pvx').textContent=$('mx').value||'Your message appears here.';
+function pv(){drawStyle();$('pvc').classList.toggle('pic',!!$('mp').value.trim()&&!$('mx').value.trim()&&!$('mv').value.trim());$('pvt').textContent=$('mt').value||'Title';$('pvv').hidden=!$('mv').value.trim();$('pvx').textContent=$('mx').value||'Your message appears here.';
   if(UP.link&&$('mp').value.trim()===UP.link){$('pvi').hidden=false;if($('pvi').getAttribute('src')!==UP.data)$('pvi').src=UP.data;return}
   const src=posterSrc($('mp').value);$('pvi').hidden=!src;if(src&&$('pvi').getAttribute('src')!==src)$('pvi').src=src}
 ['mt','mx','mp','mv'].forEach(i=>$(i).addEventListener('input',pv));pv();

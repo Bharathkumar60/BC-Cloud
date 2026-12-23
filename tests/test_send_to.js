@@ -69,6 +69,22 @@ poll('C1', `${mid}~x~30~${T + 60}`); w.ctx.doGet({ parameter: { action: 'uploadQ
 assert.equal(w.sheets['Notification views'].rows.find(r => r[0] === 'C1')[1], `${mid}~x~30~${T + 60}`);  // saved without the admin page
 assert.equal(w.admin('adminData').agents[0].liveVer, '25.9.19');
 
+// ---- repeat
+const z = server([H, A('C1', '', '')]), nowS = () => Math.floor(Date.now() / 1000), rep = () => z.api({ action: 'messages', user_id: 'C1' }).messages.map(m => m.repeat);
+const say = (repeat, to) => ({ msg: { title: 'r', text: 'x', repeat, to } }), end = nowS() + 7200;
+z.admin('adminPostMessage', say({ every: 15, until: end })); assert.equal(JSON.stringify(rep()), JSON.stringify([{ every: 15, until: end }]));
+const rid = z.api({ action: 'messages', user_id: 'C1' }).messages[0].id;
+z.admin('adminEditMessage', { row: 2, msg: { title: 'r', text: 'x' } }); assert.equal(rep()[0].every, 15);      // an older admin app keeps it
+z.admin('adminEditMessage', { row: 2, ...say(null) }); assert.equal(rep()[0], undefined);                          // stop
+assert.equal(z.api({ action: 'messages', user_id: 'C1' }).messages[0].id, rid);                                   // and it is not shown as new
+for (const bad of [{ every: 1, until: end }, { every: 15, until: nowS() - 5 }, { every: 'x', until: end }, { every: 15 }]) assert(!z.api({ action: 'adminPostMessage', token: 't', ...say(bad) }).ok);
+z.admin('adminEditMessage', { row: 2, ...say({ every: 5, until: nowS() + 90 * 86400 }) }); assert(rep()[0].until <= nowS() + 30 * 86400 + 1);
+z.sheets.Messages.rows[1][7] = `5|${nowS() - 9}`; delete z.cache.messages; assert.equal(rep()[0], undefined);      // over
+z.sheets.Messages.rows[1][0] = vm.runInContext('new Date(Date.now() - 864e5)', z.ctx); z.sheets.Messages.rows[1][7] = `5|${nowS() - 86400 + 3600}`;
+z.admin('adminResendMessage', { row: 2 }); assert(Math.abs(rep()[0].until - nowS() - 3600) < 3);                  // resend: one hour again
+z.admin('adminShowMessage', { row: 2, show: false }); assert.equal(rep().length, 0);
+assert(z.admin('adminData').repeat && z.admin('adminData').messages[0].repeat.every === 5);
+
 // ---- MAIN DATA sync
 const MH = ['BC_CODE', 'BC NAME', '', 'DISTRICT', 'BANK', '', 'Region', 'Category', 'New District'];
 const M = (id, nd = 'Guntur', bank = 'STATE BANK OF INDIA', name = id, mob = '9000000001') => [id, name, mob, 'OLD', bank, 'acc', 'REG 1 - X', 'RURAL', nd];

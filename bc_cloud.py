@@ -38,6 +38,7 @@ DEVELOPER = "Bharath Kumar"
 CHECK_EVERY_MS = 10 * 60 * 1000              # re-check the update list (new BC Cloud, drivers) every 10 minutes
 VERIFY_EVERY_S = 60 * 60                     # full login re-check with the server at most once an hour
 MESSAGES_EVERY_MS = 3 * 60 * 1000            # look for new admin messages every 3 minutes
+REPEAT_CHECK_MS = 5000                       # is a repeating message due again?
 
 KIOSK_URLS = {
     "SBI Kiosk (NEW)": "https://fi.sbi.bank.in/unifyapp/login/",
@@ -161,6 +162,8 @@ class App(tk.Tk):
         self._login_checked = False                # the saved login was checked (or refused) at start-up
         self.lock_url = auth.lock_url({})          # remembered from an earlier start, "" = lock not switched on yet
         self.messages: list = auth.cached_messages()
+        self._repeat_at: dict[str, float] = {}       # when each message was last on the screen
+        self.after(REPEAT_CHECK_MS, self._repeat_messages)
         self.overlay: lockui.LoginOverlay | None = None
         self.msg_win: tk.Toplevel | None = None
 
@@ -1157,6 +1160,7 @@ class App(tk.Tk):
         if not fresh:
             return
         self._shown_ids = shown | {m.get("id") for m in fresh}
+        self._repeat_at.update({m.get("id"): time.time() for m in fresh})
         self.fs_open = True
         up.log.info("message on screen: %s", ", ".join(str(m.get("id")) for m in fresh))
 
@@ -1176,6 +1180,34 @@ class App(tk.Tk):
             if videomsg.show(fresh[0], on_done=lambda: self.events.put(("call", done))):
                 return
         notifystyles.show(fresh, C, self, on_done=done)
+
+    def _repeat_messages(self) -> None:
+        """Every 5 s: a scrolling message the admin set to repeat comes again when its minutes are over. It stops at its
+        end time, and when the admin hides or deletes it (it is then gone from self.messages at the next poll)."""
+        try:
+            now = time.time()
+            for m in self.messages:
+                i, every, until = m.get("id"), *notifystyles.repeat_of(m)
+                if not every or now >= until:
+                    continue
+                last = self._repeat_at.setdefault(i, now)        # BC Cloud just started: the first one after a full wait
+                if now - last < every or self.locked() or getattr(self, "fs_open", False) or m in lockui.not_popped([m]):
+                    continue
+                self._repeat_at[i] = now
+                self.fs_open = True
+                lockui.FS_STATE["how"] = None
+                up.log.info("message again (repeat): %s", i)
+
+                def done(i=i):
+                    self.fs_open = False
+                    self._repeat_at[i] = time.time()             # the wait starts when it has gone
+                    how, seconds = lockui.FS_STATE.get("how") or ("t", 0)
+                    msgviews.record_repeat(i, how, seconds)
+                notifystyles.show([m], C, self, on_done=done)
+                break                                            # one at a time
+        except Exception as e:  # noqa: BLE001
+            up.log.warning("message repeat: %s", e)
+        self.after(REPEAT_CHECK_MS, self._repeat_messages)
 
     def _verify_session(self) -> None:
         """Worker thread: re-check the login; the answer also brings the latest admin messages."""

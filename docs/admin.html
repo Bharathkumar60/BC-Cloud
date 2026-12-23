@@ -191,6 +191,7 @@ main section>.top{margin:0 -32px 24px;padding:18px 32px;min-height:78px;align-it
 /* the PIN is dots but not a password field: Chrome filled it with the saved admin login, and "ADMIN" into a search box */
 .pin{-webkit-text-security:disc;letter-spacing:.1em}
 .pill.none{background:#EEF1F6;color:#4A5568}.rl{display:flex;flex-wrap:wrap;gap:4px 14px;padding:9px 16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}.rl b{color:var(--ink)}#nrs .stat{cursor:pointer}
+.rp{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.rp select{width:auto;min-width:190px}.rp span{display:flex;align-items:center;gap:8px;color:var(--muted)}.rp span[hidden]{display:none}#rpm{width:90px}#rpu{width:auto}
 /* numbers */
 .stats,#stats{gap:12px}.stat,#stats .stat{flex-direction:column;align-items:stretch;gap:8px;border-radius:8px;padding:14px 16px;border-color:var(--line)}
 .stat:hover{border-color:#93A5BF}.stat.on{border-color:var(--blue);box-shadow:inset 0 -3px 0 var(--blue)}#rstats .stat{cursor:default}#rstats .stat:hover{border-color:var(--line)}
@@ -299,6 +300,11 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
               <label><input type="radio" name="sty" value="bottom"><i></i>Bottom scrolling</label>
               <label><input type="radio" name="sty" value="popup"><i></i>Center popup</label></div>
             <p class="muted" id="styx" style="margin:8px 0 0;font-size:12.5px"></p></div>
+          <div class="field" id="rpf" hidden><label for="rpe">Repeat</label>
+            <div class="rp"><select id="rpe"><option value="0">No repeat</option><option value="5">Every 5 minutes</option><option value="10">Every 10 minutes</option><option value="15">Every 15 minutes</option><option value="20">Every 20 minutes</option><option value="30">Every 30 minutes</option><option value="60">Every 1 hour</option><option value="own">My own minutes…</option></select>
+              <span id="rpo" hidden><input id="rpm" type="number" min="2" max="1440" inputmode="numeric" aria-label="Minutes" placeholder="45"> minutes</span>
+              <span id="rpw" hidden>until <input id="rpu" type="datetime-local" aria-label="Repeat until"></span></div>
+            <p class="muted" id="rpx" style="margin:8px 0 0;font-size:12.5px" hidden>It comes again on each PC after this many minutes until the end time. ✕ closes it only for that time. Hide or Delete stops it within a few minutes.</p></div>
           <div class="field"><label for="mt">Title</label><input id="mt" placeholder="Holiday notice" maxlength="80"></div>
           <div class="field"><label for="mx">Message</label><textarea id="mx" placeholder="Type the message"></textarea></div>
           <div class="field"><label for="mp">Poster <span class="muted">(optional)</span></label>
@@ -635,11 +641,21 @@ function setStyle(s){document.querySelector(`[name=sty][value=${s}]`).checked=tr
 function drawStyle(){const md=media(),s=style(),t=esc($('mt').value.replace(/\*\*/g,'')||'Title'),x=esc($('mx').value.replace(/\*\*/g,'')||'Your message appears here.');
   $('sty').classList.toggle('no',md);document.querySelectorAll('[name=sty]').forEach(r=>r.disabled=md&&r.value!=='full');if(md)setStyle('full');
   $('styx').textContent=md?$('mv').value.trim()?'A video always covers the full screen.':$('mx').value.trim()?'A poster with a message covers the full screen. Leave the message empty to show only the picture.':'Only the picture shows, in the middle of the screen. The title stays under the bell. Closes with ✕ or by itself after 15 seconds.':STY[s][1];
+  $('rpf').hidden=!D.repeat||!MARK[s]||!/^(top|bottom)$/.test(s);
   $('scr').hidden=md;$('pvc').hidden=!md;$('scr').className='scr '+s;
   $('scr').innerHTML=s==='full'?`<div class="f"><em>✕</em><b>${t}</b><p>${x}</p><u>OK</u></div>`:
     s==='top'||s==='bottom'?`<div class="l"><b>${t}</b><span>${x.replace(/\s*\n\s*/g,' • ')}</span><em>✕</em></div>`:
     `<div class="c"><small><span>☁ BC Cloud</span><span>✕</span></small><b>${t}</b><p>${x}</p>${s==='popup'?'<u>OK</u>':''}</div>`}
 $('sty').addEventListener('change',drawStyle);
+// repeat of a scrolling notification; times are Indian time, like everywhere on this page
+const isoIST=t=>new Date(t+IST).toISOString().slice(0,16),fromIST=v=>v?Date.parse(v+':00Z')-IST:0;
+function dayEnd(){let d=fromIST(isoIST(Date.now()).slice(0,11)+'23:59');return d-Date.now()<2*3600e3?d+864e5:d}
+function drawRepeat(){const v=$('rpe').value;$('rpo').hidden=v!=='own';$('rpw').hidden=$('rpx').hidden=v==='0';if(v!=='0'&&!$('rpu').value)$('rpu').value=isoIST(dayEnd())}
+function setRepeat(r){const on=r&&r.until*1000>Date.now(),o=on&&[...$('rpe').options].some(x=>x.value===String(r.every));$('rpe').value=on?(o?String(r.every):'own'):'0';$('rpm').value=on&&!o?r.every:'';$('rpu').value=on?isoIST(r.until*1000):'';drawRepeat()}
+function getRepeat(){const v=$('rpe').value;if($('rpf').hidden||v==='0')return null;const n=v==='own'?Math.round(+$('rpm').value):+v,u=fromIST($('rpu').value);
+  if(!(n>=2&&n<=1440))throw new Error('Type the repeat minutes: 2 to 1440');if(!(u>Date.now()+6e4))throw new Error('The repeat must end later than now');if(u>Date.now()+30*864e5)throw new Error('The repeat can run for 30 days at most');return{every:n,until:Math.round(u/1000)}}
+const repText=r=>`every ${r.every===60?'1 hour':r.every+' minutes'} until ${fmtT(r.until*1000)}`,repeats=m=>m.show&&m.repeat&&m.repeat.until*1000>Date.now();
+$('rpe').onchange=()=>{drawRepeat();if($('rpe').value==='own')$('rpm').focus()};
 // who gets it: chosen here, filtered by the server (messagesFor_ in Code.gs)
 const TON={all:'All CSPs',admin:'Admin only',csp:'Selected CSPs',district:'District',region:'Region',none:'Nobody'};
 let TO={kind:'all',list:[]};
@@ -687,7 +703,7 @@ function pv(){drawStyle();$('pvc').classList.toggle('pic',!!$('mp').value.trim()
 const isYT=u=>/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//.test(u),isVid=u=>isYT(u)||/^https:\/\/drive\.google\.com\//.test(u);
 $('pvi').onerror=()=>{$('pvi').hidden=true;if($('mp').value.trim())toast('Poster cannot be opened. Use a Google Drive image shared as "Anyone with the link", or Upload poster from PC.')};
 function setEdit(m){editRow=m?m.row:0;$('editbar').hidden=!m;$('ctitle').textContent=m?'Edit notification':'New notification';
-  $('send').textContent=m?'Save changes':'Send';$('mt').value=m?m.title:'';setStyle(m?m.style:'full');setTo(m&&m.to?m.to.kind:'all',m&&m.to?m.to.list:[]);$('mx').value=m?m.text:'';$('mp').value=m?m.poster:'';$('mv').value=m?(m.video||(isYT(m.poster)?m.poster:'')):'';if(m&&!m.video&&isYT(m.poster))$('mp').value='';pv();
+  $('send').textContent=m?'Save changes':'Send';$('mt').value=m?m.title:'';setStyle(m?m.style:'full');setTo(m&&m.to?m.to.kind:'all',m&&m.to?m.to.list:[]);setRepeat(m&&m.repeat);$('mx').value=m?m.text:'';$('mp').value=m?m.poster:'';$('mv').value=m?(m.video||(isYT(m.poster)?m.poster:'')):'';if(m&&!m.video&&isYT(m.poster))$('mp').value='';pv();
   if(m)window.scrollTo({top:0,behavior:'smooth'})}
 $('cancel').onclick=()=>setEdit(null);
 // poster upload: shrink to at most 1600 px (JPEG) in the browser, then save it in the admin's Google Drive
@@ -708,13 +724,14 @@ $('send').onclick=async()=>{const sty=style(),msg={title:$('mt').value,text:$('m
   if(!msg.title.trim()&&!msg.text.trim()&&!msg.poster.trim()&&!msg.video)return toast('Type a message first');
   if(D.sendTo){if(TO.kind!=='all'&&!toCount(TO))return toast(TO.kind==='admin'?'Type a User ID from the agent list':'Choose who gets it first');msg.to=TO}
   if(MARK[sty])msg.title=(msg.title.trim()||'Message')+MARK[sty];
+  if(D.repeat)try{msg.repeat=getRepeat()}catch(e){return toast(e.message)}
   if(msg.video&&!isVid(msg.video))return toast('Video link must be a YouTube or Google Drive link');
   if(msg.video&&!D.videoField){            // server without the video column yet: YouTube goes in the poster field
     if(!isYT(msg.video))return toast('Google Drive videos need the server update. Use a YouTube link for now.');
     if(msg.poster.trim())return toast('For now a notification can have a poster or a video, not both.');
     msg.poster=msg.video;msg.video=''}
-  if(editRow){if(!await ask('Save changes?',`Goes to ${who()}. They see the changed notice again as a new pop-up.`,'Save'))return}
-  else if(!await ask(`Send to ${who()}?`,`They will see it as "${STY[sty][0]}", and under the bell.`,'Send'))return;
+  if(editRow){if(!await ask('Save changes?',`Goes to ${who()}. If the text changed, they see it again as a new pop-up.${msg.repeat?' It repeats '+repText(msg.repeat)+'.':''}`,'Save'))return}
+  else if(!await ask(`Send to ${who()}?`,`They will see it as "${STY[sty][0]}"${msg.repeat?', again '+repText(msg.repeat):''}, and under the bell.`,'Send'))return;
   $('send').disabled=true;const req=editRow?call('adminEditMessage',{row:editRow,msg}):call('adminPostMessage',{msg});
   req.then(()=>{toast(editRow?'Notification updated':'Sent');setEdit(null);load()}).catch(()=>{}).finally(()=>$('send').disabled=false)};
 $('mf').addEventListener('change',drawMsgs);
@@ -756,14 +773,15 @@ function drawMsgs(){const l=$('ml'),f=$('mf').value;l.className='';
   l.innerHTML='<div class="mgrid">'+L.map(m=>{const i=D.messages.indexOf(m),src=posterSrc(m.poster);
     return `<div class="mcard ${m.show?'':'off'}">${src?`<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">`:''}
     <div class="mb"><span class="pill ${m.show?'ok':'wait'}">${m.show?'Showing':'Hidden'}</span> <span class="muted">${esc(m.date)}${MARK[m.style]?' · '+STY[m.style][0]:''}</span>
-    <b>${(m.video||isYT(m.poster))?'Video: ':''}${esc(m.title||'(no title)')}</b>${m.text?`<p>${esc(m.text)}</p>`:''}${D.sendTo?`<p class="muted">To: ${esc(toText(m.to))}</p>`:''}</div>
+    <b>${(m.video||isYT(m.poster))?'Video: ':''}${esc(m.title||'(no title)')}</b>${m.text?`<p>${esc(m.text)}</p>`:''}${D.sendTo?`<p class="muted">To: ${esc(toText(m.to))}</p>`:''}${repeats(m)?`<p class="muted">Repeats ${esc(repText(m.repeat))}</p>`:''}</div>
     ${repLine(m)}<div class="mf" data-i="${i}">${V&&m.id?`<button class="sm" data-m="rep">Report</button>`:''}<button class="sm ghost" data-m="edit">Edit</button>
     <button class="sm ${m.show?'ghost':'green'}" data-m="show">${m.show?'Hide':'Show again'}</button>
-    <button class="sm green" data-m="resend">Resend</button>
+    ${repeats(m)?'<button class="sm ghost" data-m="stop">Stop repeat</button>':''}<button class="sm green" data-m="resend">Resend</button>
     <button class="sm redo" data-m="del">Delete</button></div></div>`}).join('')+'</div>'}
 $('ml').addEventListener('click',async ev=>{const b=ev.target.closest('button[data-m]');if(!b)return;const m=D.messages[+b.closest('[data-i]').dataset.i];
   if(b.dataset.m==='rep'){NR.id=m.id;NR.k='sent';show('nrep');return}
   if(b.dataset.m==='edit')return setEdit(m);
+  if(b.dataset.m==='stop'){b.disabled=true;return call('adminEditMessage',{row:m.row,msg:{title:m.title+(MARK[m.style]||''),text:m.text,poster:m.poster,video:m.video,repeat:null}}).then(()=>{toast('It will not repeat any more');load()}).catch(()=>{b.disabled=false})}
   if(b.dataset.m==='resend'){if(!await ask('Send it again?',`It pops up again for ${toText(m.to)}, also where it was already closed, as the newest message.`,'Resend'))return;
     b.disabled=true;return call('adminResendMessage',{row:m.row}).then(()=>{toast('Sent again');load()}).catch(()=>{b.disabled=false})}
   if(b.dataset.m==='del'){if(!await ask('Delete this notification?','It is removed from every agent\'s bell. This cannot be undone.','Delete',1))return;

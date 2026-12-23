@@ -466,6 +466,12 @@ def _fullscreen_all(win, colors: dict, messages: list, close) -> None:
     bg = "#0B1E3F"
     win.configure(bg=bg)
     posters = [m for m in messages if m.get("image")]
+    if not posters:
+        import notifystyles
+        notifystyles.build_full(win, messages[0], close)
+        bg = win.cget("bg")
+        _close_button(win, bg, close)
+        return
     texts = [m for m in messages if (m.get("title") or m.get("text")) or not m.get("image")]
     side = bool(posters) and bool(texts) and sw >= 1000           # side by side on normal screens
     card = tk.Frame(win, bg="white")
@@ -549,6 +555,10 @@ def _fullscreen_all(win, colors: dict, messages: list, close) -> None:
         win.after(100, poll)
         if len(posters) > 1:
             show(0)
+    _close_button(win, bg, close)
+
+
+def _close_button(win, bg: str, close) -> None:
     # big X (top right) + Esc: one close for everything on this screen
     xb = tk.Button(win, text="✕  15", command=close, bg=bg, fg="white", activebackground="#C62828",
                    activeforeground="white", bd=0, relief="flat", font=("Segoe UI", 28), cursor="hand2", width=3)
@@ -575,25 +585,11 @@ def _fit_image(path: Path, width: int, height: int):
 
 
 AUTO_CLOSE_S = 15                                  # the message screen closes by itself after this
-FS_STATE = {"open_since": 0.0}                     # when the message screen opened (0 = none); read by BC Cloud's watchdog
+FS_STATE = {"open_since": 0.0, "limit": AUTO_CLOSE_S}  # when a message opened (0 = none), its seconds; read by the watchdog
 
 
-def show_fullscreen(messages: list, colors: dict, master=None, on_done=None) -> None:
-    """The newest admin message covers the screen (poster beside the text). ✕, Esc, or 15 seconds close it."""
-    if not messages:
-        return
-    own = master is None
-    win = tk.Tk() if own else tk.Toplevel(master)
-    win.title("BC Cloud message")
-    win.overrideredirect(True)
-    win.geometry(f"{win.winfo_screenwidth()}x{win.winfo_screenheight()}+0+0")
-    win.attributes("-topmost", True)
-    win.protocol("WM_DELETE_WINDOW", lambda: None)       # Alt+F4 does nothing: use the ✕
-    mark(messages, seen=True, popped=True)        # all of them count as shown; older ones stay under the bell
-    newest = messages[:1]                         # only the newest message covers the screen (server sends newest first)
-    state = {"open": True}
-    FS_STATE["open_since"] = time.time()
-
+def closer(win, state: dict, on_done=None):
+    """The one way a message window closes, whatever its style. Safe to call twice."""
     def close(_=None):
         if not state["open"]:
             return
@@ -615,6 +611,26 @@ def show_fullscreen(messages: list, colors: dict, master=None, on_done=None) -> 
                 on_done()
             except Exception as e:  # noqa: BLE001
                 up.log.warning("message close (after): %s", e)
+    return close
+
+
+def show_fullscreen(messages: list, colors: dict, master=None, on_done=None) -> None:
+    """The newest admin message covers the screen (poster beside the text). ✕, Esc, or 15 seconds close it."""
+    if not messages:
+        return
+    own = master is None
+    win = tk.Tk() if own else tk.Toplevel(master)
+    win.title("BC Cloud message")
+    win.overrideredirect(True)
+    win.geometry(f"{win.winfo_screenwidth()}x{win.winfo_screenheight()}+0+0")
+    win.attributes("-topmost", True)
+    win.protocol("WM_DELETE_WINDOW", lambda: None)       # Alt+F4 does nothing: use the ✕
+    mark(messages, seen=True, popped=True)        # all of them count as shown; older ones stay under the bell
+    newest = messages[:1]                         # only the newest message covers the screen (server sends newest first)
+    state = {"open": True}
+    FS_STATE.update(open_since=time.time(), limit=AUTO_CLOSE_S)
+
+    close = closer(win, state, on_done)
     _fullscreen_all(win, colors, newest, close)
     win.bind_all("<Escape>", close)               # Esc works wherever the keyboard focus is
     win.focus_force()

@@ -203,6 +203,7 @@ main section>.top{margin:0 -32px 24px;padding:18px 32px;min-height:78px;align-it
 details.am summary{border-color:#C5CEDA;border-radius:5px}.npw{border:1px solid #C5CEDA;border-radius:5px;background:#F7F9FC}
 /* notification form */
 .bks{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}@media(max-width:760px){.bks{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}}.bks button{display:grid;gap:2px;text-align:left;padding:11px 14px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;font-weight:500}.bks button:hover{background:#F1F4F8}.bks b{font-size:22px;line-height:1.2}.bks span{font-size:13.5px;font-weight:600}.bks small{color:var(--muted);font-size:12px;font-weight:400}.bks button[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);background:#F1F6FD}
+.run:not(:empty){display:grid;gap:8px;margin-top:12px}.run>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;border:1px solid var(--line);border-left:3px solid var(--green);border-radius:6px;padding:10px 14px}.run .tx{flex:1 1 260px;min-width:0}.run b{display:block;overflow-wrap:anywhere}.run .bt{display:flex;gap:8px}
 .seg{gap:0;border:1px solid #C5CEDA;border-radius:6px;overflow:hidden;width:max-content;max-width:100%}.seg button{border:0;border-radius:0;padding:9px 15px;font-size:13.5px;font-weight:500;box-shadow:1px 0 0 #D9DFE8,0 1px 0 #D9DFE8}
 .seg button:hover{background:#F1F4F8}.seg button[aria-pressed=true]{background:var(--blue);color:#fff}.seg button:focus-visible{outline-offset:-3px;outline-color:#7FA6DC}
 .pick{border-color:var(--line);border-radius:6px;background:#F7F9FC;padding:12px}
@@ -286,6 +287,7 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
 
     <section data-p="notify" hidden>
       <div class="top"><div><h1>Notifications</h1><div class="muted">Reaches the agents' BC Cloud within minutes, as a pop-up and under the bell.</div></div></div>
+      <div class="card" id="runc" hidden style="margin-bottom:22px"><h2 id="runh">Running now</h2><p class="muted" id="runp"></p><div id="run" class="run"></div></div>
       <div class="two">
         <div class="card">
           <h2 id="ctitle">New notification</h2><p class="muted">Text, a poster, a video, or all.</p>
@@ -785,7 +787,7 @@ function loadViews(){if(!D.views)return;return call('adminViews').then(d=>{V={};
 function repOf(m){const L=new Set(((m.to||{}).list||[]).map(up)),k=(m.to||{}).kind||'all';
   return D.agents.filter(a=>k==='all'||k!=='none'&&L.has(up(isGrp(k)?a[k]:a.id))).map(a=>{const w=V[up(a.id)],v=w&&w[m.id];
     const[g,t]=v&&v.c!=='o'&&v.c!=='b'?(v.c==='l'?['seen','Read under the bell']:v.c==='x'?(v.s>3?['seen',`Closed after ${v.s} seconds`]:['skip',v.s<1?'Closed at once':`Closed after ${v.s} second${v.s>1?'s':''}`]):v.c==='t'?['auto',`Closed by itself after ${v.s} seconds`]:['auto','Came on the screen']):
-      /blocked/i.test(a.status)?['never','Blocked']:!a.pc?['never','Never logged in']:v&&v.c==='b'?['no','Only under the bell: a newer one was shown']:m.ts&&seenAt(a)<m.ts?['off','PC not on since then']:!w||v?['old',v?'Shown before its BC Cloud could report':'BC Cloud not updated yet']:['no','Not shown yet'];
+      /blocked/i.test(a.status)?['never','Blocked']:!a.pc?['never','Never logged in']:v&&v.c==='b'?['no','Only under the bell: a newer one was shown, or the PC was off for long']:m.ts&&seenAt(a)<m.ts?['off','PC not on since then']:!w||v?['old',v?'Shown before its BC Cloud could report':'BC Cloud not updated yet']:['no','Not shown yet'];
     return{a,g,t,at:v&&v.c!=='o'?v.t:0}})}
 function repCount(R){const c={sent:R.length};NK.slice(1).forEach(k=>c[k[0]]=0);R.forEach(x=>c[x.g]++);return c}
 function repLine(m){if(!V||!m.id)return '';const c=repCount(repOf(m));return `<div class="rl"><span><b>${c.seen}</b> seen</span><span><b>${c.skip}</b> skipped</span><span><b>${c.auto}</b> closed by itself</span><span><b>${c.no}</b> not seen</span></div>`}
@@ -803,19 +805,25 @@ $('nrs').addEventListener('click',e=>{const c=e.target.closest('.stat');if(c){NR
 $('nrm').onchange=()=>{NR.id=$('nrm').value;drawRep()};$('nrq').addEventListener('input',drawRep);
 $('nrr').onclick=()=>{$('nrr').disabled=true;Promise.all([load(),loadViews()]).then(()=>toast('Updated')).finally(()=>{$('nrr').disabled=false})};
 $('nrx').onclick=()=>navigator.clipboard.writeText((NR.L||[]).map(x=>[x.a.id,x.a.name,x.a.mobile,x.t].join('\t')).join('\n')).then(()=>toast('Copied: paste it in Excel or WhatsApp')).catch(()=>toast('Could not copy'));
-function drawMsgs(){const l=$('ml'),f=$('mf').value;l.className='';
+// repeating notifications that still come on the CSPs' screens, soonest end first
+function drawRun(){const c=$('runc');c.hidden=!D.repeat;if(!D.repeat)return;const L=D.messages.filter(repeats).sort((x,y)=>x.repeat.until-y.repeat.until);
+  $('runh').textContent=`Running now (${L.length})`;
+  $('runp').textContent=L.length?(L.length>1?'They come one at a time on each PC, never together. ':'')+'Stop repeat or Hide reaches the PCs within a few minutes.':'No notification is repeating now.';
+  $('run').innerHTML=L.map(m=>`<div data-i="${D.messages.indexOf(m)}"><div class="tx"><b>${esc(m.title||m.text||'(no title)')}</b><span class="muted">${esc(STY[m.style][0])} · every ${esc(hm(m.repeat.every))} · ends ${esc(fmtT(m.repeat.until*1000))} · To: ${esc(toText(m.to))}</span></div>
+    <div class="bt"><button class="sm ghost" data-m="edit">Edit</button><button class="sm ghost" data-m="show">Hide</button><button class="sm red" data-m="stop">Stop repeat</button></div></div>`).join('')}
+function drawMsgs(){drawRun();const l=$('ml'),f=$('mf').value;l.className='';
   const on=D.messages.filter(m=>m.show).length;$('mcount').textContent=`${D.messages.length} sent · ${on} showing to agents`;
   const L=D.messages.filter(m=>!f||(f==='on'?m.show:!m.show));
   if(!L.length){l.innerHTML='<p class="muted">No notifications here.</p>';return}
   l.innerHTML='<div class="mgrid">'+L.map(m=>{const i=D.messages.indexOf(m),src=posterSrc(m.poster);
     return `<div class="mcard ${m.show?'':'off'}">${src?`<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">`:''}
-    <div class="mb"><span class="pill ${m.show?'ok':'wait'}">${m.show?'Showing':'Hidden'}</span> <span class="muted">${esc(m.date)}${MARK[m.style]?' · '+STY[m.style][0]:''}</span>
+    <div class="mb"><span class="pill ${m.show?'ok':'wait'}">${repeats(m)?'Running':m.show?'Showing':'Hidden'}</span> <span class="muted">${esc(m.date)}${MARK[m.style]?' · '+STY[m.style][0]:''}</span>
     <b>${(m.video||isYT(m.poster))?'Video: ':''}${esc(m.title||'(no title)')}</b>${m.text?`<p>${esc(m.text)}</p>`:''}${D.sendTo?`<p class="muted">To: ${esc(toText(m.to))}</p>`:''}${/^(top|bottom)$/.test(m.style)&&m.secs?`<p class="muted">Stays ${esc(secText(m.secs))}</p>`:''}${repeats(m)?`<p class="muted">Repeats ${esc(repText(m.repeat))}</p>`:''}</div>
     ${repLine(m)}<div class="mf" data-i="${i}">${V&&m.id?`<button class="sm" data-m="rep">Report</button>`:''}<button class="sm ghost" data-m="edit">Edit</button>
     <button class="sm ${m.show?'ghost':'green'}" data-m="show">${m.show?'Hide':'Show again'}</button>
     ${repeats(m)?'<button class="sm ghost" data-m="stop">Stop repeat</button>':''}<button class="sm green" data-m="resend">Resend</button>
     <button class="sm redo" data-m="del">Delete</button></div></div>`}).join('')+'</div>'}
-$('ml').addEventListener('click',async ev=>{const b=ev.target.closest('button[data-m]');if(!b)return;const m=D.messages[+b.closest('[data-i]').dataset.i];
+['ml','run'].forEach(id=>$(id).addEventListener('click',async ev=>{const b=ev.target.closest('button[data-m]');if(!b)return;const m=D.messages[+b.closest('[data-i]').dataset.i];
   if(b.dataset.m==='rep'){NR.id=m.id;NR.k='sent';show('nrep');return}
   if(b.dataset.m==='edit'){if(($('mt').value.trim()||$('mx').value.trim())&&!(editRow&&editMid===m.id)&&!await ask('Open this one to edit?','What you typed above and did not send will be lost.','Open'))return;return setEdit(m)}
   if(b.dataset.m==='stop'){b.disabled=true;return call('adminEditMessage',{row:m.row,id:m.id,msg:{title:m.title+(MARK[m.style]||''),text:m.text,poster:m.poster,video:m.video,repeat:null}}).then(()=>{toast('It will not repeat any more');load()}).catch(()=>{b.disabled=false})}
@@ -823,7 +831,7 @@ $('ml').addEventListener('click',async ev=>{const b=ev.target.closest('button[da
     b.disabled=true;return call('adminResendMessage',{row:m.row,id:m.id}).then(()=>{toast('Sent again');load()}).catch(()=>{b.disabled=false})}
   if(b.dataset.m==='del'){if(!await ask('Delete this notification?','It is removed from every agent\'s bell. This cannot be undone.','Delete',1))return;
     b.disabled=true;return call('adminDeleteMessage',{row:m.row,id:m.id}).then(()=>{toast('Deleted');load()}).catch(()=>{b.disabled=false})}
-  b.disabled=true;call('adminShowMessage',{row:m.row,id:m.id,show:!m.show}).then(()=>{toast(m.show?'Hidden from agents':'Showing again');load()}).catch(()=>{b.disabled=false})});
+  b.disabled=true;call('adminShowMessage',{row:m.row,id:m.id,show:!m.show}).then(()=>{toast(m.show?'Hidden from agents':'Showing again');load()}).catch(()=>{b.disabled=false})}));
 
 // Login message for WhatsApp, in RD's words. *...* is bold in WhatsApp. The User ID and password stay without marks,
 // because copying a message copies the marks too and the login would fail.

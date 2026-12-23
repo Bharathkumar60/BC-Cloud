@@ -248,6 +248,7 @@ function messages_() {
     if (String(r[6] || '').trim()) o.to = String(r[6]).trim();       // never leaves the server: see messagesFor_
     var rep = parseRepeat_(r[7]);
     if (rep) o.repeat = rep;
+    if (r[0] instanceof Date) o.ts = r[0].getTime();                  // never leaves the server either
     var secs = parseSecs_(r[8]);
     if (secs) o.secs = secs;
     out.push(o);
@@ -337,6 +338,8 @@ function groups_() {
   return out;
 }
 
+/** A one-time notification pops up on PCs that open within this time; later it is only under the bell. */
+var NEWS_MS = 24 * 3600 * 1000;
 /** The notices this User ID may see. The choice is made here, so an old BC Cloud never gets one meant for others. */
 function messagesFor_(userId, all) {
   var id = same_(userId), g = null;
@@ -350,8 +353,11 @@ function messagesFor_(userId, all) {
     return !!mine && to.list.some(function (x) { return (to.kind === 'bank' ? mainBank_(x) : same_(x)) === mine; });
   }).map(function (m) {
     var o = {};
-    for (var k in m) if (k !== 'to') o[k] = m[k];
-    if (o.repeat && o.repeat.until * 1000 < Date.now()) delete o.repeat;       // over, also where the PC's clock is wrong
+    for (var k in m) if (k !== 'to' && k !== 'ts') o[k] = m[k];
+    // decided here, because a PC's clock can be wrong. old: BC Cloud keeps it under the bell and does not pop it up
+    var over = o.repeat && o.repeat.until * 1000 < Date.now();
+    if (over) delete o.repeat;
+    if (over || (!o.repeat && m.ts && Date.now() - m.ts > NEWS_MS)) o.old = true;
     return o;
   });
 }
@@ -1038,6 +1044,10 @@ function adminEditMessage(t, row, f, id) {
   return msgLock_(function () {
     var x = msgRow_(row, id);
     msgHeader_(x.m);
+    var was = x.m.getRange(x.row, 1, 1, 7).getValues()[0];
+    var news = [title, text, poster, video].join('|') !== [was[1], was[2], was[3], was[5]].map(function (v) { return String(v).trim(); }).join('|') ||
+               (to !== null && to !== String(was[6]).trim());
+    if (news && was[0] instanceof Date && Date.now() - was[0].getTime() > NEWS_MS / 2) x.m.getRange(x.row, 1).setValue(new Date());   // changed, or for other CSPs: it is news again
     if (rep !== null) x.m.getRange(x.row, 8).setNumberFormat('@').setValue(rep);
     if (secs !== null) x.m.getRange(x.row, 9).setValue(secs);
     if (to !== null) x.m.getRange(x.row, 7).setValue(to);

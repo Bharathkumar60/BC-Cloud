@@ -124,6 +124,18 @@ assert.equal(JSON.stringify(kd.messages.find(m => m.title === 'two').to), '{"kin
 k.admin('adminEditAgent', { user_id: 'N1', agent: { name: 'N1', mobile: '9', bank: '' } }); assert.equal(k.admin('adminData').agents[6].bank, '');
 k.admin('adminEditAgent', { user_id: 'N1', agent: { name: 'N1', mobile: '9', bank: 'PNB' } }); assert.equal(who('two'), 'P1,I1,N1');        // at once
 
+// ---- live only: what a PC that was off for days must not pop up is marked old
+const o = server([H, A('C1', '', ''), A('C2', '', '')]), oc = { t: Date.now() }; o.ctx.Date = class extends Date { constructor(...a) { a.length ? super(...a) : super(oc.t) } static now() { return oc.t } };
+const olds = id => { delete o.cache.messages; return o.api({ action: 'messages', user_id: id || 'C1' }).messages.map(m => { assert(!('ts' in m)); return m.title + (m.old ? '-' : '+') + (m.repeat ? 'r' : '') }).join() };
+const om = (title, more) => o.admin('adminPostMessage', { msg: { title, text: 'x', ...more } }), S = () => Math.floor(oc.t / 1000), oid = t => { const m = o.admin('adminData').messages.find(m => m.title === t); return { row: m.row, id: m.id } };
+om('one'); om('short', { repeat: { every: 30, until: S() + 3600 } }); om('long', { repeat: { every: 30, until: S() + 5 * 86400 } }); om('test', { to: { kind: 'admin', list: ['C1'] } });
+assert.equal(olds(), 'test+,long+r,short+r,one+'); oc.t += 2 * 3600e3; assert.equal(olds(), 'test+,long+r,short-,one+');
+oc.t += 4 * 86400e3; assert.equal(olds(), 'test-,long+r,short-,one-');
+o.admin('adminEditMessage', { ...oid('one'), msg: { title: 'one', text: 'x', to: { kind: 'all' } } }); assert.equal(olds(), 'test-,long+r,short-,one-');     // saved without a change
+o.admin('adminEditMessage', { ...oid('one'), msg: { title: 'one', text: 'new text' } }); assert.equal(olds(), 'test-,long+r,short-,one+');
+o.admin('adminEditMessage', { ...oid('test'), msg: { title: 'test', text: 'x', to: { kind: 'all' } } }); assert.equal(olds('C2'), 'test+,long+r,short-,one+');   // checked by the admin first, sent to all days later
+o.admin('adminResendMessage', oid('short')); assert.equal(olds(), 'short+r,test+,long+r,one+');
+
 // ---- MAIN DATA sync
 const MH = ['BC_CODE', 'BC NAME', '', 'DISTRICT', 'BANK', '', 'Region', 'Category', 'New District'];
 const M = (id, nd = 'Guntur', bank = 'STATE BANK OF INDIA', name = id, mob = '9000000001') => [id, name, mob, 'OLD', bank, 'acc', 'REG 1 - X', 'RURAL', nd];

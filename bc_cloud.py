@@ -24,6 +24,7 @@ import updater as up
 import tools
 import auth
 import lockui
+import msgviews
 import notifystyles
 import kiosk
 import videomsg
@@ -949,9 +950,16 @@ class App(tk.Tk):
         self.fs_open = True
         up.log.info("message on screen: %s", ", ".join(str(m.get("id")) for m in fresh))
 
+        newest, t0 = [fresh[0].get("id")], time.time()
+        lockui.FS_STATE["how"] = None
+        msgviews.record(newest, "s", only_over="bo")
+        msgviews.record([m.get("id") for m in fresh[1:]], "b")
+
         def done():
             self.fs_open = False
-            up.log.info("message closed")
+            how, seconds = lockui.FS_STATE.get("how") or ("x", time.time() - t0)       # a video has its own window
+            msgviews.record(newest, how, seconds, only_over="s")
+            up.log.info("message closed (%s, %d s)", how, seconds)
             self.refresh_bell()
         if os.name == "nt" and videomsg.video_of(fresh[0]):
             lockui.mark(fresh, seen=True, popped=True)

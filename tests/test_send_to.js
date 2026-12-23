@@ -17,8 +17,8 @@ function server(agents, main) {
   const sheets = { Agents: new Sheet('Agents', agents), Messages: new Sheet('Messages', [['Date', 'Title', 'Message', 'Poster link', 'Show', 'Video link']]) };
   const cache = {}, props = { SECRET: 's' };
   const ctx = { console, Logger: { log() {} }, Session: { getScriptTimeZone: () => 'Asia/Kolkata' },
-    SpreadsheetApp: { openById: () => ({ getSheetByName: () => main }), getActive: () => ({ getSheetByName: n => sheets[n] || null, getSheets: () => Object.values(sheets) }) },
-    CacheService: { getScriptCache: () => ({ get: k => cache[k] ?? null, put: (k, v) => { cache[k] = v }, remove: k => { delete cache[k] }, removeAll: ks => ks.forEach(k => delete cache[k]), getAll: () => ({}) }) },
+    SpreadsheetApp: { openById: () => ({ getSheetByName: () => main }), getActive: () => ({ getSheetByName: n => sheets[n] || null, getSheets: () => Object.values(sheets), insertSheet: n => sheets[n] = new Sheet(n, [[]]) }) },
+    CacheService: { getScriptCache: () => ({ get: k => cache[k] ?? null, put: (k, v) => { cache[k] = v }, remove: k => { delete cache[k] }, removeAll: ks => ks.forEach(k => delete cache[k]), getAll: ks => Object.fromEntries(ks.filter(k => k in cache).map(k => [k, cache[k]])) }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = v } }) },
     ContentService: { MimeType: {}, createTextOutput: t => ({ setMimeType: () => t }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
@@ -54,6 +54,20 @@ const d = s.admin('adminData'); assert(d.sendTo && d.adminIds === 'RDTEST' && d.
 assert.equal(JSON.stringify(d.messages.find(m => m.title === 'reg').to), '{"kind":"region","list":["Vijayawada","X"]}');
 const p = server([H.slice(0, 11), A('C1').slice(0, 11)]);                                         // today's sheet: no District / Region
 p.admin('adminPostMessage', { msg: { title: 'd', text: 'x', to: { kind: 'district', list: ['Guntur'] } } }); assert.equal(p.sees('C1'), '');
+
+// ---- notification report
+const w = server([H, A('C1', 'Guntur', ''), A('C2', '', ''), A('C3', '', '')]), T = 1766500000;
+const poll = (id, views) => { delete w.cache.views_saved; return w.api({ action: 'messages', user_id: id, app_version: '25.9.19', views }) };
+w.admin('adminPostMessage', { msg: { title: 'one', text: 'x' } });
+const mid = w.admin('adminData').messages[0].id; assert.equal(mid, poll('C1', '').messages[0].id);     // the page and the PCs use the same ID
+poll('C1', `${mid}~x~2~${T},<b>~x~1~${T},aaaaaa~zz~1~1`); poll('C2', ''); poll('C3');
+assert.deepEqual(w.admin('adminViews').views, { C1: `${mid}~x~2~${T}`, C2: '' });                      // rubbish dropped; C3 is too old to report
+assert.equal(w.sheets.Agents.rows[1][9], '');                                                          // a poll never touches the Agents tab
+for (const k in w.cache) delete w.cache[k];
+poll('C1', `${mid}~s~0~${T + 9}`); assert.equal(w.admin('adminViews').views.C1, `${mid}~x~2~${T}`);     // a new PC shows it again: the answer stays
+poll('C1', `${mid}~x~30~${T + 60}`); w.ctx.doGet({ parameter: { action: 'uploadQueue' } });
+assert.equal(w.sheets['Notification views'].rows.find(r => r[0] === 'C1')[1], `${mid}~x~30~${T + 60}`);  // saved without the admin page
+assert.equal(w.admin('adminData').agents[0].liveVer, '25.9.19');
 
 // ---- MAIN DATA sync
 const MH = ['BC_CODE', 'BC NAME', '', 'DISTRICT', 'BANK', '', 'Region', 'Category', 'New District'];

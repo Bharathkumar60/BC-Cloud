@@ -235,13 +235,17 @@ function messages_() {
     var img = String(r[3] || '').trim(), mm = /\/d\/([A-Za-z0-9_-]{20,})|[?&]id=([A-Za-z0-9_-]{20,})/.exec(img);
     if (mm && img.indexOf('drive.google.com') >= 0) img = 'https://drive.google.com/uc?export=download&id=' + (mm[1] || mm[2]);
     var date = r[0] instanceof Date ? Utilities.formatDate(r[0], Session.getScriptTimeZone(), 'dd-MM-yyyy') : String(r[0] || '');
-    var id = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(r[0]) + '|' + r[1] + '|' + r[2] + '|' + r[3] + (r[5] ? '|' + r[5] : ''))).slice(0, 12);
-    var o = { id: id, date: date, title: String(r[1] || ''), text: String(r[2] || ''), image: img };
+    var o = { id: msgId_(r), date: date, title: String(r[1] || ''), text: String(r[2] || ''), image: img };
     if (String(r[5] || '').trim()) o.video = String(r[5]).trim();
     if (String(r[6] || '').trim()) o.to = String(r[6]).trim();       // never leaves the server: see messagesFor_
     out.push(o);
   });
   return out.reverse();          // newest (lowest in the sheet) first
+}
+
+/** A notification's ID, from its row in the Messages tab. An edit or a resend makes a new one: it is shown (and counted) again. */
+function msgId_(r) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(r[0]) + '|' + r[1] + '|' + r[2] + '|' + r[3] + (r[5] ? '|' + r[5] : ''))).slice(0, 12);
 }
 
 /** Admin notices for the quick poll; kept 60 s in the cache so hundreds of PCs do not read the sheet. */
@@ -309,7 +313,7 @@ function messagesFor_(userId, all) {
 }
 
 function doGet(e) {
-  if (e && e.parameter && e.parameter.action === 'uploadQueue') { syncMainIfDue_(); return out_({ ok: true, jobs: uploadQueue_() }); }   // for the GitHub poll
+  if (e && e.parameter && e.parameter.action === 'uploadQueue') { syncMainIfDue_(); saveViewsIfDue_(); return out_({ ok: true, jobs: uploadQueue_() }); }   // for the GitHub poll
   return out_({ ok: true, service: 'BC Cloud' });
 }
 
@@ -321,7 +325,8 @@ function doPost(e) {
   if (!/^[a-f0-9]{64}$/.test(mid)) return out_({ ok: false, message: 'Bad request' });
   if (b.action === 'messages') {                         // quick poll every 3 minutes, no lock, no sheet
     var uid = String(b.user_id || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 30);
-    if (uid) CacheService.getScriptCache().put('hb_' + uid, String(Date.now()) + '|' + String(b.app_version || '').slice(0, 20), 21600);
+    if (uid) CacheService.getScriptCache().put('hb_' + uid, String(Date.now()) + '|' + String(b.app_version || '').slice(0, 20) +
+                                                         (b.views === undefined ? '' : '|' + cleanViews_(b.views)), 21600);
     return out_({ ok: true, messages: messagesFor_(uid, cachedMessages_()) });
   }
   var lock = LockService.getScriptLock();
@@ -401,6 +406,61 @@ function doPost(e) {
     lock.releaseLock();
   }
 }
+
+// ------------------------------------------------------------------ notification report
+// Every quick poll of BC Cloud carries what happened to its last 15 notifications (msgviews.py), as
+// "id~code~seconds~time,…". The poll only puts that in the cache, next to the heartbeat: no lock and no sheet, so
+// logins do not wait. The 5-minute GitHub poll and the report itself copy it to the "Notification views" tab.
+function cleanViews_(s) {
+  return String(s || '').split(',').filter(function (x) { return /^[\w-]{6,24}~[a-z]~\d{1,4}~\d{9,11}$/.test(x); }).slice(-15).join(',');
+}
+
+function viewRank_(p) { return p[1] === 'l' ? 5 : p[1] === 'x' ? (+p[2] > 3 ? 5 : 4) : p[1] === 't' ? 3 : p[1] === 's' ? 2 : p[1] === 'b' ? 1 : 0; }
+
+/** Saved and new views of one CSP together: the stronger one stays (a new PC shows old notifications again). */
+function mergeViews_(old, now) {
+  var by = {};
+  (old + ',' + now).split(',').forEach(function (x) {
+    var p = x.split('~');
+    if (p.length === 4 && (!by[p[0]] || viewRank_(p) >= viewRank_(by[p[0]]))) by[p[0]] = p;
+  });
+  return Object.keys(by).map(function (k) { return by[k]; }).sort(function (x, y) { return x[3] - y[3]; }).slice(-60)
+               .map(function (p) { return p.join('~'); }).join(',');
+}
+
+/** {USER ID: views} of every BC Cloud that can report ('' = nothing yet). Saves what is new. */
+function views_() {
+  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName('Notification views'), all = {}, rows = [], changed = false;
+  if (sh && sh.getLastRow() > 1) rows = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues();
+  rows.forEach(function (r) { if (r[0]) all[String(r[0]).toUpperCase()] = String(r[1] || ''); });
+  var ag = agentsSheet_(), col = layout_(ag), n = ag.getLastRow() - col.header, cache = CacheService.getScriptCache();
+  var keys = n < 1 ? [] : ag.getRange(col.header + 1, col['User ID'], n, 1).getDisplayValues()
+    .map(function (r) { return 'hb_' + String(r[0]).trim().toUpperCase(); }).filter(function (k) { return k.length > 3; });
+  for (var c = 0; c < keys.length; c += 500) {
+    var got = cache.getAll(keys.slice(c, c + 500));
+    for (var k in got) {
+      var p = String(got[k]).split('|'), id = k.slice(3);
+      if (p.length < 3) continue;                            // an older BC Cloud: it cannot report
+      var m = mergeViews_(all[id] || '', cleanViews_(p[2]));
+      if (all[id] !== m) { all[id] = m; changed = true; }
+    }
+  }
+  if (changed) {
+    if (!sh) { sh = ss.insertSheet('Notification views'); sh.getRange(1, 1, 1, 2).setValues([['User ID', 'Views']]).setFontWeight('bold'); }
+    var ids = Object.keys(all);
+    sh.getRange(2, 1, ids.length, 2).setNumberFormat('@').setValues(ids.map(function (i) { return [i, all[i]]; }));
+  }
+  return all;
+}
+
+function saveViewsIfDue_() {
+  var c = CacheService.getScriptCache();
+  if (c.get('views_saved')) return;
+  c.put('views_saved', '1', 540);
+  try { views_(); } catch (e) { Logger.log('views: ' + e); }
+}
+
+function adminViews(t) { needAdmin_(t); return { views: views_() }; }
 
 var ACTIVITY_HEADERS = ['Time', 'User ID', 'Name', 'PC Name', 'Event', 'Item', 'Version', 'Result', 'Rating', 'Details'];
 
@@ -784,11 +844,12 @@ function adminData(t) {
   }
   var msgs = [], m = SpreadsheetApp.getActive().getSheetByName('Messages');
   if (m && m.getLastRow() > 1) {
+    var raw = m.getRange(2, 1, m.getLastRow() - 1, 7).getValues();
     m.getRange(2, 1, m.getLastRow() - 1, 7).getDisplayValues().forEach(function (r, i) {
-      msgs.push({ row: i + 2, date: r[0], title: r[1], text: r[2], poster: r[3], show: String(r[4]).toUpperCase() === 'YES', video: r[5], to: parseTo_(r[6]) });
+      msgs.push({ row: i + 2, id: msgId_(raw[i]), ts: raw[i][0] instanceof Date ? raw[i][0].getTime() : 0, date: r[0], title: r[1], text: r[2], poster: r[3], show: String(r[4]).toUpperCase() === 'YES', video: r[5], to: parseTo_(r[6]) });
     });
   }
-  return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true, softwareUpload: true, softPinSet: softPinSet_(), sendTo: true, mainData: mainStatus_(),
+  return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true, softwareUpload: true, softPinSet: softPinSet_(), sendTo: true, views: true, mainData: mainStatus_(),
            adminIds: String(props_().getProperty('ADMIN_IDS') || '1A6813') };
 }
 
@@ -1193,6 +1254,7 @@ function adminApi_(b) {
       case 'adminResendMessage': return { ok: true, data: adminResendMessage(b.token, b.row) };
       case 'adminDeleteMessage': return { ok: true, data: adminDeleteMessage(b.token, b.row) };
       case 'adminSyncMain': return { ok: true, data: adminSyncMain(b.token, b.force) };
+      case 'adminViews': return { ok: true, data: adminViews(b.token) };
       case 'adminReport': return { ok: true, data: adminReport(b.token) };
       case 'adminUploadPoster': return { ok: true, data: adminUploadPoster(b.token, b.data) };
       case 'adminChangePass': return { ok: true, token: adminChangePass(b.token, b.old_pass, b.new_pass) };

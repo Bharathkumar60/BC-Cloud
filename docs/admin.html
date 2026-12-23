@@ -152,9 +152,7 @@ button.redo{background:#fff;color:var(--red);border:1px solid #f3c2c6}button.red
 #dlg .box{background:#fff;border-radius:16px;padding:24px;max-width:400px;width:100%}
 #dlg .box p{margin:8px 0 20px}#dlg .row{display:flex;gap:10px;justify-content:flex-end}
 .loading{padding:40px;text-align:center;color:var(--muted)}
-#stats{grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}#stats .stat{flex-direction:column;align-items:flex-start;gap:8px;padding:12px 14px}#stats .stat i{width:32px;height:32px;font-size:16px;border-radius:9px}#stats .stat b{font-size:22px}#stats .stat span{font-size:12px;line-height:1.3}
-@media(max-width:1180px){#stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:980px){.two{grid-template-columns:1fr}#stats,.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:980px){.two{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){#app{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px}
 aside .tag,aside .bottom span{display:none}aside img{height:30px}nav{display:flex;width:100%;overflow-x:auto;gap:4px}nav button{width:auto;white-space:nowrap;flex:none}
 aside .bottom{margin:0 0 0 auto;border:0;padding:0}aside .bottom button{margin:0;width:auto}main{padding:18px 14px}.grid2{grid-template-columns:1fr}
@@ -193,16 +191,17 @@ main section>.top{margin:0 -32px 24px;padding:18px 32px;min-height:78px;align-it
 .pill.none{background:#EEF1F6;color:#4A5568}.rl{display:flex;flex-wrap:wrap;gap:4px 14px;padding:9px 16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}.rl b{color:var(--ink)}#nrs .stat{cursor:pointer}
 .rp{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end}.rp>div[hidden]{display:none}.rp span{display:flex;gap:8px}.rp select,.rp input{height:42px}.rp select{width:auto;min-width:0}.rp #rpe{width:176px}.rp #rpl{width:136px}.rp #tmu{width:112px}.rp #tmn{width:76px}.rp #rpu{width:auto}
 /* numbers */
-.stats,#stats{gap:12px}.stat,#stats .stat{flex-direction:column;align-items:stretch;gap:8px;border-radius:8px;padding:14px 16px;border-color:var(--line)}
+.stats{gap:12px}.stat{flex-direction:column;align-items:stretch;gap:8px;border-radius:8px;padding:14px 16px;border-color:var(--line)}
 .stat:hover{border-color:#93A5BF}.stat.on{border-color:var(--blue);box-shadow:inset 0 -3px 0 var(--blue)}#rstats .stat{cursor:default}#rstats .stat:hover{border-color:var(--line)}
-.stat .h{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;color:var(--muted)}.stat b,#stats .stat b{margin-top:auto;font-size:26px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
-.stat span,#stats .stat span{font-size:12.5px;line-height:1.35;color:var(--muted)}
+.stat .h{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;color:var(--muted)}.stat b{margin-top:auto;font-size:26px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.stat span{font-size:12.5px;line-height:1.35;color:var(--muted)}
 /* tables */
 .scroll{border-radius:6px}table{font-size:13.5px;font-variant-numeric:tabular-nums}th{background:#F1F4F8;color:#3D4A60;font-size:12.5px;padding:10px 12px}td{padding:9px 12px;border-bottom-color:#E8ECF2}tr:hover td{background:#F7F9FC}.card td .muted{margin:0}
 .pill{border-radius:4px;padding:2px 8px;font-weight:500}.pill.wait{color:var(--orange)}.live{background:var(--green);box-shadow:none;width:8px;height:8px}
 details.am summary{border-color:#C5CEDA;border-radius:5px}.npw{border:1px solid #C5CEDA;border-radius:5px;background:#F7F9FC}
 /* notification form */
-.bks{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}@media(max-width:760px){.bks{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}}.bks button{display:grid;gap:2px;text-align:left;padding:11px 14px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;font-weight:500}.bks button:hover{background:#F1F4F8}.bks b{font-size:22px;line-height:1.2}.bks span{font-size:13.5px;font-weight:600}.bks small{color:var(--muted);font-size:12px;font-weight:400}.bks button[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);background:#F1F6FD}
+#bkc .scroll{min-height:0;max-height:none}.bt8 tbody tr:hover th{background:none}.bt8 th,.bt8 td{text-align:right;white-space:nowrap}.bt8 th:first-child{text-align:left}.bt8 tbody th,.bt8 tbody td{border-bottom:1px solid var(--line)}.bt8 tbody th{font-weight:600;color:var(--ink);background:none}.bt8 td{padding:5px 6px}.bt8 td button{min-width:52px;padding:7px 10px;text-align:right;background:none;color:var(--ink);border:1px solid transparent;border-radius:6px;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}.bt8 td button:hover{background:#EAF1FB}.bt8 td button[aria-pressed=true]{background:#EAF1FB;border-color:var(--blue);color:var(--blue)}.bt8 .tot th,.bt8 .tot td{border-top:2px solid #B9C5D6;background:#F7F9FC}
+.run:not(:empty){display:grid;gap:8px;margin-top:12px}.run>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;border:1px solid var(--line);border-left:3px solid var(--green);border-radius:6px;padding:10px 14px}.run .tx{flex:1 1 260px;min-width:0}.run b{display:block;overflow-wrap:anywhere}.run .bt{display:flex;gap:8px}
 .seg{gap:0;border:1px solid #C5CEDA;border-radius:6px;overflow:hidden;width:max-content;max-width:100%}.seg button{border:0;border-radius:0;padding:9px 15px;font-size:13.5px;font-weight:500;box-shadow:1px 0 0 #D9DFE8,0 1px 0 #D9DFE8}
 .seg button:hover{background:#F1F4F8}.seg button[aria-pressed=true]{background:var(--blue);color:#fff}.seg button:focus-visible{outline-offset:-3px;outline-color:#7FA6DC}
 .pick{border-color:var(--line);border-radius:6px;background:#F7F9FC;padding:12px}
@@ -216,11 +215,11 @@ details.am summary{border-color:#C5CEDA;border-radius:5px}.npw{border:1px solid 
 main #send{min-width:180px;padding:12px 24px}
 .mcard{border-radius:8px}.mcard.off{opacity:.7}.mcard .mf{background:#F7F9FC;border-top-color:var(--line)}.msg .dot{background:var(--green);width:8px;height:8px}
 .result{border-radius:6px;border-color:#C4E0D1}.editing{border-radius:6px}#dlg .box,#ed .box{border-radius:8px;box-shadow:0 12px 40px #0b1b3340}#toast{border-radius:6px}
-@media(min-width:1181px) and (max-width:1420px){#stats .stat{padding:12px}}
 @media(max-width:760px){#app{grid-template-columns:1fr;grid-template-rows:auto 1fr}aside{padding:10px 14px 0}aside img{height:28px;margin:0}aside .bottom{padding:0}aside .bottom button{padding:6px 12px;font-size:13px}nav{order:3;margin:8px -14px 0;width:calc(100% + 28px)}
 nav button,nav button:hover{border-left:0;border-bottom:3px solid transparent;padding:10px 14px}nav button.on,nav button.on:hover{border-bottom-color:#fff}
 main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-height:0}.card{padding:16px}.preview{position:static;padding:16px}.seg{width:100%}.seg button{flex:1 1 auto}main #send{width:100%}input,textarea,select{font-size:16px}
 #rtb td:nth-child(3)::before{content:"PC: ";color:var(--muted)}#rtb td:nth-child(4)::before{content:"Opened: ";color:var(--muted)}#rtb td:nth-child(5)::before{content:"Installed: ";color:var(--muted)}#rtb td:nth-child(6)::before{content:"Failed: ";color:var(--muted)}#rtb td:nth-child(7)::before{content:"Uninstalled: ";color:var(--muted)}#rtb td:nth-child(9)::before{content:"Last used: ";color:var(--muted)}}
+@media(max-width:760px){#bkc table.bt8{display:table;min-width:560px}#bkc .bt8 thead{display:table-header-group}#bkc .bt8 tbody{display:table-row-group}#bkc .bt8 tr{display:table-row}#bkc .bt8 th,#bkc .bt8 td{display:table-cell;width:auto;padding:4px 5px}#bkc .bt8 td::before{content:none}#bkc .bt8 th:first-child{position:sticky;left:0;z-index:1;background:#fff;padding-left:10px;border-right:1px solid var(--line)}#bkc .bt8 thead th:first-child{background:#F1F4F8;z-index:3}.bt8 td button{min-width:40px;padding:7px 5px;font-size:15px}}
 </style>
 </head>
 <body>
@@ -271,8 +270,9 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
   <main>
     <section data-p="home">
       <div class="top"><div><h1>Dashboard</h1><div class="muted" id="today"></div></div><button class="ghost" id="refresh">Refresh</button></div>
-      <div class="stats" id="stats"></div>
-      <div class="card" id="bkc" style="margin-bottom:22px"><h2>Bank wise</h2><p class="muted">From the Bank column of your agent list. Press a bank to see its CSPs below.</p><div id="bks" class="bks"></div></div>
+      <div class="card" id="bkc" style="margin-bottom:22px"><h2>Bank wise</h2><p class="muted">Press a number to see those CSPs below.</p>
+        <div class="scroll"><table class="bt8"><thead><tr><th>Bank</th><th>Total CSPs</th><th>Installed</th><th>Updated</th><th>Old version</th><th>Pending</th><th>Blocked</th><th>Online now</th></tr></thead><tbody id="bks"></tbody></table></div>
+        <p class="muted" id="bkn" style="margin:10px 0 0;font-size:12.5px"></p></div>
       <div class="card" id="grp" style="margin-bottom:22px">
         <div class="top" style="margin:0 0 12px"><div><h2 id="gt">Agents</h2><div class="muted" id="gc"></div></div>
           <input id="gq" name="search-gq" autocomplete="off" placeholder="Search name, User ID, mobile or PC" style="max-width:320px"></div>
@@ -287,6 +287,7 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
 
     <section data-p="notify" hidden>
       <div class="top"><div><h1>Notifications</h1><div class="muted">Reaches the agents' BC Cloud within minutes, as a pop-up and under the bell.</div></div></div>
+      <div class="card" id="runc" hidden style="margin-bottom:22px"><h2 id="runh">Running now</h2><p class="muted" id="runp"></p><div id="run" class="run"></div></div>
       <div class="two">
         <div class="card">
           <h2 id="ctitle">New notification</h2><p class="muted">Text, a poster, a video, or all.</p>
@@ -506,12 +507,12 @@ const istDay=t=>new Date(t+IST).toISOString().slice(0,10);
 function isToday(t){return !!t&&istDay(t)===istDay(Date.now())}
 function fmtT(t){if(!t)return '-';const d=new Date(t+IST),h=d.getUTCHours();const p=n=>String(n).padStart(2,'0');
   return `${p(d.getUTCDate())}-${p(d.getUTCMonth()+1)}-${d.getUTCFullYear()}, ${(h%12)||12}:${p(d.getUTCMinutes())} ${h<12?'AM':'PM'}`}
-let G='today',GH={};
+let G='all',GH={};
 const TEST_IDS=['1A6813','RDTEST'];          // admin's own test logins: not counted as new users
 const isNew=a=>a.pc&&!TEST_IDS.includes(String(a.id).toUpperCase());
 // agents see 1.0.0 etc.; the number BC Cloud reports is its build (25.x)
 function dv(v){if(!v)return '-';if(v===GH.latest&&GH.display)return 'v'+GH.display;return parseInt(v)>=25?'build '+v:'v'+v}
-const GT={all:'All agents',pc:'Logged in on a PC',today:'Online today',blocked:'Blocked agents',latest:'Updated to the latest version',old:'Still on an old version',dl:'Downloads per BC Cloud version',new:'New users: first login on a PC',place:'Agents on a PC by place'};
+const GT={all:'All CSPs',pc:'Installed: logged in on a PC',notpc:'Pending: not logged in on any PC yet',live:'Online now',today:'Online today',blocked:'Blocked agents',latest:'Updated to the latest version',old:'Still on an old version',dl:'Downloads per BC Cloud version',new:'New users: first login on a PC',place:'Agents on a PC by place'};
 // newest BC Cloud in the update list, read again on every refresh (the page may stay open across releases)
 // ---------------------------------------------------------------- software upload (admin page -> Google Drive -> GitHub)
 const TESTERS='1A6813';let SM=null;
@@ -591,13 +592,17 @@ const bankOpts=more=>[...new Set(BANKS.concat(D.adminBank&&isMain()?'ADMIN':[],m
 [['ab','abh'],['eb','ebh']].forEach(([s,h])=>{$(h).textContent=ADMH;$(s).addEventListener('change',()=>{$(h).hidden=$(s).value!=='ADMIN'})});
 let BK=null;const inBank=a=>BK===null||bankOf(a)===BK;       // the bank chosen on the Dashboard; null = all
 function bankList(){const n={};D.agents.forEach(a=>{const b=bankOf(a);n[b]=(n[b]||0)+1});const r=b=>b===''?99:b==='ADMIN'?98:(BANKS.indexOf(b)+1||50);return Object.keys(n).sort((x,y)=>r(x)-r(y)||(x<y?-1:1)).map(b=>[b,n[b]])}
-function drawBanks(){const L=bankList(),A=D.agents,nb=bankOpts();if($('ab')._h!==nb){const v=$('ab').value;$('ab')._h=nb;$('ab').innerHTML=nb;$('ab').value=v}
-  if(BK!==null&&!L.some(x=>x[0]===BK))BK=null;
-  const card=(k,t,X)=>`<button type="button" data-b="${esc(k)}" aria-pressed="${k==='*'?BK===null:BK===k}"><b>${X.length}</b><span>${esc(t)}</span><small>${X.filter(a=>a.pc).length} on a PC${(n=>n?` · ${n} blocked`:'')(X.filter(a=>/blocked/i.test(a.status)).length)}</small></button>`;
-  $('bks').innerHTML=card('*','All banks',A)+L.map(([b])=>card(b,bankName(b),A.filter(a=>bankOf(a)===b))).join('');
+// one row for each bank and a Total. The phone app counts the same way: Total = Installed + Pending, Installed = Updated +
+// Old version; blocked CSPs are also in the other columns
+const COLS=[['all',()=>true],['pc',a=>a.pc],['latest',a=>a.pc&&a.ver===GH.latest],['old',a=>a.pc&&a.ver!==GH.latest],['notpc',a=>!a.pc],['blocked',a=>/blocked/i.test(a.status)],['live',a=>isLive(a)]],IN=Object.fromEntries(COLS);
+function drawBanks(){const L=bankList(),nb=bankOpts();if($('ab')._h!==nb){const v=$('ab').value;$('ab')._h=nb;$('ab').innerHTML=nb;$('ab').value=v}
+  if(BK!==null&&!BANKS.includes(BK)&&!L.some(x=>x[0]===BK))BK=null;
+  const row=(k,t,A)=>`<tr${k==='*'?' class="tot"':''}><th scope="row">${esc(t)}</th>${COLS.map(([g,f])=>`<td><button type="button" data-b="${esc(k)}" data-n="${g}" aria-label="${esc(t+', '+GT[g])}" aria-pressed="${G===g&&(k==='*'?BK===null:BK===k)}">${!GH.latest&&(g==='latest'||g==='old')?'…':A.filter(f).length}</button></td>`).join('')}</tr>`;
+  $('bks').innerHTML=[...new Set(BANKS.concat(L.map(x=>x[0])))].map(b=>row(b,bankName(b),D.agents.filter(a=>bankOf(a)===b))).join('')+row('*','Total',D.agents);
+  $('bkn').textContent=`Installed: logged in on a PC. Updated: on the newest version${GH.latest?' '+dv(GH.latest):''}. Pending: not logged in on any PC yet.`;
   const v=$('fb').value,h='<option value="*">All banks</option>'+L.map(([b,n])=>`<option value="${esc(b)}">${esc(bankName(b))} (${n})</option>`).join('');
   if($('fb')._h!==h){$('fb')._h=$('fb').innerHTML=h;$('fb').value=[...$('fb').options].some(o=>o.value===v)?v:'*'}}   // left alone while it is open
-$('bks').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;BK=b.dataset.b==='*'?null:b.dataset.b;drawBanks();G='all';document.querySelectorAll('#stats .stat').forEach(x=>x.classList.toggle('on',x.dataset.g===G));$('gq').value='';drawGroup()});
+$('bks').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;BK=b.dataset.b==='*'?null:b.dataset.b;G=b.dataset.n;$('gq').value='';drawBanks();drawGroup()});
 const AH='<tr><th>User ID</th><th>Name</th><th>Bank</th><th>Mobile</th><th>Status</th><th>PC</th><th>Last seen</th><th>Version</th></tr>';
 function drawGroup(){const q=$('gq').value.trim().toLowerCase();$('gq').style.display=G==='dl'?'none':'';
   $('gt').textContent=GT[G]+(BK===null?'':' · '+bankName(BK));
@@ -616,30 +621,23 @@ function drawGroup(){const q=$('gq').value.trim().toLowerCase();$('gq').style.di
     $('gth').innerHTML='<tr><th>User ID</th><th>Name</th><th>Mobile</th><th>PC</th><th>First login</th><th>Version</th></tr>';
     $('gc').textContent=`${total} agents started using BC Cloud on a PC (test IDs ${TEST_IDS.join(', ')} not counted). First-login dates are recorded from 22 Dec 2026.`;
     $('gtb').innerHTML=L.slice(0,200).map(a=>`<tr><td class="id">${esc(a.id)}</td><td>${esc(a.name)}</td><td>${esc(a.mobile||'-')}</td><td>${esc(a.pc)}</td><td>${esc(firstAt(a)?fmtT(firstAt(a)):(a.first||'before 22 Dec'))}</td><td>${esc(dv(a.ver))}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">No new users yet.</td></tr>';return}
-  let L=D.agents.filter(inBank).filter(a=>G==='all'||(G==='pc'&&a.pc)||(G==='today'&&isToday(seenAt(a)))||(G==='blocked'&&/blocked/i.test(a.status))||
-    (G==='latest'&&a.pc&&a.ver===lv)||(G==='old'&&a.pc&&a.ver!==lv));
+  let L=D.agents.filter(inBank).filter(IN[G]);
   const total=L.length;
   if(q)L=L.filter(a=>(a.id+' '+a.name+' '+a.mobile+' '+a.pc+' '+a.csp+' '+(a.place||'')).toLowerCase().includes(q));
   L.sort((a,b)=>seenAt(b)-seenAt(a)||String(a.name).localeCompare(String(b.name)));
   $('gth').innerHTML=AH;
-  $('gc').textContent=`${total} agents`+(q?` · ${L.length} match`:'')+(L.length>200?' · showing first 200, search to find others':'');
-  $('gtb').innerHTML=L.slice(0,200).map(a=>{const bl=/blocked/i.test(a.status);
+  $('gc').textContent=`${total} agents`+(q?` · ${L.length} match`:'')+(L.length>600?' · showing first 600, search to find others':'');
+  $('gtb').innerHTML=L.slice(0,600).map(a=>{const bl=/blocked/i.test(a.status);
     return `<tr><td class="id">${esc(a.id)}</td><td>${esc(a.name)}</td><td>${bankCell(a)}</td><td>${esc(a.mobile||'-')}</td>
     <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span></td><td>${esc(a.pc||'-')}</td>
     <td>${seenCell(a)}</td><td class="nm">${a.ver?esc(dv(a.ver)):'-'}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">No agents in this group.</td></tr>';
 }
-$('stats').addEventListener('click',ev=>{const c=ev.target.closest('.stat');if(!c)return;G=c.dataset.g;
-  document.querySelectorAll('#stats .stat').forEach(x=>x.classList.toggle('on',x===c));$('gq').value='';drawGroup()});
 // a search box only takes what the admin types in it, never what the browser fills in
 document.addEventListener('input',e=>{if(/^(gq|q|rq|nrq)$/.test(e.target.id)&&document.activeElement!==e.target)e.target.value=''},true);
 $('gq').addEventListener('input',drawGroup);
 function drawAll(){
-  const A=D.agents,blocked=A.filter(a=>/blocked/i.test(a.status)).length,onpc=A.filter(a=>a.pc).length,today=A.filter(a=>isToday(seenAt(a))).length;
+  const A=D.agents;
   $('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  const lv=GH.latest,onLatest=A.filter(a=>a.pc&&lv&&a.ver===lv).length,old=A.filter(a=>a.pc&&lv&&a.ver!==lv).length;
-  $('stats').innerHTML=[['all','users',A.length,'Total agents'],['pc','pc',onpc,'Logged in on a PC'],['today','clock',today,`Online today (${A.filter(isLive).length} now)`],['blocked','block',blocked,'Blocked'],
-    ['new','plus',A.filter(isNew).length,'New users'],['latest','check',lv?onLatest:'…',lv?`Updated to ${dv(lv)}`:'Updated'],['old','warn',lv?old:'…','On an old version']]
-    .map(([k,i,n,l])=>stat(i,n,l,` data-g="${k}" title="Show these agents below"`,G===k?' on':'')).join('');
   drawBanks();drawGroup();
   const rec=A.filter(a=>seenAt(a)).sort((a,b)=>seenAt(b)-seenAt(a)).slice(0,6);
   $('recent').className='';$('recent').innerHTML=rec.length?rec.map(a=>`<div class="msg"><div class="dot"></div><div class="tx"><b>${esc(a.name||a.id)}</b>${isLive(a)?' <span class="pill ok">Online now</span>':''}<p>${esc(a.id)} · ${esc(a.pc||'-')} · ${esc(dv(a.ver))} · ${esc(fmtT(seenAt(a)))}</p></div></div>`).join(''):'<p class="muted">No agent has logged in yet.</p>';
@@ -797,7 +795,7 @@ function loadViews(){if(!D.views)return;return call('adminViews').then(d=>{V={};
 function repOf(m){const L=new Set(((m.to||{}).list||[]).map(up)),k=(m.to||{}).kind||'all';
   return D.agents.filter(a=>k==='all'||k!=='none'&&L.has(up(isGrp(k)?a[k]:a.id))).map(a=>{const w=V[up(a.id)],v=w&&w[m.id];
     const[g,t]=v&&v.c!=='o'&&v.c!=='b'?(v.c==='l'?['seen','Read under the bell']:v.c==='x'?(v.s>3?['seen',`Closed after ${v.s} seconds`]:['skip',v.s<1?'Closed at once':`Closed after ${v.s} second${v.s>1?'s':''}`]):v.c==='t'?['auto',`Closed by itself after ${v.s} seconds`]:['auto','Came on the screen']):
-      /blocked/i.test(a.status)?['never','Blocked']:!a.pc?['never','Never logged in']:v&&v.c==='b'?['no','Only under the bell: a newer one was shown']:m.ts&&seenAt(a)<m.ts?['off','PC not on since then']:!w||v?['old',v?'Shown before its BC Cloud could report':'BC Cloud not updated yet']:['no','Not shown yet'];
+      /blocked/i.test(a.status)?['never','Blocked']:!a.pc?['never','Never logged in']:v&&v.c==='b'?['no','Only under the bell: a newer one was shown, or the PC was off for long']:m.ts&&seenAt(a)<m.ts?['off','PC not on since then']:!w||v?['old',v?'Shown before its BC Cloud could report':'BC Cloud not updated yet']:['no','Not shown yet'];
     return{a,g,t,at:v&&v.c!=='o'?v.t:0}})}
 function repCount(R){const c={sent:R.length};NK.slice(1).forEach(k=>c[k[0]]=0);R.forEach(x=>c[x.g]++);return c}
 function repLine(m){if(!V||!m.id)return '';const c=repCount(repOf(m));return `<div class="rl"><span><b>${c.seen}</b> seen</span><span><b>${c.skip}</b> skipped</span><span><b>${c.auto}</b> closed by itself</span><span><b>${c.no}</b> not seen</span></div>`}
@@ -815,19 +813,25 @@ $('nrs').addEventListener('click',e=>{const c=e.target.closest('.stat');if(c){NR
 $('nrm').onchange=()=>{NR.id=$('nrm').value;drawRep()};$('nrq').addEventListener('input',drawRep);
 $('nrr').onclick=()=>{$('nrr').disabled=true;Promise.all([load(),loadViews()]).then(()=>toast('Updated')).finally(()=>{$('nrr').disabled=false})};
 $('nrx').onclick=()=>navigator.clipboard.writeText((NR.L||[]).map(x=>[x.a.id,x.a.name,x.a.mobile,x.t].join('\t')).join('\n')).then(()=>toast('Copied: paste it in Excel or WhatsApp')).catch(()=>toast('Could not copy'));
-function drawMsgs(){const l=$('ml'),f=$('mf').value;l.className='';
+// repeating notifications that still come on the CSPs' screens, soonest end first
+function drawRun(){const c=$('runc');c.hidden=!D.repeat;if(!D.repeat)return;const L=D.messages.filter(repeats).sort((x,y)=>x.repeat.until-y.repeat.until);
+  $('runh').textContent=`Running now (${L.length})`;
+  $('runp').textContent=L.length?(L.length>1?'They come one at a time on each PC, never together. ':'')+'Stop repeat or Hide reaches the PCs within a few minutes.':'No notification is repeating now.';
+  $('run').innerHTML=L.map(m=>`<div data-i="${D.messages.indexOf(m)}"><div class="tx"><b>${esc(m.title||m.text||'(no title)')}</b><span class="muted">${esc(STY[m.style][0])} · every ${esc(hm(m.repeat.every))} · ends ${esc(fmtT(m.repeat.until*1000))} · To: ${esc(toText(m.to))}</span></div>
+    <div class="bt"><button class="sm ghost" data-m="edit">Edit</button><button class="sm ghost" data-m="show">Hide</button><button class="sm red" data-m="stop">Stop repeat</button></div></div>`).join('')}
+function drawMsgs(){drawRun();const l=$('ml'),f=$('mf').value;l.className='';
   const on=D.messages.filter(m=>m.show).length;$('mcount').textContent=`${D.messages.length} sent · ${on} showing to agents`;
   const L=D.messages.filter(m=>!f||(f==='on'?m.show:!m.show));
   if(!L.length){l.innerHTML='<p class="muted">No notifications here.</p>';return}
   l.innerHTML='<div class="mgrid">'+L.map(m=>{const i=D.messages.indexOf(m),src=posterSrc(m.poster);
     return `<div class="mcard ${m.show?'':'off'}">${src?`<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">`:''}
-    <div class="mb"><span class="pill ${m.show?'ok':'wait'}">${m.show?'Showing':'Hidden'}</span> <span class="muted">${esc(m.date)}${MARK[m.style]?' · '+STY[m.style][0]:''}</span>
+    <div class="mb"><span class="pill ${m.show?'ok':'wait'}">${repeats(m)?'Running':m.show?'Showing':'Hidden'}</span> <span class="muted">${esc(m.date)}${MARK[m.style]?' · '+STY[m.style][0]:''}</span>
     <b>${(m.video||isYT(m.poster))?'Video: ':''}${esc(m.title||'(no title)')}</b>${m.text?`<p>${esc(m.text)}</p>`:''}${D.sendTo?`<p class="muted">To: ${esc(toText(m.to))}</p>`:''}${/^(top|bottom)$/.test(m.style)&&m.secs?`<p class="muted">Stays ${esc(secText(m.secs))}</p>`:''}${repeats(m)?`<p class="muted">Repeats ${esc(repText(m.repeat))}</p>`:''}</div>
     ${repLine(m)}<div class="mf" data-i="${i}">${V&&m.id?`<button class="sm" data-m="rep">Report</button>`:''}<button class="sm ghost" data-m="edit">Edit</button>
     <button class="sm ${m.show?'ghost':'green'}" data-m="show">${m.show?'Hide':'Show again'}</button>
     ${repeats(m)?'<button class="sm ghost" data-m="stop">Stop repeat</button>':''}<button class="sm green" data-m="resend">Resend</button>
     <button class="sm redo" data-m="del">Delete</button></div></div>`}).join('')+'</div>'}
-$('ml').addEventListener('click',async ev=>{const b=ev.target.closest('button[data-m]');if(!b)return;const m=D.messages[+b.closest('[data-i]').dataset.i];
+['ml','run'].forEach(id=>$(id).addEventListener('click',async ev=>{const b=ev.target.closest('button[data-m]');if(!b)return;const m=D.messages[+b.closest('[data-i]').dataset.i];
   if(b.dataset.m==='rep'){NR.id=m.id;NR.k='sent';show('nrep');return}
   if(b.dataset.m==='edit'){if(($('mt').value.trim()||$('mx').value.trim())&&!(editRow&&editMid===m.id)&&!await ask('Open this one to edit?','What you typed above and did not send will be lost.','Open'))return;return setEdit(m)}
   if(b.dataset.m==='stop'){b.disabled=true;return call('adminEditMessage',{row:m.row,id:m.id,msg:{title:m.title+(MARK[m.style]||''),text:m.text,poster:m.poster,video:m.video,repeat:null}}).then(()=>{toast('It will not repeat any more');load()}).catch(()=>{b.disabled=false})}
@@ -835,7 +839,7 @@ $('ml').addEventListener('click',async ev=>{const b=ev.target.closest('button[da
     b.disabled=true;return call('adminResendMessage',{row:m.row,id:m.id}).then(()=>{toast('Sent again');load()}).catch(()=>{b.disabled=false})}
   if(b.dataset.m==='del'){if(!await ask('Delete this notification?','It is removed from every agent\'s bell. This cannot be undone.','Delete',1))return;
     b.disabled=true;return call('adminDeleteMessage',{row:m.row,id:m.id}).then(()=>{toast('Deleted');load()}).catch(()=>{b.disabled=false})}
-  b.disabled=true;call('adminShowMessage',{row:m.row,id:m.id,show:!m.show}).then(()=>{toast(m.show?'Hidden from agents':'Showing again');load()}).catch(()=>{b.disabled=false})});
+  b.disabled=true;call('adminShowMessage',{row:m.row,id:m.id,show:!m.show}).then(()=>{toast(m.show?'Hidden from agents':'Showing again');load()}).catch(()=>{b.disabled=false})}));
 
 // Login message for WhatsApp, in RD's words. *...* is bold in WhatsApp. The User ID and password stay without marks,
 // because copying a message copies the marks too and the login would fail.

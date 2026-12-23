@@ -1218,7 +1218,7 @@ class App(tk.Tk):
         self.after(30000, self._kiosk_tick)
 
     def open_link(self, url: str, normal: bool = False) -> None:
-        """Quick links. SBI Kiosk opens only when PeriServices and the RD service run (kioskgate.py), and in the locked
+        """Quick links. SBI Kiosk opens only when this PC has all it must have (kioskgate.py), and in the locked
         kiosk window when this agent has it (not with normal=True)."""
         if url.startswith(SBI_KIOSKS):
             self.gate.open(lambda started: self.events.put(("call", self._open_page, url, normal, started)))

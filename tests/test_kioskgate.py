@@ -13,10 +13,13 @@ import updater as up  # noqa: E402
 
 FP = {"required": False, "group": "Fingerprint device"}
 PKGS = up.parse_manifest({"packages": [
+    {"id": "ch341", "name": "GPS Driver", "url": "https://x/g.zip", "detect_driver_inf": "ch341ser.inf"},
     {"id": "periservices", "name": "SBI PeriServices", "url": "https://x/p.msi"},
     {"id": "l1rd", "name": "Morpho", "brand": "Morpho", "url": "https://x/m.exe", **FP},
+    {"id": "morphoagent", "name": "MorphoAgent", "brand": "Morpho", "url": "https://x/b.exe", **FP},
     {"id": "mantra-l1rd", "name": "Mantra", "brand": "Mantra", "url": "https://x/a.exe", **FP}]}, "x").packages
-PERI, MORPHO, MANTRA = "PinpadService", "Idemia_L1RD_Service", "MantraMFS110AVDM"
+PERI, MORPHO, MANTRA, AGENT = "PinpadService", "Idemia_L1RD_Service", "MantraMFS110AVDM", "MORPHO_Agent_Service"
+MORPHO_IDS = {"l1rd", "morphoagent"}
 
 
 class Win:
@@ -27,32 +30,41 @@ class Win:
         return self.states.get(name, 0)
 
 
-def look(chosen=None, asked=True, installed=(), rd=None, pkgs=PKGS, **states):
-    rd = [n for n in states if n != PERI] if rd is None else rd
+def look(chosen=None, installed=("ch341",), pkgs=PKGS, **states):
+    rd = [n for n in states if n not in (PERI, AGENT)]
     return [(n.state, [p.id for p in n.pkgs], n.services) for n in
-            kg.needs(pkgs, chosen, asked, lambda p: p.id in installed, Win(**states), rd)]
+            kg.needs(pkgs, chosen, lambda p: p.id in installed, Win(**states), rd)]
+
+
+ASK = ("ask", [], [])
 
 
 class Needs(unittest.TestCase):
     def test_nothing_installed(self):
-        self.assertEqual(look({"l1rd"}), [("missing", ["periservices"], []), ("missing", ["l1rd"], [])])
+        self.assertEqual(look(MORPHO_IDS, installed=()), [("missing", [i], []) for i in
+                                                          ("ch341", "periservices", "l1rd", "morphoagent")])
 
     def test_all_running(self):
-        self.assertEqual(look({"l1rd"}, **{PERI: sw.RUNNING, MORPHO: sw.RUNNING}), [])
+        self.assertEqual(look(MORPHO_IDS, **{PERI: sw.RUNNING, MORPHO: sw.RUNNING, AGENT: sw.RUNNING}), [])
+        self.assertEqual(look({"mantra-l1rd"}, **{PERI: sw.RUNNING, MANTRA: sw.RUNNING}), [])
+
+    def test_gps_driver_is_a_must(self):
+        self.assertEqual(look({"mantra-l1rd"}, installed=(), **{PERI: sw.RUNNING, MANTRA: sw.RUNNING}),
+                         [("missing", ["ch341"], [])])
 
     def test_stopped(self):
-        self.assertEqual(look({"l1rd"}, **{PERI: sw.STOPPED, MORPHO: sw.STOPPED}),
-                         [("stopped", [], [PERI]), ("stopped", [], [MORPHO])])
+        self.assertEqual(look(MORPHO_IDS, **{PERI: sw.STOPPED, MORPHO: sw.STOPPED, AGENT: sw.STOPPED}),
+                         [("stopped", ["periservices"], [PERI]), ("stopped", ["l1rd"], [MORPHO]),
+                          ("stopped", ["morphoagent"], [AGENT])])
 
-    def test_no_fingerprint_device(self):
-        self.assertEqual(look(set(), **{PERI: sw.RUNNING}), [])
-
-    def test_never_asked_about_the_fingerprint_device(self):
-        self.assertEqual(look({"tvs-speed40plus"}, asked=False, **{PERI: sw.RUNNING}), [("ask", [], [])])
+    def test_no_fingerprint_device_does_not_open(self):
+        for chosen in (None, set(), {"tvs-speed40plus"}):
+            self.assertEqual(look(chosen, **{PERI: sw.RUNNING}), [ASK])
 
     def test_another_makers_rd_service_is_enough(self):
-        self.assertEqual(look(None, asked=False, **{PERI: sw.RUNNING, "ACPL_L1_RDSERVICE": sw.RUNNING}), [])
-        self.assertEqual(look({"l1rd"}, **{PERI: sw.RUNNING, "ACPL_L1_RDSERVICE": sw.STOPPED}),
+        for chosen in (None, set(), MORPHO_IDS):
+            self.assertEqual(look(chosen, **{PERI: sw.RUNNING, "ACPL_L1_RDSERVICE": sw.RUNNING}), [])
+        self.assertEqual(look(MORPHO_IDS, **{PERI: sw.RUNNING, "ACPL_L1_RDSERVICE": sw.STOPPED}),
                          [("stopped", [], ["ACPL_L1_RDSERVICE"])])
 
     def test_software_without_a_download_never_blocks(self):
@@ -60,11 +72,22 @@ class Needs(unittest.TestCase):
         pkgs = copy.deepcopy(PKGS)
         for p in pkgs:
             p.url = ""
-        self.assertEqual(look({"l1rd"}, pkgs=pkgs), [])
+        self.assertEqual(look(MORPHO_IDS, installed=(), pkgs=pkgs), [])
 
     def test_only_the_chosen_ones_service_is_started(self):
         self.assertEqual(look({"mantra-l1rd"}, **{PERI: sw.RUNNING, MORPHO: sw.STOPPED, MANTRA: sw.STOPPED}),
-                         [("stopped", [], [MANTRA])])
+                         [("stopped", ["mantra-l1rd"], [MANTRA])])
+
+    def test_gps(self):
+        gps, no = PKGS[0], up.Status(PKGS[0], "", "Not installed")
+        for drivers, usb, want in (({"ch341ser.inf": "3.8"}, [], True), ({"hp.inf": "1"}, [], False),
+                                   ({"hp.inf": "1", "ser2pl64.inf": "3"}, [], True), ({}, [], True),
+                                   ({"hp.inf": "1"}, ["USB\\VID_1546&PID_01A7\\5&1"], True),
+                                   ({"hp.inf": "1"}, ["USB\\VID_079B&PID_0047\\1"], False)):
+            with mock.patch.object(up, "driver_store", return_value=drivers), \
+                    mock.patch.object(device_serial, "usb_ids", return_value=usb):
+                self.assertIs(kg.gps_ready(gps, no), want, (drivers, usb))
+        self.assertTrue(kg.gps_ready(gps, up.Status(gps, "3.8", "Up to date")))
 
     def test_names_of_rd_services(self):
         for n in (MORPHO, MANTRA, "Morpholm_RDSrv", "ACPL_L1_RDSERVICE", "MantraRDService"):

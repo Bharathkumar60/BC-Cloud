@@ -1,6 +1,7 @@
-"""CI on Windows, real bank software: SBI Kiosk opens only when PeriServices and the RD service are installed and run.
-A PC with nothing on it (as RD's own) -> not opened; "Install now" installs both -> it opens; services stopped -> they are
-started, then it opens; a service that cannot start -> not opened, "Open anyway" is offered. Pictures in screens/."""
+"""CI on Windows, real bank software: SBI Kiosk opens only when the GPS driver, PeriServices and the RD service are there.
+A PC with nothing on it (as RD's own) -> not opened; "Install now" installs all three -> it opens; services stopped or
+disabled -> they are started, then it opens; a service that cannot start -> not opened, Reinstall puts it right;
+no fingerprint device picked -> not opened. Pictures in screens/."""
 import os
 import subprocess
 import sys
@@ -108,12 +109,11 @@ def stop(name):
 
 def run():
     pump(lambda: app.manifest and not app.busy, 60)
-    # 1. nothing installed, and never asked about the fingerprint device
+    # 1. nothing installed, and no fingerprint device picked
     click()
     check(pump(box, 30), "nothing installed: the window comes")
     t = " | ".join(texts(box()))
-    check("PeriServices" in t and "Fingerprint RD service" in t, f"it names both: {t}")
-    check(button(box(), "Open anyway") is None, "no way around it before BC Cloud has tried")
+    check(all(x in t for x in ("GPS Driver", "PeriServices", "Fingerprint device")), f"it names all three: {t}")
     shot("gate-1-not-chosen", box())
     pump(lambda: False, 10)
     check(not opened, "SBI Kiosk did not open")
@@ -131,7 +131,7 @@ def run():
     pump(lambda: not app.busy, 60)
     button(box(), "Install now").invoke()
     s = pump(lambda: opened, 420)
-    check(s, f"both installed, then SBI Kiosk opened by itself after {s} s")
+    check(s, f"all three installed, then SBI Kiosk opened by itself after {s} s")
     if app.install_win and app.install_win.winfo_exists():
         app.install_win.destroy()
     pump(lambda: not app.busy, 60)
@@ -147,22 +147,37 @@ def run():
     check(s, f"both started, then opened after {s} s")
     check(opened == [True] and win.state(PERI) == sw.RUNNING and win.state(RD) == sw.RUNNING, "both run")
     check(pump(lambda: box() is None, 3), "the window is gone")       # closed by the main loop
-    # 5. cannot be started
+    # 5. set to Disabled in Windows
     sc("config", PERI, "start=", "disabled")
     stop(PERI)
     click()
-    check(pump(lambda: box() and button(box(), "Open anyway"), 60), "PeriServices cannot start: the window stays")
-    check(not opened, "SBI Kiosk did not open by itself")
+    s = pump(lambda: opened, 60)
+    check(s and win.state(PERI) == sw.RUNNING, f"disabled service switched on again, opened after {s} s")
+    # 6. broken: its program cannot start
+    stop(PERI)
+    sc("config", PERI, "binPath=", r"C:\nothing\there.exe")
+    click()
+    check(pump(lambda: box() and button(box(), "Reinstall"), 60), "PeriServices cannot start: the window stays")
+    check(not opened and button(box(), "Open anyway") is None, "SBI Kiosk did not open, and there is no way around it")
     shot("gate-3-failed", box())
-    button(box(), "Open anyway").invoke()
-    check(pump(lambda: opened, 10), "Open anyway opens it")
-    # 6. a CSP without a fingerprint device
-    sc("config", PERI, "start=", "auto")
-    sc("start", PERI)
-    pump(lambda: win.state(PERI) == sw.RUNNING, 40)
-    sc("config", RD, "start=", "disabled")
-    check(not kioskgate.needs(app.manifest.packages, set(), True, lambda p: False, win, []), "no fingerprint device: opens")
-    # 7. serial number at the top
+    pump(lambda: not app.busy, 60)
+    button(box(), "Reinstall").invoke()
+    s = pump(lambda: opened, 420)
+    check(s and win.state(PERI) == sw.RUNNING, f"Reinstall put it right, SBI Kiosk opened after {s} s")
+    if app.install_win and app.install_win.winfo_exists():
+        app.install_win.destroy()
+    pump(lambda: not app.busy, 60)
+    # 7. "Not available" as fingerprint device, and no RD service on the PC
+    up.save_my_devices([], {"Fingerprint device"})
+    real, kioskgate.rd_services = kioskgate.rd_services, lambda: []
+    click()
+    check(pump(box, 30) and button(box(), "Choose fingerprint device"), "Not available: the window asks for the device")
+    pump(lambda: False, 5)
+    check(not opened, "SBI Kiosk did not open")
+    kioskgate.rd_services = real
+    app.gate.close()
+    up.save_my_devices(["l1rd", "morphoagent"], {"Fingerprint device"})
+    # 8. serial number at the top
     import device_serial
     root = device_serial.usb_ids("ROOT")     # a cloud PC has no USB devices, the same question for another kind
     check(root and all(i.upper().startswith("ROOT\\") for i in root), f"Windows gives the device names: {root[:3]}")

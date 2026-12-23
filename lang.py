@@ -212,8 +212,8 @@ TELUGU = {
     # what is new
     "What is new": "కొత్తగా ఏమి వచ్చింది",
     "On this PC": "ఈ PC లో ఉన్నది",
-    "SBI Kiosk opens only after PeriServices and the fingerprint service are running. BC Cloud starts them for you.":
-        "PeriServices, ఫింగర్ ప్రింట్ సర్వీస్ పనిచేస్తుంటేనే SBI Kiosk ఓపెన్ అవుతుంది. BC Cloud వాటిని తానే స్టార్ట్ చేస్తుంది.",
+    "SBI Kiosk opens only when the GPS driver, PeriServices and the fingerprint device are ready. BC Cloud helps you.":
+        "GPS డ్రైవర్, PeriServices, ఫింగర్ ప్రింట్ డివైజ్ సిద్ధంగా ఉంటేనే SBI Kiosk ఓపెన్ అవుతుంది. BC Cloud సహాయం చేస్తుంది.",
     "Profile shows the serial number of your Morpho device, with a Copy button.":
         "మీ Morpho డివైజ్ సీరియల్ నంబర్ ప్రొఫైల్ లో కనిపిస్తుంది, పక్కన కాపీ బటన్ ఉంది.",
     "Scrolling messages now have a Skip button after the text has run 2 times.":
@@ -387,10 +387,10 @@ TELUGU = {
     "SBI Kiosk is not ready to open": "SBI Kiosk ఇప్పుడే ఓపెన్ అవ్వదు",
     "This could not be put right": "ఇది సరి చేయలేకపోయింది",
     "It opens by itself when everything is running.": "అన్నీ స్టార్ట్ అవ్వగానే అదే ఓపెన్ అవుతుంది.",
-    "SBI Kiosk needs the software below. BC Cloud puts it right first, then opens SBI Kiosk.":
+    "SBI Kiosk needs what is shown below. BC Cloud puts it right first, then opens SBI Kiosk.":
         "SBI Kiosk కి కింద ఉన్నవి కావాలి. BC Cloud ముందు వాటిని సరి చేసి, తర్వాత SBI Kiosk ఓపెన్ చేస్తుంది.",
-    "Restart the PC and try again. If you must work now, you can open SBI Kiosk anyway.":
-        "PC రీస్టార్ట్ చేసి మళ్ళీ ప్రయత్నించండి. ఇప్పుడే పని ఉంటే, SBI Kiosk ని అలాగే ఓపెన్ చేయవచ్చు.",
+    "Restart the PC and try again. If it still does not open, tell BC Cloud support what is shown here.":
+        "PC రీస్టార్ట్ చేసి మళ్ళీ ప్రయత్నించండి. అయినా ఓపెన్ అవ్వకపోతే, ఇక్కడ ఉన్నది BC Cloud సపోర్ట్ కి చెప్పండి.",
     "Fingerprint RD service": "ఫింగర్ ప్రింట్ RD సర్వీస్",
     "Not running": "ఆగిపోయింది",
     "Not chosen": "ఎంచుకోలేదు",
@@ -398,7 +398,6 @@ TELUGU = {
     "Choose fingerprint device": "ఫింగర్ ప్రింట్ డివైజ్ ఎంచుకోండి",
     "Try again": "మళ్ళీ ప్రయత్నించండి",
     "Install now": "ఇప్పుడే ఇన్ స్టాల్ చేయండి",
-    "Open anyway": "అలాగే ఓపెన్ చేయండి",
     # Morpho serial number at the top
     "Check validity": "వ్యాలిడిటీ చూడు",
     "Renew": "రెన్యువల్",

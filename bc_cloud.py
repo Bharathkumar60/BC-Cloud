@@ -61,7 +61,7 @@ C = {
     "red": "#E74C55", "red_bg": "#FFECEE",
 }
 NAV = (("⌂", "Dashboard"), ("⇩", "Software"), ("▣", "Drivers"), ("⚒", "Device Tools"),
-       ("◎", "Browser & Cookies"), ("✓", "System Check"), ("⚙", "Settings"), ("ⓘ", "About"))
+       ("◎", "Browser & Cookies"), ("✓", "System Check"), ("⚙", "Settings"))
 DEVICE_PAGES = {"GPS Device": ("ch341", "gps"), "Morpho RD": ("l1rd", "l1rd"),
                 "MorphoAgent": ("morphoagent", "morphoagent"), "PeriServices": ("periservices", "periservices")}
 STATUS_TEXT = {"Up to date": "Up to date", "Newer than server": "Up to date", "Update available": "Update Available",
@@ -354,8 +354,7 @@ class App(tk.Tk):
         pages = {"Dashboard": self.show_dashboard, "Device Tools": self.show_device_tools, "Software": lambda: self.show_software(False),
                  "Drivers": lambda: self.show_software(True), "Kiosk Portals": self.show_kiosk_portals,
                  "Community": self.show_community, "Browser & Cookies": self.show_browser_tools,
-                 "System Check": self.show_system, "Updates": self.show_updates, "Settings": self.show_settings,
-                 "About": self.show_about}
+                 "System Check": self.show_system, "Updates": self.show_updates, "Settings": self.show_settings}
         if name in DEVICE_PAGES:
             self.show_device(name)
         else:
@@ -783,7 +782,8 @@ class App(tk.Tk):
         for a, b in (("BC Cloud version", f"{up.DISPLAY_VERSION}  (latest {latest})"),
                      ("Build version", up.APP_VERSION),
                      ("Automatic updates", "On · BC Cloud updates itself"),
-                     ("Update check", "Every 10 minutes, also when closed (icon by the clock)"), ("Logs folder", str(up.LOGS))):
+                     ("Update check", "Every 10 minutes, also when closed (icon by the clock)"), ("Logs folder", str(up.LOGS)),
+                     ("Developed by", DEVELOPER)):
             f = self.card(pady=3)
             tk.Label(f, text=a, bg="white", fg=C["text"], font=("Segoe UI Semibold", 10)).pack(side="left", padx=12, pady=8)
             tk.Label(f, text=b, bg="white", fg=C["muted"]).pack(side="right", padx=12)
@@ -801,15 +801,6 @@ class App(tk.Tk):
         if self.session:
             self.button(row, "Log out", self.logout, False).pack(side="left", padx=8)
             self.button(row, "Change password", self.change_password, False).pack(side="left")
-
-    def show_about(self) -> None:
-        self.clear()
-        self.heading("About", "BC Cloud application information")
-        f = self.card(fill="both", expand=True)
-        if self.logo:
-            tk.Label(f, image=self.logo, bg="white").pack(pady=(35, 6))
-        tk.Label(f, text="BC Cloud", bg="white", fg=C["navy"], font=("Segoe UI", 25, "bold")).pack()
-        tk.Label(f, text=f"Version {up.DISPLAY_VERSION} (build {up.APP_VERSION}) • Developed by {DEVELOPER}", bg="white", fg=C["muted"]).pack(pady=4)
 
     # ------------------------------------------------------------------ worker plumbing
     def _pump(self) -> None:

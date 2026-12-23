@@ -31,8 +31,6 @@ cfg["url"] = "https://www.sbi.co.in/"
 cfg["location"] = ["https://[*.]sbi.co.in", "https://[*.]sbi.bank.in"]   # the test page redirects between these
 check("real portal gets location by default", kiosk.settings(m, "1A6813") and True)
 check("blocking proxy started", kiosk.start_proxy(lambda: cfg))
-kiosk.LOCATION_SITES += ["https://[*.]sbi.co.in:443", "https://[*.]sbi.bank.in:443"]  # the test page redirects between these
-kiosk.clean()
 exe = kiosk.browser(); print("browser", exe)
 desk = up.ROOT / "test-desktop"; desk.mkdir(parents=True, exist_ok=True)
 check("shortcuts made", kiosk.make_shortcut(cfg, desk / "SBI Kiosk.lnk", up.ROOT / "x.ico"))
@@ -79,12 +77,6 @@ with sync_playwright() as p:
     q = ctx.new_page(); q.goto("https://example.com/")
     other = q.evaluate("navigator.permissions.query({name:'geolocation'}).then(r=>r.state)"); q.close()
     check("other sites still ask for location", other != "granted")
-    loc = pg.evaluate("navigator.permissions.query({name:'geolocation'}).then(r=>r.state)")
-    print("location permission on", pg.url, "=", loc)
-    check("bank site has location allowed (no prompt)", loc == "granted")
-    q = ctx.new_page(); q.goto("https://example.com/")
-    other = q.evaluate("navigator.permissions.query({name:'geolocation'}).then(r=>r.state)"); q.close()
-    check("other sites still ask for location", other != "granted")
     def opens(url):
         q = ctx.new_page()
         try:
@@ -113,12 +105,6 @@ with sync_playwright() as p:
 check("profile in use while open", kiosk.in_use())
 subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
 time.sleep(5)
-try:
-    pj = json.load(open(kiosk.PROFILE / "Default" / "Preferences", encoding="utf-8"))
-    ex = pj.get("profile", {}).get("content_settings", {}).get("exceptions", {})
-    print("geo after run:", {k: v for k, v in ex.items() if "geo" in k})
-except Exception as e:
-    print("prefs read:", e)
 check("profile had a session", kiosk._used())
 check("clean after close", kiosk.clean())
 check("cookies and history gone", not (kiosk.PROFILE / "Default" / "Network").exists()

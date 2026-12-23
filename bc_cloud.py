@@ -404,7 +404,7 @@ class App(tk.Tk):
         return bool(s and s.admin)
 
     def bank_key(self) -> str:
-        return up.bank_id(self.manifest, self.session.bank if self.session else "")
+        return up.bank_id(self.manifest, self.bank_name())
 
     def device_package(self, pid: str) -> up.Package | None:
         """The package of a Device Tools card. PeriServices: each bank has its own; None = this bank has none."""

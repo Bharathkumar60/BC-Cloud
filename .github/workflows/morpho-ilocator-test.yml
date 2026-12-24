@@ -1,0 +1,33 @@
+name: Morpho Non-Aadhaar driver and i-locator
+# Both files are on the BC Cloud software page (bccloud.in, Google Drive). Shows what is in them. Publishes nothing.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["banks/morpho-ilocator"]
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: nonaadhaar, id: 1U9lt3IwpW2c9BPtp3Ng9oq1wLIKcCqNe}
+          - {name: ilocator, id: 1kAid_H7yymWnArqseJWAy1D65Dq2O8fh}
+    steps:
+      - shell: pwsh
+        run: |
+          curl.exe -sSfL --retry 3 -D head.txt -o f.bin "https://drive.usercontent.google.com/download?id=${{ matrix.id }}&export=download&confirm=t"
+          Select-String -Path head.txt -Pattern 'content-disposition|content-type|last-modified' | % { "RESULT $($_.Line)" }
+          "RESULT size $((Get-Item f.bin).Length) sha256 $((Get-FileHash f.bin).Hash.ToLower())"
+          7z x -y -op f.bin | Select-Object -Last 6
+          foreach ($i in 1..2) { Get-ChildItem p -Recurse -File -Include *.zip,*.msi,*.exe,*.rar | ? { -not (Test-Path "$($_.FullName).x") } | % { 7z x -y "-o$($_.FullName).x" $_.FullName 2>&1 | Out-Null } }
+          Get-ChildItem p -Recurse -File | select -First 170 | % { $g = if ($_.Extension -match 'exe|dll|msi|sys|cat') { Get-AuthenticodeSignature $_.FullName }; "FILE $($_.FullName.Substring($pwd.Path.Length + 2)) | $($_.Length) | $($_.LastWriteTime.ToString('yyyy-MM-dd')) | $($_.VersionInfo.CompanyName) | $($_.VersionInfo.FileVersion) | $($_.VersionInfo.FileDescription) | $($g.Status) $($g.SignerCertificate.Subject)" }
+          Get-ChildItem p -Recurse -File -Include *.bat,*.cmd,*.txt,*.inf,*.ini | ? Length -lt 20000 | select -First 8 | % { "=== $($_.Name)"; Get-Content $_.FullName | select -First 45 }
+          $i = New-Object -ComObject WindowsInstaller.Installer
+          Get-ChildItem p -Recurse -File -Filter *.msi | % { $db = $i.OpenDatabase($_.FullName, 0); $v = $db.OpenView('SELECT Property, Value FROM Property'); $v.Execute(); while ($r = $v.Fetch()) { "MSI $($r.StringData(1)) = $($r.StringData(2))" } } | ? { $_ -match 'Product|Manuf|Upgrade' }
+          & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -SignatureUpdate | select -Last 1
+          & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File "$pwd\p" -DisableRemediation; "RESULT Defender exit $LASTEXITCODE (0 = nothing found)"
+          exit 0

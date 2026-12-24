@@ -117,7 +117,8 @@ class Log(Base):
 
     def test_msi_log(self):
         text = "Property(S): MOBILE = Error 1234\r\nAction start\r\nError 1714. The older version cannot be removed.\r\n" \
-               "Action ended 10:00:00: RemoveExistingProducts. Return value 3.\r\n"
+               "Action ended 10:00:00: RemoveExistingProducts. Return value 3.\r\n" \
+               "MSI (s) (58:E0) [10:50:27:356]: Product: Peri -- Error 1714. The older version cannot be removed.\r\n"
         (self.dir / "peri-install.log").write_bytes(b"\xff\xfe" + text.encode("utf-16-le"))
         self.assertEqual(ih.log_lines(MSI, 0), ["Error 1714. The older version cannot be removed.",
                                                 "Action ended 10:00:00: RemoveExistingProducts. Return value 3."])

@@ -189,7 +189,7 @@ def log_lines(pkg: up.Package, since: float, start: int = 0) -> list[str]:
             continue
         for line in _read(path, start if pkg.kind() == "zip" else 0).splitlines():
             if (_BAD_MSI if msi else _BAD).search(line) and not _PRIVATE.search(line):
-                line = clean(line)
+                line = clean(re.sub(r"^MSI \(.*?\]: (?:Product: .*? -- )?", "", line) if msi else line)
                 if line and line not in out:
                     out.append(line)
     return out[:4] if msi else out[-4:]          # Windows Installer: the first error is the cause

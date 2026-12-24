@@ -1315,12 +1315,15 @@ def wait_for_other_starts(exe_name: str, limit: float = 30) -> bool:
     """A BC Cloud that is starting (the 10-minute check, a click on the icon) reads its own exe for a few seconds. If the
     exe is swapped in that time it reads the new file as if it were the old one and stops with an error box. Such a start
     ends by itself, because this BC Cloud is running: wait for it. False if something was still there after the limit."""
-    end = time.time() + limit
+    begin = time.time()
+    end = begin + limit
     while _other_pids(exe_name):
         if time.time() > end:
             log.warning("self-update: another BC Cloud is still running; going on")
             return False
         time.sleep(0.5)
+    if time.time() - begin > 0.5:
+        log.info("self-update: waited %.1f s for another BC Cloud that was starting", time.time() - begin)
     return True
 
 

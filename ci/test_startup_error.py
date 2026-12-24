@@ -78,10 +78,13 @@ if SCENARIO == "cleaner":
     for n in range(4):
         before = log().count("started in the background"); start("--tray")
         check(f"start {n + 1} works while TEMP is being emptied", wait(lambda: log().count("started in the background") > before, 60))
-        check("nothing unpacked in TEMP", copies(TEMP) <= old, copies(TEMP) - old); check("unpacked in its own folder", copies(RUN)); kill()
+        check("nothing unpacked in TEMP", copies(TEMP) <= old, copies(TEMP) - old); check("unpacked in its own folder", copies(RUN))
+        if n < 3:
+            kill()
     done = True
-    acl = subprocess.run(["icacls", str(RUN)], capture_output=True, text=True).stdout
-    check("only administrators and Windows can write there", "Users" not in acl and "Administrators" in acl, acl)
+    def acl(): return subprocess.run(["icacls", str(RUN)], capture_output=True, text=True).stdout
+    check("only administrators and Windows can write there", wait(lambda: "Users" not in acl() and "Administrators" in acl(), 20), acl().split("\n"))
+    kill()
 elif SCENARIO == "leftover":
     start("--tray"); wait(lambda: "started in the background" in log(), 60); time.sleep(8); mine = copies(RUN)
     dead = RUN / "_MEIdead"; shutil.copytree(RUN / sorted(mine)[0], dead); hour = time.time() - 3600
@@ -96,8 +99,11 @@ elif SCENARIO == "leftover":
     start("--tray"); time.sleep(12); check("starts again", pids()); kill()
 else:
     NEW, NEW_V, BUSY = Path(sys.argv[3]).resolve(), sys.argv[4], "busy" in sys.argv
+    asked = threading.Event()
     class Q(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a): pass
+        def do_GET(self):
+            asked.set(); super().do_GET()
     os.chdir(NEW.parent)
     threading.Thread(target=http.server.ThreadingHTTPServer(("127.0.0.1", 8099), Q).serve_forever, daemon=True).start()
     hosts = Path(r"C:\Windows\System32\drivers\etc\hosts"); hosts.write_text(hosts.read_text() + "\n127.0.0.1 raw.githubusercontent.com\n")
@@ -106,7 +112,7 @@ else:
     m["packages"] = []; up.ROOT.mkdir(parents=True, exist_ok=True); up.CACHED_MANIFEST.write_text(json.dumps(m), "utf-8")
     start("--tray")
     if BUSY:                                             # the 10-minute check starts just as the update is about to swap
-        check("update is prepared next to the exe", wait(lambda: (DIR / "BC Cloud.update").exists(), 150))
+        check("the new version is being downloaded", asked.wait(150))
         for _ in range(4):
             try:
                 start("--background")
@@ -119,6 +125,8 @@ else:
     if not NEW_V.startswith("25.9.2"):
         check("new version unpacks in its own folder", copies(RUN))
     check("no files left behind", not list(DIR.glob("*.old")) and not list(DIR.glob("*.update")), os.listdir(DIR))
+    if BUSY:
+        check("the swap waited for the other start", "waited" in log())
     print(log()[-1200:]); kill()
 stop = True; time.sleep(1)
 check("no error box", not errors, errors[:5])

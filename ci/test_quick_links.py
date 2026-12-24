@@ -13,7 +13,7 @@ def check(name, cond, extra=""):
     print(("PASS " if cond else "FAIL ") + name, extra, flush=True); ok &= bool(cond)
 
 def ls(): return sorted(os.listdir(desk))
-ALL = ["BC Cloud Website.lnk", "SBI BC Portal.lnk", "SBI Kiosk.lnk"]
+ALL = ["SBI BC Portal.lnk", "SBI Kiosk.lnk"]
 OWN = ["My SBI.url", "Notes.txt"]
 def own_lnk(name, target):
     subprocess.run(["powershell", "-NoProfile", "-Command",
@@ -30,18 +30,30 @@ auth.save(s); bc.make_quick_link_shortcuts()
 check("default password not changed yet: still no icons", ls() == OWN, ls())
 s.must_change = False; auth.save(s); bc.make_quick_link_shortcuts()
 check("logged in: one of each", ls() == sorted(ALL + OWN), ls())
+WEB = "BC Cloud Website.lnk"                 # made by 1.0.35 and older, removed now
+def old_web(ours=True):
+    ico = desklinks.ICONS / "link_bc.ico" if ours else Path(r"C:\Windows\notepad.exe")
+    desklinks._make_lnk(desk / WEB, r"C:\Windows\System32\cmd.exe", f'/c ""{desklinks.OPEN_CMD}" bc"', ico, "x")
+    return WEB in ls()
+(desklinks.LINKS / "bc.dat").write_bytes(b"x")
+check("an old website icon is there", old_web()); bc.make_quick_link_shortcuts()
+check("logged in: website icon removed, SBI Kiosk stays", ls() == sorted(ALL + OWN), ls())
+check("...and nothing left to open for it", not (desklinks.LINKS / "bc.dat").exists())
+old_web(ours=False); bc.make_quick_link_shortcuts()
+check("the CSP's own shortcut with that name is untouched", WEB in ls()); (desk / WEB).unlink()
 for f in ALL:
     raw = (desk / f).read_bytes().replace(b"\0", b"").lower()
     check(f"{f}: no web address inside", b"http" not in raw and b"sbi.bank" not in raw and b"open.cmd" in raw)
-(desk / ALL[2]).unlink(); bc.make_quick_link_shortcuts()
-check("a deleted icon comes back", ALL[2] in ls())
+(desk / ALL[1]).unlink(); bc.make_quick_link_shortcuts()
+check("a deleted icon comes back", ALL[1] in ls())
 t = time.time(); bc.make_quick_link_shortcuts(); check("nothing to do = quick", time.time() - t < 0.5)
 s.last_ok -= 30 * 86400; auth.save(s); bc.make_quick_link_shortcuts()
-check("no server contact for long: icons stay", ALL[2] in ls())
+check("no server contact for long: icons stay", ALL[1] in ls())
 check("...but the page needs a login", not auth.may_open(None)); s.last_ok = time.time(); auth.save(s)
 check("server down for a short time: page opens", auth.may_open(None))
 auth.logout(); bc.make_quick_link_shortcuts()
 check("logged out: icons gone, own files kept", ls() == OWN, ls())
+old_web(); bc.make_quick_link_shortcuts(); check("logged out: website icon removed too", ls() == OWN, ls())
 check("logged out: nothing left to open", not list(desklinks.LINKS.glob("*.dat")) and not list(desklinks.LINKS.glob("*.ok")))
 
 # another bank: its own icons, and SBI's go away; an admin sees the bank picked at the top
@@ -51,16 +63,16 @@ def args_of(p):
     return subprocess.run(["powershell", "-NoProfile", "-Command", f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{q}');$s.TargetPath+' '+$s.Arguments"], capture_output=True, text=True).stdout.strip()
 s.bank = "SBI"; auth.save(s); bc.make_quick_link_shortcuts()
 s.bank = "BOB"; auth.save(s); bc.make_quick_link_shortcuts()
-check("BOB: only its own icons", ls() == sorted(["BC Cloud Website.lnk", "BOB Kiosk.lnk"] + OWN) and dats() == ["bc", "bobkiosk"], (ls(), dats()))
+check("BOB: only its own icons", ls() == sorted(["BOB Kiosk.lnk"] + OWN) and dats() == ["bobkiosk"], (ls(), dats()))
 a_ = args_of(desklinks.LINKS / "bobkiosk.dat")
 check("BOB Kiosk opens the whole address", "rundll32" in a_.lower() and a_.endswith("usertype=agent&language=E&stChannelId=1"), a_)
 s.bank = "PNB"; auth.save(s); bc.make_quick_link_shortcuts()
-check("PNB: only its own icons", ls() == sorted(["BC Cloud Website.lnk", "PNB Kiosk.lnk"] + OWN), ls())
+check("PNB: only its own icons", ls() == sorted(["PNB Kiosk.lnk"] + OWN), ls())
 s.bank = "BOI"; auth.save(s); bc.make_quick_link_shortcuts()
 a_ = args_of(desklinks.LINKS / "boikiosk.dat")
-check("BOI: only its own icons, and the whole address", ls() == sorted(["BC Cloud Website.lnk", "BOI Kiosk.lnk"] + OWN) and "bankofindia" in a_ and a_.endswith("usertype=agent&language=E&stChannelId=1"), (ls(), a_))
+check("BOI: only its own icons, and the whole address", ls() == sorted(["BOI Kiosk.lnk"] + OWN) and "bankofindia" in a_ and a_.endswith("usertype=agent&language=E&stChannelId=1"), (ls(), a_))
 s.bank = "IDBI"; auth.save(s); bc.make_quick_link_shortcuts()
-check("IDBI: only its own icons", ls() == sorted(["BC Cloud Website.lnk", "IDBI Kiosk.lnk"] + OWN) and dats() == ["bc", "idbikiosk"], (ls(), dats()))
+check("IDBI: only its own icons", ls() == sorted(["IDBI Kiosk.lnk"] + OWN) and dats() == ["idbikiosk"], (ls(), dats()))
 a_ = args_of(desklinks.LINKS / "idbikiosk.dat")
 check("IDBI Kiosk opens the whole address", a_.endswith('explorer.exe "https://kbs.idbi.bank.in/kiosk3/bclogin#page-top"'), a_)
 # explorer has to open an address with "#" (IDBI, PNB) in the browser: ask for such a page on this PC

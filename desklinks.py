@@ -1,4 +1,4 @@
-"""Desktop icons for the Quick Links (SBI Kiosk, BC Cloud Website, SBI BC Portal): only while a CSP is logged in.
+"""Desktop icons for the Quick Links (SBI Kiosk, SBI BC Portal): only while a CSP is logged in.
 
 * The icons are made after the login and removed at log out / when the User ID is blocked. BC Cloud's own icon is
   not handled here: it always stays, because that is where a CSP logs in.
@@ -30,7 +30,8 @@ ICONS = up.ROOT / "icons"
 LINKS = up.ROOT / "links"                    # <key>.dat, open.cmd
 OPEN = up.ROOT / "open"                      # open-<key>.flag, short-lived <key>.lnk (normal users may write here)
 OPEN_CMD = LINKS / "open.cmd"
-OLD_NAMES = ("SBI Unify",)                   # earlier desktop names
+OLD_NAMES = ("SBI Unify", "BC Cloud Website")   # earlier desktop icons: removed where they still are
+OLD_URLS = ("https://www.bccloud.in/",)      # up to 1.0.35: CSPs mixed up the website's icon with the app's
 FLAG_MAX_AGE_S = 120                         # an older request is from before a restart: ignore it
 KEEP_LNK_S = 20
 START_TASK = r"BC Cloud\Update check at login"
@@ -182,7 +183,7 @@ def _remove(names, keep, urls) -> int:
 def _remove_all(links) -> None:
     _unlink(_marker())
     stamp = _read_stamp()
-    n = _remove(set(stamp) | set(OLD_NAMES) | {name for _, name, _ in links}, (), [u for _, _, u in links])
+    n = _remove(set(stamp) | set(OLD_NAMES) | {name for _, name, _ in links}, (), [u for _, _, u in links] + list(OLD_URLS))
     for f in list(LINKS.glob("*.dat")) + list(OPEN.glob("*.lnk")):
         _unlink(f)
     if n:
@@ -196,7 +197,7 @@ def _make_all(links, resource, kcfg: dict | None) -> None:
     stamp, new = _read_stamp(), {}
     urls = [u for _, _, u in links]
     names = {name for _, name, _ in links}
-    _remove(set(stamp) | set(OLD_NAMES) | names, names, urls)
+    _remove(set(stamp) | set(OLD_NAMES) | names, names, urls + list(OLD_URLS))
     kexe = kiosk.browser() if kcfg else None
     cmd = os.path.join(os.environ.get("windir", r"C:\Windows"), "System32", "cmd.exe")
     explorer = os.path.join(os.environ.get("windir", r"C:\Windows"), "explorer.exe")

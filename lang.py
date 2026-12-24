@@ -437,6 +437,8 @@ TELUGU = {
     "Tell us about a problem, or what you want in BC Cloud.": "ఏదైనా ప్రాబ్లమ్ ఉన్నా, BC Cloud లో ఏదైనా కావాలన్నా మాకు చెప్పండి.",
     "Stars for BC Cloud (if you want)": "BC Cloud కి స్టార్లు (ఇష్టమైతే)",
     "Thank you. Your feedback goes to the BC Cloud admin.": "ధన్యవాదాలు. మీ ఫీడ్ బ్యాక్ BC Cloud అడ్మిన్ కి వెళ్తుంది.",
+    "The BC Cloud Website icon is no longer on the desktop. Open BC Cloud with its own icon.":
+        "BC Cloud Website ఐకాన్ ఇక డెస్క్‌టాప్ మీద ఉండదు. BC Cloud ని దాని సొంత ఐకాన్ తోనే తెరవండి.",
     "If you have not given stars yet, BC Cloud asks you once a day until you do.":
         "మీరు ఇంకా స్టార్లు ఇవ్వకపోతే, ఇచ్చేవరకు BC Cloud రోజుకి ఒకసారి అడుగుతుంది.",
     "Write again": "మళ్ళీ రాయండి",

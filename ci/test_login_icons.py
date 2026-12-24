@@ -11,7 +11,8 @@ EXE = desklinks.APP_EXE
 DESK = desklinks.PUBLIC_DESKTOP
 MINE = Path(os.environ["USERPROFILE"]) / "Desktop"; MINE.mkdir(exist_ok=True)
 HOSTS = Path(r"C:\Windows\System32\drivers\etc\hosts"); HOSTS0 = HOSTS.read_text()
-ICONS = ["SBI Kiosk.lnk", "SBI BC Portal.lnk", "BC Cloud Website.lnk"]
+ICONS = ["SBI Kiosk.lnk", "SBI BC Portal.lnk"]
+WEBSITE = DESK / "BC Cloud Website.lnk"       # made by 1.0.35 and older
 ok = True
 
 
@@ -61,7 +62,8 @@ if ASKS_LOGIN:
     server(False); login()
 start("--tray")
 check("old version: icons, " + ("logged in" if ASKS_LOGIN else "without login (the bug)"),
-      wait(lambda: len(icons()) == 3 and kiosk.DIR.exists() and (ASKS_LOGIN or (kiosk.DIR / "open.cmd").exists()), 120), icons())
+      wait(lambda: len(icons()) == 2 and kiosk.DIR.exists() and (ASKS_LOGIN or (kiosk.DIR / "open.cmd").exists()), 120), icons())
+check("old version: website icon", wait(WEBSITE.exists, 30))
 check("still the old version", EXE.read_bytes() == OLD.read_bytes())
 if not ok:
     print((up.LOGS / "bc_cloud.log").read_text("utf-8", "replace")[-3000:]); sys.exit(1)
@@ -71,6 +73,7 @@ time.sleep(5); shutil.copy2(DESK / "SBI Kiosk.lnk", MINE / "old copy.lnk")
 kill("BC Cloud.exe"); auth.logout(); server(True)
 installguard.unlock(); os.replace(EXE, EXE.with_suffix(".old")); shutil.copy2(NEW, EXE); start("--tray", "--after-update")
 check("after the update, not logged in: icons gone", wait(lambda: not icons(), 120), icons())
+check("website icon gone", not WEBSITE.exists())
 check("BC Cloud's own icon stays", (DESK / "BC Cloud.lnk").exists())
 check("the agent's own shortcut stays", (DESK / "My bank.url").exists())
 time.sleep(15); browsers(); click(MINE / "old copy.lnk")
@@ -80,7 +83,7 @@ check("...and the bank page does not open", not kiosk.in_use())
 # SBI Kiosk opens only with PeriServices and an RD service (kioskgate.py): before they are there, a click does not open it
 m = up.load_manifest(Path("config/manifest-v2.json"))
 kill("BC Cloud.exe"); server(False); up.save_my_devices(["mantra-l1rd"], {"Fingerprint device"}); login(); start("--tray")
-wait(lambda: len(icons()) == 3, 120); time.sleep(5); browsers(); click(DESK / "SBI Kiosk.lnk")
+wait(lambda: len(icons()) == 2, 120); time.sleep(5); browsers(); click(DESK / "SBI Kiosk.lnk")
 check("PeriServices and RD service missing: the window says so", wait(lambda: "SBI Kiosk" in windows().splitlines(), 60)); shot("gate")
 time.sleep(10); check("...and SBI Kiosk does not open", not kiosk.in_use())
 kill("BC Cloud.exe")
@@ -90,13 +93,12 @@ browsers()
 
 # 3. logged in, our server unreachable
 kill("BC Cloud.exe"); server(False); login(); start("--tray")
-check("logged in, server down: icons there", wait(lambda: len(icons()) == 3, 120), icons()); time.sleep(5); shot("desktop-logged-in")
+check("logged in, server down: icons there, website icon not", wait(lambda: len(icons()) == 2, 120) and not WEBSITE.exists(), icons()); time.sleep(5); shot("desktop-logged-in")
 shutil.copy2(DESK / "SBI Kiosk.lnk", MINE / "new copy.lnk")
 (DESK / "SBI Kiosk.lnk").unlink(); (DESK / "BC Cloud.lnk").unlink()
-t = wait(lambda: len(icons()) == 3 and (DESK / "BC Cloud.lnk").exists(), 60); check("deleted icons come back by themselves", t, f"{t} s"); time.sleep(3)
+t = wait(lambda: len(icons()) == 2 and (DESK / "BC Cloud.lnk").exists(), 60); check("deleted icons come back by themselves", t, f"{t} s"); time.sleep(3)
 browsers(); click(DESK / "SBI Kiosk.lnk"); t = wait(kiosk.in_use, 60); check("SBI Kiosk opens", t, f"{t} s")
 browsers(); click(DESK / "SBI BC Portal.lnk"); t = wait(lambda: "sbibc.csccloud.in" in cmdlines(), 40); check("SBI BC Portal opens", t, f"{t} s")
-browsers(); click(DESK / "BC Cloud Website.lnk"); t = wait(lambda: "bccloud.in" in cmdlines(), 40); check("BC Cloud Website opens", t, f"{t} s")
 
 # 4. BC Cloud was closed: the click starts it
 kill("BC Cloud.exe"); browsers(); click(DESK / "SBI Kiosk.lnk"); t = wait(kiosk.in_use, 90)

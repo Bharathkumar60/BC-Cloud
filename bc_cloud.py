@@ -95,8 +95,8 @@ LOGIN_NEEDS = {
     "idbi": ("idbi-iwinnac", "rd"),
 }
 ADMIN_BANK_FILE = up.ROOT / "admin_bank.json"      # the bank RD looks at (only with the admin's User ID)
-# desktop name for each quick link ("BC Cloud" is already the app's own icon, so the website gets another name)
-QUICK_LINK_DESKTOP = {"SBI Kiosk": "SBI Kiosk", "BC Cloud": "BC Cloud Website", "SBI BC Portal": "SBI BC Portal"}
+# The website is a Quick Link inside BC Cloud only: on the desktop its icon was mixed up with the app's own icon.
+NO_DESKTOP_ICON = ("link_bc.png",)
 
 C = dict(palette.SBI)                              # changed in place to the colours of the bank (App._follow_bank)
 NAV = (("⌂", "Dashboard"), ("⇩", "Software"), ("▣", "Drivers"), ("✉", "Notifications"), ("⚒", "Device Tools"),
@@ -1460,7 +1460,7 @@ class App(tk.Tk):
         return auth.may_open(self.session)
 
     def _icon_denied(self, key: str) -> None:
-        name = next((QUICK_LINK_DESKTOP.get(label, label) for png, label, _ in ALL_LINKS
+        name = next((label for png, label, _ in ALL_LINKS
                      if desklinks.key_of(png) == key), "this")
         self.events.put(("call", self._ask_login_for, name))
 
@@ -2404,7 +2404,7 @@ def make_quick_link_shortcuts() -> None:
         return
     s = auth.load()
     links = bank_links(up.bank_id(None, admin_bank(s) or (s.bank if s else "")))
-    desklinks.sync([(png, QUICK_LINK_DESKTOP.get(label, label), url) for png, label, url in links],
+    desklinks.sync([x for x in links if x[0] not in NO_DESKTOP_ICON],
                    resource_path, load_kiosk_cfg())
 
 

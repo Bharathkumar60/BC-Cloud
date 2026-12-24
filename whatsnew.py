@@ -5,6 +5,9 @@ VERSIONS = (
     ("1.0.32", (
         "The GPS driver installs on PCs with an old Windows 10 too, and where PowerShell scripts are blocked.",
     )),
+    ("1.0.31", (
+        "BC Cloud no longer reads the serial number of the Morpho device.",
+    )),
     ("1.0.30", (
         "BOB: How to shows the exact button steps to set the Epson PLQ-35 printer to PR2 on USB.",
     )),

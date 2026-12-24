@@ -271,6 +271,10 @@
         "Mantra.*L1",
         "Mantra.*Registered\\s*Device"
       ],
+      "exclude": [
+        "MIS100",
+        "Iris"
+      ],
       "notes": "Only for agents with a Mantra fingerprint device. Update all skips it unless already installed.",
       "group": "Fingerprint device",
       "brand": "Mantra"
@@ -310,7 +314,7 @@
     },
     {
       "id": "epson-plq20",
-      "name": "Epson PLQ20/22CS Passbook Printer",
+      "name": "Epson PLQ-22CS Passbook Printer",
       "category": "Driver",
       "banks": [
         "sbi"
@@ -322,9 +326,18 @@
       "installer_type": "zip",
       "uninstall_first": false,
       "match": [
-        "EPSON PLQ-2[02]"
+        "EPSON PLQ-22"
       ],
-      "notes": "Coming soon."
+      "notes": "Coming soon.",
+      "install_cmd": [
+        "powershell.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "install.ps1"
+      ],
+      "uninstall_args": "/NODISP"
     },
     {
       "id": "epson-plq50",
@@ -340,9 +353,7 @@
       "installer_type": "zip",
       "uninstall_first": false,
       "match": [
-        "EPSON PLQ-50CSK",
-        "EPSON PLQ-22",
-        "EPSON Scan for Business"
+        "EPSON PLQ-50CSK"
       ],
       "notes": "Epson setup window opens: click Next / Finish. Then PLQ20W32.dll + settings.ini are copied to C:\\TCSKioskPinpad\\bin (field installation manual).",
       "sha256": "f9edd9c9fd07411ff344bd80361aaadcf3dafabdcb2a1f07035e9d9acce60522",
@@ -353,10 +364,6 @@
         "Bypass",
         "-File",
         "install.ps1"
-      ],
-      "detect_paths": [
-        "C:\\TCSKioskPinpad\\bin\\PLQ20W32.dll",
-        "%ProgramFiles(x86)%\\EPSON\\PLQ-Driver"
       ],
       "uninstall_args": "/NODISP"
     },
@@ -393,6 +400,33 @@
       ],
       "default_on": true,
       "sha256": "5667aee55178a6f7541d4a19b16d4b6bf8875fa17687bd260097ae6e7c0968e6"
+    },
+    {
+      "id": "mantra-iris",
+      "name": "Mantra Iris MIS100V2 (Driver + RD Service)",
+      "category": "Software",
+      "banks": [
+        "sbi"
+      ],
+      "required": false,
+      "group": "Iris device",
+      "version": "1.2.2",
+      "url": "",
+      "installer_type": "zip",
+      "uninstall_first": false,
+      "match": [
+        "MIS100V2\\s*Registered\\s*Device"
+      ],
+      "notes": "Mantra's own signed driver 2.2.0.0 and RD Service 1.2.2, the versions on Mantra's download page on 24 Dec 2026, unchanged, with packages/mantra-iris/install.ps1: no window. Tested on Windows without a scanner (.github/workflows/mantra-iris-test.yml).",
+      "install_cmd": [
+        "powershell.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "install.ps1"
+      ],
+      "uninstall_ps": "$ErrorActionPreference='Continue'; Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -match 'MIS100V2' -and $_.UninstallString } | Sort-Object { $_.DisplayName -notmatch 'Registered' } | ForEach-Object { $e = $_.UninstallString.Trim('\"'); if ($e -match 'unins\\d{3}\\.exe$' -and (Test-Path $e)) { $p = Start-Process $e -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru -Wait; Write-Output \"$($_.DisplayName): $($p.ExitCode)\" } }; Start-Sleep -Seconds 5; exit 0"
     },
     {
       "id": "ingenico-micro-old",

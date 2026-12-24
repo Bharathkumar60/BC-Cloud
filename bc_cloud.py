@@ -522,14 +522,14 @@ class App(tk.Tk):
             if need() > width:
                 w.pack_forget()
 
-    def _serial_line(self, parent) -> None:
+    def _serial_line(self, parent, narrow: bool = False) -> None:
         """Small, next to the Morpho device: its serial number (needed to renew the RD service) with Copy."""
         if not self.serial:
             return
         line = tk.Frame(parent, bg="white")
         line.pack(anchor="w", padx=(14, 0), pady=(1, 0))
-        tk.Label(line, text=T(f"Serial number {self.serial}"), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(
-            side="left")
+        tk.Label(line, text=T(f"Serial number {self.serial}"), bg="white", fg=C["muted"], font=("Segoe UI", 8),
+                 wraplength=80 if narrow else 0, justify="left").pack(side="left")
         copy = tk.Button(line, text=T("Copy"), bg=C["tint"], fg=C["blue"], bd=0, font=("Segoe UI Semibold", 8),
                          cursor="hand2", padx=6, pady=0, activebackground=C["tint2"])
         copy.config(command=lambda: self.copy_serial(copy))
@@ -1221,9 +1221,9 @@ class App(tk.Tk):
             if group == lockui.FINGERPRINT and now == "Not available":
                 now = ""
             tk.Label(f, text=T(now or "Not chosen yet"), bg="white", fg=C["text"], font=("Segoe UI Semibold", 11),
-                     wraplength=180, justify="left").pack(anchor="w", padx=14)
+                     wraplength=180 if len(groups) < 4 else 124, justify="left").pack(anchor="w", padx=14)
             if group == lockui.FINGERPRINT:
-                self._serial_line(f)
+                self._serial_line(f, narrow=len(groups) > 3)
             self.button(f, "Change", self.choose_devices, True).pack(anchor="w", side="bottom", padx=14, pady=(6, 12))
 
     def show_about(self) -> None:

@@ -528,8 +528,8 @@ class App(tk.Tk):
             return
         line = tk.Frame(parent, bg="white")
         line.pack(anchor="w", padx=(14, 0), pady=(1, 0))
-        tk.Label(line, text=T(f"Serial number {self.serial}"), bg="white", fg=C["muted"], font=("Segoe UI", 8),
-                 wraplength=80 if narrow else 0, justify="left").pack(side="left")
+        tk.Label(line, text=f"S/N {self.serial}" if narrow else T(f"Serial number {self.serial}"), bg="white",
+                 fg=C["muted"], font=("Segoe UI", 8)).pack(side="left")
         copy = tk.Button(line, text=T("Copy"), bg=C["tint"], fg=C["blue"], bd=0, font=("Segoe UI Semibold", 8),
                          cursor="hand2", padx=6, pady=0, activebackground=C["tint2"])
         copy.config(command=lambda: self.copy_serial(copy))

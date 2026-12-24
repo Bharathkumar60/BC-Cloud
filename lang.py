@@ -97,6 +97,7 @@ TELUGU = {
     "Passbook printer": "పాస్ బుక్ ప్రింటర్",
     "Micro ATM": "మైక్రో ATM",
     "Fingerprint device": "ఫింగర్ ప్రింట్ డివైజ్",
+    "Iris device": "ఐరిస్ డివైజ్",
     "Other": "ఇతరాలు",
     "Version {}": "వెర్షన్ {}",
     # notifications

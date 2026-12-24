@@ -59,7 +59,19 @@ check("PNB: only its own icons", ls() == sorted(["BC Cloud Website.lnk", "PNB Ki
 s.bank = "IDBI"; auth.save(s); bc.make_quick_link_shortcuts()
 check("IDBI: only its own icons", ls() == sorted(["BC Cloud Website.lnk", "IDBI Kiosk.lnk"] + OWN) and dats() == ["bc", "idbikiosk"], (ls(), dats()))
 a_ = args_of(desklinks.LINKS / "idbikiosk.dat")
-check("IDBI Kiosk opens the whole address", a_.endswith("https://kbs.idbi.bank.in/kiosk3/bclogin#page-top"), a_)
+check("IDBI Kiosk opens the whole address", a_.endswith('explorer.exe "https://kbs.idbi.bank.in/kiosk3/bclogin#page-top"'), a_)
+# explorer has to open an address with "#" (IDBI, PNB) in the browser: ask for such a page on this PC
+import http.server, threading
+asked = []
+class Page(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        asked.append(self.path); self.send_response(200); self.end_headers(); self.wfile.write(b"ok")
+    def log_message(self, *a): pass
+srv = http.server.HTTPServer(("127.0.0.1", 0), Page); threading.Thread(target=srv.serve_forever, daemon=True).start()
+subprocess.Popen(f'C:\\Windows\\explorer.exe "http://127.0.0.1:{srv.server_port}/kiosk3/bclogin#page-top"')
+end = time.time() + 45
+while time.time() < end and "/kiosk3/bclogin" not in asked: time.sleep(0.5)
+check("explorer opens an address with # in the browser", "/kiosk3/bclogin" in asked, asked)
 s.bank = "PNB"; auth.save(s); bc.make_quick_link_shortcuts()
 bc.ADMIN_BANK_FILE.write_text('{"bank": "bob"}'); bc.make_quick_link_shortcuts()
 check("a CSP does not get the bank the admin picked", "PNB Kiosk.lnk" in ls() and "BOB Kiosk.lnk" not in ls(), ls())

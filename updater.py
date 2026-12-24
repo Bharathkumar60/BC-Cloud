@@ -42,8 +42,8 @@ import installguard
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.9.41"        # build version: the number updates compare (always goes up)
-DISPLAY_VERSION = "1.0.36"    # version shown to agents (restarted at 1.0.0 after the trials)
+APP_VERSION = "25.9.42"        # build version: the number updates compare (always goes up)
+DISPLAY_VERSION = "1.0.37"    # version shown to agents (restarted at 1.0.0 after the trials)
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -805,6 +805,7 @@ def download(pkg: Package, progress: Callable[[int, int], None] = lambda a, b: N
     part = dest.with_name(dest.name + ".part")
     last_err: Exception | None = None
     for attempt in range(3):
+        went_on = part.exists()                  # a half download from before
         try:
             try:
                 total, ranges = _probe(pkg.url)
@@ -826,8 +827,8 @@ def download(pkg: Package, progress: Callable[[int, int], None] = lambda a, b: N
         except Exception as e:  # noqa: BLE001
             last_err = e
             log.warning("download %s attempt %d failed: %s", pkg.id, attempt + 1, e)
-            if "SHA-256" in str(e):
-                break
+            if "SHA-256" in str(e) and not went_on:
+                break                            # (the PC went off while it was written: once more from the start)
             time.sleep(3 * (attempt + 1))
     raise RuntimeError(f"Download failed: {last_err}")
 
@@ -1004,6 +1005,23 @@ def delete_service(name: str) -> None:
     run(["sc.exe", "stop", name], 60)
     time.sleep(2)
     run(["sc.exe", "delete", name], 60)
+
+
+def programs_in(folder: Path) -> list[str]:
+    """Names of the programs that run from inside this folder."""
+    if not IS_WINDOWS or not folder.is_dir():
+        return []
+    env = child_env()
+    env["BCC_DIR"] = str(folder).rstrip("\\") + "\\"
+    try:
+        r = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
+                            "Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($env:BCC_DIR,'OrdinalIgnoreCase') } | "
+                            "ForEach-Object { $_.Name }"], capture_output=True, text=True, errors="replace",
+                           stdin=subprocess.DEVNULL, timeout=60, env=env, creationflags=NO_WINDOW, check=False)
+    except (OSError, subprocess.SubprocessError) as e:
+        log.warning("programs in %s: %s", folder, e)
+        return []
+    return r.stdout.split("\n")[:-1] if r.stdout.strip() else []
 
 
 def close_programs_in(folder: Path) -> None:
@@ -1214,14 +1232,20 @@ def run(cmd: list[str], timeout: int, cwd: Optional[Path] = None, output: Option
         if output:
             output.parent.mkdir(parents=True, exist_ok=True)
             out = open(output, "ab")
-        p = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=out or subprocess.DEVNULL,
-                           stderr=subprocess.STDOUT if out else subprocess.DEVNULL, cwd=cwd,
-                           timeout=timeout, creationflags=NO_WINDOW, check=False, env=child_env())
+        p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=out or subprocess.DEVNULL,
+                             stderr=subprocess.STDOUT if out else subprocess.DEVNULL, cwd=cwd,
+                             creationflags=NO_WINDOW, env=child_env())
+        try:
+            p.wait(timeout)
+        except subprocess.TimeoutExpired:
+            log.error("timed out after %ss", timeout)
+            if IS_WINDOWS:                       # with what it started: a setup's second half would go on alone
+                subprocess.run(["taskkill.exe", "/F", "/T", "/PID", str(p.pid)], capture_output=True, timeout=30,
+                               creationflags=NO_WINDOW, check=False)
+            p.kill()
+            return -1
         log.info("exit %s", p.returncode)
         return p.returncode
-    except subprocess.TimeoutExpired:
-        log.error("timed out after %ss", timeout)
-        return -1
     finally:
         if out:
             out.close()
@@ -1364,10 +1388,12 @@ REMOVED_NOT_INSTALLED = "The old one was removed, but the new one did not instal
 
 def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
                    progress: Callable[[int, int], None] = lambda a, b: None,
-                   require_hash: bool = True, reinstall: bool = False) -> Result:
+                   require_hash: bool = True, reinstall: bool = False,
+                   changing: Callable[[], None] = lambda: None) -> Result:
     """Download, verify, uninstall old, install new, verify.  Never raises.
     reinstall: also when it is up to date, and everything the old one leaves behind (CLEAN) goes too. Nothing is
-    removed before the new file is on the PC and verified."""
+    removed before the new file is on the PC and verified.
+    changing: called when the file is there and the first change to the PC comes next (repair.py)."""
     removed = False
     try:
         report("Checking installed version")
@@ -1387,6 +1413,7 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
             return Result(False, "The new file could not be downloaded, so nothing was removed. Check the internet "
                                  "and try again.")
 
+        changing()
         report("Stopping related services")
         stop_things(pkg)
         keep_printer_files(pkg)

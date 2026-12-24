@@ -105,6 +105,11 @@ def _open_cmd_text() -> str:
             f'del "{flag}" 2>nul\r\n'
             f'if not exist "{marker}" exit /b\r\n'
             f'if not exist "{dat}" exit /b\r\n'
+            "rem SBI Kiosk: without the cookies of the last time, unless its window is open (then lockfile cannot be deleted)\r\n"
+            f'if /i "%~1"=="sbikiosk" del /f /q "{kiosk.PROFILE}\\lockfile" 2>nul\r\n'
+            f'if /i "%~1"=="sbikiosk" if not exist "{kiosk.PROFILE}\\lockfile" '
+            f'for %%d in (Network Sessions "Session Storage" "Local Storage" IndexedDB) do '
+            f'rmdir /s /q "{kiosk.PROFILE}\\Default\\%%~d" 2>nul\r\n'
             f'copy /y "{dat}" "{lnk}" >nul\r\n'
             f'start "" "{lnk}"\r\n'
             "ping -n 20 127.0.0.1 >nul\r\n"

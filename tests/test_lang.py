@@ -61,7 +61,7 @@ class Telugu(unittest.TestCase):
             [("whatsnew", 0, t) for v in whatsnew.VERSIONS for t in v[1]] + [("notice", 0, t) for t in lockui.NoticeOverlay.LINES] + \
             [("reason", 0, t) for t in rating.REASONS] + [("installhelp", 0, r[1]) for r in installhelp.REASONS.values()] + \
             [("devices", 0, n) for n in devices.NAMES.values() if n not in ("Morpho", "Mantra")] + \
-            [("before installing", 0, t) for t in ("Checking this PC", "Before installing", "Did not install. Trying once more…", "Connected",
+            [("before installing", 0, t) for t in ("Checking this PC", "Before installing", "Did not install. Trying once more…", "Did not install. Removing what is left of it, then installing fresh…", "Waiting for another installation to finish…", "Connected",
              "Not connected", "Connected:", "Not connected:", "It goes on by itself in 1 minute.", "Windows is waiting for a restart. Restart the PC first, then install.",
              "Morpho is not plugged in. Connect its USB cable now.")]
         for file, line, text in every:

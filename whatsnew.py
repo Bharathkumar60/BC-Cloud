@@ -2,6 +2,11 @@
 "BC Cloud Version 1.0.21": the number only, no other names. A new release adds its lines on top; lang.py needs the
 Telugu of every line."""
 VERSIONS = (
+    ("1.0.37", (
+        "If an installation stops in the middle (PC off, slow internet), BC Cloud goes on by itself when it opens again. It removes what is left and installs fresh.",
+        "If you click the BC Cloud icon many times, only one BC Cloud opens. If it is stuck, it starts again.",
+        "SBI Kiosk: PeriServices also restarts every time you open it, together with the fingerprint service.",
+    )),
     ("1.0.36", (
         "The BC Cloud Website icon is no longer on the desktop. Open BC Cloud with its own icon.",
     )),

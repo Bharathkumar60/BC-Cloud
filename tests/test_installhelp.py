@@ -34,11 +34,15 @@ class Base(unittest.TestCase):
         p.start()
         self.addCleanup(p.stop)
 
-    def go(self, pkg, *results, log=""):
-        self.calls = 0
+    def go(self, pkg, *results, log="", there=""):
+        self.calls, self.fresh = 0, []
+        p = mock.patch.object(up, "package_status", lambda p, apps=None: up.Status(p, there, "x"))
+        p.start()
+        self.addCleanup(p.stop)
 
         def update(pkg, *a, **k):
             self.calls += 1
+            self.fresh.append(bool(k["reinstall"]))
             if log:
                 with open(self.dir / f"{pkg.id}-install.log", "a", encoding="utf-8") as f:
                     f.write(log)
@@ -67,13 +71,29 @@ class Install(Base):
 
     def test_no_second_try_where_it_cannot_help(self):
         for pkg, r, reason in ((MSI, up.Result(False, "x", code=1603), "failed"), (MSI, up.Result(False, "x", code=1618), "busy"),
-                               (ZIP, up.Result(False, "x", code=-1), "timeout"), (MSI, up.Result(False, "x", code=1625), "blocked"),
+                               (MSI, up.Result(False, "x", code=-1), "timeout"), (MSI, up.Result(False, "x", code=1625), "blocked"),
                                (INNO, up.Result(False, "x", code=8), "restart"), (ZIP, up.Result(False, "[WinError 225]", code=225), "blocked"),
                                (ZIP, up.Result(False, "x", True, 1), "restart"),
                                (ZIP, up.Result(False, "Download failed: timed out"), "download")):
             o = self.go(pkg, r)
             self.assertEqual((o.reason, self.calls), (reason, 1), r)
             self.assertEqual(o.advice, ih.REASONS[reason][1])
+
+    def test_second_try_is_a_clean_one(self):
+        peri = dataclasses.replace(MSI, id="periservices")
+        for pkg, r in ((ZIP, BAD), (ZIP, up.Result(False, "x", code=-1)), (peri, up.Result(False, "x", code=1603))):
+            self.assertTrue(self.go(pkg, r, GOOD).result.ok)
+            self.assertEqual(self.fresh, [False, True])
+
+    def test_an_old_version_that_may_work_is_not_wiped(self):
+        self.go(ZIP, BAD, GOOD, there="1.0")
+        self.assertEqual(self.fresh, [False, False])
+        self.go(ZIP, up.Result(False, "Old version is still installed after uninstall"), GOOD, there="1.0")
+        self.assertEqual(self.fresh, [False, True])
+
+    def test_fingerprint_software_is_never_wiped_by_itself(self):
+        self.assertFalse({"l1rd", "morphoagent", "mantra-l1rd"} & ih.FRESH)
+        self.assertTrue({"ch341", "periservices"} <= ih.FRESH)
 
     def test_fingerprint_software_is_not_tried_again_by_itself(self):
         self.assertEqual((self.go(INNO, BAD, GOOD).reason, self.calls), ("failed", 1))

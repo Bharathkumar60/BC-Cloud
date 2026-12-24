@@ -33,9 +33,8 @@ jobs:
         run:
           - cleaner new.exe
           - leftover new.exe
-          - update 25.9.27.exe new.exe 25.9.30
-          - update 25.9.28.exe new.exe 25.9.30
-          - update 25.9.29.exe new.exe 25.9.30
+          - update 25.9.40.exe new.exe 25.9.42
+          - update 25.9.41.exe new.exe 25.9.42
           - update new.exe next.exe 25.9.99 busy
           - update new.exe next.exe 25.9.99 busy again
     steps:

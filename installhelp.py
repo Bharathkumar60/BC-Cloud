@@ -44,6 +44,8 @@ AGAIN = {"failed", "old", "damaged"}         # a second try can help: a file in 
 
 # no second try by itself while it is looked into whether MorphoAgent disturbs the fingerprint capture on SBI's login page
 ONCE = {"morphoagent", "l1rd", "mantra-l1rd"}
+# BC Cloud may remove these completely by itself (updater.CLEAN knows all they leave behind) and install them fresh
+FRESH = set(up.CLEAN) - ONCE
 
 DISK_FULL = {112, 39}
 BLOCKED = {5, 225, 226, 577, 1260, 1625, 1643, 1644, 4551}     # refused by policy, antivirus or missing rights
@@ -227,36 +229,47 @@ def describe(pkg: up.Package, reason: str, r: up.Result | None, tries: int, line
 
 # ------------------------------------------------------------------ install one package
 def install(pkg: up.Package, report: Callable[[str], None] = lambda s: None,
-            progress: Callable[[int, int], None] = lambda a, b: None, reinstall: bool = False) -> Outcome:
+            progress: Callable[[int, int], None] = lambda a, b: None, reinstall: bool = False,
+            changing: Callable[[], None] = lambda: None) -> Outcome:
     """update_package() with a look at the PC before it and one more try after it. Never raises."""
     try:
-        return _install(pkg, report, progress, reinstall)
+        return _install(pkg, report, progress, reinstall, changing)
     except Exception as e:  # noqa: BLE001
         up.log.exception("install %s", pkg.id)
         return Outcome(up.Result(False, str(e)), "failed", REASONS["failed"][1], clean(f"Setup failed · {e}"))
 
 
-def _install(pkg, report, progress, reinstall) -> Outcome:
+def _fresh_try(pkg: up.Package, reason: str, code: int | None) -> bool:
+    """The second try removes everything the software left on the PC, then installs. Not while an old version is still
+    there and may work, unless it is the old version that cannot be removed."""
+    if pkg.id not in FRESH or not (reason in ("failed", "timeout", "old") or code == 1603):
+        return False
+    return reason == "old" or not up.package_status(pkg).installed
+
+
+def _install(pkg, report, progress, reinstall, changing) -> Outcome:
     report("Checking this PC")
     reason = before(pkg)
     if reason:
         return Outcome(up.Result(False, REASONS[reason][0]), reason, REASONS[reason][1], describe(pkg, reason, None, 1, []))
     since, start, tries = time.time(), _log_size(pkg), 1
-    r = up.update_package(pkg, report, progress, reinstall=reinstall)
+    r = up.update_package(pkg, report, progress, reinstall=reinstall, changing=changing)
     first = ""
     if not r.ok:
         lines = log_lines(pkg, since, start)
         reason = why(pkg, r, lines)
         if reason == "not_seen" and _seen_later(pkg):
             r = up.Result(True, "Installed", r.reboot)
-        elif reason in AGAIN and pkg.id not in ONCE and not r.reboot and not restart_pending() and not (pkg.kind() == "msi" and r.code == 1603):
-            # (1603: update_package has already tried a second way)
+        elif pkg.id not in ONCE and not r.reboot and not restart_pending() and (
+                (fresh := _fresh_try(pkg, reason, r.code)) or (reason in AGAIN and not (pkg.kind() == "msi" and r.code == 1603))):
+            # (1603: update_package has already tried a second way, only a clean start can still help)
             first = describe(pkg, reason, r, 1, lines)
             up.log.info("%s failed, trying once more: %s", pkg.id, first)
-            report("Did not install. Trying once more")
+            report("Did not install. Removing what is left of it, then installing fresh" if fresh else
+                   "Did not install. Trying once more")
             time.sleep(10)
             tries, since, start = 2, time.time(), _log_size(pkg)
-            r = up.update_package(pkg, report, progress, reinstall=reinstall)
+            r = up.update_package(pkg, report, progress, reinstall=reinstall or fresh, changing=changing)
     if r.reboot:
         note_restart()
     if r.ok:

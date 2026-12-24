@@ -93,6 +93,11 @@ def needs(packages, chosen: set | None, installed, win, rd: list[str]) -> list[N
     chosen = chosen or set()
     out = []
 
+    def lost(pid: str) -> bool:
+        """Windows calls it installed, but its service is not there any more: only a reinstall helps."""
+        names = sw.SERVICES.get(pid, ())
+        return bool(names) and all(win.gone(n) for n in names)
+
     def software(pid: str) -> None:
         p = by_id.get(pid)
         if not p:
@@ -103,6 +108,8 @@ def needs(packages, chosen: set | None, installed, win, rd: list[str]) -> list[N
                 out.append(Need(p.name, "stopped", [p] if p.url else [], have))
         elif p.url and not installed(p):
             out.append(Need(p.name, "missing", [p]))
+        elif p.url and lost(pid):
+            out.append(Need(p.name, "stopped", [p], []))
 
     software("ch341")
     software("periservices")
@@ -115,6 +122,8 @@ def needs(packages, chosen: set | None, installed, win, rd: list[str]) -> list[N
         elif mine:
             if not any(installed(p) for p in mine):
                 out += [Need(p.name, "missing", [p]) for p in mine if p.url]
+            else:
+                out += [Need(p.name, "stopped", [p], []) for p in mine if p.url and installed(p) and lost(p.id)]
         else:
             out.append(Need(FINGERPRINT, "ask"))
     if "morphoagent" in chosen and (IDEMIA in rd or any(p.id == "l1rd" for n in out for p in n.pkgs)):
@@ -132,7 +141,7 @@ class Gate:
 
     # ------------------------------------------------------------------ worker thread
     def open(self, go) -> None:
-        """Any thread. go(started) opens the kiosk; started = the RD service was started just now."""
+        """Any thread. go(started) opens the kiosk; started = the services that were started just now."""
         threading.Thread(target=self._run, args=(go, False), daemon=True, name="kiosk-gate").start()
 
     def _run(self, go, tried: bool) -> None:
@@ -142,7 +151,7 @@ class Gate:
             ready, started = self._ready(go, tried)
         except Exception as e:  # noqa: BLE001 - a fault in the check must not keep the CSP from working
             up.log.warning("kiosk check: %s", e)
-            ready, started = True, False
+            ready, started = True, []
         finally:
             self.lock.release()
         if ready:
@@ -159,13 +168,13 @@ class Gate:
             return bool(up.package_status(p, apps).installed)
         return needs(m.packages if m else [], up.my_devices(), installed, self.win, rd_services())
 
-    def _ready(self, go, tried: bool) -> tuple[bool, bool]:
+    def _ready(self, go, tried: bool) -> tuple[bool, list[str]]:
         if not self.win or not self.enabled():
-            return True, False
+            return True, []
         self._wait(lambda: self.app.manifest, 60)
         found = self._look()
         if not found:
-            return True, False
+            return True, []
         if self.app.busy:                    # e.g. an installation: its services come back at the end
             self._ui(self.show, found, go, "wait")
             self._wait(lambda: not self.app.busy, 20 * 60)
@@ -180,9 +189,11 @@ class Gate:
         if found:
             up.log.info("SBI Kiosk not opened yet: %s", ", ".join(f"{n.name} {n.state}" for n in found))
             self._ui(self.show, found, go, "tried" if tried else "ask")
-        return not found, bool(stopped)
+        return not found, [s for n in stopped for s in n.services]
 
     def _start(self, names: list[str]) -> None:
+        if not names:                        # the service is not there: nothing to start
+            return
         for n in names:
             if self.win.state(n) == sw.STOPPED:
                 if self.win.disabled(n):     # nothing else can start it, and the CSP asked for SBI Kiosk

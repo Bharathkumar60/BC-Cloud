@@ -1,7 +1,8 @@
 """SBI Kiosk window: the bank's site in its own Edge (or Chrome) window, apart from the agent's normal browser.
 
 * Own profile folder: cookies, history, cache and typed data live only there. BC Cloud deletes the folder as
-  soon as the window is closed, so every opening starts clean. The agent's normal Edge / Chrome is untouched.
+  soon as the window is closed and again before it opens, so every opening starts clean. A browser that stays behind
+  without a window (it would keep the old cookies) is ended first. The agent's normal Edge / Chrome is untouched.
 * Only bank addresses open: everything not in the allow list is sent to a proxy address on this PC that
   refuses it. If BC Cloud is not running, nothing answers there, so other sites still do not open.
   Addresses on this PC (Morpho / Mantra RD service, PeriServices, printers) always work.
@@ -52,7 +53,7 @@ def settings(m: "up.Manifest", user_id: str) -> dict | None:
     allow = [str(a).strip() for a in (k.get("allow") or DEFAULT_ALLOW) if str(a).strip()]
     block = [str(a).strip().lower() for a in (k.get("block") or DEFAULT_BLOCK) if str(a).strip()]
     return {"url": str(k.get("url") or DEFAULT_URL), "mode": mode, "allow": allow, "block": block,
-            "restart_l1": bool(k.get("restart_l1")), "need_services": k.get("need_services") is not False}
+            "restart_l1": bool(k.get("restart_l1")), "restart_peri": k.get("restart_peri") is not False, "need_services": k.get("need_services") is not False}
 
 
 def browser() -> Path | None:
@@ -126,14 +127,45 @@ def _used() -> bool:
     return False
 
 
-def clean() -> bool:
+STARTING_S = 30                              # the browser needs a moment before it locks its profile
+_launched = -float(STARTING_S)
+_cleaning = threading.Lock()
+
+
+def _delete_profile() -> bool:
+    for _ in range(6):                       # an antivirus or the closing browser may hold a file for a moment
+        shutil.rmtree(PROFILE, ignore_errors=True)
+        if not _used():
+            return True
+        time.sleep(0.5)
+    aside = DIR / f"old-{int(time.time())}"
+    try:
+        os.replace(PROFILE, aside)           # the next window gets a new folder, whatever happens to this one
+    except OSError as e:
+        up.log.warning("kiosk clean: the last session could not be deleted: %s", e)
+        return False
+    shutil.rmtree(aside, ignore_errors=True)
+    return True
+
+
+def clean(opening: bool = False) -> bool:
     """Delete everything the last kiosk session left (cookies, history, cache) and start a fresh profile.
-    Does nothing while the window is open. Returns True when the profile is fresh."""
+    Does nothing while the window is open or just opening. Returns True when the profile is fresh."""
+    with _cleaning:
+        if not opening and time.monotonic() - _launched < STARTING_S:
+            return False
+        return _clean()
+
+
+def _clean() -> bool:
     if in_use():
         return False
     try:
+        for f in DIR.glob("old-*"):
+            shutil.rmtree(f, ignore_errors=True)
         if _used():
-            shutil.rmtree(PROFILE, ignore_errors=True)
+            if not _delete_profile():
+                return False
             up.log.info("kiosk window closed: its cookies and history were deleted")
         if not (PROFILE / "Default" / "Preferences").exists():
             _seed_profile()
@@ -183,19 +215,100 @@ def restart_l1(timeout: int = 25) -> list[str]:
     return []
 
 
+def end_without_window() -> bool:
+    """The kiosk's browser runs, but none of its processes has a window: the CSP closed it and it did not end. It holds
+    the old cookies and a click would go on with them. End it. Only this Windows user's, and only this profile's."""
+    ps = ("$me=(Get-Process -Id $PID).SessionId;"
+          "$p=@(Get-CimInstance Win32_Process -Filter \"Name='msedge.exe' or Name='chrome.exe'\" | "
+          "Where-Object { $_.CommandLine -and $_.CommandLine.Contains($env:BCC_PROFILE) });"
+          "if(-not $p){'none';exit}"
+          "if($p | Where-Object { $_.SessionId -ne $me }){'other user';exit}"
+          "$g=@($p | ForEach-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue });"
+          "if($g | Where-Object { $_.MainWindowHandle -ne 0 }){'window';exit}"
+          "$g | Stop-Process -Force -ErrorAction SilentlyContinue;'ended'")
+    env = up.child_env()
+    env["BCC_PROFILE"] = str(PROFILE)
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps],
+                           capture_output=True, text=True, errors="replace", stdin=subprocess.DEVNULL, timeout=20, env=env,
+                           check=False, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.SubprocessError) as e:
+        up.log.warning("kiosk window check: %s", e)
+        return False
+    said = (r.stdout or "").strip()
+    if said != "ended":
+        return False
+    up.log.info("kiosk window: a browser without a window was left from before: ended")
+    end = time.monotonic() + 5
+    while in_use() and time.monotonic() < end:
+        time.sleep(0.2)
+    return True
+
+
+PERI = "PinpadService"                       # PeriServices: passbook printer, Micro ATM
+
+
+def restart_peri(win=None, timeout: float = 12) -> bool:
+    """Restart PeriServices when it runs. True when it runs at the end. A service that does not stop is ended; one that
+    does not come back is started again by svcwatch.py."""
+    import svcwatch as sw                    # it needs this module, so not at the top
+    win = win or sw.Windows()
+    if win.state(PERI) != sw.RUNNING:
+        return False
+
+    def wait(state: int) -> bool:
+        end = time.monotonic() + timeout
+        while win.state(PERI) != state and time.monotonic() < end:
+            time.sleep(0.2)
+        return win.state(PERI) == state
+    t = time.monotonic()
+    up.run(["sc.exe", "stop", PERI], 15)
+    if not wait(sw.STOPPED):
+        up.run(["taskkill.exe", "/F", "/FI", f"SERVICES eq {PERI}"], 15)
+        wait(sw.STOPPED)
+    code = win.start(PERI)
+    ok = wait(sw.RUNNING)
+    (up.log.info if ok else up.log.warning)("kiosk window: PeriServices %s in %.1f s (%s)", "restarted" if ok else
+                                            "did not come back", time.monotonic() - t, code or "ok")
+    return ok
+
+
+def restart_services(cfg: dict) -> None:
+    """The fingerprint service and PeriServices, both at the same time, so that the window opens no later than before."""
+    def safe(fn) -> None:
+        try:
+            fn()
+        except Exception as e:  # noqa: BLE001 - the window must open anyway
+            up.log.warning("kiosk window: %s", e)
+    jobs = [f for f, on in ((restart_l1, cfg.get("restart_l1")), (restart_peri, cfg.get("restart_peri"))) if on]
+    threads = [threading.Thread(target=safe, args=(f,), daemon=True) for f in jobs]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(45)
+
+
 _opening = threading.Lock()
 
 
 def handle_open(cfg: dict | None, launch) -> bool:
-    """Open the kiosk window with launch(); first restart the fingerprint service, but never while a window is already open
+    """Open the kiosk window with launch(); first restart the bank services, but never while a window is already open
     (that could break a transaction)."""
+    global _launched
     if not _opening.acquire(blocking=False):
         return True                                   # already opening (double click)
     try:
-        if cfg and cfg.get("restart_l1") and not in_use():
-            restart_l1()
-        clean()
-        return launch()
+        starting = time.monotonic() - _launched < STARTING_S
+        if starting and not in_use() and not _used():
+            return launch()                           # clicked again while the browser is still starting: it is clean
+        if in_use() and not starting:
+            end_without_window()
+        if not in_use():
+            restart_services(cfg or {})
+            clean(opening=True)
+        done = launch()
+        _launched = time.monotonic()
+        return done
     finally:
         _opening.release()
 

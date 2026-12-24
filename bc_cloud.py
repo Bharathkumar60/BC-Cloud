@@ -24,6 +24,7 @@ from tkinter import ttk, messagebox
 import updater as up
 import palette
 import rating
+import repair
 import whatsnew
 import tools
 import auth
@@ -191,6 +192,7 @@ class App(tk.Tk):
         self.busy = False
         self.manifest: up.Manifest | None = None
         self.statuses: dict[str, up.Status] = {}
+        self.damaged: list[str] = []                 # ids of software that is installed but cannot work (repair.py)
         self.login_have: dict[str, bool] = {}        # LOGIN_NEEDS id -> is it on this PC
         self.page = "Dashboard"
         self.selected: set[str] = set()              # package ids ticked on the dashboard
@@ -1370,10 +1372,7 @@ class App(tk.Tk):
         self._beat = now                                     # for the message watchdog (every 0.1 s when healthy)
         if now - getattr(self, "_alive_t", 0) > 30:          # "I am not frozen" mark for the watchdog
             self._alive_t = now
-            try:
-                ALIVE_FILE.write_text(f"{now:.0f} {os.getpid()}")
-            except OSError:
-                pass
+            mark_alive()
         try:
             while True:
                 kind, *args = self.events.get_nowait()
@@ -1427,7 +1426,7 @@ class App(tk.Tk):
         else:
             webbrowser.open(url)
 
-    def _open_page(self, url: str, normal: bool, started: bool) -> None:
+    def _open_page(self, url: str, normal: bool, started: list[str]) -> None:
         if normal:
             webbrowser.open(url)
             return
@@ -1439,10 +1438,13 @@ class App(tk.Tk):
                 return
         webbrowser.open(url)
 
-    def _kiosk_cfg(self, started: bool) -> dict | None:
-        """The kiosk settings; an RD service that was started a moment ago is not restarted again."""
+    def _kiosk_cfg(self, started: list[str]) -> dict | None:
+        """The kiosk settings; a service that was started a moment ago is not restarted again."""
         cfg = load_kiosk_cfg()
-        return dict(cfg, restart_l1=False) if cfg and started else cfg
+        if not cfg:
+            return cfg
+        return dict(cfg, restart_l1=bool(cfg.get("restart_l1")) and not set(started) - {kiosk.PERI},
+                    restart_peri=cfg.get("restart_peri") is not False and kiosk.PERI not in started)
 
     # ------------------------------------------------------------------ desktop icons (desklinks.py)
     def _open_icon(self, key: str) -> None:
@@ -1496,6 +1498,8 @@ class App(tk.Tk):
                 up.log.warning("desktop icons: %s", e)
         statuses = {p.id: up.package_status(p, apps) for p in m.packages}
         self.login_have = login_have(m, statuses)
+        self.damaged = repair.look(m, statuses, up.my_devices())
+        repair.tidy()
         self.events.put(("checked", m, statuses))
 
     # ------------------------------------------------------------------ login (User ID + password + PC lock)
@@ -1898,6 +1902,8 @@ class App(tk.Tk):
         if up.my_devices() is None and not self.locked() and not self.hidden and not getattr(self, "_asked_devices", False):
             self.after(700, self.first_questions)
             return
+        if self._put_right():
+            return
         if getattr(self, "auto_install_all", False) and pending:
             self.auto_install_all = False
             self.after(600, lambda: self.run_install(pending, ask=False))
@@ -1921,6 +1927,37 @@ class App(tk.Tk):
                 self.show_window()
             self.after(600, lambda: self.run_install(mandatory, ask=False))
 
+    def _put_right(self) -> bool:
+        """Installations that were cut off go on, damaged software is installed fresh (repair.py). True = it starts now.
+        Not without internet, and not while an SBI Kiosk window is open: that comes at a later check."""
+        if self.locked() or self.manifest.source != "online" or kiosk.in_use():
+            return False
+        own = self.packages(self.bank_key())
+        todo, fresh, gave_up = repair.plan(own, self.statuses)
+        for p in gave_up:
+            up.log.error("%s: cut off again and again, not started by itself any more", p.id)
+            auth.queue_event("install", p.name, p.version, False, "Cut off again and again (PC off or BC Cloud ended)")
+        for p in own:
+            if p.id not in self.damaged or p in todo or not p.url:
+                continue
+            repair.note_repair(p.id)
+            again = p.id in installhelp.FRESH
+            up.log.warning("%s is installed, but its service or program is gone%s", p.id, ": installing it fresh" if again else "")
+            auth.queue_event("install", p.name, p.version, False, "Installed, but its service or program is gone" +
+                             (" · BC Cloud installs it fresh now" if again else " · press Reinstall on Device Tools"))
+            if again:
+                todo.append(p)
+                fresh.add(p.id)
+        self.damaged = []
+        self.flush_report()
+        if not todo:
+            return False
+        up.log.info("putting right: %s", ", ".join(p.id + (" (fresh)" if p.id in fresh else "") for p in todo))
+        if self.hidden:
+            self.show_window()
+        self.after(600, lambda: self.run_install(todo, force=fresh, ask=False))
+        return True
+
     # ------------------------------------------------------------------ install / uninstall
     def install_all(self) -> None:
         pkgs = [p for p in self.my_packages() if self.statuses.get(p.id) and self.statuses[p.id].needs_action]
@@ -1929,7 +1966,7 @@ class App(tk.Tk):
             return
         self.run_install(pkgs)
 
-    def run_install(self, pkgs: list[up.Package], force: bool = False, ask: bool = True) -> None:
+    def run_install(self, pkgs: list[up.Package], force: "bool | set[str]" = False, ask: bool = True) -> None:
         if self.locked():
             self.show_login("Log in first.")
             return
@@ -2044,9 +2081,14 @@ class App(tk.Tk):
             self.events.put(("call", self._iw_ask, restart, missing, go))
             go.wait(65)
 
-    def _install(self, pkgs: list[up.Package], force: bool) -> None:
+    def _install(self, pkgs: list[up.Package], force) -> None:
+        """force: True = all of them fresh; a set of package ids = only those (repair.py)."""
         results = []
         self.events.put(("status", "Installing...", "orange"))
+        cut = {k for k, v in repair.left().items() if v.get("phase") == "changing"}
+        ended = bool(cut) and repair.settle(lambda msg: self.events.put(("call", self._iw, "detail", msg + "…")))
+        fresh = {p.id for p in pkgs} if force is True else set(force or ())
+        repair.begin(pkgs, fresh)
         self._look_first(pkgs)
         for i, p in enumerate(pkgs):
             self.events.put(("call", self._iw, "title", f"Installing {i + 1} of {len(pkgs)}: {p.name}"))
@@ -2061,7 +2103,12 @@ class App(tk.Tk):
                     self.events.put(("call", self._iw, "detail",
                                      f"Downloading from GitHub… {done / 1e6:.1f} / {total / 1e6:.1f} MB"))
 
-            o = installhelp.install(p, report, progress, reinstall=force)
+            if ended and force is not True and p.id in cut and not up.package_status(p).needs_action:
+                o = installhelp.Outcome(up.Result(True, "Installed"))      # the setup of before came to its end by itself
+            else:
+                o = installhelp.install(p, report, progress, reinstall=p.id in fresh,
+                                        changing=lambda p=p: repair.changing(p.id))
+            repair.finished(p.id, o.reason)
             r = o.result
             results.append((p, o))
             auth.queue_event("install", p.name, p.version, r.ok, o.detail)
@@ -2133,6 +2180,7 @@ class App(tk.Tk):
             for i, p in enumerate(pk):
                 self.events.put(("status", f"Removing {i + 1}/{len(pk)}: {p.name}...", "orange"))
                 r = up.uninstall_package(p)
+                repair.finished(p.id)
                 auth.queue_event("uninstall", p.name, p.version, r.ok, "" if r.ok else r.message)
                 self.events.put(("call", self._refresh_one, p.id, up.package_status(p)))
                 if not r.ok:
@@ -2151,6 +2199,7 @@ class App(tk.Tk):
         def work():
             self.events.put(("status", f"Removing {p.name}...", "orange"))
             r = up.uninstall_package(p)
+            repair.finished(p.id)
             auth.queue_event("uninstall", p.name, p.version, r.ok, "" if r.ok else r.message)
             self.flush_report()
             self.events.put(("call", self._refresh_one, p.id, up.package_status(p)))
@@ -2294,16 +2343,23 @@ NOTIFY_FILE = up.ROOT / "notified.json"
 SHOW_FLAG = up.ROOT / "show_window.flag"
 ALIVE_FILE = up.ROOT / "alive.txt"           # written every 30 s by a working BC Cloud window
 FROZEN_AFTER_S = 20 * 60                     # longer than any normal wait (dialogs, installs)
+STUCK_AFTER_S = 120                          # the CSP clicks the icon, no window comes, and no mark for so long: stuck
 
 
 def _mutex(create: bool) -> bool:
-    """create=True: mark the main window as open. create=False: is it open?"""
+    """create=True: become the one BC Cloud of this Windows user; False = there is one already. create=False: is there one?"""
     if os.name != "nt":
-        return False
+        return create
     import ctypes
     k32 = ctypes.windll.kernel32
     if create:
-        App._mutex_handle = k32.CreateMutexW(None, False, MAIN_MUTEX)
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.CreateMutexW.restype = ctypes.c_void_p
+        h = k32.CreateMutexW(None, False, MAIN_MUTEX)
+        if h and ctypes.get_last_error() == 183:         # ERROR_ALREADY_EXISTS: another start was a moment faster
+            k32.CloseHandle(ctypes.c_void_p(h))
+            return False
+        App._mutex_handle = h
         return True
     h = k32.OpenMutexW(0x00100000, False, MAIN_MUTEX)    # SYNCHRONIZE
     if h:
@@ -2446,14 +2502,15 @@ AUTO_UPDATE_FILE = up.ROOT / "auto_update.json"
 
 
 def auto_update_allowed(version: str) -> bool:
-    """Update by itself, but not over and over: at most 3 tries for one version, 20 minutes apart."""
+    """Update by itself, but not over and over: 3 tries for one version 20 minutes apart, then one every 6 hours (with a
+    slow internet the download goes on where it stopped)."""
     try:
         d = json.loads(AUTO_UPDATE_FILE.read_text("utf-8"))
     except (OSError, ValueError):
         return True
     if d.get("version") != version:
         return True
-    return d.get("tries", 0) < 3 and time.time() - d.get("at", 0) > 20 * 60
+    return abs(time.time() - d.get("at", 0)) > (20 * 60 if d.get("tries", 0) < 3 else 6 * 3600)
 
 
 def note_auto_update(version: str) -> None:
@@ -2513,7 +2570,14 @@ def register_background_check() -> None:
             up.log.warning("schtasks %s: %s", name, e)
 
 
-def kill_if_frozen() -> bool:
+def mark_alive() -> None:
+    try:
+        ALIVE_FILE.write_text(f"{time.time():.0f} {os.getpid()}")
+    except OSError:
+        pass
+
+
+def kill_if_frozen(limit: float = FROZEN_AFTER_S, tree: bool = True) -> bool:
     """Watchdog, run by the 10-minute task: a BC Cloud that has not marked itself alive for 20 minutes
     is frozen. End it, so this start can take over. True if one was ended."""
     if os.name != "nt":
@@ -2521,15 +2585,46 @@ def kill_if_frozen() -> bool:
     try:
         t, pid = ALIVE_FILE.read_text().split()[:2]
         age = time.time() - float(t)
-        if age <= FROZEN_AFTER_S or int(pid) == os.getpid():
-            return False
+        if age <= limit or int(pid) not in up._other_pids(Path(sys.executable).name):     # an old mark: that number may be
+            return False                                                                  # another program by now
         up.log.warning("BC Cloud (pid %s) frozen for %.0f s: restarting it", pid, age)
-        subprocess.run(["taskkill", "/F", "/T", "/PID", pid], capture_output=True, timeout=30,
+        subprocess.run(["taskkill", "/F", *(["/T"] if tree else []), "/PID", pid], capture_output=True, timeout=30,
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=False)
         time.sleep(3)
         return True
     except (OSError, ValueError, subprocess.SubprocessError):
         return False
+
+
+def ask_running_one(wait_s: float = 15) -> bool:
+    """The icon was clicked while BC Cloud runs: ask that one for its window. False = it was stuck and has been ended.
+    A working BC Cloud looks for the flag every 0.7 s; an installation does not stop it, that runs beside the window."""
+    try:
+        SHOW_FLAG.write_text("1")
+    except OSError:
+        return True
+    end = time.time() + wait_s
+    while time.time() < end:
+        if not SHOW_FLAG.exists():
+            return True
+        time.sleep(0.3)
+    if not kill_if_frozen(STUCK_AFTER_S):
+        return True
+    SHOW_FLAG.unlink(missing_ok=True)
+    return False
+
+
+def take_over() -> bool:
+    """After an update: wait until the old BC Cloud has ended, so that there are never two. False = another one, started
+    by a click in the meantime, is already running."""
+    end = time.time() + 60
+    while not _mutex(True):
+        if time.time() > end:
+            if not kill_if_frozen(45, tree=False):       # this new one was started by it: not the whole tree
+                return False
+            end = time.time() + 20
+        time.sleep(0.5)
+    return True
 
 
 if __name__ == "__main__":
@@ -2545,18 +2640,23 @@ if __name__ == "__main__":
             sys.exit(0)
     if not after_update and _mutex(False) and in_background:
         kill_if_frozen()
-    if not after_update and _mutex(False):
-        # BC Cloud is already running (maybe only as the clock icon)
-        if not in_background:
-            try:
-                SHOW_FLAG.write_text("1")          # ask it to show its window
-            except OSError:
-                pass
-        sys.exit(0)
+    if after_update:
+        if not take_over():
+            sys.exit(0)
+    else:
+        for _ in range(5):                         # a stuck one that was ended needs a moment to be gone
+            if _mutex(True):
+                break
+            # BC Cloud is already running (maybe only as the clock icon)
+            if in_background or ask_running_one():
+                sys.exit(0)
+            time.sleep(1)
+        else:
+            sys.exit(0)
     if in_background:
         up.log.info("started in the background (icon by the clock)")
+    mark_alive()                                   # before the window is built: a second click must not take it for stuck
     set_app_id()
-    _mutex(True)
     threading.Thread(target=up.clean_run_dir, daemon=True).start()
     app = App(hidden=in_background)
     if "--install-all" in sys.argv:

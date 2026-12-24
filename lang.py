@@ -437,6 +437,12 @@ TELUGU = {
     "Tell us about a problem, or what you want in BC Cloud.": "ఏదైనా ప్రాబ్లమ్ ఉన్నా, BC Cloud లో ఏదైనా కావాలన్నా మాకు చెప్పండి.",
     "Stars for BC Cloud (if you want)": "BC Cloud కి స్టార్లు (ఇష్టమైతే)",
     "Thank you. Your feedback goes to the BC Cloud admin.": "ధన్యవాదాలు. మీ ఫీడ్ బ్యాక్ BC Cloud అడ్మిన్ కి వెళ్తుంది.",
+    "If an installation stops in the middle (PC off, slow internet), BC Cloud goes on by itself when it opens again. It removes what is left and installs fresh.":
+        "ఇన్ స్టాలేషన్ మధ్యలో ఆగిపోతే (PC ఆఫ్ అయినా, నెట్ స్లో అయినా), BC Cloud మళ్ళీ ఓపెన్ అయినప్పుడు తనంతట తానే కొనసాగిస్తుంది. మిగిలిన పాత ఫైళ్లు తీసేసి కొత్తగా ఇన్ స్టాల్ చేస్తుంది.",
+    "If you click the BC Cloud icon many times, only one BC Cloud opens. If it is stuck, it starts again.":
+        "BC Cloud ఐకాన్ ఎన్నిసార్లు నొక్కినా ఒక్క BC Cloud మాత్రమే ఓపెన్ అవుతుంది. స్టక్ అయితే మళ్ళీ స్టార్ట్ అవుతుంది.",
+    "SBI Kiosk: PeriServices also restarts every time you open it, together with the fingerprint service.":
+        "SBI Kiosk ఓపెన్ చేసిన ప్రతిసారి ఫింగర్ ప్రింట్ సర్వీస్ తో పాటు PeriServices కూడా రీస్టార్ట్ అవుతుంది.",
     "The BC Cloud Website icon is no longer on the desktop. Open BC Cloud with its own icon.":
         "BC Cloud Website ఐకాన్ ఇక డెస్క్‌టాప్ మీద ఉండదు. BC Cloud ని దాని సొంత ఐకాన్ తోనే తెరవండి.",
     "If you have not given stars yet, BC Cloud asks you once a day until you do.":
@@ -473,6 +479,8 @@ TELUGU = {
     "Windows is waiting for a restart. Restart the PC first, then install.":
         "Windows రీస్టార్ట్ కోసం ఆగి ఉంది. ముందు PC రీస్టార్ట్ చేసి, తర్వాత ఇన్ స్టాల్ చేయండి.",
     "It goes on by itself in 1 minute.": "1 నిమిషంలో తనే ఇన్ స్టాల్ మొదలుపెడుతుంది.",
+    "Did not install. Removing what is left of it, then installing fresh…": "ఇన్ స్టాల్ అవ్వలేదు. మిగిలిన పాత ఫైళ్లు తీసేసి మళ్ళీ కొత్తగా ఇన్ స్టాల్ చేస్తోంది…",
+    "Waiting for another installation to finish…": "ఇంకో ఇన్ స్టాలేషన్ పూర్తయ్యే వరకు ఆగుతోంది…",
     "Did not install. Trying once more…": "ఇన్ స్టాల్ అవ్వలేదు. ఇంకోసారి ప్రయత్నిస్తోంది…",
     "No internet. Check the cable or Wi-Fi, then press Install again.":
         "ఇంటర్నెట్ లేదు. కేబుల్ లేదా Wi-Fi చూసి, మళ్ళీ 'ఇన్ స్టాల్' నొక్కండి.",

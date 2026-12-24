@@ -1,0 +1,40 @@
+name: PNB iWinNAC package
+# Takes iWinNAC from PNB's own login site (open 08:00-20:00 IST only) and shows what is in it. Publishes nothing.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["banks/pnb-iwinnac"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Get the file from PNB
+        shell: pwsh
+        run: |
+          curl.exe -sSfL --retry 2 --connect-timeout 30 -o p.zip https://bcportal.pnbfikiosk.pnb.bank.in/kiosk/Download/iwinnac.zip
+          if ($LASTEXITCODE) { throw "download $LASTEXITCODE" }
+          $h = (Get-FileHash p.zip).Hash.ToLower(); "RESULT sha256 $h"
+          if ($h -ne '3d8eb844af8b51aac91ea25aaedf6ce02428d0863df476b9ef1d6e1228d46e28') { throw 'PNB file changed' }
+          Expand-Archive p.zip p
+      - name: What is in it
+        shell: pwsh
+        run: |
+          $d = (Get-ChildItem p -Recurse -Filter iWinNACSetup.msi | select -First 1).DirectoryName
+          $s = Get-AuthenticodeSignature "$d\iWinNACSetup.msi"; "RESULT msi signature: $($s.Status) $($s.SignerCertificate.Subject)"
+          $c = [Security.Cryptography.X509Certificates.X509Certificate2]::new("$d\localhost.pfx", ""); "RESULT pfx: $($c.Subject) | issuer $($c.Issuer) | $($c.NotBefore) - $($c.NotAfter) | $($c.Thumbprint)"
+          $i = New-Object -ComObject WindowsInstaller.Installer
+          $db = $i.OpenDatabase("$d\iWinNACSetup.msi", 0)
+          function rows($q, $n) { $v = $db.OpenView($q); $v.Execute(); while ($r = $v.Fetch()) { (1..$n | % { $r.StringData($_) }) -join ' | ' } }
+          "--- Property"; rows 'SELECT Property, Value FROM Property' 2 | select-string 'Product|Manufacturer|Upgrade|ALLUSERS'
+          "--- CustomAction"; rows 'SELECT Action, Type, Source, Target FROM CustomAction' 4
+          "--- Service"; try { rows 'SELECT Name, DisplayName, StartType, StartName, Arguments FROM ServiceInstall' 5 } catch { 'none' }
+          msiexec.exe /a "$d\iWinNACSetup.msi" /qn TARGETDIR="$pwd\x" | Out-Null; Start-Sleep 20
+          Get-ChildItem x -Recurse -File -Include *.exe,*.dll | % { $g = Get-AuthenticodeSignature $_.FullName; "FILE $($_.Name) | $($_.VersionInfo.CompanyName) | $($_.VersionInfo.FileVersion) | $($g.Status) $($g.SignerCertificate.Subject)" }
+          & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -SignatureUpdate | select -Last 2
+          & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File $d -DisableRemediation; "RESULT Defender exit $LASTEXITCODE (0 = nothing found)"

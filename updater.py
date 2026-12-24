@@ -484,6 +484,25 @@ def registry_key_exists(path: str) -> bool:
 _DRIVER_CACHE: dict = {"t": 0.0, "data": {}}
 
 
+def _driver_folders() -> list[tuple[str, str, str]]:
+    """(oemNN.inf, original inf name, version) of every added driver, read from the Windows folders. For Windows 10
+    before version 1607: its pnputil has no /enum-drivers, and its older list leaves the original name out."""
+    windir = Path(os.environ.get("SystemRoot", r"C:\Windows"))
+    oem = {f.read_bytes(): f.name for f in (windir / "INF").glob("oem*.inf")}
+    out = []
+    for folder in (windir / "System32" / "DriverStore" / "FileRepository").glob("*.inf_*"):
+        inf = folder / (folder.name.lower().split(".inf_")[0] + ".inf")
+        try:
+            raw = inf.read_bytes()
+        except OSError:
+            continue
+        if raw in oem:
+            text = raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "latin-1", "replace")
+            ver = re.search(r"^\s*DriverVer\s*=[^,\r\n]*,\s*([\d.]+)", text, re.I | re.M)
+            out.append((oem[raw], inf.name.lower(), ver.group(1) if ver else ""))
+    return out
+
+
 def driver_store() -> dict[str, str]:
     """{original inf name (lower): newest driver version} from `pnputil /enum-drivers`."""
     if not IS_WINDOWS:
@@ -511,6 +530,20 @@ def driver_store() -> dict[str, str]:
     return out
 
 
+def driver_version(inf: str) -> str:
+    """Version of an added driver, "" = not there. Also where pnputil gives no list (driver_store() stays empty there:
+    the SBI Kiosk check then lets the CSP through)."""
+    drivers = driver_store()
+    if drivers or not IS_WINDOWS:
+        return drivers.get(inf.lower(), "")
+    try:
+        found = [ver for _, name, ver in _driver_folders() if name == inf.lower()]
+    except OSError as e:
+        log.warning("driver folders: %s", e)
+        return ""
+    return max(found, key=parse_version, default="")
+
+
 def driver_published_names(inf: str) -> list[str]:
     """oemNN.inf names Windows gave to every copy of a driver package (original name inf)."""
     if not IS_WINDOWS or not inf:
@@ -528,9 +561,18 @@ def driver_published_names(inf: str) -> list[str]:
                 if pub and value.lower() == inf.lower():
                     out.append(pub)
                 pub = ""
+        if r.returncode and not out:
+            out = [oem for oem, name, _ in _driver_folders() if name == inf.lower()]
     except Exception as e:  # noqa: BLE001
         log.warning("pnputil failed: %s", e)
     return out
+
+
+def delete_driver(oem: str) -> int:
+    rc = run(["pnputil.exe", "/delete-driver", oem, "/uninstall", "/force"], UNINSTALL_TIMEOUT)
+    if rc not in (0, 3010):                  # Windows 10 before 1607 (or 1703 for /uninstall): the older command
+        rc = run(["pnputil.exe", "-f", "-d", oem], UNINSTALL_TIMEOUT)
+    return rc
 
 
 def uninstall_driver(pkg: Package) -> Result:
@@ -540,7 +582,7 @@ def uninstall_driver(pkg: Package) -> Result:
         return Result(True, "Not installed")
     reboot = False
     for oem in names:
-        rc = run(["pnputil.exe", "/delete-driver", oem, "/uninstall", "/force"], UNINSTALL_TIMEOUT)
+        rc = delete_driver(oem)
         if rc == 3010:
             reboot = True
         elif rc != 0:
@@ -603,7 +645,7 @@ def _package_status(pkg: Package, apps: list[InstalledApp]) -> Status:
     if pkg.detect_file:
         installed = file_version(pkg.detect_file)
     if not installed and pkg.detect_driver_inf:
-        installed = driver_store().get(pkg.detect_driver_inf.lower(), "")
+        installed = driver_version(pkg.detect_driver_inf)
     if not installed and entries:
         installed = entries[0].version or "?"
     if not installed and pkg.detect_registry and registry_key_exists(pkg.detect_registry):
@@ -1028,7 +1070,7 @@ def clean_driver(inf: str) -> bool:
     """True = Windows wants a restart."""
     reboot = False
     for oem in driver_published_names(inf):
-        reboot |= run(["pnputil.exe", "/delete-driver", oem, "/uninstall", "/force"], UNINSTALL_TIMEOUT) == 3010
+        reboot |= delete_driver(oem) == 3010
     _DRIVER_CACHE["t"] = 0.0
     return reboot
 
@@ -1444,7 +1486,7 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
         entries = find_installed(pkg, list_installed_apps())
         reg_version = file_version(pkg.detect_file) if pkg.detect_file else ""
         if not reg_version and pkg.detect_driver_inf:
-            reg_version = driver_store().get(pkg.detect_driver_inf.lower(), "")
+            reg_version = driver_version(pkg.detect_driver_inf)
         reg_version = reg_version or (entries[0].version if entries else "")
         if not entries and not reg_version and (
                 (pkg.detect_registry and registry_key_exists(pkg.detect_registry)) or paths_exist(pkg.detect_paths)):

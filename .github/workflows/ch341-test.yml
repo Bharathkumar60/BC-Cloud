@@ -1,0 +1,27 @@
+name: Test GPS driver (CH341) package (no release)
+on:
+  workflow_dispatch:
+  push:
+    branches: ["fix/gps-driver-install"]
+permissions:
+  contents: read
+jobs:
+  ch341:
+    strategy: {fail-fast: false, matrix: {os: [windows-latest, windows-2022]}}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python -m pip install certifi
+      - shell: pwsh
+        run: |
+          curl.exe -sfL --retry 3 -o first.zip https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02/CH341-Driver-3.8.zip
+          curl.exe -sfL --retry 3 -o now.zip https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02-r2/CH341-Driver-3.8-r2.zip
+          Expand-Archive first.zip first; Expand-Archive now.zip now
+          if (Compare-Object (Get-ChildItem first\driver | Get-FileHash).Hash (Get-ChildItem now\driver | Get-FileHash).Hash) { throw 'the driver files differ' }
+          mkdir old | Out-Null
+          curl.exe -sfL --retry 3 -o old\updater.py https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/app-v25.9.35/updater.py
+      - run: python -X utf8 ci/test_ch341.py first now.zip
+      - run: python -X utf8 ci/test_ch341_old_app.py old

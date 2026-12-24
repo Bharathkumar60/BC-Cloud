@@ -2,6 +2,9 @@
 "BC Cloud Version 1.0.21": the number only, no other names. A new release adds its lines on top; lang.py needs the
 Telugu of every line."""
 VERSIONS = (
+    ("1.0.31", (
+        "BC Cloud no longer reads the serial number of the Morpho device.",
+    )),
     ("1.0.30", (
         "BOB: How to shows the exact button steps to set the Epson PLQ-35 printer to PR2 on USB.",
     )),

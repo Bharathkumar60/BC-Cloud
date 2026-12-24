@@ -2,6 +2,9 @@
 "BC Cloud Version 1.0.21": the number only, no other names. A new release adds its lines on top; lang.py needs the
 Telugu of every line."""
 VERSIONS = (
+    ("1.0.29", (
+        "Device Tools: Reinstall removes GPS, Morpho, Mantra or PeriServices completely, with the old folders on C:, and installs it fresh.",
+    )),
     ("1.0.28", (
         "BOB: System Check tells if the passbook printer is ready, and How to shows the right printer setting (PR2).",
     )),

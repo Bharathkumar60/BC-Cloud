@@ -212,6 +212,75 @@ class UpdateFlow(unittest.TestCase):
         self.assertIn("/VERYSILENT", ran[0])
         self.assertTrue(ran[1][0].endswith("setup.exe"))
 
+    def reinstall(self, pid, registry, download=None, install=lambda reg: None, **kw):
+        """update_package(reinstall=True) with a made-up Windows. Returns (result, commands, folders cleared)."""
+        m = json.loads(MANIFEST.read_text("utf-8"))
+        pkg = up.Package.from_dict({**next(p for p in m["packages"] if p["id"] == pid), "installer_type": "inno", **kw})
+        ran, cleared = [], []
+
+        def fake_run(cmd, timeout, **k):
+            ran.append(" ".join(cmd))
+            if "unins000.exe" in cmd[0]:
+                registry.clear()
+            elif cmd[0].endswith("setup.exe"):
+                install(registry)
+            return 0
+
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(up, "list_installed_apps", lambda: list(registry)), \
+                mock.patch.object(up, "download", download or (lambda *a, **k: Path("C:/dl/setup.exe"))), \
+                mock.patch.object(up, "run", fake_run), mock.patch.object(up, "time") as t, \
+                mock.patch.object(up, "clear_folders", lambda c: cleared.extend(c.paths) or []), \
+                mock.patch.object(up, "forget_app", registry.remove), \
+                mock.patch.object(up, "ROOT", Path(d)), mock.patch.object(up, "LOGS", Path(d)), \
+                mock.patch.object(up, "STATE_FILE", Path(d) / "s.json"):
+            t.sleep = lambda s: None
+            t.time = iter(range(0, 10 ** 6, 50)).__next__
+            return up.update_package(pkg, reinstall=True), ran, cleared
+
+    def test_reinstall_removes_nothing_without_the_new_file(self):
+        def no_net(*a, **k):
+            raise RuntimeError("Download failed: offline")
+        old = app("IDEMIA_L1RDService_Installer version 5.0.0.10", "5.0.0.10", un='"C:\\I\\unins000.exe"')
+        for kw in ({"download": no_net}, {"url": ""}):
+            reg = [old]
+            r, ran, cleared = self.reinstall("l1rd", reg, **kw)
+            self.assertFalse(r.ok)
+            self.assertIn("nothing was removed", r.message)
+            self.assertEqual((reg, ran, cleared), ([old], [], []))
+
+    def test_reinstall_when_up_to_date(self):
+        name = "IDEMIA_L1RDService_Installer version 5.0.0.10"
+        r, ran, cleared = self.reinstall("l1rd", [app(name, "5.0.0.10", un='"C:\\I\\unins000.exe"')],
+                                         install=lambda reg: reg.append(app(name, "5.0.0.10")))
+        self.assertTrue(r.ok, r.message)
+        self.assertLess(next(i for i, c in enumerate(ran) if "unins000" in c), next(i for i, c in enumerate(ran) if "setup.exe" in c))
+        self.assertIn("C:\\IdemiaL1RdService", cleared)
+
+    def test_reinstall_with_a_broken_uninstaller(self):
+        name = "IDEMIA_L1RDService_Installer version 5.0.0.10"
+        reg = [app(name, "5.0.0.10", un='"C:\\I\\gone.exe"')]
+        r, ran, cleared = self.reinstall("l1rd", reg, install=lambda reg: reg.append(app(name, "5.0.0.10")))
+        self.assertTrue(r.ok, r.message)
+        self.assertEqual(len(reg), 1)
+
+    def test_reinstall_morphoagent_leaves_a_working_l1rd(self):
+        agent, l1 = app("Morpho Agent Driver", "1.11.23.616"), app("IDEMIA_L1RDService_Installer version 5", "5.0.0.10")
+        for reg, shared in (([agent, l1], False), ([agent], True)):
+            _, _, cleared = self.reinstall("morphoagent", reg)
+            self.assertEqual("C:\\Morpho\\MorphoSmart USB Driver" in cleared, shared)
+
+    def test_clean_list_is_narrow(self):
+        m = json.loads(MANIFEST.read_text("utf-8"))
+        self.assertLessEqual(set(up.CLEAN), {p["id"] for p in m["packages"]})
+        for pid, c in [*up.CLEAN.items(), ("usb", up.MORPHO_USB)]:
+            for path in c.paths:
+                self.assertRegex(path, r"^(C:\\|%Program(Files|Data)%\\)\w", pid)
+                for other in ("Windows", "Users", "BC Cloud", "EPSON", "Integra", "FingerprintSensors", "MFS100", "MIS100"):
+                    self.assertNotIn(other.lower(), path.lower(), pid)
+                self.assertNotIn(path.rstrip("\\").lower(), ("c:", "%programfiles%", "%programdata%", "%programfiles%\\mantra",
+                                                             "%programfiles%\\mantra\\rdservice", "c:\\morpho"), pid)
+
     def test_wrong_manifest_version_is_reported_not_looped(self):
         pkg = up.Package.from_dict({"id": "l1", "name": "L1 RD", "version": "1.0.2", "url": "x"})
         registry = []

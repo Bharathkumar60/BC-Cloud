@@ -72,7 +72,8 @@ def passbook_printer() -> dict:
         return _row(name, "bad", "The printer is not set to PR2. The passbook page will show PERI_INIT_FAILED.",
                     "howto:epson-plq35")
     if got == plqprinter.IN_USE:
-        return _row(name, "warn", "Another program is using the printer. Close the bank page and check again.")
+        return _row(name, "warn", "Another program is using the printer. Close the bank page and check again.",
+                    "service:periservices")
     return _row(name, "warn", "Printer is not seen. Switch it on and connect the USB cable.", "howto:epson-plq35")
 
 

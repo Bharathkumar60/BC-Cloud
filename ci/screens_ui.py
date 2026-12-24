@@ -237,6 +237,8 @@ def install_window(code):
         problems.append("Install now did not go on")
     why = installhelp.REASONS
     bad = [(p, installhelp.Outcome(up.Result(False, "x", code=1), k, why[k][1])) for p, k in zip(pk, ("blocked", "failed", "old"))]
+    for p, _ in bad:
+        app._iw("row", p.id, "✗ Failed", "red")
     app._install_done(bad)
     app._just_installed = False
     settle(0.3)

@@ -57,6 +57,7 @@ KIOSK_URLS = {
     "DIGIPAY (Agent2 Portal)": "https://agent2.paycsc.in/",
     "PNB Bank Kiosk": "https://bcportal.pnbfikiosk.pnb.bank.in/kiosk/bclogin#page-top",
     "Bank of Baroda Kiosk": "https://fig.bankofbaroda.in/start.do?usertype=agent&language=E&stChannelId=1",
+    "Bank of India Kiosk": "https://fi.bankofindia.bank.in/start.do?usertype=agent&language=E&stChannelId=1",
     "IDBI Bank Kiosk": "https://kbs.idbi.bank.in/kiosk3/bclogin#page-top",
     "Union Bank Kiosk": "https://fiservices2.unionbankofindia.co.in:9511/kiosk/bclogin#page-top",
     "HDFC Bank Kiosk": "https://agentapp.ddp.hdfcbank.com/ddp-agent-portal/ddp/login",
@@ -68,12 +69,12 @@ QUICK_LINKS = (
     ("link_bc.png", "BC Cloud", "https://www.bccloud.in/"),
     ("link_b.png", "SBI BC Portal", "http://sbibc.csccloud.in/vle/login.jsp"),
 )
-# Quick Links and desktop icons of the other banks. Bank of India has no confirmed login address.
+# Quick Links and desktop icons of the other banks. BOI: /login.do is its logged-out page, which closes the window.
 BANK_LINKS = {
     "bob": (("link_bobkiosk.png", "BOB Kiosk", KIOSK_URLS["Bank of Baroda Kiosk"]), QUICK_LINKS[1]),
     "pnb": (("link_pnbkiosk.png", "PNB Kiosk", KIOSK_URLS["PNB Bank Kiosk"]), QUICK_LINKS[1]),
     "idbi": (("link_idbikiosk.png", "IDBI Kiosk", KIOSK_URLS["IDBI Bank Kiosk"]), QUICK_LINKS[1]),
-    "boi": (QUICK_LINKS[1],),
+    "boi": (("link_boikiosk.png", "BOI Kiosk", KIOSK_URLS["Bank of India Kiosk"]), QUICK_LINKS[1]),
 }
 # Apps for the agent's Android phone, from the software page of bccloud.in. Only a link: never counted as software of
 # this PC, and never opened by BC Cloud itself.
@@ -85,7 +86,7 @@ ALL_LINKS = tuple(dict.fromkeys(QUICK_LINKS + tuple(x for links in BANK_LINKS.va
 LOGIN_NEEDS = {
     "sbi": ("ch341", "periservices", "rd"),
     "bob": ("bob-periservices", "rd"),
-    "boi": ("boi-periservices", "rd"),
+    "boi": ("ch341", "boi-periservices", "rd"),       # its login page: only with a GPS device since 1 December 2026
     "pnb": ("pnb-iwinnac", "rd"),
     "idbi": ("idbi-iwinnac", "rd"),
 }

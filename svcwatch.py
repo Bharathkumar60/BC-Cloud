@@ -33,6 +33,8 @@ SERVICES = {
     "periservices": ("PinpadService",),
     "l1rd": ("MSO_SpUsb_Service", "Idemia_L1RD_Service"),
     "morphoagent": ("MORPHO_Agent_Service",),
+    "pnb-iwinnac": ("Integra WinNAC",),
+    "idbi-iwinnac": ("Integra WinNAC",),
     "mantra-l1rd": ("MantraMFS110AVDM", "MantraMIS100V2AVDM"),
 }
 MORPHO = ("l1rd", "morphoagent")

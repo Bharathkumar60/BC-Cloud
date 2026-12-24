@@ -39,5 +39,5 @@ jobs:
           & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -SignatureUpdate | select -Last 2
           & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File $d -DisableRemediation; "RESULT Defender exit $LASTEXITCODE (0 = nothing found)"
       - run: python -m pip install certifi
-      - run: python -X utf8 ci/test_pnb_iwinnac.py pnb/iwinnac.zip
+      - run: python -X utf8 ci/test_iwinnac.py pnb-iwinnac pnb/iwinnac.zip
         if: always()

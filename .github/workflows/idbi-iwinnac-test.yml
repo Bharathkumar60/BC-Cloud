@@ -1,5 +1,6 @@
 name: IDBI iWinNAC package
-# iWinNAC 0.0.4.5 from RD's own software page (bccloud.in, Google Drive): what is in it. Publishes nothing.
+# iWinNAC 0.0.4.5 from the BC Cloud software page (bccloud.in, Google Drive): what is in it, and BC Cloud's own updater
+# installing it from the address in the list. Publishes nothing.
 on:
   workflow_dispatch:
   push:
@@ -39,3 +40,8 @@ jobs:
           Get-ChildItem x -Recurse -File -Include *.exe,*.dll | % { $g = Get-AuthenticodeSignature $_.FullName; "FILE $($_.Name) $((Get-FileHash $_.FullName).Hash.ToLower().Substring(0,16)) | $($_.VersionInfo.CompanyName) | $($_.VersionInfo.FileVersion) | $($g.Status) $($g.SignerCertificate.Subject)" }
           & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -SignatureUpdate | select -Last 2
           & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File $d -DisableRemediation; "RESULT Defender exit $LASTEXITCODE (0 = nothing found)"
+          "=== STRINGS"; $u = [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes((Get-ChildItem x -Recurse -Filter iKCS.exe | select -First 1).FullName)); [regex]::Matches($u, '[\x20-\x7e]{5,}').Value | sort -Unique | % { "STR $_" }
+          $u = [Text.Encoding]::Unicode.GetString((,[byte]0 + [IO.File]::ReadAllBytes((Get-ChildItem x -Recurse -Filter iKCS.exe | select -First 1).FullName))); [regex]::Matches($u, '[\x20-\x7e]{5,}').Value | sort -Unique | % { "STR $_" }
+      - run: python -m pip install certifi
+      - run: python -X utf8 ci/test_iwinnac.py idbi-iwinnac
+        if: always()

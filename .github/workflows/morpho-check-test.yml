@@ -7,15 +7,20 @@ permissions:
 jobs:
   check:
     runs-on: windows-latest
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
       - shell: powershell
         run: |
           $u = "https://github.com/Bharathkumar60/BC-Cloud/releases/download/v1.0.2/Windows_L1RDService-HTTPs-LocalHost.1.exe"
           Invoke-WebRequest -UseBasicParsing $u -OutFile l1.exe
-          Start-Process .\l1.exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-" -PassThru | ForEach-Object { $null = $_.WaitForExit(240000) }
-          Start-Sleep 20
+          $p = Start-Process .\l1.exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-" -PassThru; $null = $p.WaitForExit(90000)
+          Start-Sleep 10
           powershell -NoProfile -ExecutionPolicy Bypass -File tools/morpho_check.ps1
-          Write-Host "=== 3 restarts, as before SBI Kiosk opens"
-          1..3 | ForEach-Object { Restart-Service Idemia_L1RD_Service -Force -EA Continue; Start-Sleep 6 }
-          powershell -NoProfile -ExecutionPolicy Bypass -File tools/morpho_check.ps1
+          foreach ($i in 1..3) {
+            Write-Host "=== restart $i, stopped after 25 s like BC Cloud does before SBI Kiosk opens"
+            $r = Start-Process powershell -PassThru -NoNewWindow -ArgumentList '-NoProfile -Command "Restart-Service Idemia_L1RD_Service -Force -WarningAction SilentlyContinue"'
+            if (-not $r.WaitForExit(25000)) { $r.Kill(); Write-Host "took over 25 s" }
+            Get-Process RDServiceL1,IdemiaInteractive* -EA 0 | Format-Table Name,Id,StartTime -Auto | Out-String | Write-Host
+            Get-Service Idemia_L1RD_Service | Out-String | Write-Host
+          }

@@ -18,6 +18,7 @@ import os
 import threading
 import time
 
+import morphocert
 import tools
 import updater as up
 
@@ -230,7 +231,7 @@ def start(app) -> None:
         return
     try:
         WATCHER = Watcher(Windows(), lambda: wanted_services(app.manifest, app.statuses, up.my_devices()),
-                          lambda: app.busy)
+                          lambda: app.busy or morphocert.working.is_set())
     except Exception as e:  # noqa: BLE001
         up.log.warning("service watch: %s", e)
         return

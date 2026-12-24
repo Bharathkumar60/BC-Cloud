@@ -41,6 +41,7 @@ from lang import T
 import svcwatch
 import runtimes
 import iwinnac
+import morphocert
 import kioskgate
 import howto
 import devices
@@ -242,6 +243,7 @@ class App(tk.Tk):
                              daemon=True, name="desktop-icons").start()
             self.after(5000, self._kiosk_tick)
         svcwatch.start(self)                         # starts stopped PeriServices / RD services again
+        morphocert.start(self)                       # Morpho: old certdata, only if the update list says so
         runtimes.start(self)                         # Microsoft Visual C++, where bank software fails without it
         iwinnac.start(self)                          # PNB, IDBI: the ✓ of iWinNAC on the login page
         self.after(1000, self._watch_show_flag)
@@ -535,12 +537,15 @@ class App(tk.Tk):
             if need() > width:
                 w.pack_forget()
 
-    def _rd_links(self, parent) -> None:
+    def _rd_links(self, parent, port: bool = False) -> None:
         """Small, at the Morpho device: is its RD service still valid, and paying for the next period."""
         links = tk.Frame(parent, bg="white")
         links.pack(anchor="w", padx=(10, 0))
-        for text, url in (("Check validity", RD_VALIDITY_URL), ("Renew", RD_RENEW_URL)):
-            tk.Button(links, text=T(text), command=lambda u=url: webbrowser.open(u), bg="white", fg=C["blue"], bd=0,
+        todo = [("Check validity", lambda: webbrowser.open(RD_VALIDITY_URL)), ("Renew", lambda: webbrowser.open(RD_RENEW_URL))]
+        if port:                                             # its place in the row of buttons went to Fix fingerprint
+            todo.append(("Allow port 11100", lambda: self.run_tool(tools.allow_morpho_port)))
+        for text, fn in todo:
+            tk.Button(links, text=T(text), command=fn, bg="white", fg=C["blue"], bd=0,
                       font=("Segoe UI", 8, "underline"), cursor="hand2", padx=4, pady=0,
                       activebackground="white").pack(side="left")
 
@@ -996,6 +1001,7 @@ class App(tk.Tk):
         pages = [(n, v) for n, v in DEVICE_PAGES.items() if not self.manifest or self.device_package(v[0])]
         mine = {p.id for p in self.my_packages()}
         pages = [(n, v) for n, v in pages if v[0] != "mantra-l1rd" or v[0] in mine]      # only where Mantra is used
+        sbi = morphocert.for_this_bank()
         tight = len(pages) > 4                               # a third row must fit in the smallest window
         for i, (name, (pid, svc_key)) in enumerate(pages):
             pkg = self.device_package(pid)
@@ -1015,7 +1021,7 @@ class App(tk.Tk):
             tk.Label(f, text=info, bg="white", fg=C["muted"], font=("Segoe UI", 8), wraplength=330,
                      justify="left").pack(anchor="w", padx=12)
             if pid == "l1rd" and detected:
-                self._rd_links(f)
+                self._rd_links(f, port=sbi)
             row = tk.Frame(f, bg="white")
             row.pack(anchor="w", padx=12, pady=(3, 5) if tight else (8, 10))
             if pkg and pkg.url:
@@ -1026,8 +1032,13 @@ class App(tk.Tk):
                 self.button(row, "Restart service", lambda k=svc_key: self.run_tool(tools.restart_services, k),
                             False).pack(side="left", padx=(0, 6))
             if pid == "l1rd":
-                self.button(row, "Allow port 11100", lambda: self.run_tool(tools.allow_morpho_port),
-                            False).pack(side="left")
+                if sbi:
+                    fix = self.button(row, "Fix fingerprint", self.fix_fingerprint, True)
+                    fix.config(padx=2)                       # three buttons just fit in the card in Telugu
+                    fix.pack(side="left")
+                else:
+                    self.button(row, "Allow port 11100", lambda: self.run_tool(tools.allow_morpho_port),
+                                False).pack(side="left")
         again = [p for p in (self.device_package(v[0]) for _, v in pages)
                  if p and p.url and self.statuses.get(p.id) and self.statuses[p.id].installed]
         if again:
@@ -2145,6 +2156,11 @@ class App(tk.Tk):
             if then:
                 self.events.put(("call", then))
         self._worker(work)
+
+    def fix_fingerprint(self) -> None:
+        if messagebox.askyesno("BC Cloud", T("Only when the Morpho device is connected but the finger is not captured.\n\n"
+                                             "The internet must be on. The device is registered again.\n\nContinue?")):
+            self.run_tool(morphocert.fix)
 
     def clear_cookies(self) -> None:
         if not messagebox.askyesno("BC Cloud", T("Chrome and Edge will be closed, then cookies, cache and Windows "

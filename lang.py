@@ -137,7 +137,19 @@ TELUGU = {
     "Morpho advanced repair": "Morpho అడ్వాన్స్ డ్ రిపేర్",
     "Only when Morpho L1 RD is being repaired. Not run during normal installation.":
         "Morpho L1 RD రిపేర్ చేసేటప్పుడు మాత్రమే వాడండి. మామూలు ఇన్ స్టాల్ లో ఇది జరగదు.",
+    "SBI: Device Tools has Fix fingerprint, for when the Morpho device is connected but the finger is not captured.":
+        "SBI: Morpho డివైజ్ కనెక్ట్ అయి ఉన్నా ఫింగర్ తీసుకోకపోతే Device Tools లో ఫింగర్ ఫిక్స్ బటన్ ఉంది.",
+    "SBI: installing the Morpho software no longer leaves the old certificate file that stopped the finger capture.":
+        "SBI: Morpho సాఫ్ట్‌వేర్ ఇన్‌స్టాల్ చేసినప్పుడు ఫింగర్ క్యాప్చర్ ఆపేసే పాత సర్టిఫికేట్ ఫైల్ ఇక మిగలదు.",
     "Deep cleanup": "పూర్తి క్లీనప్",
+    "Fix fingerprint": "ఫింగర్ ఫిక్స్",
+    "Only when the Morpho device is connected but the finger is not captured.\n\nThe internet must be on. The device is registered again.\n\nContinue?":
+        "Morpho డివైజ్ కనెక్ట్ అయి ఉన్నా ఫింగర్ తీసుకోకపోతేనే ఇది వాడండి.\n\nఇంటర్నెట్ ఆన్ లో ఉండాలి. డివైజ్ మళ్ళీ రిజిస్టర్ అవుతుంది.\n\nకొనసాగించాలా?",
+    "Now take the Morpho device out, plug it in again and wait 2 minutes with the internet on. Then open SBI Kiosk and try the finger.":
+        "ఇప్పుడు Morpho డివైజ్ తీసి మళ్ళీ పెట్టండి, ఇంటర్నెట్ ఆన్ ఉంచి 2 నిమిషాలు ఆగండి. తర్వాత SBI Kiosk ఓపెన్ చేసి ఫింగర్ పెట్టండి.",
+    "Close the SBI Kiosk window first, then press Fix fingerprint again.":
+        "ముందు SBI Kiosk విండో మూసేసి, మళ్ళీ ఫింగర్ ఫిక్స్ నొక్కండి.",
+    "Morpho L1 RD Service is not installed on this PC.": "ఈ PC లో Morpho L1 RD Service ఇన్‌స్టాల్ కాలేదు.",
     "Disable Morpho USB": "Morpho USB ఆపు",
     "Re-enable Morpho USB": "Morpho USB మళ్ళీ ఆన్",
     # browser

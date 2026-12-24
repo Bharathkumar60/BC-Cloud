@@ -13,6 +13,7 @@ import subprocess
 import time
 from pathlib import Path
 
+import morphocert
 import updater as up
 
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -97,11 +98,7 @@ def morpho_deep_cleanup() -> tuple[bool, str]:
         stopped = [n for n in MORPHO_SERVICES if _service_exists(n)]
         for n in stopped:
             _run(["sc.exe", "stop", n], 30)
-        removed = []
-        for cp in (r"C:\IdemiaL1RdService\certdata", r"C:\Morpho\certdata", r"C:\MorphoL1\certdata"):
-            if Path(cp).exists():
-                shutil.rmtree(cp, ignore_errors=True)
-                removed.append(cp)
+        removed = morphocert.set_aside()
         pr = _ps("Remove-Item -LiteralPath 'HKLM:\\SOFTWARE\\Morpho' -Recurse -Force -ErrorAction SilentlyContinue; "
                  "Remove-Item -LiteralPath 'HKLM:\\SOFTWARE\\WOW6432Node\\Morpho' -Recurse -Force "
                  "-ErrorAction SilentlyContinue")

@@ -61,10 +61,20 @@ def log_count(text):
     return LOG.read_text("utf-8", "replace").count(text) if LOG.exists() else 0
 
 
+import morphocert as mc  # noqa: E402
+mc.for_this_bank = lambda: True
 m = up.load_manifest(Path("config/manifest-v2.json"))
 pkg = next(p for p in m.packages if p.id == PID)
 r = up.update_package(pkg)
 check(r.ok, f"{pkg.name} installed: {r.message}")
+if PID == "l1rd":                                 # the setup's old certdata must not stay (morphocert.py)
+    kept = [f for f in mc.BACKUP.glob("certdata-*")]
+    check(not mc.FILES[0].exists(), "the setup's old certdata is not there after the installation")
+    check(len(kept) == 1 and mc.is_setup_copy(kept[0]), f"it is in the backup folder: {kept}")
+    mc.FILES[0].write_bytes(kept[0].read_bytes())
+    ok, text = mc.fix()
+    check(ok and not mc.FILES[0].exists(), f"Fix fingerprint moves it away again: {text}")
+    check(win.state(mc.SERVICE) in (sw.START_PENDING, sw.RUNNING), "and the RD service is started again")
 names = [n for n in sw.SERVICES[PID] if win.state(n)]
 check(bool(names), f"services: {names}")
 up.save_my_devices([PID])

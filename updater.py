@@ -42,8 +42,8 @@ import installguard
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.9.38"        # build version: the number updates compare (always goes up)
-DISPLAY_VERSION = "1.0.33"    # version shown to agents (restarted at 1.0.0 after the trials)
+APP_VERSION = "25.9.39"        # build version: the number updates compare (always goes up)
+DISPLAY_VERSION = "1.0.34"    # version shown to agents (restarted at 1.0.0 after the trials)
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -1479,6 +1479,9 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
         reboot |= rc in REBOOT_EXIT_CODES
 
         put_back_printer_files(pkg)
+        if pkg.id == "l1rd":
+            import morphocert                                # it needs this module, so not at the top
+            morphocert.after_install()
         start_things(pkg)
 
         report("Verifying")

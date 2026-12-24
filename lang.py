@@ -349,10 +349,10 @@ TELUGU = {
     "Log out of BC Cloud on this PC?": "ఈ PC లో BC Cloud నుంచి లాగ్ అవుట్ అవ్వాలా?",
     # my devices
     "Welcome! ": "స్వాగతం! ",
-    "Click the device you have, in each box. A fingerprint device is required. If you have no printer or Micro ATM, "
-    "click Not available.":
+    "Click the device you have, in each box. A fingerprint device is required. If you do not have one of the "
+    "others, click Not available.":
         "ప్రతి బాక్స్ లో మీ దగ్గర ఉన్న డివైజ్ మీద క్లిక్ చేయండి. ఫింగర్ ప్రింట్ డివైజ్ తప్పనిసరి. "
-        "ప్రింటర్, మైక్రో ATM లేకపోతే 'నా దగ్గర లేదు' క్లిక్ చేయండి.",
+        "మిగతా వాటిలో ఏదైనా లేకపోతే 'నా దగ్గర లేదు' క్లిక్ చేయండి.",
     "Not available": "నా దగ్గర లేదు",
     "Both": "రెండూ",
     "(Coming soon)": "(త్వరలో వస్తుంది)",

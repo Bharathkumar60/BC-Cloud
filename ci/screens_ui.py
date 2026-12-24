@@ -124,6 +124,9 @@ def devices(name, first):
     def snap():
         d = [w for w in app.winfo_children() if isinstance(w, bc_cloud.tk.Toplevel)][-1]
         try:
+            boxes = {p.group for p in opts}
+            if len(d._pics) != len(boxes):
+                problems.append(f"My devices: {len(d._pics)} pictures for {len(boxes)} boxes")
             shot(name, d)
         finally:
             d.destroy()

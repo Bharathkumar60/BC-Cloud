@@ -837,10 +837,9 @@ FINGERPRINT = "Fingerprint device"           # group name in the update list; no
 
 
 def device_picture(group: str, size: int, master):
-    """A small drawing of the device: fingerprint reader, passbook printer or Micro ATM. None for others or without Pillow."""
-    kind = next((k for k in ("Fingerprint", "Passbook", "Micro ATM") if group.startswith(k)), "")
-    if not kind:
-        return None
+    """A small drawing of the device: fingerprint reader, passbook printer, iris scanner or Micro ATM. A device box
+    without its own drawing gets a plain USB device. None without Pillow."""
+    kind = next((k for k in ("Fingerprint", "Passbook", "Iris", "Micro ATM") if group.startswith(k)), "")
     try:
         from PIL import Image, ImageDraw, ImageTk
         im = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
@@ -863,6 +862,24 @@ def device_picture(group: str, size: int, master):
             d.rounded_rectangle([44, 146, 120, 162], 6, fill=mid)
             d.polygon([(52, 184), (204, 184), (224, 236), (32, 236)], fill="#C9DCF5", outline=blue)
             d.line([128, 184, 128, 236], fill=blue, width=4)
+        elif kind == "Iris":
+            d.rectangle([112, 180, 144, 222], fill=mid)
+            d.rounded_rectangle([72, 214, 184, 238], 12, fill=dark)
+            d.rounded_rectangle([12, 28, 244, 190], 40, fill=dark)
+            d.rounded_rectangle([34, 50, 222, 160], 26, fill="#0B1622", outline=blue, width=6)
+            # the eye: two arcs that meet at the corners
+            d.arc([44, 68, 212, 236], 217, 323, fill="#5CC8FF", width=7)
+            d.arc([44, -26, 212, 142], 37, 143, fill="#5CC8FF", width=7)
+            d.ellipse([101, 78, 155, 132], fill=blue, outline="#5CC8FF", width=6)
+            d.ellipse([117, 94, 139, 116], fill="#0B1622")
+            d.ellipse([133, 90, 143, 100], fill="white")
+            d.ellipse([120, 167, 136, 183], fill="#2EE08A")
+        elif not kind:
+            d.line([128, 20, 128, 90], fill=mid, width=14)
+            d.rectangle([106, 8, 150, 44], fill="white", outline=mid, width=5)
+            d.rounded_rectangle([44, 78, 212, 236], 30, fill=dark)
+            d.rounded_rectangle([70, 104, 186, 178], 14, fill="#0B1622", outline=blue, width=6)
+            d.ellipse([118, 196, 138, 216], fill="#2EE08A")
         else:
             d.rectangle([88, 8, 168, 60], fill="white", outline=mid, width=5)
             d.rounded_rectangle([58, 40, 198, 248], 22, fill=dark)
@@ -902,7 +919,7 @@ def device_choices(items: list) -> list[tuple[str, list, bool]]:
 
 
 def choose_devices(parent, colors: dict, options: list, chosen: set, first_time: bool = False):
-    """The agent's devices: Fingerprint, Passbook printer and Micro ATM side by side, one dot in each.
+    """The agent's devices: Fingerprint, Passbook printer, Iris and Micro ATM side by side, one dot in each.
     Returns the set of package ids, or None if closed without saving."""
     d = tk.Toplevel(parent)
     d.title(T("My devices"))
@@ -915,7 +932,7 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
     tk.Label(d, text=T("My devices"), bg="white", fg=colors["navy"], font=("Segoe UI Semibold", 15)).pack(
         anchor="w", padx=22, pady=(16, 0))
     tk.Label(d, text=(T("Welcome! ") if first_time else "") + T("Click the device you have, in each box. A fingerprint device "
-             "is required. If you have no printer or Micro ATM, click Not available."), bg="white", fg=colors["text"], font=("Segoe UI", 10), wraplength=760,
+             "is required. If you do not have one of the others, click Not available."), bg="white", fg=colors["text"], font=("Segoe UI", 10), wraplength=760,
              justify="left").pack(anchor="w", padx=22, pady=(2, 12))
     grid = tk.Frame(d, bg="white")
     grid.pack(padx=22)

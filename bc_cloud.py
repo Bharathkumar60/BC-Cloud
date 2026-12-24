@@ -94,7 +94,7 @@ NAV = (("⌂", "Dashboard"), ("⇩", "Software"), ("▣", "Drivers"), ("✉", "N
 # About page, when the update list has no "about" of its own (the list can change these without a new BC Cloud)
 # "started" is empty until the maker confirms the date: its box is then left out
 ABOUT = {"started": "", "users": "460+", "updates": 58}
-GROUP_ICONS = {"GPS device": "⌖", "Passbook printer": "⎙", "Micro ATM": "▤", "Fingerprint device": "◉"}
+GROUP_ICONS = {"GPS device": "⌖", "Passbook printer": "⎙", "Iris device": "◎", "Micro ATM": "▤", "Fingerprint device": "◉"}
 # Morpho RD service: is this serial number whitelisted and until when, and paying for the next period
 RD_VALIDITY_URL = "https://rdserviceonline.com/pages/172iserialvalidatenumber"
 RD_RENEW_URL = "https://rdserviceonline.com/products/rd-service-device-whitelisting"

@@ -28,8 +28,8 @@ def ps(cmd):
 # the pretended bank site, with a certificate this test PC trusts
 tmp = Path(tempfile.mkdtemp()); os.environ.pop("PSModulePath", None)
 print(ps(f"$c=New-SelfSignedCertificate -DnsName {HOST} -CertStoreLocation Cert:\\LocalMachine\\My -KeyExportPolicy Exportable; "
-         f"$p=ConvertTo-SecureString x -AsPlainText -Force; Export-PfxCertificate $c {tmp}\\s.pfx -Password $p | Out-Null; "
-         f"Export-Certificate $c {tmp}\\s.cer | Out-Null; Import-Certificate {tmp}\\s.cer -CertStoreLocation Cert:\\LocalMachine\\Root | Out-Null"))
+         f"$p=ConvertTo-SecureString x -AsPlainText -Force; Export-PfxCertificate -Cert $c -FilePath {tmp}\\s.pfx -Password $p | Out-Null; "
+         f"Export-Certificate -Cert $c -FilePath {tmp}\\s.cer | Out-Null; Import-Certificate -FilePath {tmp}\\s.cer -CertStoreLocation Cert:\\LocalMachine\\Root | Out-Null"))
 ossl = next(p for p in (r"C:\Program Files\Git\usr\bin\openssl.exe", r"C:\Program Files\Git\mingw64\bin\openssl.exe") if os.path.exists(p))
 subprocess.run([ossl, "pkcs12", "-in", str(tmp / "s.pfx"), "-out", str(tmp / "s.pem"), "-nodes", "-passin", "pass:x"], check=True, capture_output=True)
 PAGE = b"""<body><p id=o>nothing</p><script>

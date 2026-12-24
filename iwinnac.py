@@ -68,7 +68,7 @@ _STORES = """$ErrorActionPreference='Stop'
 function Store($n) { $s=New-Object Security.Cryptography.X509Certificates.X509Store($n,'LocalMachine'); $s.Open('ReadWrite'); $s }
 function Drop($n,$t) { $s=Store $n; foreach ($c in @($s.Certificates)) { if ($c.Thumbprint -eq $t) { $s.Remove($c) } }; $s.Close() }
 """
-# argument: folder with cert.inf, the thumbprint of the certificate made before (or -). Prints the thumbprint in use.
+# argument: folder with cert.inf, the thumbprint of the certificate made before (or none). Prints the thumbprint in use.
 SET_PS = _STORES + f"""$d=$args[0]; $old=$args[1]; $t=''
 $my=Store 'My'
 foreach ($c in @($my.Certificates)) {{ if ($c.Thumbprint -eq $old -and $c.HasPrivateKey -and $c.NotAfter -gt (Get-Date).AddDays(30)) {{ $t=$old; $use=$c }} }}
@@ -76,7 +76,7 @@ if (-not $t) {{
   & certreq.exe -new -machine -q "$d\\cert.inf" "$d\\cert.cer" | Out-Null
   if ($LASTEXITCODE -ne 0) {{ "certreq $LASTEXITCODE"; exit 3 }}
   $use=New-Object Security.Cryptography.X509Certificates.X509Certificate2("$d\\cert.cer"); $t=$use.Thumbprint
-  if ($old -ne '-') {{ Drop 'Root' $old; Drop 'My' $old }}
+  if ($old -ne 'none') {{ Drop 'Root' $old; Drop 'My' $old }}
 }}
 $my.Close()
 $pub=New-Object Security.Cryptography.X509Certificates.X509Certificate2(,$use.RawData)
@@ -143,7 +143,7 @@ def _ps(script: str, *args: str) -> str:
 
 def set_certificate() -> None:
     d = load()
-    out = _ps(SET_PS, "{dir}", d.get("thumb") or "-")
+    out = _ps(SET_PS, "{dir}", d.get("thumb") or "none")
     t = next((x.split()[1] for x in out.splitlines() if x.startswith("THUMB ")), "")
     if not t:
         raise RuntimeError(f"the certificate was not set: {out[-300:]}")

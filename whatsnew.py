@@ -2,6 +2,9 @@
 "BC Cloud Version 1.0.21": the number only, no other names. A new release adds its lines on top; lang.py needs the
 Telugu of every line."""
 VERSIONS = (
+    ("1.0.23", (
+        "Each bank has its own version of the fingerprint and GPS software. An update for one bank does not touch the others.",
+    )),
     ("1.0.22", (
         "BC Cloud has the colours of your own bank.",
         "Give stars to BC Cloud and tell us what is wrong. The new Feedback page is always in the menu.",

@@ -1,5 +1,6 @@
 """Put a checked admin upload (staging/<job>.json) into the software list. Used by package-publish.yml.
-Existing package: new version, link and checksum; its silent settings and detection stay as they are.
+Existing package: new version, link and checksum; its silent settings and detection stay as they are. Software kept
+separately for each bank (by_bank): with a bank named only that bank changes, with "common" all of them.
 New package: added on trial (only the tester User IDs get it) until the admin turns it on for everyone."""
 import datetime as dt, json, re, sys
 from pathlib import Path
@@ -13,12 +14,24 @@ m = json.loads(MANIFEST.read_text("utf-8"))
 pkgs = m["packages"]
 p = next((x for x in pkgs if x["id"] == info["pkg"]), None)
 if p is not None:
-    old = p.get("version")
-    p.update(version=version, sha256=info["sha256"])
-    if p.get("testers"):
-        p["trial_url"] = info["url"]
+    own = p.get("by_bank") or {}
+    if own and bank not in ("", "common"):
+        if bank not in own:
+            sys.exit(f"{p['name']} has no version for bank {bank}")
+        old = own[bank].get("version")
+        own[bank] = {"version": version, "url": info["url"], "sha256": info["sha256"]}
+        print(f"only {bank}: ", end="")
     else:
-        p["url"] = info["url"]
+        if bank not in ("", "common") and not {bank, "common"} & set(p.get("banks", ["common"])):
+            sys.exit(f"{p['name']} is not software of bank {bank}")
+        old = p.get("version")
+        p.update(version=version, sha256=info["sha256"])
+        if p.get("testers"):
+            p["trial_url"] = info["url"]
+        else:
+            p["url"] = info["url"]
+        for b in own:
+            own[b] = {"version": version, "url": info["url"], "sha256": info["sha256"]}
     print(f"{p['name']}: {old} -> {version}")
 else:
     if not name:

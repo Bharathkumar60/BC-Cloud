@@ -106,7 +106,7 @@ class Settings(unittest.TestCase):
         win = Win(**{PERI: sw.RUNNING, MORPHO: sw.RUNNING, AGENT: sw.STOPPED})
         for raw, want in (({}, ["MorphoAgent"]), ({"morphoagent_auto": True}, ["MorphoAgent"]),
                           ({"morphoagent_auto": False}, [])):
-            app = mock.Mock(manifest=up.Manifest(raw, [], PKGS, {}, "x"), statuses={"ch341": mock.Mock(installed="1")})
+            app = mock.Mock(manifest=up.Manifest(raw, PKGS, [], {}, "x"), statuses={"ch341": mock.Mock(installed="1")})
             gate = kg.Gate(app, {}, lambda: True, win)
             with mock.patch.object(up, "list_installed_apps", return_value=[]), \
                     mock.patch.object(up, "my_devices", return_value=MORPHO_IDS), \

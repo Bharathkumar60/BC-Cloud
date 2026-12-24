@@ -92,6 +92,8 @@ TELUGU = {
     "phone app": "ఫోన్ యాప్",
     "For your Android phone, not for this PC. Remove the old i-locator from the phone first.":
         "ఇది మీ Android ఫోన్ కోసం, ఈ PC కోసం కాదు. ముందు ఫోన్ లో పాత i-locator తీసేయండి.",
+    "BC Cloud starts safely even when a cleaner empties the TEMP folder of the PC.":
+        "PC లోని TEMP ఫోల్డర్ ని ఏదైనా క్లీనర్ ఖాళీ చేసినా BC Cloud సరిగ్గా తెరుచుకుంటుంది.",
     "IDBI: the Software page has the i-locator phone app.":
         "IDBI: సాఫ్ట్ వేర్ పేజీలో i-locator ఫోన్ యాప్ ఉంది.",
     "Install and update from the Dashboard.": "ఇన్ స్టాల్, అప్ డేట్ డాష్ బోర్డ్ లో చేయండి.",

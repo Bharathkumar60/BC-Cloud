@@ -1,83 +1,125 @@
-"""Real exe on real Windows: what makes BC Cloud say "Failed to start embedded python interpreter!"?
-usage: test_startup_error.py BCCloud.exe SCENARIO     (missing | cleaner | update)"""
-import ctypes, json, os, subprocess, sys, threading, time
+"""Real exes on real Windows: "Failed to start embedded python interpreter!" and the errors of an exe swapped while a
+second BC Cloud is starting must not come back.
+usage: test_startup_error.py cleaner EXE | leftover EXE | update OLD.exe NEW.exe NEW_VERSION [busy]"""
+import ctypes, hashlib, http.server, json, os, shutil, subprocess, sys, threading, time
 from ctypes import wintypes
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import installguard as g, updater as up
 
-EXE, SCENARIO = Path(sys.argv[1]).resolve(), sys.argv[2]
-TEMP = Path(os.environ["TEMP"])
+SCENARIO, SRC = sys.argv[1], Path(sys.argv[2]).resolve()
+DIR, EXE = g.INSTALL_DIR, g.INSTALL_DIR / "BC Cloud.exe"
+TEMP, RUN, LOG = Path(os.environ["TEMP"]), up.ROOT / "run", up.LOGS / "bc_cloud.log"
 u = ctypes.windll.user32
 CB = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
-seen: list[str] = []
+errors: list[str] = []
+ok, stop = True, False
+
+
+def check(name, cond, extra=""):
+    global ok
+    print(("PASS " if cond else "FAIL ") + name, extra, flush=True); ok &= bool(cond)
 
 
 def text(h):
     b = ctypes.create_unicode_buffer(600); u.GetWindowTextW(h, b, 600); return b.value
 
 
-def dialogs():
-    """Text of every message box on screen; each one is noted once and closed."""
+def watch():
+    """Notes and closes every error box of a BC Cloud that could not start."""
     def top(h, _):
-        c = ctypes.create_unicode_buffer(40); u.GetClassNameW(h, c, 40)
-        if c.value == "#32770" and u.IsWindowVisible(h):
+        title = text(h)
+        if u.IsWindowVisible(h) and (title in ("Error", "Warning") or "Unhandled exception" in title):
             parts = []
             u.EnumChildWindows(h, CB(lambda k, _: parts.append(text(k)) or True), 0)
-            seen.append(f"[{text(h)}] " + " | ".join(p for p in parts if p))
-            print(time.strftime("%H:%M:%S"), "DIALOG", seen[-1], flush=True)
+            errors.append(f"[{title}] " + " | ".join(p.strip() for p in parts if p))
+            print(time.strftime("%H:%M:%S"), "ERROR BOX", errors[-1][:200], flush=True)
             u.PostMessageW(h, 0x0010, 0, 0)
         return True
-    u.EnumWindows(CB(top), 0)
-
-
-stop = False
-def watch():
     while not stop:
-        dialogs(); time.sleep(0.4)
-threading.Thread(target=watch, daemon=True).start()
+        u.EnumWindows(CB(top), 0); time.sleep(0.3)
 
 
-def meis(): return {p for p in TEMP.glob("_MEI*")}
+def wait(cond, secs):
+    t = time.time()
+    while time.time() - t < secs:
+        if cond():
+            return round(time.time() - t, 1) or 0.1
+        time.sleep(0.2)
+    return 0
+
+
+def sha(p):
+    try:
+        return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+    except OSError:
+        return ""
+
+
+def log(): return LOG.read_text("utf-8", "replace") if LOG.exists() else ""
+def pids(): return up._other_pids("BC Cloud.exe")
 def kill(): subprocess.run(["taskkill", "/F", "/IM", "BC Cloud.exe", "/T"], capture_output=True); time.sleep(3)
 def start(*a): return subprocess.Popen([str(EXE), *a], close_fds=True)
+def copies(d): return {p.name for p in d.glob("_MEI*")}
 
 
-print("exe", EXE, EXE.stat().st_size, "TEMP", TEMP)
-if SCENARIO == "missing":                      # base_library.zip vanishes while BC Cloud is starting
+threading.Thread(target=watch, daemon=True).start()
+DIR.mkdir(parents=True, exist_ok=True); shutil.copy2(SRC, EXE)
+if SCENARIO == "cleaner":
+    done = False
+    def cleaner():                                       # something that empties TEMP all the time
+        while not done:
+            for d in TEMP.glob("_MEI*"):
+                try:
+                    (d / "base_library.zip").unlink(missing_ok=True)
+                except OSError:
+                    pass
+    old = copies(TEMP); threading.Thread(target=cleaner, daemon=True).start()
     for n in range(4):
-        before = meis(); start("--tray"); hit = False; t = time.time()
-        while time.time() - t < 40 and not hit:
-            for d in meis() - before:
-                f = d / "base_library.zip"
-                if f.exists():
-                    try:
-                        f.unlink(); hit = True
-                    except OSError:
-                        pass
-        time.sleep(6); print("try", n, "deleted:", hit, "dialogs so far:", len(seen)); kill()
-elif SCENARIO == "cleaner":                    # BC Cloud's own "clear cookies" while another BC Cloud is starting
+        before = log().count("started in the background"); start("--tray")
+        check(f"start {n + 1} works while TEMP is being emptied", wait(lambda: log().count("started in the background") > before, 60))
+        check("nothing unpacked in TEMP", copies(TEMP) <= old, copies(TEMP) - old); check("unpacked in its own folder", copies(RUN)); kill()
+    done = True
+    acl = subprocess.run(["icacls", str(RUN)], capture_output=True, text=True).stdout
+    check("only administrators and Windows can write there", "Users" not in acl and "Administrators" in acl, acl)
+elif SCENARIO == "leftover":
+    start("--tray"); wait(lambda: "started in the background" in log(), 60); time.sleep(8); mine = copies(RUN)
+    dead = RUN / "_MEIdead"; shutil.copytree(RUN / sorted(mine)[0], dead); hour = time.time() - 3600
+    for d in RUN.glob("_MEI*"):
+        os.utime(d, (hour, hour))                        # the copy in use looks old too
+    files = {m: sum(1 for _ in (RUN / m).rglob("*")) for m in mine}
     import tools
-    for n in range(12):
-        start("--background"); time.sleep(0.4 + n * 0.25)
-        print("try", n, tools.clear_browser_cookies()[1].splitlines()[-1]); time.sleep(6); kill()
-    print("a running BC Cloud, then the cleaner:")
-    before = meis(); start("--tray"); time.sleep(20)
-    for d in meis() - before:
-        a = sum(1 for p in d.rglob("*") if p.is_file()); z = (d / "base_library.zip").exists()
-        tools.clear_browser_cookies()
-        print(d.name, "files", a, "->", sum(1 for p in d.rglob("*") if p.is_file()), "base_library", z, "->", (d / "base_library.zip").exists())
-    kill()
-else:                                          # self-update, with the 10-minute check starting at any moment
-    t = time.time(); start("--tray")
-    log = Path(os.environ["PROGRAMDATA"]) / "BC Cloud/logs/bc_cloud.log"; done = 0
-    while time.time() - t < 240 and (not done or time.time() - done < 45):
-        try:
-            start("--background")
-        except OSError as e:
-            print("start refused:", e)
-        time.sleep(1.5)
-        if not done and log.exists() and "self-update:" in log.read_text("utf-8", "replace"):
-            done = time.time(); print("updated after", round(done - t), "s")
-    print(log.read_text("utf-8", "replace")[-1500:] if log.exists() else "no log"); kill()
-stop = True
-print("RESULT", SCENARIO, json.dumps(sorted(set(seen))), "count", len(seen))
+    tools.clear_browser_cookies(); up.clean_run_dir()
+    check("leftover copy deleted", not dead.exists())
+    check("the running copy is untouched", files == {m: sum(1 for _ in (RUN / m).rglob("*")) for m in mine}, files)
+    check("still running", pids()); kill()
+    start("--tray"); time.sleep(12); check("starts again", pids()); kill()
+else:
+    NEW, NEW_V, BUSY = Path(sys.argv[3]).resolve(), sys.argv[4], "busy" in sys.argv
+    class Q(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a): pass
+    os.chdir(NEW.parent)
+    threading.Thread(target=http.server.ThreadingHTTPServer(("127.0.0.1", 8099), Q).serve_forever, daemon=True).start()
+    hosts = Path(r"C:\Windows\System32\drivers\etc\hosts"); hosts.write_text(hosts.read_text() + "\n127.0.0.1 raw.githubusercontent.com\n")
+    m = json.load(open(Path(__file__).resolve().parent.parent / "config/manifest-v2.json", encoding="utf-8"))
+    m["app"] = {"version": NEW_V, "display": NEW_V, "url": f"http://127.0.0.1:8099/{NEW.name}", "sha256": sha(NEW)}
+    m["packages"] = []; up.ROOT.mkdir(parents=True, exist_ok=True); up.CACHED_MANIFEST.write_text(json.dumps(m), "utf-8")
+    start("--tray")
+    if BUSY:                                             # the 10-minute check starts just as the update is about to swap
+        check("update is prepared next to the exe", wait(lambda: (DIR / "BC Cloud.update").exists(), 150))
+        for _ in range(4):
+            try:
+                start("--background")
+            except OSError as e:
+                print("start refused:", e)
+            time.sleep(0.5)
+    t = wait(lambda: sha(EXE) == sha(NEW), 150); check("updated itself", t, f"{t} s")
+    check("new version runs", wait(lambda: log().rstrip().count("started in the background") > 1, 60)); time.sleep(15)
+    check("still running", pids())
+    if not NEW_V.startswith("25.9.2"):
+        check("new version unpacks in its own folder", copies(RUN))
+    check("no files left behind", not list(DIR.glob("*.old")) and not list(DIR.glob("*.update")), os.listdir(DIR))
+    print(log()[-1200:]); kill()
+stop = True; time.sleep(1)
+check("no error box", not errors, errors[:5])
+print("RESULT", "PASS" if ok else "FAIL"); sys.exit(0 if ok else 1)

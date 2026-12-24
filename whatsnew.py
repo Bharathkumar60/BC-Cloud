@@ -2,6 +2,9 @@
 "BC Cloud Version 1.0.21": the number only, no other names. A new release adds its lines on top; lang.py needs the
 Telugu of every line."""
 VERSIONS = (
+    ("1.0.25", (
+        "BC Cloud starts safely even when a cleaner empties the TEMP folder of the PC.",
+    )),
     ("1.0.24", (
         "IDBI: the Software page has the i-locator phone app.",
     )),

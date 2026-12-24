@@ -1,26 +1,51 @@
-name: Test BC Cloud start-up error
+name: Test BC Cloud start-up and swap
+# BC Cloud.exe starts while TEMP is emptied, and updates itself while another BC Cloud starts. Never publishes anything.
 on:
   push:
     branches: ["fix/startup-error"]
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
-  test:
+  build:
     runs-on: windows-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {scenario: missing, old: "25.9.29"}
-          - {scenario: cleaner, old: "25.9.29"}
-          - {scenario: update, old: "25.9.27"}
-          - {scenario: update, old: "25.9.28"}
-          - {scenario: update, old: "25.9.24"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - shell: pwsh
+      - run: python -m pip install pyinstaller pillow certifi pystray
+      - run: python -m unittest discover -s tests
+      - run: python ci/smoke_ui.py
+      - shell: bash
         run: |
-          New-Item -ItemType Directory -Force "C:\Program Files\BC Cloud" | Out-Null
-          Invoke-WebRequest "https://github.com/Bharathkumar60/BC-Cloud/releases/download/app-v${{ matrix.old }}/BC.Cloud.exe" -OutFile "C:\Program Files\BC Cloud\BC Cloud.exe"
-          python -u ci/test_startup_error.py "C:\Program Files\BC Cloud\BC Cloud.exe" ${{ matrix.scenario }}
+          mkdir out && pyinstaller --noconfirm BC_Cloud.spec && cp "dist/BC Cloud.exe" out/new.exe
+          sed -i 's/^APP_VERSION = "[^"]*"/APP_VERSION = "25.9.99"/' updater.py
+          pyinstaller --noconfirm BC_Cloud.spec && cp "dist/BC Cloud.exe" out/next.exe
+      - uses: actions/upload-artifact@v4
+        with: {name: exes, path: out/}
+  test:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        run:
+          - cleaner new.exe
+          - leftover new.exe
+          - update 25.9.27.exe new.exe 25.9.30
+          - update 25.9.28.exe new.exe 25.9.30
+          - update 25.9.29.exe new.exe 25.9.30
+          - update new.exe next.exe 25.9.99 busy
+          - update new.exe next.exe 25.9.99 busy again
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/download-artifact@v4
+        with: {name: exes, path: .}
+      - shell: bash
+        run: |
+          set -- ${{ matrix.run }}
+          case "$2" in 25.*) curl -sfL -o "$2" "https://github.com/Bharathkumar60/BC-Cloud/releases/download/app-v${2%.exe}/BC.Cloud.exe";; esac
+          python -u -X utf8 ci/test_startup_error.py "$@"

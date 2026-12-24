@@ -13,5 +13,8 @@ exe = EXE(
     name="BC Cloud",
     console=False,
     icon="BC_Cloud.ico",
+    # Unpack here and not in TEMP: when a cleaner empties TEMP while BC Cloud starts, Windows shows "Failed to start
+    # embedded python interpreter!". Same folder as RUN_DIR in updater.py, which also clears old copies.
+    runtime_tmpdir=r"%PROGRAMDATA%\BC Cloud\run",
     uac_admin=True,          # installers and msiexec need administrator rights
 )

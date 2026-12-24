@@ -42,8 +42,8 @@ import installguard
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.9.29"        # build version: the number updates compare (always goes up)
-DISPLAY_VERSION = "1.0.24"    # version shown to agents (restarted at 1.0.0 after the trials)
+APP_VERSION = "25.9.30"        # build version: the number updates compare (always goes up)
+DISPLAY_VERSION = "1.0.25"    # version shown to agents (restarted at 1.0.0 after the trials)
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -52,6 +52,7 @@ MANIFEST_URL = f"https://raw.githubusercontent.com/{GITHUB_REPO}/main/config/man
 ROOT = Path(os.environ.get("PROGRAMDATA", str(Path.home()))) / APP_NAME
 DOWNLOADS = ROOT / "downloads"
 LOGS = ROOT / "logs"
+RUN_DIR = ROOT / "run"                   # BC Cloud.exe unpacks itself here (runtime_tmpdir in BC_Cloud.spec), not in TEMP
 CACHED_MANIFEST = ROOT / "manifest.cache.json"
 STATE_FILE = ROOT / "installed.json"     # versions BC Cloud itself installed
 
@@ -1281,6 +1282,66 @@ def _download_app(m: Manifest) -> tuple[Optional[dict], Optional[Path]]:
     raise RuntimeError(str(last))
 
 
+def _remove(p: Path) -> None:
+    try:
+        p.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+def _replace_retry(src: Path, dst: Path) -> None:
+    """os.replace, tried for 10 seconds: an antivirus may still be reading a file that was just written."""
+    for n in range(20):
+        try:
+            os.replace(src, dst)
+            return
+        except OSError:
+            if n == 19:
+                raise
+            time.sleep(0.5)
+
+
+def _other_pids(exe_name: str) -> set[int]:
+    """Running programs with this exe name, without this BC Cloud (a onefile exe is two processes: its starter and itself)."""
+    try:
+        r = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {exe_name}", "/FO", "CSV", "/NH"], capture_output=True,
+                           text=True, errors="replace", timeout=20, creationflags=NO_WINDOW, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    return {int(x) for x in re.findall(r'^"[^"]*","(\d+)"', r.stdout or "", re.M)} - {os.getpid(), os.getppid()}
+
+
+def wait_for_other_starts(exe_name: str, limit: float = 30) -> bool:
+    """A BC Cloud that is starting (the 10-minute check, a click on the icon) reads its own exe for a few seconds. If the
+    exe is swapped in that time it reads the new file as if it were the old one and stops with an error box. Such a start
+    ends by itself, because this BC Cloud is running: wait for it. False if something was still there after the limit."""
+    end = time.time() + limit
+    while _other_pids(exe_name):
+        if time.time() > end:
+            log.warning("self-update: another BC Cloud is still running; going on")
+            return False
+        time.sleep(0.5)
+    return True
+
+
+def clean_run_dir() -> None:
+    """Delete unpacked copies left in RUN_DIR by a BC Cloud that was ended by force or by a power cut. A copy in use keeps
+    its python dll locked, so try that file first and leave the whole folder alone if it cannot be deleted."""
+    if IS_WINDOWS and RUN_DIR.is_dir():            # only Windows and administrators may put files here (BC Cloud runs as one)
+        installguard._icacls(str(RUN_DIR), "/inheritance:r", "/grant:r", f"{installguard.SYSTEM}:(OI)(CI)F",
+                             f"{installguard.ADMINS}:(OI)(CI)F", "/Q")
+    own = Path(getattr(sys, "_MEIPASS", RUN_DIR)).name
+    for d in RUN_DIR.glob("_MEI*"):
+        try:
+            if d.name == own or time.time() - d.stat().st_mtime < 10 * 60:       # this one, or one that is just starting
+                continue
+            for dll in d.glob("python3*.dll"):
+                dll.unlink()
+        except OSError:
+            continue
+        shutil.rmtree(d, ignore_errors=True)
+
+
 def self_update(m: Manifest, report: Callable[[str], None] = lambda s: None,
                 relaunch_args: str = "") -> Result:
     """Download the new BC Cloud.exe and swap it in. Windows lets a running exe be renamed, so the
@@ -1295,6 +1356,7 @@ def self_update(m: Manifest, report: Callable[[str], None] = lambda s: None,
     cur = Path(sys.executable)
     old = cur.with_name(cur.stem + ".old")
     report("Installing new BC Cloud")
+    ready = cur.with_name(cur.stem + ".update")
     with installguard.unlocked(cur.parent):
         try:
             if old.exists():
@@ -1302,18 +1364,27 @@ def self_update(m: Manifest, report: Callable[[str], None] = lambda s: None,
         except OSError:
             old = cur.with_name(f"{cur.stem}.{int(time.time())}.old")
         try:
+            shutil.copy2(new_exe, ready)               # the slow part, while the old exe is still in its place
+        except OSError as e:
+            log.warning("self-update: copy failed: %s", e)
+            _remove(ready)
+            return Result(False, f"Could not copy the new BC Cloud ({e})")
+        wait_for_other_starts(cur.name)
+        try:
             os.replace(cur, old)                       # works while this exe is running
         except OSError as e:
             log.warning("self-update: cannot move %s aside: %s", cur, e)
+            _remove(ready)
             return Result(False, f"Could not replace {cur} ({e}). Close every BC Cloud window and try again.")
         try:
-            shutil.copy2(new_exe, cur)
+            _replace_retry(ready, cur)
         except OSError as e:
-            log.warning("self-update: copy failed: %s", e)
+            log.warning("self-update: cannot put the new one in place: %s", e)
             try:
-                os.replace(old, cur)                   # put the old one back
-            except OSError:
-                pass
+                _replace_retry(old, cur)               # put the old one back
+            except OSError as e2:
+                log.warning("self-update: cannot put the old one back: %s", e2)
+            _remove(ready)
             return Result(False, f"Could not copy the new BC Cloud ({e})")
     log.info("self-update: %s -> %s, starting it", a["version"], cur)
     try:

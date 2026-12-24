@@ -204,6 +204,8 @@ def clear_browser_cookies() -> tuple[bool, str]:
         if not td.exists():
             continue
         for child in td.iterdir():
+            if child.name.startswith("_MEI"):      # a running program (BC Cloud before 1.0.25 too) keeps its own files here
+                continue
             try:
                 if child.is_dir():
                     shutil.rmtree(child)

@@ -2422,6 +2422,7 @@ if __name__ == "__main__":
         up.log.info("started in the background (icon by the clock)")
     set_app_id()
     _mutex(True)
+    threading.Thread(target=up.clean_run_dir, daemon=True).start()
     app = App(hidden=in_background)
     if "--install-all" in sys.argv:
         app.auto_install_all = True

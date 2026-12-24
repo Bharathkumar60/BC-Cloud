@@ -484,6 +484,25 @@ def registry_key_exists(path: str) -> bool:
 _DRIVER_CACHE: dict = {"t": 0.0, "data": {}}
 
 
+def _driver_folders() -> list[tuple[str, str, str]]:
+    """(oemNN.inf, original inf name, version) of every added driver, read from the Windows folders. For Windows 10
+    before version 1607: its pnputil has no /enum-drivers, and its older list leaves the original name out."""
+    windir = Path(os.environ.get("SystemRoot", r"C:\Windows"))
+    oem = {f.read_bytes(): f.name for f in (windir / "INF").glob("oem*.inf")}
+    out = []
+    for folder in (windir / "System32" / "DriverStore" / "FileRepository").glob("*.inf_*"):
+        inf = folder / (folder.name.lower().split(".inf_")[0] + ".inf")
+        try:
+            raw = inf.read_bytes()
+        except OSError:
+            continue
+        if raw in oem:
+            text = raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "latin-1", "replace")
+            ver = re.search(r"^\s*DriverVer\s*=[^,\r\n]*,\s*([\d.]+)", text, re.I | re.M)
+            out.append((oem[raw], inf.name.lower(), ver.group(1) if ver else ""))
+    return out
+
+
 def driver_store() -> dict[str, str]:
     """{original inf name (lower): newest driver version} from `pnputil /enum-drivers`."""
     if not IS_WINDOWS:
@@ -505,6 +524,10 @@ def driver_store() -> dict[str, str]:
                 if compare_versions(ver, out.get(name, "")) > 0:
                     out[name] = ver
                 name = ""
+        if r.returncode and not out:
+            for _, name, ver in _driver_folders():
+                if name not in out or compare_versions(ver, out[name]) > 0:
+                    out[name] = ver
     except Exception as e:  # noqa: BLE001
         log.warning("pnputil failed: %s", e)
     _DRIVER_CACHE.update(t=time.time(), data=out)
@@ -528,9 +551,18 @@ def driver_published_names(inf: str) -> list[str]:
                 if pub and value.lower() == inf.lower():
                     out.append(pub)
                 pub = ""
+        if r.returncode and not out:
+            out = [oem for oem, name, _ in _driver_folders() if name == inf.lower()]
     except Exception as e:  # noqa: BLE001
         log.warning("pnputil failed: %s", e)
     return out
+
+
+def delete_driver(oem: str) -> int:
+    rc = run(["pnputil.exe", "/delete-driver", oem, "/uninstall", "/force"], UNINSTALL_TIMEOUT)
+    if rc not in (0, 3010):                  # Windows 10 before 1607 (or 1703 for /uninstall): the older command
+        rc = run(["pnputil.exe", "-f", "-d", oem], UNINSTALL_TIMEOUT)
+    return rc
 
 
 def uninstall_driver(pkg: Package) -> Result:
@@ -540,7 +572,7 @@ def uninstall_driver(pkg: Package) -> Result:
         return Result(True, "Not installed")
     reboot = False
     for oem in names:
-        rc = run(["pnputil.exe", "/delete-driver", oem, "/uninstall", "/force"], UNINSTALL_TIMEOUT)
+        rc = delete_driver(oem)
         if rc == 3010:
             reboot = True
         elif rc != 0:
@@ -1028,7 +1060,7 @@ def clean_driver(inf: str) -> bool:
     """True = Windows wants a restart."""
     reboot = False
     for oem in driver_published_names(inf):
-        reboot |= run(["pnputil.exe", "/delete-driver", oem, "/uninstall", "/force"], UNINSTALL_TIMEOUT) == 3010
+        reboot |= delete_driver(oem) == 3010
     _DRIVER_CACHE["t"] = 0.0
     return reboot
 

@@ -1,0 +1,31 @@
+name: Test GPS driver (CH341) package (no release)
+on:
+  workflow_dispatch:
+  push:
+    branches: ["fix/gps-driver-install"]
+permissions:
+  contents: read
+jobs:
+  ch341:
+    strategy: {fail-fast: false, matrix: {os: [windows-latest, windows-2022]}}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python -m pip install certifi
+      - shell: pwsh
+        run: |
+          curl.exe -sfL --retry 3 -o live.zip https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02/CH341-Driver-3.8.zip
+          if ((Get-FileHash live.zip).Hash -ne '539d92067e8e160b26ff733d2c92e8455efe00eee61542f7abb2b368cda510f6') { throw 'live hash' }
+          Expand-Archive live.zip live
+          New-Item -ItemType Directory new, out | Out-Null
+          Copy-Item live\driver new\driver -Recurse
+          Copy-Item packages\ch341\install.cmd new\
+          Compress-Archive new\* out\CH341-Driver-3.8-r2.zip
+          (Get-FileHash out\CH341-Driver-3.8-r2.zip).Hash.ToLower()
+      - run: python -X utf8 ci/test_ch341.py live out/CH341-Driver-3.8-r2.zip
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'windows-latest'
+        with: {name: ch341-package, path: out/}

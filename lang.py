@@ -92,6 +92,8 @@ TELUGU = {
     "phone app": "ఫోన్ యాప్",
     "For your Android phone, not for this PC. Remove the old i-locator from the phone first.":
         "ఇది మీ Android ఫోన్ కోసం, ఈ PC కోసం కాదు. ముందు ఫోన్ లో పాత i-locator తీసేయండి.",
+    "SBI: if Microsoft Visual C++ (Visual Basic) is missing on the PC, BC Cloud installs it by itself in the background.":
+        "SBI: PC లో Microsoft Visual C++ (Visual Basic) లేకపోతే, BC Cloud దాన్ని వెనకాల తనంతట తానే ఇన్ స్టాల్ చేస్తుంది.",
     "BC Cloud starts safely even when a cleaner empties the TEMP folder of the PC.":
         "PC లోని TEMP ఫోల్డర్ ని ఏదైనా క్లీనర్ ఖాళీ చేసినా BC Cloud సరిగ్గా తెరుచుకుంటుంది.",
     "IDBI: the Software page has the i-locator phone app.":

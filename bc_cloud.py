@@ -38,6 +38,7 @@ import checks
 import lang
 from lang import T
 import svcwatch
+import runtimes
 import kioskgate
 import howto
 import device_serial
@@ -236,6 +237,7 @@ class App(tk.Tk):
                              daemon=True, name="desktop-icons").start()
             self.after(5000, self._kiosk_tick)
         svcwatch.start(self)                         # starts stopped PeriServices / RD services again
+        runtimes.start(self)                         # Microsoft Visual C++ files the bank software needs
         self.after(1000, self._watch_show_flag)
         self._beat = time.time()
         threading.Thread(target=self._message_watchdog, daemon=True, name="message-watchdog").start()

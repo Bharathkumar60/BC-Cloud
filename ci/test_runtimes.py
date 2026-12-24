@@ -1,0 +1,125 @@
+"""Windows CI: a PC without the 32-bit Visual C++ files. The real Morpho L1 RD Service is installed, then the real BC Cloud
+window (logged in as an SBI test user, update list from this checkout + ci/runtimes_sbi.json) must put them there by itself.
+usage: test_runtimes.py clean|damaged   (damaged = Windows lists the runtime but its files are gone)"""
+import ctypes, glob, json, os, subprocess, sys, threading, time
+from ctypes import wintypes
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import updater as up
+import svcwatch as sw
+import runtimes as rt
+
+MODE = sys.argv[1]
+raw = json.loads(Path("config/manifest-v2.json").read_text("utf-8"))
+raw.pop("auth_url", None)
+raw["app"] = {}
+raw["runtimes"] = json.loads(Path("ci/runtimes_sbi.json").read_text("utf-8"))
+RTS = {r.id: r for r in rt.parse(raw)}
+bad = []
+u32 = ctypes.windll.user32
+
+
+def check(what, ok, more=""):
+    print("RESULT", "PASS" if ok else "FAIL", "|", what, "|", more, flush=True)
+    if not ok:
+        bad.append(what)
+
+
+def vc():
+    return [a for a in up.list_installed_apps() if "Visual C++" in a.name]
+
+
+def windows():
+    found = set()
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def each(h, _):
+        if u32.IsWindowVisible(h):
+            t = ctypes.create_unicode_buffer(200); u32.GetWindowTextW(h, t, 200)
+            if t.value and not t.value.startswith("BC Cloud"):
+                found.add(t.value)
+        return True
+    u32.EnumWindows(each, 0)
+    return found
+
+
+def exits(exe):
+    """How the 32-bit program ends when started by hand: 0xC0000135 = a DLL is missing, 0xC000007B = wrong kind of DLL."""
+    try:
+        p = subprocess.run([exe, "-?"], capture_output=True, timeout=15, stdin=subprocess.DEVNULL)
+        return hex(p.returncode & 0xFFFFFFFF)
+    except subprocess.TimeoutExpired:
+        return "runs"
+    except OSError as e:
+        return str(e)
+
+
+ctypes.windll.kernel32.SetErrorMode(0x8007)          # no "DLL not found" boxes from this test's own children
+print("at first:", [f"{a.name} {a.version}" for a in vc()], {i: rt.present(r) for i, r in RTS.items()})
+if MODE == "clean":
+    for a in vc():
+        if "x86" in a.name.lower() or "2008" in a.name:
+            cmd = getattr(a, "quiet_uninstall", "") or a.uninstall
+            code = a.msi_product_code
+            c = ["msiexec.exe", "/x", code, "/qn", "/norestart"] if code else up.split_command(cmd) + ([] if "/quiet" in cmd else ["/quiet", "/norestart"])
+            print("remove", a.name, a.version, subprocess.run(c, capture_output=True).returncode, flush=True)
+for f in ("vcruntime140.dll", "msvcp140.dll"):
+    p = Path(rt.sys32()) / f
+    if p.exists():
+        print("still there, taken away:", f)
+        subprocess.run(["takeown", "/F", str(p)], capture_output=True); subprocess.run(["icacls", str(p), "/grant", "*S-1-5-32-544:F"], capture_output=True)
+        try:
+            p.unlink()
+        except OSError:
+            p.rename(p.with_suffix(".gone"))
+print("after removing:", [f"{a.name} {a.version}" for a in vc()], {i: rt.present(r) for i, r in RTS.items()})
+check("2015-2022 x86 is missing", not rt.present(RTS["vc14-x86"]))
+had9 = rt.present(RTS["vc9-x86"])
+print("2008 x86 present before:", had9)
+
+m = up.parse_manifest(raw, "online")
+l1 = next(p for p in m.packages if p.id == "l1rd")
+r = up.update_package(l1); print("L1 RD installed:", r.message, flush=True)
+exe = next(iter(glob.glob(r"C:\Program Files*\**\RDServiceL1.exe", recursive=True)), "")
+time.sleep(10)
+win = sw.Windows()
+svc = "Idemia_L1RD_Service"
+print("RDServiceL1.exe:", exe, "| started by hand:", exits(exe), "| service state:", win.state(svc), flush=True)
+broken = exits(exe)
+check("without it the Morpho L1 program cannot start", broken.startswith("0xc0"), broken)
+
+import auth, bc_cloud, lockui
+bc_cloud.up.load_manifest = lambda *a, **k: up.parse_manifest(json.loads(json.dumps(raw)), "online")
+rt.FIRST_LOOK_S, rt.LOOK_EVERY_S = 5, 10
+app = bc_cloud.App()
+app.first_questions = lambda *a: None
+app.session = auth.Session("t", "ZZTEST", "Test", "SBI")
+up.save_my_devices(["l1rd"], ["Fingerprint device"])
+before = windows(); seen = set(); t0 = time.time(); took = {}
+
+
+def watch():
+    app.withdraw()
+    seen.update(windows() - before)
+    for i, x in RTS.items():
+        if i not in took and rt.present(x):
+            took[i] = round(time.time() - t0)
+    if time.time() - t0 > 240 or (len(took) == len(RTS) and time.time() - t0 > max(took.values()) + 45):
+        app.quit(); return
+    app.after(500, watch)
+
+
+app.after(500, watch)
+app.mainloop()
+check("BC Cloud installed what was missing", len(took) == len(RTS), f"seconds: {took}")
+check("no window opened", not seen, seen)
+now = exits(exe)
+check("the Morpho L1 program starts now", not now.startswith("0xc0"), now)
+print("service state:", win.state(svc), "|", [f"{a.name} {a.version}" for a in vc()])
+check("Windows lists the runtime", any("2015-2022" in a.name and "x86" in a.name for a in vc()))
+log = (up.LOGS / "bc_cloud.log").read_text("utf-8", "replace") if (up.LOGS / "bc_cloud.log").exists() else ""
+print("\n".join(l for l in log.splitlines() if "runtime" in l.lower() or "VC_redist" in l or "vcredist" in l or "exit" in l)[-3000:])
+check("installed only once", log.count("installing it in the background") <= len(RTS), log.count("installing it in the background"))
+sys.stdout.flush()
+os._exit(1 if bad else 0)

@@ -193,6 +193,12 @@ details.am summary{border-color:#C5CEDA;border-radius:5px}.npw{border:1px solid 
 /* notification form */
 /* one slim line for each bank; the Total strip on top also names the numbers under it. Every line has two halves, .lf (bank,
    bar, %) and .rt (the numbers), which stand under each other as two cards; a narrow screen has one card */
+.dr{display:grid;grid-template-columns:78px repeat(5,minmax(0,1fr));gap:8px;align-items:center;padding:5px 12px;border:solid var(--line);border-width:0 1px;font-variant-numeric:tabular-nums}
+.dr:last-child{border-bottom-width:1px;border-radius:0 0 14px 14px}.dr.tot{background:var(--navy);border-color:var(--navy);color:#fff;border-radius:14px 14px 0 0;padding-block:8px;margin-bottom:4px}
+.dr button,.pcs{background:#DDF3E4;color:#17633B;border:1px solid transparent;border-radius:8px;padding:5px 2px;text-align:center;font-size:12.5px;font-weight:400;line-height:1.3}.dr b{display:inline;font-size:16px;font-weight:600}.dr small{font-size:12px;margin-left:5px}
+.dr .pcs{background:none;color:var(--muted)}.tot .pcs{color:#C3D2E8}.dr .z{background:#F1F4F8;color:#6F7D90}.dr .z b{font-weight:400}.dr.tot button span,.tot .pcs span{display:block}.dr.tot b{font-size:20px}.dr.tot button.z{background:#ffffff1f;color:#C3D2E8}
+.dr button:hover{filter:brightness(.95)}.dr button[aria-pressed=true]{border-color:#17633B;box-shadow:0 0 0 1px #17633B}.dr.tot button[aria-pressed=true]{box-shadow:0 0 0 2px #fff}
+@media(max-width:700px){.dr{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:6px}.dr .chip{grid-column:1/-1}.dr button,.pcs{font-size:11px}.dr.tot button,.tot .pcs{align-self:stretch}.dr small{display:block;margin:0;font-size:11px}}
 .bl{--b:#5A6678;display:grid;grid-template-columns:minmax(0,38fr) minmax(0,60fr);gap:16px}
 .lf,.rt{display:grid;align-items:center;padding:3px 16px;background:#fff;border:solid var(--line);border-width:0 1px}.lf{grid-template-columns:78px minmax(40px,1fr) 52px}.rt{grid-template-columns:repeat(7,minmax(0,1fr));padding-inline:10px}
 .bl.tot{--b:#fff;color:#fff}.tot .lf,.tot .rt{background:var(--navy);border-color:var(--navy);border-radius:14px 14px 0 0;padding-block:6px}
@@ -378,6 +384,11 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
     <section data-p="report" hidden>
       <div class="top"><div><h1>Reports</h1><div class="muted">How agents use BC Cloud: opens, installs, uninstalls, their star rating and feedback.</div></div><div class="toolbar" style="margin:0"><button class="ghost" data-go="nrep" id="nrgo" hidden>Notification report</button><button class="ghost" id="rrefresh">Refresh</button></div></div>
       <div class="stats" id="rstats"></div>
+      <div class="card" id="dvc" hidden><h2>Connected devices</h2><p class="muted" id="dvn"></p>
+        <div id="dvt"></div>
+        <div id="dvl" hidden><div class="toolbar" style="margin-top:18px;align-items:center"><h3 id="dvh" style="margin:0"></h3><select id="dvs" style="min-width:180px" aria-label="Connected or not"><option value="1">Connected</option><option value="0">Not connected</option></select></div>
+          <div class="scroll"><table class="cl"><thead><tr><th>CSP</th><th>Bank</th><th>Status</th><th>PC</th><th>Last seen</th></tr></thead><tbody id="dvb"></tbody></table></div><div id="dvm"></div></div>
+      </div>
       <div class="card">
         <div class="toolbar"><input id="rq" name="search-rq" autocomplete="off" placeholder="Search by name, User ID or PC"></div>
         <div class="scroll"><table><thead><tr><th>User ID</th><th>Name</th><th>PC</th><th>Opened</th><th>Installed</th><th>Failed</th><th>Uninstalled</th><th>Rating</th><th>Last used</th><th>Installed items</th></tr></thead><tbody id="rtb"><tr><td colspan="10" class="muted">Loading…</td></tr></tbody></table></div>
@@ -700,6 +711,21 @@ function cspCells(a,extra){const bl=/blocked/i.test(a.status);return `<td><div c
 const DEV={morpho:'Morpho',mantra:'Mantra',iris:'Iris',gps:'GPS',printer:'Printer',atm:'Micro ATM'};
 function devOf(a){if(!a.devices)return '';const L=a.devices.split(',').map(x=>x.split(':')).filter(x=>DEV[x[0]]);
   return `<div class="dvs${isLive(a)?'':' off'}"${isLive(a)?'':' title="When this PC was last online"'}>`+L.map(([d,on])=>`<span class="${on==='1'?'y':'n'}" title="${DEV[d]}: ${on==='1'?'Connected':'Not connected'}">${on==='1'?'✓':'✕'} ${DEV[d]}</span>`).join('')+'</div>'}
+// Reports: how many devices are really plugged in, by bank. BC Cloud 1.0.33+ says it with every message check; the server
+// keeps the last word of each PC for 6 hours, so a PC that is off longer is not counted
+const DVC=[['gps','GPS'],['printer','Passbook printer'],['atm','Micro ATM'],['mantra','Mantra']];let DP=null,ND=PG;
+const devIs=(a,d,on)=>(','+(a.devices||'')+',').includes(`,${d}:${on},`),tells=a=>{const v=String(a.liveVer||'').split('.').map(Number);return !!a.liveTs&&(v[0]-25||v[1]-9||v[2]-38)>=0};
+function drawDevs(){const C=csps().filter(IN.pc),T=C.filter(tells);$('dvc').hidden=!C.length||C[0].devices===undefined;if($('dvc').hidden)return;
+  const row=(k,t,A)=>{const S=A.filter(tells);return `<div class="dr${k==='*'?' tot':''}" style="--b:${k==='*'?'#fff':BKC[k]||'#5A6678'}"><span class="chip">${esc(t)}</span>`+DVC.map(([d,l])=>{const y=S.filter(a=>devIs(a,d,1)).length,all=y+S.filter(a=>devIs(a,d,0)).length;
+      return `<button type="button" class="${y?'':'z'}" data-b="${esc(k)}" data-d="${d}" aria-pressed="${!!DP&&DP.b===k&&DP.d===d}" aria-label="${esc(`${t}, ${l}: ${y} connected of ${all}`)}"><b>${y}</b>${k==='*'?`<span>${l}</span>`:''}<small>of ${all}</small></button>`}).join('')+`<span class="pcs"><b>${S.length}</b>${k==='*'?'<span>PCs reporting</span>':''}<small>of ${A.length}</small></span></div>`};
+  $('dvt').innerHTML=row('*','Total',C)+bankList().map(x=>x[0]).filter(b=>b!=='ADMIN').map(b=>row(b,bankName(b),C.filter(a=>bankOf(a)===b))).join('');
+  $('dvn').textContent=`Plugged in now, or when the PC was last on in the past 6 hours. ${T.length} of ${C.length} installed PCs have told us (they need BC Cloud 1.0.33 or newer). "of": how many of those PCs use that device. Press a number to see the CSPs.`;
+  $('dvl').hidden=!DP;if(!DP)return;
+  const on=$('dvs').value,L=T.filter(a=>(DP.b==='*'||bankOf(a)===DP.b)&&devIs(a,DP.d,on)).sort((a,b)=>seenAt(b)-seenAt(a));
+  $('dvh').textContent=`${DVC.find(x=>x[0]===DP.d)[1]}${DP.b==='*'?'':' · '+bankName(DP.b)}: ${L.length} ${on==='1'?'connected':'not connected'}`;
+  $('dvb').innerHTML=L.slice(0,ND).map(a=>`<tr>${cspCells(a)}</tr>`).join('')||'<tr><td colspan="5" class="muted">No CSPs here.</td></tr>';$('dvm').innerHTML=moreBtn(ND,L.length)}
+$('dvt').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){DP={b:b.dataset.b,d:b.dataset.d};ND=PG;$('dvs').value='1';drawDevs()}});
+$('dvs').addEventListener('change',()=>{ND=PG;drawDevs()});$('dvm').addEventListener('click',e=>{if(e.target.closest('button')){ND=1e9;drawDevs()}});
 function drawGroup(){const q=$('gq').value.trim().toLowerCase();
   $('gt').textContent=grpT(G)+(BK===null?'':' · '+bankName(BK));
   if(G==='place'){const M={};csps().filter(a=>a.pc&&inBank(a)).forEach(a=>{const k=a.place||'(no place in the agent list)';(M[k]=M[k]||[]).push(a)});
@@ -728,7 +754,7 @@ document.addEventListener('input',e=>{if(/^(gq|q|rq|nrq)$/.test(e.target.id)&&do
 $('gq').addEventListener('input',()=>{NG=PG;drawGroup()});
 // only the page that is open is drawn; the others when they are opened. quiet: the refresh by the clock
 function drawAll(quiet){drawBanks();followEdit();drawView([...document.querySelectorAll('main section')].find(x=>!x.hidden).dataset.p,quiet)}
-function drawView(v,quiet){if(v==='home')drawHome();if(v==='agents'&&!(quiet&&document.querySelector('details.am[open]')))drawAgents();
+function drawView(v,quiet){if(v==='home')drawHome();if(v==='report')drawDevs();if(v==='agents'&&!(quiet&&document.querySelector('details.am[open]')))drawAgents();
   if(v==='notify'){drawMsgs();if(document.activeElement!==$('tos')){const y=$('too').scrollTop;drawTo();$('too').scrollTop=y}}}
 function drawHome(){
   const A=D.agents;

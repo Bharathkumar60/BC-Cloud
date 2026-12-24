@@ -137,7 +137,7 @@ class CleanStart(Base):
 
     def open(self, cfg=None):
         seen = []
-        with mock.patch.object(kiosk, "restart_l1") as rd, mock.patch.object(kiosk, "restart_peri") as peri:
+        with mock.patch.object(kiosk, "_make_sure"), mock.patch.object(kiosk, "restart_l1") as rd, mock.patch.object(kiosk, "restart_peri") as peri:
             kiosk.handle_open(cfg or {"restart_l1": True, "restart_peri": True}, lambda: seen.append(kiosk._used()) or True)
         return seen, rd.call_count, peri.call_count
 
@@ -151,6 +151,13 @@ class CleanStart(Base):
         self.session()
         with mock.patch.object(kiosk.shutil, "rmtree"), mock.patch.object(kiosk.time, "sleep"):
             self.assertEqual(self.open()[0], [False])
+
+    def test_a_window_that_did_not_come_is_opened_once_more(self):
+        for said, used, want in (("none", False, 1), ("no window", False, 0), ("", False, 0), ("none", True, 0)):
+            launch = mock.Mock()
+            with mock.patch.multiple(kiosk, _browser=lambda end: said, _used=lambda: used, OPEN_WITHIN_S=0.01, in_use=lambda: False):
+                kiosk._make_sure(launch)
+            self.assertEqual(launch.call_count, want, said)
 
     def test_an_open_window_is_left_alone(self):
         self.session()

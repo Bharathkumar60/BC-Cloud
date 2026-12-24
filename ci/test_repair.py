@@ -122,7 +122,16 @@ def cookies():
     wait(lambda: len(got) > k, 60)
     check("it is ended, the window opens clean", got[k:] == [""], got[k:])
     close()
-    print("open.cmd:\n" + desklinks._open_cmd_text())
+    slow = 0
+    for n in range(15):                                              # closed and opened again at once
+        k, t = len(got), time.time()
+        desklinks.open_key("sbikiosk", cfg)
+        s = wait(lambda: len(got) > k, 40)
+        slow += s > 9
+        check(f"quick {n + 1}: it opens, without cookies", s and got[k] == "", f"{got[k:]} after {time.time() - t:.1f} s")
+        time.sleep(1 + n % 4)
+        close()
+    print("opened only on the second launch:", slow, flush=True)
 
 
 CHILD = """

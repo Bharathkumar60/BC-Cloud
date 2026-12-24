@@ -215,9 +215,10 @@ def restart_l1(timeout: int = 25) -> list[str]:
     return []
 
 
-def end_without_window() -> bool:
-    """The kiosk's browser runs, but none of its processes has a window: the CSP closed it and it did not end. It holds
-    the old cookies and a click would go on with them. End it. Only this Windows user's, and only this profile's."""
+def _browser(end: bool) -> str:
+    """The processes of the kiosk's browser: "none" | "window" | "no window" ("ended" with end=True) | "other user" | "".
+    The kiosk's browser runs, but none of its processes has a window: the CSP closed it and it did not end. It holds
+    the old cookies and a click would go on with them. Only this Windows user's is ended, and only this profile's."""
     ps = ("$me=(Get-Process -Id $PID).SessionId;"
           "$p=@(Get-CimInstance Win32_Process -Filter \"Name='msedge.exe' or Name='chrome.exe'\" | "
           "Where-Object { $_.CommandLine -and $_.CommandLine.Contains($env:BCC_PROFILE) });"
@@ -225,24 +226,47 @@ def end_without_window() -> bool:
           "if($p | Where-Object { $_.SessionId -ne $me }){'other user';exit}"
           "$g=@($p | ForEach-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue });"
           "if($g | Where-Object { $_.MainWindowHandle -ne 0 }){'window';exit}"
+          "if(-not $env:BCC_END){'no window';exit}"
           "$g | Stop-Process -Force -ErrorAction SilentlyContinue;'ended'")
     env = up.child_env()
-    env["BCC_PROFILE"] = str(PROFILE)
+    env.update(BCC_PROFILE=str(PROFILE), BCC_END="1" if end else "")
     try:
         r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps],
                            capture_output=True, text=True, errors="replace", stdin=subprocess.DEVNULL, timeout=20, env=env,
                            check=False, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.SubprocessError) as e:
         up.log.warning("kiosk window check: %s", e)
-        return False
-    said = (r.stdout or "").strip()
-    if said != "ended":
+        return ""
+    return (r.stdout or "").strip()
+
+
+def end_without_window() -> bool:
+    if _browser(end=True) != "ended":
         return False
     up.log.info("kiosk window: a browser without a window was left from before: ended")
     end = time.monotonic() + 5
     while in_use() and time.monotonic() < end:
         time.sleep(0.2)
     return True
+
+
+OPEN_WITHIN_S = 10
+
+
+def _make_sure(launch) -> None:
+    """A window that is opened in the moment the last one closes is sometimes swallowed by the browser that is just
+    ending: nothing opens. Then open it once more."""
+    global _launched
+    end = time.monotonic() + OPEN_WITHIN_S
+    while time.monotonic() < end:
+        if in_use():
+            return
+        time.sleep(0.5)
+    if _used() or _browser(end=False) != "none":       # it ran and was closed, or it is slow
+        return
+    up.log.info("kiosk window: it did not open, opening it once more")
+    launch()
+    _launched = time.monotonic()
 
 
 PERI = "PinpadService"                       # PeriServices: passbook printer, Micro ATM
@@ -308,6 +332,8 @@ def handle_open(cfg: dict | None, launch) -> bool:
             clean(opening=True)
         done = launch()
         _launched = time.monotonic()
+        if done and not starting and not in_use():
+            threading.Thread(target=_make_sure, args=(launch,), daemon=True, name="kiosk-open").start()
         return done
     finally:
         _opening.release()

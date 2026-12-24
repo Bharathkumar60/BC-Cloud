@@ -7,7 +7,9 @@
 <title>BC Cloud Admin</title>
 <link rel="icon" href="favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{--navy:#073B82;--blue:#087BEF;--blue2:#075CCB;--cyan:#19B8E8;--bg:#F3F7FC;--ink:#142F4B;--muted:#6B7A90;--line:#DCE6F0;
 --green:#18A66C;--green-bg:#E9F8F1;--red:#E74C55;--red-bg:#FFECEE;--orange:#E99A16;--orange-bg:#FFF4DD}
@@ -29,28 +31,17 @@ textarea{min-height:110px;resize:vertical}
 .field{margin-bottom:16px}
 .muted{color:var(--muted);font-size:13px}
 
-/* login */
-#login{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.brand{background:linear-gradient(160deg,#062f6b 0%,var(--navy) 35%,var(--blue) 100%);color:#fff;padding:56px 56px 32px;display:flex;flex-direction:column;position:relative;overflow:hidden}
-.brand::before,.brand::after{content:"";position:absolute;border-radius:50%;background:#ffffff14}
-.brand::before{width:420px;height:420px;right:-140px;top:-120px}.brand::after{width:520px;height:520px;left:-200px;bottom:-260px}
-.brand img{height:64px;width:auto;align-self:flex-start;position:relative}
-.brand h1{font-size:40px;margin:48px 0 14px;position:relative;max-width:460px}
-.brand p{font-size:17px;opacity:.9;max-width:440px;position:relative}
-.feats{list-style:none;padding:0;margin:28px 0 0;position:relative}
-.feats li{display:flex;gap:12px;align-items:center;margin:14px 0;font-size:15.5px}
-.feats li::before{content:"✓";flex:none;width:26px;height:26px;border-radius:50%;background:var(--cyan);display:grid;place-items:center;font-weight:700;font-size:13px}
-.brand .foot{margin-top:auto;opacity:.75;font-size:13px;position:relative}
-.formside{display:grid;place-items:center;padding:40px 24px;background:#fff}
-.formbox{width:100%;max-width:380px}
-.formbox img{height:54px;margin-bottom:28px}
-.formbox h2{font-size:28px;margin-bottom:6px}
-.formbox .sub{color:var(--muted);margin:0 0 28px}
+/* login: one card in front of the sky of the BC Cloud logo */
+#login{min-height:100vh;display:grid;grid-template-rows:1fr auto;place-items:center;position:relative;overflow:hidden;isolation:isolate;padding:32px 20px 20px;background:linear-gradient(#0A2A5C,#0F56B8 62%,#2E8DE6)}
+#login .sky{position:absolute;inset:auto 0 0;width:100%;height:min(46vh,420px);z-index:-1}
+.formbox{width:100%;max-width:420px;background:#fff;border-radius:20px;padding:36px 36px 28px;box-shadow:0 24px 60px #06193a59}
+.formbox img{display:block;height:58px;width:auto;margin:0 auto 22px}
+.formbox .sub{color:var(--muted);margin:0 0 26px}.formbox h1,.formbox .sub{text-align:center}.formbox h1{margin-bottom:6px}
+#login .foot{color:#0A2A5C;font-size:13px;font-weight:500;margin-top:24px}
 .pw{position:relative}.pw input{padding-right:70px}
 .pw span{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--blue);font-weight:600;font-size:13px;cursor:pointer;user-select:none}
 #login button.main{width:100%;padding:14px;font-size:16px;margin-top:6px}
 #err{color:var(--red);min-height:22px;margin-top:12px;font-size:14px}
-@media(max-width:820px){#login{grid-template-columns:1fr}.brand{padding:28px 24px}.brand h1{font-size:28px;margin-top:24px}.feats,.brand .foot{display:none}}
 
 /* app */
 #app{display:none;min-height:100vh;grid-template-columns:240px minmax(0,1fr)}
@@ -174,8 +165,8 @@ button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid #14
 input,textarea,select{border:1px solid #C5CEDA;border-radius:6px;padding:10px 12px;font-size:14.5px}
 input:focus,textarea:focus,select:focus{box-shadow:0 0 0 3px #14478f24}label{font-size:13px;color:#33415A}
 /* login */
-.brand{background:var(--navy)}.brand::before,.brand::after{display:none}.brand h1{font-size:34px}.brand p{font-size:16px}
-.feats li{font-size:15px}.feats li::before{background:none;border:1px solid #ffffff66;width:22px;height:22px;font-size:11px}.formbox h2{font-size:24px}
+.formbox h1{font-size:25px;font-weight:700}.formbox input{padding:13px 14px;border-radius:10px;font-size:16px}#login button.main{border-radius:10px;padding:14px;font-size:16px}
+@media(max-width:480px){.formbox{padding:28px 22px 20px}}
 /* frame */
 #app{grid-template-columns:232px minmax(0,1fr)}aside{background:var(--navy);padding:20px 0}aside img{margin:2px 22px 6px;height:36px}aside .tag{margin:0 22px 22px;letter-spacing:.08em;font-size:11px}
 nav button,nav button:hover{border-radius:0;margin:0;padding:12px 22px;font-size:14px;color:#C3CFE0;border-left:3px solid transparent}nav button:hover{color:#fff}
@@ -200,10 +191,26 @@ main section>.top{margin:0 -32px 24px;padding:18px 32px;min-height:78px;align-it
 .pill{border-radius:4px;padding:2px 8px;font-weight:500}.pill.wait{color:var(--orange)}.live{background:var(--green);box-shadow:none;width:8px;height:8px}
 details.am summary{border-color:#C5CEDA;border-radius:5px}.npw{border:1px solid #C5CEDA;border-radius:5px;background:#F7F9FC}
 /* notification form */
-#bkc .scroll{border:0;min-height:0;max-height:none}.bt8{border-collapse:separate;border-spacing:0 4px}.bt8 th,.bt8 td{text-align:right;white-space:nowrap;border:0}.bt8 th:first-child{text-align:left}.bt8 thead th{background:#fff;color:var(--muted);font-weight:500;padding:4px 16px}.bt8 thead th:first-child{padding-left:10px}
-.bt8 .bk{--t:color-mix(in srgb,var(--b) 7%,#fff);--h:color-mix(in srgb,var(--b) 17%,#fff)}.bt8 .tot{--t:var(--navy);--h:#24508C}.bt8 tbody th,.bt8 tbody td,.bt8 tbody tr:hover td,.bt8 tbody tr:hover th{background:var(--t)}.bt8 tbody th{padding:0 10px;border-radius:8px 0 0 8px}.bt8 tbody td{padding:3px 6px}.bt8 tbody td:last-child{border-radius:0 8px 8px 0}
-.bn{display:flex;align-items:center;gap:12px}.chip{min-width:62px;padding:5px 10px;border-radius:6px;background:var(--b);color:#fff;font-size:13.5px;font-weight:600;text-align:center}.tot .chip{background:none;padding-left:0;text-align:left;font-size:15px}.bar{flex:1 1 90px;min-width:60px;max-width:170px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--b) 20%,#fff);overflow:hidden}.bar i{display:block;height:100%;border-radius:3px;background:var(--b)}.tot .bar{background:#ffffff38}.tot .bar i{background:#fff}.pc{min-width:36px;font-size:12.5px;font-weight:500;color:var(--muted);text-align:right}.tot .pc{color:#D6E2F3}
-.bt8 td button{min-width:52px;padding:7px 10px;text-align:right;background:none;color:var(--ink);border:1px solid transparent;border-radius:6px;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}.bt8 td .n-latest,.bt8 td .n-live{color:#17693F}.bt8 td .n-old{color:#8A5200}.bt8 td .n-blocked{color:#B3261E}.bt8 td .z{color:#66758A;font-weight:400}.bt8 .tot td button{color:#fff}.bt8 .tot td .z{color:#C3D2E8}.bt8 td button:hover{background:var(--h)}.bt8 td button[aria-pressed=true]{background:#fff;border-color:var(--b)}.bt8 .tot td button[aria-pressed=true]{background:#fff;border-color:#fff;color:var(--navy)}
+.bcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.bc{--b:#5A6678;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 18px 12px;display:flex;flex-direction:column}
+.bc.tot{--b:#fff;background:var(--navy);border-color:var(--navy);color:#fff}
+.bc button{background:none;color:inherit;border:1px solid transparent;border-radius:8px;padding:0;text-align:left;font-weight:400;font-variant-numeric:tabular-nums}
+.bc button:hover{background:color-mix(in srgb,var(--b) 9%,transparent)}.bc button[aria-pressed=true]{border-color:var(--b);background:color-mix(in srgb,var(--b) 9%,transparent)}
+.bc .hd{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.chip{display:inline-block;min-width:58px;padding:5px 12px;border-radius:8px;background:var(--b);color:#fff;font-size:14px;font-weight:700;text-align:center}.tot .chip{background:none;padding-left:0;text-align:left;font-size:17px}
+.bc .all{padding:4px 9px;font-size:13.5px;color:var(--muted)}.bc .all b{font-size:16px;font-weight:600;color:var(--ink)}.tot .all,.tot .all b{color:#fff}
+.bc .ins{display:flex;align-items:baseline;gap:9px;margin:12px 0 10px -9px;padding:2px 9px;align-self:flex-start;font-size:14.5px}.bc .ins b{font-size:38px;line-height:1.1;font-weight:700;letter-spacing:-.02em}.bc .ins em{font-style:normal;color:var(--muted)}.tot .ins em{color:#C3D2E8}
+.sb{display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden;background:color-mix(in srgb,var(--b) 15%,#fff)}.sb i{background:var(--b)}.sb i+i{background:color-mix(in srgb,var(--b) 50%,#fff)}.tot .sb{background:#ffffff2e}.tot .sb i+i{background:#8FB2E6}
+.nm5{display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between;margin:10px -8px 0}.nm5 button{padding:6px 8px;font-size:12.5px;color:var(--muted);line-height:1.35}.nm5 b{display:block;font-size:18px;font-weight:600;color:var(--ink)}
+.nm5 .n-latest b,.nm5 .n-live b{color:#17693F}.nm5 .n-old b{color:#8A5200}.nm5 .n-blocked b{color:#B3261E}.nm5 .z b{color:#66758A;font-weight:500}.tot .nm5 button{color:#C3D2E8}.tot .nm5 b{color:#fff}.tot .nm5 .z b{color:#C3D2E8}
+.sk .bc>*{visibility:hidden}.sk .bc{background:#fff;border-color:var(--line);animation:sk 1.2s ease-in-out infinite alternate}@keyframes sk{to{background:#E9EEF5}}
+@media(max-width:1240px){.bcs{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:1000px) and (min-width:761px),(max-width:620px){.bcs{grid-template-columns:minmax(0,1fr)}}
+/* a CSP in a list: who it is in one place, so a row reads like a contact and not like a timetable */
+.who{display:flex;align-items:center;gap:12px;min-width:200px}.who .av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--b);background:color-mix(in srgb,var(--b) 13%,#fff)}
+.who b,.l2 b{display:block;font-weight:600;font-size:14.5px;line-height:1.35}.l2 b{font-weight:500;font-size:13.5px}.who span span,.l2 span{color:var(--muted);font-size:12.5px;line-height:1.35}
+.bt{color:var(--b);font-weight:600;font-size:13px}.ppl{border:0}.ppl th{background:#fff}.ppl td{padding:10px 12px}.ppl thead th:first-child,.ppl td:first-child{padding-left:4px}
+.more{padding:14px 4px 4px;text-align:center}
+@media(max-width:760px){.ppl table tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:12px 0}.ppl table td,.ppl td:first-child{padding:0}.ppl td:first-child,.ppl td:last-child:nth-child(6){flex:1 0 100%}.toolbar select{flex:1 1 130px}}
 .run:not(:empty){display:grid;gap:8px;margin-top:12px}.run>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;border:1px solid var(--line);border-left:3px solid var(--green);border-radius:6px;padding:10px 14px}.run .tx{flex:1 1 260px;min-width:0}.run b{display:block;overflow-wrap:anywhere}.run .bt{display:flex;gap:8px}
 .seg{gap:0;border:1px solid #C5CEDA;border-radius:6px;overflow:hidden;width:max-content;max-width:100%}.seg button{border:0;border-radius:0;padding:9px 15px;font-size:13.5px;font-weight:500;box-shadow:1px 0 0 #D9DFE8,0 1px 0 #D9DFE8}
 .seg button:hover{background:#F1F4F8}.seg button[aria-pressed=true]{background:var(--blue);color:#fff}.seg button:focus-visible{outline-offset:-3px;outline-color:#7FA6DC}
@@ -222,36 +229,27 @@ main #send{min-width:180px;padding:12px 24px}
 nav button,nav button:hover{border-left:0;border-bottom:3px solid transparent;padding:10px 14px}nav button.on,nav button.on:hover{border-bottom-color:#fff}
 main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-height:0}.card{padding:16px}.preview{position:static;padding:16px}.seg{width:100%}.seg button{flex:1 1 auto}main #send{width:100%}input,textarea,select{font-size:16px}
 #rtb td:nth-child(3)::before{content:"PC: ";color:var(--muted)}#rtb td:nth-child(4)::before{content:"Opened: ";color:var(--muted)}#rtb td:nth-child(5)::before{content:"Installed: ";color:var(--muted)}#rtb td:nth-child(6)::before{content:"Failed: ";color:var(--muted)}#rtb td:nth-child(7)::before{content:"Uninstalled: ";color:var(--muted)}#rtb td:nth-child(9)::before{content:"Last used: ";color:var(--muted)}}
-@media(max-width:760px){#bkc table.bt8{display:table;min-width:560px}#bkc .bt8 thead{display:table-header-group}#bkc .bt8 tbody{display:table-row-group}#bkc .bt8 tr{display:table-row}#bkc .bt8 th,#bkc .bt8 td{display:table-cell;width:auto;padding:4px 5px}#bkc .bt8 td::before{content:none}#bkc .bt8 th:first-child{position:sticky;left:0;z-index:1;background:#fff;padding-left:10px;}#bkc .bt8 tbody th:first-child{background:var(--t)}#bkc .bt8 thead th:first-child{z-index:3}#bkc .bar{display:none}#bkc .bn{gap:4px}.bt8 td button{min-width:40px;padding:7px 5px;font-size:15px}}
 </style>
 </head>
 <body>
 
 <section id="login">
-  <div class="brand">
-    <img src="logo-white.png" alt="BC Cloud">
-    <h1>Admin control room</h1>
-    <p>Manage every BC point from one place: send notices, add agents and keep each ID locked to its own PC.</p>
-    <ul class="feats">
-      <li>Send text or poster notifications to all agents</li>
-      <li>Create agent IDs and share them on WhatsApp</li>
-      <li>Block, unblock or move an agent to a new PC</li>
-      <li>See who is online and which version they run</li>
-    </ul>
-    <div class="foot">BC Cloud · Developed by Bharath Kumar</div>
-  </div>
-  <div class="formside">
-    <form class="formbox" id="lf">
-      <img src="logo.png" alt="BC Cloud">
-      <h2>Welcome back</h2>
-      <p class="sub">Log in with your admin ID and password.</p>
-      <div class="field"><label for="u">Admin ID</label><input id="u" autocomplete="username" placeholder="ADMIN"></div>
-      <div class="field"><label for="p">Password</label><div class="pw"><input id="p" type="password" autocomplete="current-password" placeholder="••••••••"><span id="eye">Show</span></div></div>
-      <div class="field" id="lnf" hidden><label for="ln">Choose your own password</label><input id="ln" type="password" autocomplete="new-password" placeholder="8 characters or more"><p class="muted">You use it here and in BC Cloud from now on.</p></div>
-      <button class="main" id="lb" type="submit">Log in</button>
-      <div id="err"></div>
-    </form>
-  </div>
+  <svg class="sky" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path fill="#5BA9EE" d="M0 420V250c60-8 96-46 150-46 28-62 88-98 156-84 40-52 124-60 176-8 60-16 118 18 134 76 62-6 104 22 124 62 50-34 118-26 154 18 34-74 116-110 192-76 48-58 140-62 192-2 64-14 116 18 162 60v170z"/>
+    <path fill="#A9D3F7" d="M0 420v-96c44-26 100-26 142 4 30-52 104-70 158-32 44-40 116-40 158 4 56-26 116-6 146 42 52-20 104-10 140 24 38-52 112-66 166-26 46-44 124-46 170 2 54-32 124-22 162 26 50-26 124-34 198 0v52z"/>
+    <path fill="#EAF4FD" d="M0 420v-34c64-24 132-20 186 8 60-36 150-36 206 2 66-28 138-24 190 6 64-34 152-34 212 0 62-30 146-30 206 0 58-32 142-34 200-2 70-28 160-28 240 0v20z"/>
+  </svg>
+  <form class="formbox" id="lf">
+    <img src="logo.png" alt="BC Cloud" width="174" height="58">
+    <h1>Admin login</h1>
+    <p class="sub">Log in with your admin ID and password.</p>
+    <div class="field"><label for="u">Admin ID</label><input id="u" autocomplete="username" placeholder="ADMIN"></div>
+    <div class="field"><label for="p">Password</label><div class="pw"><input id="p" type="password" autocomplete="current-password" placeholder="••••••••"><span id="eye">Show</span></div></div>
+    <div class="field" id="lnf" hidden><label for="ln">Choose your own password</label><input id="ln" type="password" autocomplete="new-password" placeholder="8 characters or more"><p class="muted">You use it here and in BC Cloud from now on.</p></div>
+    <button class="main" id="lb" type="submit">Log in</button>
+    <div id="err" role="alert"></div>
+  </form>
+  <div class="foot">BC Cloud · Developed by Bharath Kumar</div>
 </section>
 
 <div id="app">
@@ -273,13 +271,12 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
   <main>
     <section data-p="home">
       <div class="top"><div><h1>Dashboard</h1><div class="muted" id="today"></div></div><button class="ghost" id="refresh">Refresh</button></div>
-      <div class="card" id="bkc" style="margin-bottom:22px"><h2>Bank wise</h2><p class="muted">Press a number to see those CSPs below.</p>
-        <div class="scroll"><table class="bt8"><thead><tr><th>Bank</th><th>Total CSPs</th><th>Installed</th><th>Updated</th><th>Old version</th><th>Pending</th><th>Blocked</th><th>Online now</th></tr></thead><tbody id="bks"></tbody></table></div>
-        <p class="muted" id="bkn" style="margin:10px 0 0;font-size:12.5px"></p></div>
+      <div class="bcs sk" id="bks" aria-label="Bank wise"></div>
+      <p class="muted" id="bkn" style="margin:12px 0 22px;font-size:13px"></p>
       <div class="card" id="grp" style="margin-bottom:22px">
         <div class="top" style="margin:0 0 12px"><div><h2 id="gt">Agents</h2><div class="muted" id="gc"></div></div>
           <input id="gq" name="search-gq" autocomplete="off" placeholder="Search name, User ID, mobile or PC" style="max-width:320px"></div>
-        <div class="scroll" style="max-height:440px;overflow:auto"><table><thead id="gth"></thead><tbody id="gtb"></tbody></table></div>
+        <div class="scroll ppl" style="max-height:520px"><table><thead id="gth"></thead><tbody id="gtb"><tr><td class="muted">Loading…</td></tr></tbody></table><div id="gmore"></div></div>
       </div>
       <div class="two">
         <div class="card"><h2>Recently online</h2><p class="muted">Agents whose BC Cloud checked in most recently.</p><div id="recent" class="loading">Loading…</div></div>
@@ -348,7 +345,7 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
       <div class="card" id="mdc" hidden style="padding:14px 22px"><div class="toolbar" style="margin:0;align-items:center"><div style="flex:1 1 300px"><b>MAIN DATA</b><div class="muted" id="mdx" style="margin:0"></div></div><button class="sm red" id="mdf" hidden>MAIN DATA is right, continue</button><button class="sm ghost" id="mds">Update now</button></div></div>
       <div class="card">
         <div class="toolbar"><input id="q" name="search-q" autocomplete="off" placeholder="Search by name, User ID, mobile or PC"><select id="fb" aria-label="Bank"><option value="*">All banks</option></select><select id="f" aria-label="Show"><option value="">All agents</option><option value="on">Logged in on a PC</option><option value="new">Not logged in yet</option><option value="blocked">Blocked</option><option value="nomain">Not in MAIN DATA</option><option value="gone">Removed from MAIN DATA</option></select></div>
-        <div class="scroll"><table><thead><tr><th>User ID</th><th>Name</th><th>Bank</th><th>Mobile</th><th>Status</th><th>PC</th><th>Last seen</th><th>Version</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table></div>
+        <div class="scroll ppl"><table><thead><tr><th>CSP</th><th>Bank</th><th>Status</th><th>PC</th><th>Last seen</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table><div id="amore"></div></div>
         <div id="res"></div>
       </div>
       <form class="card" id="dpf" style="max-width:720px;display:none"><!-- not used: the admin gives each agent a New password. Remove display:none to bring it back. -->
@@ -461,16 +458,21 @@ function call(action,extra){return post(Object.assign({action,token:T},extra||{}
 $('eye').onclick=()=>{const p=$('p'),h=p.type==='password';p.type=h?'text':'password';$('eye').textContent=h?'Hide':'Show'};
 $('lf').addEventListener('submit',ev=>{ev.preventDefault();$('err').textContent='';$('lb').textContent='Checking…';$('lb').disabled=true;
   const dk='bcdev:'+$('u').value.trim().toUpperCase(),np=$('lnf').hidden?'':$('ln').value;let dev='';try{dev=localStorage.getItem(dk)||localStorage.getItem('bcdev')||''}catch(e){}
-  post(Object.assign({action:'adminLogin',user:$('u').value,pass:$('p').value,dev},np?{new_pass:np}:{})).then(j=>{T=j.token;try{sessionStorage.setItem('bct',T);if(j.dev)localStorage.setItem(dk,j.dev)}catch(e){}$('p').value=$('ln').value='';$('lnf').hidden=true;start()})
+  post(Object.assign({action:'adminLogin',user:$('u').value,pass:$('p').value,dev,data:1},np?{new_pass:np}:{})).then(j=>{T=j.token;try{sessionStorage.setItem('bct',T);if(j.dev)localStorage.setItem(dk,j.dev)}catch(e){}$('p').value=$('ln').value='';$('lnf').hidden=true;start(j.data)})
   .catch(e=>{$('err').textContent=e.message;if(e.choose){$('lnf').hidden=false;$('ln').focus()}}).finally(()=>{$('lb').textContent='Log in';$('lb').disabled=false})});
-function logout(){T='';try{sessionStorage.removeItem('bct')}catch(e){}$('app').style.display='none';$('login').style.display=''}
+function logout(){T='';try{sessionStorage.removeItem('bct');sessionStorage.removeItem('bcd')}catch(e){}$('app').style.display='none';$('login').style.display=''}
 $('out').onclick=()=>{logout();location.reload()};       // nothing of this login stays for the next one
 ['u','p'].forEach(i=>$(i).addEventListener('input',()=>{$('lnf').hidden=true;$('ln').value=''}));
-function start(){$('login').style.display='none';$('app').style.display='grid';load()}
+function start(d){$('login').style.display='none';$('app').style.display='grid';
+  if(d){keep(d);take(d);loadLatest();return}
+  // the page was reloaded: show what this tab had, at once, and read the new numbers behind it
+  try{const o=JSON.parse(sessionStorage.getItem('bcd')||'null');if(o&&o.t===T){take(o.d);$('today').textContent='Updating…'}}catch(e){}load()}
+// kept only in this tab, until it is closed or the admin logs out, and without the agents' passwords
+function keep(d){try{sessionStorage.setItem('bcd',JSON.stringify({t:T,d:{...d,agents:d.agents.map(({wa,wp,...a})=>a)}}))}catch(e){}}
 
 // views
 function show(v){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='nrep'?'notify':v)));if(v==='notify'||v==='nrep')loadViews();
-  document.querySelectorAll('main section').forEach(s=>s.hidden=s.dataset.p!==v);window.scrollTo(0,0)}
+  document.querySelectorAll('main section').forEach(s=>s.hidden=s.dataset.p!==v);window.scrollTo(0,0);if(READY)drawView(v)}
 document.querySelectorAll('nav button,[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.v||b.dataset.go));
 $('refresh').onclick=()=>load(true);
 
@@ -507,8 +509,11 @@ $('rq').addEventListener('input',drawReport);$('rrefresh').onclick=()=>loadRepor
 document.querySelector('nav button[data-v="report"]').addEventListener('click',()=>{if(!R)loadReport()});
 
 // keep the numbers live: refresh every minute while this page is open and in front
-setInterval(()=>{if(T&&!document.hidden&&$('dlg').style.display!=='grid'&&!$('eb')?.offsetParent)load()},60000);
-function load(say){if(say||!GH.rel)loadGH();loadLatest();return call('adminData').then(d=>{D=d;(d.messages||[]).forEach(m=>{const[t,s]=unmark(m.title);m.title=t;m.style=s});(d.agents||[]).forEach(a=>{if(a.liveVer&&a.liveTs>(a.seenTs||0))a.ver=a.liveVer});$('dpb').textContent=d.defaultSet?'Change default password':'Save default password';$('dpst').innerHTML=d.defaultSet?'<b style="color:#1B7A4B">✓ Default password is saved.</b>':'<b style="color:#B3261E">✗ Default password is NOT saved yet. New agents cannot log in until you save it.</b>';const up=!!d.posterUpload;$('mpu').disabled=!up;$('mpu').textContent=up?'Upload poster from PC':'Upload from PC (waiting for Google Drive permission)';$('nrgo').hidden=!d.views;$('who').textContent=isMain()?'Logged in as admin':'Logged in as '+(d.me.name||d.me.id);document.querySelector('nav button[data-v="soft"]').hidden=!isMain();$('cpst').hidden=isMain();drawAll();if(!document.querySelector('[data-p=notify]').hidden)loadViews();if(say)toast('Updated')}).catch(()=>{})}
+setInterval(()=>{if(T&&!document.hidden&&$('dlg').style.display!=='grid'&&!$('eb')?.offsetParent&&!BUSY)load(false,true)},60000);
+let READY=false,LS=0,BUSY=0;      // LS: only the newest answer counts, one that was asked before a change is old
+function load(say,quiet){loadLatest();const my=++LS;BUSY++;return call('adminData',{lite:1}).then(d=>{if(my!==LS)return;keep(d);take(d,quiet);if(say)toast('Updated')})
+  .catch(()=>{if(!READY)$('today').textContent='Could not load. Press Refresh.'}).finally(()=>{BUSY--})}
+function take(d,quiet){D=d;READY=true;(d.messages||[]).forEach(m=>{const[t,s]=unmark(m.title);m.title=t;m.style=s});(d.agents||[]).forEach(a=>{if(a.liveVer&&a.liveTs>(a.seenTs||0))a.ver=a.liveVer});$('dpb').textContent=d.defaultSet?'Change default password':'Save default password';$('dpst').innerHTML=d.defaultSet?'<b style="color:#1B7A4B">✓ Default password is saved.</b>':'<b style="color:#B3261E">✗ Default password is NOT saved yet. New agents cannot log in until you save it.</b>';const up=!!d.posterUpload;$('mpu').disabled=!up;$('mpu').textContent=up?'Upload poster from PC':'Upload from PC (waiting for Google Drive permission)';$('nrgo').hidden=!d.views;$('who').textContent=isMain()?'Logged in as admin':'Logged in as '+(d.me.name||d.me.id);document.querySelector('nav button[data-v="soft"]').hidden=!isMain();$('cpst').hidden=isMain();drawAll(quiet);if(!document.querySelector('[data-p=notify]').hidden)loadViews()}
 
 // Times: the server sends real timestamps (seenTs/firstTs); the text is only a fallback. Everything in Indian time.
 const IST=5.5*3600e3;
@@ -530,7 +535,7 @@ const isAdm=a=>a.admin===true||bankOf(a)==='ADMIN'||String(a.id).toUpperCase()==
 const isNew=a=>a.pc&&!TEST_IDS.includes(String(a.id).toUpperCase());
 // agents see 1.0.0 etc.; the number BC Cloud reports is its build (25.x)
 function dv(v){if(!v)return '-';if(v===GH.latest&&GH.display)return 'v'+GH.display;return parseInt(v)>=25?'build '+v:'v'+v}
-const GT={all:'All CSPs',pc:'Installed: logged in on a PC',notpc:'Pending: not logged in on any PC yet',live:'Online now',today:'Online today',blocked:'Blocked agents',latest:'Updated to the latest version',old:'Still on an old version',dl:'Downloads per BC Cloud version',new:'New users: first login on a PC',place:'Agents on a PC by place'};
+const GT={all:'All CSPs',pc:'Installed: logged in on a PC',notpc:'Pending: not logged in on any PC yet',live:'Online now',today:'Online today',blocked:'Blocked agents',latest:'Updated to the latest version',old:'Still on an old version',new:'New users: first login on a PC',place:'Agents on a PC by place'};
 // newest BC Cloud in the update list, read again on every refresh (the page may stay open across releases)
 // ---------------------------------------------------------------- software upload (admin page -> Google Drive -> GitHub)
 const TESTERS='1A6813';let SM=null;
@@ -594,13 +599,7 @@ function drawCheck(d){const isNew=!d.current,mb=(d.size/1048576).toFixed(1);
     if(!await ask('Publish now?',`${isNew?$('sn').value:d.current.name} version ${v} goes to ${who}.`,'Publish'))return;
     $('spub').disabled=true;call('adminUploadPublish',{pin:SPIN,upload:{job:d.job,version:v,name:isNew?$('sn').value:'',bank:isNew?$('sb').value:'',testers:isNew?$('st').value:''}})
       .then(()=>{$('sres').innerHTML='';pollSoft(d.job,0)}).catch(e=>{$('spub').disabled=false;if(/PIN/.test(e.message))softLock(e.message)})}}
-function loadLatest(){fetch('https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/main/config/manifest-v2.json?'+Date.now()).then(r=>r.json()).then(m=>{const v=(m.app||{}).version||'';if(v&&(v!==GH.latest)){GH.latest=v;GH.display=(m.app||{}).display||'';if(D)drawAll()}}).catch(()=>{})}
-function loadGH(){
-  const all=[];const page=n=>fetch(`https://api.github.com/repos/Bharathkumar60/BC-Cloud/releases?per_page=100&page=${n}`).then(r=>r.json()).then(L=>{
-    if(!Array.isArray(L))throw 0;all.push(...L);return L.length===100&&n<5?page(n+1):all});
-  page(1).then(L=>{GH.rel=L.filter(r=>/^app-v/.test(r.tag_name)).map(r=>({v:r.tag_name.slice(5),d:(r.assets||[]).filter(a=>/^BC\.Cloud\.exe$/i.test(a.name)).reduce((n,a)=>n+a.download_count,0),at:r.published_at}));
-    GH.downloads=GH.rel.reduce((n,r)=>n+r.d,0);drawAll()}).catch(()=>{GH.downloads='-';drawAll()});
-}
+function loadLatest(){fetch('https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/main/config/manifest-v2.json?'+Date.now()).then(r=>r.json()).then(m=>{const v=(m.app||{}).version||'';if(v&&(v!==GH.latest)){GH.latest=v;GH.display=(m.app||{}).display||'';if(READY)drawAll()}}).catch(()=>{})}
 // bank wise: the short name comes from the server (mainBank_ in Code.gs). A blank bank is its own group, never SBI
 const BANKS=['SBI','BOB','BOI','PNB','IDBI'],bankOf=a=>String(a.bank||'').trim().toUpperCase(),bankName=b=>b==='ADMIN'?'Admin':b||'No bank',bankCell=a=>bankOf(a)?esc(bankName(bankOf(a))):'<span style="color:#B3261E">No bank</span>';
 // Bank = Admin: an employee with full access in BC Cloud (Code.gs, isAdminBank_). Offered when the server knows it
@@ -610,24 +609,34 @@ const bankOpts=more=>[...new Set(BANKS.concat(D.adminBank&&isMain()?'ADMIN':[],m
 [['ab','abh'],['eb','ebh']].forEach(([s,h])=>{$(h).textContent=ADMH;$(s).addEventListener('change',()=>{$(h).hidden=$(s).value!=='ADMIN'})});
 let BK=null;const inBank=a=>BK===null||bankOf(a)===BK;       // the bank chosen on the Dashboard; null = all
 function bankList(){const n={};D.agents.forEach(a=>{const b=bankGrp(a);n[b]=(n[b]||0)+1});const r=b=>b===''?99:b==='ADMIN'?98:(BANKS.indexOf(b)+1||50);return Object.keys(n).sort((x,y)=>r(x)-r(y)||(x<y?-1:1)).map(b=>[b,n[b]])}
-// one row for each bank and a Total. The phone app counts the same way: Total = Installed + Pending, Installed = Updated +
+// one card for each bank and a Total. The phone app counts the same way: Total = Installed + Pending, Installed = Updated +
 // Old version; blocked CSPs are also in the other columns
 const BKC={SBI:'#075CCB',BOB:'#CB420C',BOI:'#0170B2',PNB:'#A20E37',IDBI:'#007F6C'};      // the same bank colours as in BC Cloud
 const COLS=[['all',()=>true],['pc',a=>a.pc],['latest',a=>a.pc&&a.ver===GH.latest],['old',a=>a.pc&&a.ver!==GH.latest],['notpc',a=>!a.pc],['blocked',a=>/blocked/i.test(a.status)],['live',a=>isLive(a)]],IN=Object.fromEntries(COLS);
 function drawBanks(){const L=bankList(),nb=bankOpts();if($('ab')._h!==nb){const v=$('ab').value;$('ab')._h=nb;$('ab').innerHTML=nb;$('ab').value=v}
   if(BK!==null&&!BANKS.includes(BK)&&(BK==='ADMIN'||!L.some(x=>x[0]===BK)))BK=null;
-  const C=csps(),row=(k,t,A)=>{const n=A.length,pc=A.filter(IN.pc).length,q=n?Math.round(pc/n*100):0;return `<tr class="${k==='*'?'tot':'bk'}" style="--b:${BKC[k]||'#5A6678'}"><th scope="row"><div class="bn"><span class="chip">${esc(t)}</span><span class="bar" title="${pc} of ${n} installed"><i style="width:${q}%"></i></span><span class="pc">${q}%</span></div></th>${COLS.map(([g,f])=>{const v=A.filter(f).length,w=!GH.latest&&(g==='latest'||g==='old');return `<td><button type="button" class="n-${g}${v||w?'':' z'}" data-b="${esc(k)}" data-n="${g}" aria-label="${esc(t+', '+GT[g])}" aria-pressed="${G===g&&(k==='*'?BK===null:BK===k)}">${w?'…':v}</button></td>`}).join('')}</tr>`};
-  $('bks').innerHTML=[...new Set(BANKS.concat(L.map(x=>x[0]).filter(b=>b!=='ADMIN')))].map(b=>row(b,bankName(b),C.filter(a=>bankOf(a)===b))).join('')+row('*','Total',C);
-  $('bkn').textContent=`Installed: logged in on a PC. Updated: on the newest version${GH.latest?' '+dv(GH.latest):''}. Pending: not logged in on any PC yet. The bar: how many of the bank's CSPs have installed. Admins are not counted.`;
+  const C=csps(),card=(k,t,A)=>{const n=A.length,N=Object.fromEntries(COLS.map(([g,f])=>[g,A.filter(f).length])),q=x=>n?x/n*100:0;
+    const num=(g,c,h)=>{const w=!GH.latest&&(g==='latest'||g==='old');return `<button type="button" class="${c}${N[g]||w?'':' z'}" data-b="${esc(k)}" data-n="${g}" aria-label="${esc(t+', '+GT[g]+': '+(w?'loading':N[g]))}" aria-pressed="${G===g&&(k==='*'?BK===null:BK===k)}">${h(w?'…':N[g])}</button>`};
+    return `<article class="bc${k==='*'?' tot':''}"${k==='*'?'':` style="--b:${BKC[k]||'#5A6678'}"`}><div class="hd"><span class="chip">${esc(t)}</span>${num('all','all',v=>`<b>${v}</b> CSPs`)}</div>
+    ${num('pc','ins',v=>`<b>${v}</b> installed <em>${Math.round(q(N.pc))}%</em>`)}
+    <div class="sb" title="${N.pc} of ${n} installed">${N.latest?`<i style="width:${q(N.latest)}%"></i>`:'<i style="width:0"></i>'}<i style="width:${q(N.old)}%"></i></div>
+    <div class="nm5">${[['latest','Updated'],['old','Old'],['notpc','Pending'],['blocked','Blocked'],['live','Online']].map(([g,l])=>num(g,'n-'+g,v=>`<b>${v}</b>${l}`)).join('')}</div></article>`};
+  $('bks').classList.remove('sk');
+  $('bks').innerHTML=card('*','Total',C)+[...new Set(BANKS.concat(L.map(x=>x[0]).filter(b=>b!=='ADMIN')))].map(b=>card(b,bankName(b),C.filter(a=>bankOf(a)===b))).join('');
+  $('bkn').textContent=`Press a number to see those CSPs below. Installed: logged in on a PC. Updated: on the newest version${GH.latest?' '+dv(GH.latest):''}. Pending: not logged in on any PC yet. Admins are not counted.`;
   const v=$('fb').value,h='<option value="*">All banks</option>'+L.map(([b,n])=>`<option value="${esc(b)}">${esc(bankName(b))} (${n})</option>`).join('');
   if($('fb')._h!==h){$('fb')._h=$('fb').innerHTML=h;$('fb').value=[...$('fb').options].some(o=>o.value===v)?v:'*'}}   // left alone while it is open
-$('bks').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;BK=b.dataset.b==='*'?null:b.dataset.b;G=b.dataset.n;$('gq').value='';drawBanks();drawGroup()});
-const AH='<tr><th>User ID</th><th>Name</th><th>Bank</th><th>Mobile</th><th>Status</th><th>PC</th><th>Last seen</th><th>Version</th></tr>';
-function drawGroup(){const q=$('gq').value.trim().toLowerCase();$('gq').style.display=G==='dl'?'none':'';
+$('bks').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;BK=b.dataset.b==='*'?null:b.dataset.b;G=b.dataset.n;$('gq').value='';NG=PG;drawBanks();drawGroup();if($('grp').getBoundingClientRect().top>innerHeight-160)$('grp').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+const AH='<tr><th>CSP</th><th>Bank</th><th>Status</th><th>PC</th><th>Last seen</th></tr>';
+// long lists: the first 60 rows, the rest on request, so typing in a search box stays quick
+const PG=60;let NG=PG,NA=PG;const moreBtn=(n,all)=>all>n?`<p class="more"><button class="ghost sm">Show all ${all}</button></p>`:'';
+$('gmore').onclick=e=>{if(e.target.closest('button')){NG=1e9;drawGroup()}};$('amore').onclick=e=>{if(e.target.closest('button')){NA=1e9;drawAgents()}};
+const bkCol=a=>BKC[bankOf(a)]||'#5A6678',ini=a=>String(a.name||a.id).trim().split(/\s+/).slice(0,2).map(x=>[...x][0]||'').join('').toUpperCase();
+function cspCells(a,extra){const bl=/blocked/i.test(a.status);return `<td><div class="who" style="--b:${bkCol(a)}"><span class="av" aria-hidden="true">${esc(ini(a))}</span><span><b>${esc(a.name||'-')}</b><span>${esc(a.id)}${a.mobile?' · '+esc(a.mobile):''}</span></span></div></td>
+    <td><span class="bt" style="--b:${bkCol(a)}">${bankCell(a)}</span></td><td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span>${extra||''}</td>
+    <td>${a.pc?`<div class="l2"><b>${esc(a.pc)}</b><span>${a.ver?esc(dv(a.ver)):''}</span></div>`:'<span class="muted">-</span>'}</td><td>${seenCell(a)}</td>`}
+function drawGroup(){const q=$('gq').value.trim().toLowerCase();
   $('gt').textContent=GT[G]+(BK===null?'':' · '+bankName(BK));
-  if(G==='dl'){const R=(GH.rel||[]).filter(r=>r.d);$('gth').innerHTML='<tr><th>Version</th><th>Released</th><th>Downloads</th></tr>';
-    $('gc').textContent=`${GH.downloads??0} downloads of BC.Cloud.exe from the GitHub link. Counts downloads, not people; automatic updates are not counted.`;
-    $('gtb').innerHTML=R.map(r=>`<tr><td><b>v${esc(r.v)}</b></td><td>${esc((r.at||'').slice(0,10))}</td><td>${r.d}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">No downloads yet.</td></tr>';return}
   if(G==='place'){const M={};csps().filter(a=>a.pc&&inBank(a)).forEach(a=>{const k=a.place||'(no place in the agent list)';(M[k]=M[k]||[]).push(a)});
     let K=Object.keys(M).sort((x,y)=>M[y].length-M[x].length);if(q)K=K.filter(k=>k.toLowerCase().includes(q)||M[k].some(a=>(a.id+' '+a.name).toLowerCase().includes(q)));
     $('gth').innerHTML='<tr><th>Place</th><th>Agents on a PC</th><th>Who</th></tr>';
@@ -645,24 +654,25 @@ function drawGroup(){const q=$('gq').value.trim().toLowerCase();$('gq').style.di
   if(q)L=L.filter(a=>(a.id+' '+a.name+' '+a.mobile+' '+a.pc+' '+a.csp+' '+(a.place||'')).toLowerCase().includes(q));
   L.sort((a,b)=>seenAt(b)-seenAt(a)||String(a.name).localeCompare(String(b.name)));
   $('gth').innerHTML=AH;
-  $('gc').textContent=`${total} agents`+(q?` · ${L.length} match`:'')+(L.length>600?' · showing first 600, search to find others':'');
-  $('gtb').innerHTML=L.slice(0,600).map(a=>{const bl=/blocked/i.test(a.status);
-    return `<tr><td class="id">${esc(a.id)}</td><td>${esc(a.name)}</td><td>${bankCell(a)}</td><td>${esc(a.mobile||'-')}</td>
-    <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span></td><td>${esc(a.pc||'-')}</td>
-    <td>${seenCell(a)}</td><td class="nm">${a.ver?esc(dv(a.ver)):'-'}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">No agents in this group.</td></tr>';
+  $('gc').textContent=`${total} ${total===1?'CSP':'CSPs'}`+(q?` · ${L.length} match`:'');
+  $('gmore').innerHTML=moreBtn(NG,L.length);
+  $('gtb').innerHTML=L.slice(0,NG).map(a=>`<tr>${cspCells(a)}</tr>`).join('')||'<tr><td colspan="5" class="muted">No CSPs in this group.</td></tr>';
 }
 // a search box only takes what the admin types in it, never what the browser fills in
 document.addEventListener('input',e=>{if(/^(gq|q|rq|nrq)$/.test(e.target.id)&&document.activeElement!==e.target)e.target.value=''},true);
-$('gq').addEventListener('input',drawGroup);
-function drawAll(){
+$('gq').addEventListener('input',()=>{NG=PG;drawGroup()});
+// only the page that is open is drawn; the others when they are opened. quiet: the refresh by the clock
+function drawAll(quiet){drawBanks();followEdit();drawView([...document.querySelectorAll('main section')].find(x=>!x.hidden).dataset.p,quiet)}
+function drawView(v,quiet){if(v==='home')drawHome();if(v==='agents'&&!(quiet&&document.querySelector('details.am[open]')))drawAgents();
+  if(v==='notify'){drawMsgs();if(document.activeElement!==$('tos')){const y=$('too').scrollTop;drawTo();$('too').scrollTop=y}}}
+function drawHome(){
   const A=D.agents;
   $('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  drawBanks();drawGroup();
+  drawGroup();
   const rec=A.filter(a=>seenAt(a)).sort((a,b)=>seenAt(b)-seenAt(a)).slice(0,6);
   $('recent').className='';$('recent').innerHTML=rec.length?rec.map(a=>`<div class="msg"><div class="dot"></div><div class="tx"><b>${esc(a.name||a.id)}</b>${isLive(a)?' <span class="pill ok">Online now</span>':''}<p>${esc(a.id)} · ${esc(a.pc||'-')} · ${esc(dv(a.ver))} · ${esc(fmtT(seenAt(a)))}</p></div></div>`).join(''):'<p class="muted">No agent has logged in yet.</p>';
   const lm=D.messages.find(m=>m.show);$('lastmsg').className='';
   $('lastmsg').innerHTML=lm?`<div class="pv"><div class="hd">Message from BC Cloud</div><div class="bd"><b>${esc(lm.title||'Notice')}</b><p>${esc(lm.text)}</p>${lm.poster?'<div class="poster">Poster attached</div>':''}</div></div>`:'<p class="muted">No notification is showing right now.</p>';
-  followEdit();drawMsgs();drawAgents();if(document.activeElement!==$('tos')){const y=$('too').scrollTop;drawTo();$('too').scrollTop=y}
 }
 
 // notifications
@@ -895,9 +905,13 @@ const OLD_TEXT=[/^Namaste (.*), BC Cloud login details:\nUser ID: (.*)\nPassword
 function waLink(u){try{const i=u.indexOf('?text=');if(i<0)return u;const t=decodeURIComponent(u.slice(i+6)),m=OLD_TEXT.map(r=>r.exec(t)).find(Boolean);
   return m?u.slice(0,i+6)+encodeURIComponent(loginText(m[1],m[2],m[3])):u}catch(e){return u}}
 
+// the server sends the message once (D.waText) and each agent's password (wp); a server before that sends whole links (wa)
+function waOf(a){if(a.wa)return waLink(a.wa);if(!a.wp||!D.waText)return '';const v={name:boldName(a.name),id:a.id,pw:a.wp};
+  return 'https://wa.me/91'+a.mobile.replace(/\D/g,'').slice(-10)+'?text='+encodeURIComponent(D.waText[bankOf(a)==='ADMIN'?'staff':'csp'].replace(/\{(name|id|pw)\}/g,(_,k)=>v[k]))}
+
 // agents
 const NEWPW={};   // passwords made on this page just now: shown in the agent's row with Copy (not stored anywhere)
-$('q').addEventListener('input',drawAgents);$('f').addEventListener('change',drawAgents);$('fb').addEventListener('change',drawAgents);
+[['q','input'],['f','change'],['fb','change']].forEach(([i,e])=>$(i).addEventListener(e,()=>{NA=PG;drawAgents()}));
 // the admin's own master sheet: the server takes changes over every 10 minutes (syncMain_ in Code.gs)
 function drawMain(){const s=D.mainData;$('mdc').hidden=!s||!s.on;if(!s||!s.on)return;const no=csps().filter(a=>!a.main).length;
   $('mdx').textContent=s.error?`${s.error} (${fmtT(s.at)})`:`${s.rows} members · checked ${fmtT(s.at)}`+(no?` · ${no} here are not in MAIN DATA`:'')+
@@ -911,15 +925,12 @@ function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value,fb=$('fb
     (!f||(f==='on'&&a.pc)||(f==='new'&&!a.pc)||(f==='blocked'&&/blocked/i.test(a.status))||(f==='nomain'&&!a.main&&bankOf(a)!=='ADMIN')||(f==='gone'&&a.main==='REMOVED')));
   drawMain();
   $('acount').textContent=`${csps().length} CSPs, ${D.agents.length-csps().length} Admin`+(L.length!==D.agents.length?` · ${L.length} shown`:'');
-  const more=L.length>600;L=L.slice(0,600);
-  $('tb').innerHTML=L.map((a,i)=>{const bl=/blocked/i.test(a.status);
-    return `<tr><td class="id">${esc(a.id)}</td><td>${esc(a.name)}</td><td>${bankCell(a)}</td><td>${esc(a.mobile||'-')}</td>
-    <td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span>${a.pwdefault?'<div class="nm" style="color:#B3261E">No password yet: press New password</div>':''}</td><td>${esc(a.pc||'-')}</td>
-    <td>${seenCell(a)}</td><td class="nm">${a.ver?esc(dv(a.ver)):'-'}</td>
+  $('amore').innerHTML=moreBtn(NA,L.length);L=L.slice(0,NA);
+  $('tb').innerHTML=L.map(a=>{const bl=/blocked/i.test(a.status),wa=waOf(a);
+    return `<tr>${cspCells(a,a.pwdefault?'<div class="nm" style="color:#B3261E">No password yet: press New password</div>':'')}
     <td>${a.locked_admin?'<span class="muted">Main admin only</span>':(NEWPW[a.id]?`<span class="npw" title="New password (shown only on this page)"><code>${esc(NEWPW[a.id])}</code><button class="sm green xs" data-copy="${esc(NEWPW[a.id])}">Copy</button></span>`:`<span class="one" data-id="${esc(a.id)}"><button class="sm ghost xs" data-a="newpass">New password</button></span>`)+` <details class="am"><summary>Actions ▾</summary><div class="acts" data-id="${esc(a.id)}">${bl?'<button class="sm green" data-a="unblock">Unblock</button>':'<button class="sm red" data-a="block">Block</button>'}
     ${a.locked?'<button class="sm red" data-a="unlock" title="Locked for 15 minutes after many wrong passwords">Unlock</button>':''}${a.pc?'<button class="sm ghost" data-a="resetpc">Reset PC</button>':''}<button class="sm ghost" data-a="edit">Edit</button>
-    ${a.wa?`<a class="btn" href="${esc(waLink(a.wa))}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="sm redo" data-a="delete">Delete</button></div></details>`}${a.locked?'<span class="pill bad" style="margin-left:6px">Locked</span>':''}</td></tr>`}).join('')+
-    (more?'<tr><td colspan="9" class="muted">Showing 600. Search to find others.</td></tr>':'');
+    ${wa?`<a class="btn" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="sm redo" data-a="delete">Delete</button></div></details>`}${a.locked?'<span class="pill bad" style="margin-left:6px">Locked</span>':''}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">No CSPs found.</td></tr>';
 }
 document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('am')&&d.open)document.querySelectorAll('details.am[open]').forEach(x=>{if(x!==d)x.open=false})},true);
 const ACT={block:['Block this agent?','BC Cloud stops working on their PC until you unblock.','Block',1],
@@ -937,7 +948,10 @@ $('tb').addEventListener('click',async ev=>{const c=ev.target.closest('button[da
   const [t,x,y,d]=ACT[op];
   if(!await ask(t+' ('+id+')',x,y,d))return;b.disabled=true;
   call('adminAction',{op,user_id:id}).then(r=>{const res=$('res');res.innerHTML='';
-    if(r&&r.password){NEWPW[id]=r.password;const g=D.agents.find(x=>x.id===id);if(g)g.wa=r.wa||'';drawAgents()}
+    const g=D.agents.find(x=>x.id===id);if(r&&r.password)NEWPW[id]=r.password;
+    if(g){if(op==='newpass'){g.wa=r.wa||'';g.wp='';g.pwdefault=g.locked=false}else if(op==='block')g.status='BLOCKED';else if(op==='unblock'){g.status='ACTIVE';g.locked=false}else if(op==='unlock')g.locked=false;
+      else if(op==='resetpc'){g.pc='';g.locked=false}else if(op==='delete')D.agents=D.agents.filter(x=>x!==g);drawBanks();drawAgents()}       // shown at once; the server's list follows
+    
     toast(r&&r.password?'New password is in the agent\'s row':'Done');load()}).catch(()=>{b.disabled=false})});
 
 // edit agent

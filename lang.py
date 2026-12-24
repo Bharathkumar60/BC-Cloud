@@ -206,6 +206,8 @@ TELUGU = {
         "వేరే ప్రోగ్రామ్ ప్రింటర్ వాడుతోంది. బ్యాంక్ పేజీ మూసి మళ్ళీ చెక్ చేయండి.",
     "Printer is not seen. Switch it on and connect the USB cable.":
         "ప్రింటర్ కనిపించడం లేదు. ఆన్ చేసి USB కేబుల్ కనెక్ట్ చేయండి.",
+    "BOB: How to shows the exact button steps to set the Epson PLQ-35 printer to PR2 on USB.":
+        "BOB: Epson PLQ-35 ప్రింటర్ ని USB లో PR2 కి మార్చే బటన్ స్టెప్స్ How to లో ఉన్నాయి.",
     "BOB: System Check tells if the passbook printer is ready, and How to shows the right printer setting (PR2).":
         "BOB: పాస్ బుక్ ప్రింటర్ సిద్ధంగా ఉందో System Check చెప్తుంది. సరైన ప్రింటర్ సెట్టింగ్ (PR2) How to లో ఉంది.",
     "Print one test passbook from BOB Kiosk.": "BOB Kiosk నుండి ఒక పాస్ బుక్ టెస్ట్ ప్రింట్ తీయండి.",

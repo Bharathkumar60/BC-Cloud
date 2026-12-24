@@ -2,7 +2,7 @@
 "BC Cloud Version 1.0.21": the number only, no other names. A new release adds its lines on top; lang.py needs the
 Telugu of every line."""
 VERSIONS = (
-    ("1.0.31", (
+    ("1.0.32", (
         "The GPS driver installs on PCs with an old Windows 10 too, and where PowerShell scripts are blocked.",
     )),
     ("1.0.30", (

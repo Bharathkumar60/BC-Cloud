@@ -587,7 +587,8 @@
         "Ingenico"
       ],
       "exclude": [
-        "MOVE ?2500"
+        "MOVE ?2500",
+        "Ingenico.*USB"
       ],
       "notes": "Coming soon."
     },
@@ -605,9 +606,18 @@
       "installer_type": "zip",
       "uninstall_first": false,
       "match": [
-        "MOVE ?2500"
+        "Ingenico.*USB"
       ],
-      "notes": "Coming soon."
+      "notes": "Coming soon.",
+      "install_cmd": [
+        "powershell.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "install.ps1"
+      ],
+      "uninstall_args": "/S"
     }
   ],
   "kiosk_window": {

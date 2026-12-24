@@ -1,0 +1,42 @@
+name: Ingenico MOVE2500 package (SBI Micro ATM)
+# Builds the package from Ingenico's own signed setup (unchanged) and tests it on Windows with SBI PeriServices and the TVS driver.
+# publish = yes: only when every check passes, the zip becomes a release file. The software list is not touched.
+on:
+  workflow_dispatch:
+    inputs:
+      publish: {description: "yes = publish the tested zip", default: "no"}
+  push:
+    branches: ["move2500/package"]
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python -m pip install certifi
+      - shell: pwsh
+        run: |
+          curl.exe -sfL --retry 3 -o i.zip "https://ingenico.com/sites/default/files/resource-document/2025-07/IngenicoUSBDrivers_3.40_setup_SIGNED.zip"
+          Expand-Archive i.zip x
+          $e = (Get-ChildItem x -Recurse -Filter *.exe | select -First 1).FullName
+          if ((Get-FileHash $e).Hash -ne 'ff32a0f406fbc1b15f803f82c5d3a507aad50d676f506b68bf7e2c84b4bf711d') { throw 'Ingenico file changed' }
+          $g = Get-AuthenticodeSignature $e; "RESULT Ingenico setup: $($g.Status) $($g.SignerCertificate.Subject)"
+          if ($g.Status -ne 'Valid' -or $g.SignerCertificate.Subject -notmatch 'INGENICO') { throw 'signature' }
+          mkdir pk, out | Out-Null
+          Copy-Item $e pk\IngenicoUSBDrivers_3.40_setup_SIGNED.exe
+          Copy-Item packages\ingenico-move2500\install.ps1 pk\
+          Compress-Archive pk\* out\Ingenico-MOVE2500-Driver-3.40.zip
+          "RESULT sha256 $((Get-FileHash out\Ingenico-MOVE2500-Driver-3.40.zip).Hash.ToLower())"
+      - run: python -X utf8 ci/test_move2500.py out/Ingenico-MOVE2500-Driver-3.40.zip
+      - if: inputs.publish == 'yes'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sbi-ingenico-move2500-3.40
+          name: Ingenico MOVE2500 USB driver 3.40 (SBI)
+          make_latest: "false"
+          files: out/Ingenico-MOVE2500-Driver-3.40.zip
+          body: Ingenico's own signed USB driver setup 3.40, unchanged, with BC Cloud's silent install script.

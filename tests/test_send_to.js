@@ -292,4 +292,22 @@ console.log('send-to and MAIN DATA tests: OK');
   assert.equal(JSON.stringify(rep.feedback.map(f => [f.id, f.stars, f.text])), JSON.stringify([['C1', 0, long], ['C1', 2, 'BC Cloud is slow: x']]));
   assert.equal(rep.agents[0].lastRating, 2); assert.equal(rep.recent[0].detail.length, 200);
 }
+// ---- the web page's short answer: the same agents and the same WhatsApp text as the phone app's long one; one read of the owner list
+{
+  const f = server([H, ...Array.from({ length: 50 }, (_, i) => { const r = A('F' + i); r[0] = i ? 'Ravi * Kumar ' + i : 'No Mobile'; r[2] = i ? '9000000' + (100 + i) : '9'; return r }), (r => (r[3] = 'ADMIN', r[2] = '9000000001', r))(A('EMP1')), (r => (r[3] = 'ADMIN', r[2] = '9000000002', r[5] = '*DEFAULT*', r))(A('EMP2'))]);
+  let owner = 0; const ps = f.ctx.PropertiesService.getScriptProperties; f.ctx.PropertiesService.getScriptProperties = () => { const p = ps(); return { ...p, getProperty: k => { if (k === 'OWNER_IDS') owner++; return p.getProperty(k) } } };
+  const long = f.admin('adminData'); assert.equal(owner, 1); const lite = f.admin('adminData', { lite: 1 });
+  assert(!('waText' in long) && long.agents.every(a => 'wa' in a && !('wp' in a)) && lite.agents.every(a => !('wa' in a)));
+  const fill = a => !a.wp ? '' : 'https://wa.me/91' + a.mobile.slice(-10) + '?text=' + encodeURIComponent(lite.waText[a.bank === 'ADMIN' ? 'staff' : 'csp'].replace(/\{(name|id|pw)\}/g, (_, k) => ({ name: a.name.replace(/[*\s]+/g, ' ').trim(), id: a.id, pw: a.wp })[k]));
+  assert.deepEqual(lite.agents.map(fill), long.agents.map(a => a.wa)); assert.equal(long.agents.filter(a => !a.wa).map(a => a.id).join(), 'F0,EMP2');
+  const strip = d => JSON.stringify(d.agents.map(({ wa, wp, ...a }) => a)); assert.equal(strip(lite), strip(long));
+  // an employee gets no password of an Admin user, short or long
+  f.ctx.needAdmin_ = () => { f.ctx.ACTOR = { main: false, id: 'EMP1', name: 'E' } };
+  for (const x of [{}, { lite: 1 }]) for (const a of f.admin('adminData', x).agents) assert.equal(!!(a.wa || a.wp), !['F0', 'EMP1', 'EMP2'].includes(a.id));
+}
+{ // login gives the page its data at once, only when asked and only after the right password
+  const g = server([H, A('C1')], null, true); g.props.ADMIN_USER = 'ADMIN'; g.props.ADMIN_PASS = 'mainpass1';
+  const go = x => g.api({ action: 'adminLogin', user: 'admin', ...x });
+  assert.equal(go({ pass: 'mainpass1', data: 1 }).data.agents[0].wp !== undefined, true); assert(!('data' in go({ pass: 'mainpass1' }))); assert(!('data' in go({ pass: 'bad', data: 1 })));
+}
 console.log('admin tests: OK');

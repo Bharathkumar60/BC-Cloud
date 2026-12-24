@@ -199,8 +199,11 @@ var OWNER_ID = '1A6813';
 /** RD's own User ID: BC Cloud opens SBI Kiosk there without the bank software. Other IDs: Script property OWNER_IDS.
  *  Not ADMIN_IDS: that one changes with every test notification, and may hold a CSP's ID. */
 function isOwner_(id) {
-  return String(props_().getProperty('OWNER_IDS') || OWNER_ID).split(/[\s,|]+/).map(same_).filter(String).indexOf(same_(id)) >= 0;
+  // read once in a run: adminData asks for every agent, and each read of a Script property takes time
+  if (!OWNERS_) OWNERS_ = String(props_().getProperty('OWNER_IDS') || OWNER_ID).split(/[\s,|]+/).map(same_).filter(String);
+  return OWNERS_.indexOf(same_(id)) >= 0;
 }
+var OWNERS_ = null;
 /** Bank = Admin in the Agents tab (chosen on the admin page): an employee with full access in BC Cloud, as RD has.
  *  BC Cloud gets "admin", and SBI as the bank to start with. The same ID and password open the admin page, without the
  *  Software page (needMain_). Only the main admin (ADMIN_USER) makes, changes or removes them; MAIN DATA cannot. */
@@ -388,7 +391,7 @@ function doGet(e) {
 }
 
 function doPost(e) {
-  var b = {};
+  var b = {}; OWNERS_ = null;
   try { b = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, message: 'Bad request' }); }
   if (/^admin/.test(String(b.action || ''))) return out_(adminApi_(b));
   var mid = String(b.machine_id || '');
@@ -964,13 +967,18 @@ function adminChangePass(t, oldPass, newPass) {
   return adminToken_();
 }
 
+/** The password for the WhatsApp message; '' = no message can be sent. */
+function waPass_(mobile, pw) {
+  if (String(mobile || '').replace(/\D/g, '').length < 10) return '';
+  return pw === DEFAULT_MARK ? defaultPass_() : plainPass_(pw);      // '': no password to send yet, press New password first
+}
 function waLink_(mobile, name, id, pw, staff) {
-  pw = pw === DEFAULT_MARK ? defaultPass_() : plainPass_(pw);
-  if (!pw) return '';                 // no password to send yet: press New password first
-  var m = String(mobile || '').replace(/\D/g, '');
-  if (m.length < 10) return '';
+  pw = waPass_(mobile, pw);
+  return pw ? 'https://wa.me/91' + String(mobile).replace(/\D/g, '').slice(-10) + '?text=' + encodeURIComponent(waText_(name, id, pw, staff)) : '';
+}
+function waText_(name, id, pw, staff) {
   // *...* is bold in WhatsApp; User ID and password stay without marks (copying a message copies the marks too)
-  var t = ['🙏 నమస్తే *' + String(name).replace(/[*\s]+/g, ' ').trim() + '* గారు,',
+  return ['🙏 నమస్తే *' + String(name).replace(/[*\s]+/g, ' ').trim() + '* గారు,',
            '',
            '🔐 *మీ BC Cloud Login Details:*',
            '',
@@ -994,10 +1002,11 @@ function waLink_(mobile, name, id, pw, staff) {
            '🔄 మొదటిసారి లాగిన్ అయిన వెంటనే మీ సొంత Password సెట్ చేసుకోండి.',
            '',
            '🤝 *Thank you – BC Cloud*']).join('\n');
-  return 'https://wa.me/91' + m.slice(-10) + '?text=' + encodeURIComponent(t);
 }
 
-function adminData(t) {
+/** lite = the web page: the long WhatsApp text goes once (waText) and each agent has only the password for it (wp),
+ *  not a 3 KB link each. The phone app asks without lite and gets the links (wa) as before. */
+function adminData(t, lite) {
   needAdmin_(t);
   var sh = agentsSheet_(), col = layout_(sh), n = sh.getLastRow() - col.header, agents = [];
   if (n > 0) {
@@ -1022,6 +1031,8 @@ function adminData(t) {
       var g = function (k) { return col[k] ? String(r[col[k] - 1]).trim() : ''; };
       if (!g('User ID')) return;
       var live = String(hb['hb_' + g('User ID').toUpperCase()] || '').split('|');
+      var staff = isAdminBank_(g('bank')), admin = staff || isOwner_(g('User ID'));                      // as guarded_
+      var send = !(admin && !isMain_()) && !(staff && g('Password') === DEFAULT_MARK);                  // the message holds the password
       agents.push({ id: g('User ID'), name: g('name'), csp: g('csp'), mobile: g('mobile'), bank: mainBank_(g('bank')), district: g('district'), region: g('region'), main: g('sync').split(' ')[0], status: g('Status'),
                     pc: g('PC Name') || (g('PC ID') ? 'yes' : ''), ver: g('BC Cloud Version'),
                     seenTs: ts(seenRaw, i), seen: ts(seenRaw, i) ? fmt(ts(seenRaw, i)) : g('Last Seen'),
@@ -1030,10 +1041,10 @@ function adminData(t) {
                     locked: +(hb['fail_' + g('User ID').toUpperCase()] || 0) >= MAX_FAILS,
                     pwdefault: g('Password') === DEFAULT_MARK,
                     place: col.place.map(function (c) { return String(r[c - 1]).trim(); }).filter(String).join(', '),
-                    locked_admin: !isMain_() && guarded_(g('User ID'), g('bank')),
-                    admin: guarded_(g('User ID'), g('bank')) || undefined,       // not a CSP: the page and the phone app leave them out of every count
-                    wa: (guarded_(g('User ID'), g('bank')) && !isMain_()) || (isAdminBank_(g('bank')) && g('Password') === DEFAULT_MARK) ? ''      // the link holds the password
-                        : waLink_(g('mobile'), g('name'), g('User ID'), g('Password'), isAdminBank_(g('bank'))) });
+                    locked_admin: !isMain_() && admin,
+                    admin: admin || undefined,       // not a CSP: the page and the phone app leave them out of every count
+                    wp: lite && send ? waPass_(g('mobile'), g('Password')) : undefined,
+                    wa: lite ? undefined : send ? waLink_(g('mobile'), g('name'), g('User ID'), g('Password'), staff) : '' });
     });
   }
   var msgs = [], m = SpreadsheetApp.getActive().getSheetByName('Messages');
@@ -1043,7 +1054,8 @@ function adminData(t) {
       msgs.push({ row: i + 2, id: msgId_(raw[i]), ts: raw[i][0] instanceof Date ? raw[i][0].getTime() : 0, date: r[0], title: r[1], text: r[2], poster: r[3], show: String(r[4]).toUpperCase() === 'YES', video: r[5], to: parseTo_(r[6]), repeat: parseRepeat_(raw[i][7]), secs: parseSecs_(raw[i][8]) });
     });
   }
-  return { agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true, softwareUpload: isMain_(), softPinSet: softPinSet_(), me: { main: isMain_(), id: ACTOR.id, name: ACTOR.name }, sendTo: true, sendBank: true, adminBank: true, views: true, repeat: true, screenTime: true, mainData: mainStatus_(),
+  return { waText: lite ? { csp: waText_('{name}', '{id}', '{pw}', false), staff: waText_('{name}', '{id}', '{pw}', true) } : undefined,
+           agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true, softwareUpload: isMain_(), softPinSet: softPinSet_(), me: { main: isMain_(), id: ACTOR.id, name: ACTOR.name }, sendTo: true, sendBank: true, adminBank: true, views: true, repeat: true, screenTime: true, mainData: mainStatus_(),
            adminIds: String(props_().getProperty('ADMIN_IDS') || OWNER_ID) };
 }
 
@@ -1494,8 +1506,10 @@ function adminDo_(b) {
     switch (b.action) {
       case 'adminLogin': var li = adminLogin(b.user, b.pass, b.dev, b.new_pass);
         if (li.choose) return { ok: false, choose: true, message: 'Choose your own password first (8 characters or more).' };
-        return { ok: true, token: li.token, dev: li.dev };
-      case 'adminData': return { ok: true, data: adminData(b.token) };
+        var lr = { ok: true, token: li.token, dev: li.dev };
+        if (b.data) try { lr.data = adminData(li.token, true); } catch (e) {}      // the page opens without a second wait
+        return lr;
+      case 'adminData': return { ok: true, data: adminData(b.token, b.lite) };
       case 'adminSetDefaultPass': return { ok: true, data: adminSetDefaultPass(b.token, b.pass) };
       case 'adminAction': return { ok: true, data: adminAction(b.token, b.op, b.user_id) };
       case 'adminAddAgent': return { ok: true, data: adminAddAgent(b.token, b.agent || {}) };

@@ -10,6 +10,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from email.utils import parsedate_to_datetime
 
+import plqprinter
 import tools
 import updater as up
 
@@ -61,6 +62,20 @@ def service(name: str, key: str) -> dict:
     return _row(name, "bad", "Service is stopped", "service:" + key)
 
 
+def passbook_printer() -> dict:
+    """BOB: does the Epson PLQ printer answer the way the passbook page needs it (plqprinter.py)?"""
+    name = "Passbook printer"
+    got = plqprinter.look()
+    if got == plqprinter.READY:
+        return _row(name, "ok", "Connected and set to PR2")
+    if got == plqprinter.NOT_PR2:
+        return _row(name, "bad", "The printer is not set to PR2. The passbook page will show PERI_INIT_FAILED.",
+                    "howto:epson-plq35")
+    if got == plqprinter.IN_USE:
+        return _row(name, "warn", "Another program is using the printer. Close the bank page and check again.")
+    return _row(name, "warn", "Printer is not seen. Switch it on and connect the USB cable.", "howto:epson-plq35")
+
+
 def _answers(port: int) -> bool:
     try:
         with socket.create_connection(("127.0.0.1", port), timeout=1):
@@ -102,6 +117,9 @@ def run(needed: set[str], pending: int, bank: str = "", login: list[tuple[str, b
         jobs.append(lambda: [rd_port(rd[0][1])])
     if "periservices" in needed:
         jobs.append(lambda: [service("SBI PeriServices", "periservices")])
+    if "bob-periservices" in needed:
+        jobs.append(lambda: [service("BOB PeriServices", "periservices")])
+        jobs.append(lambda: [passbook_printer()])
     if "ch341" in needed:
         jobs.append(lambda: [_row("GPS device", "ok", "GPS device is plugged in") if tools.gps_connected() else
                              _row("GPS device", "warn", "GPS device is not plugged in")])

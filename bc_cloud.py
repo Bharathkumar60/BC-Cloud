@@ -1125,6 +1125,10 @@ class App(tk.Tk):
             elif r["state"] != "ok" and r["fix"].startswith("service:"):
                 self.button(f, "Start service", lambda k=r["fix"][8:]: self.run_tool(
                     tools.restart_services, k, then=self.run_checks), False).pack(side="right")
+            elif r["state"] != "ok" and r["fix"].startswith("howto:"):
+                pkg = next((p for p in self.manifest.packages if p.id == r["fix"][6:]), None) if self.manifest else None
+                if pkg:
+                    self.button(f, "How to", lambda p=pkg: howto.show(self, C, p), False).pack(side="right")
         if rows is None and self.manifest:
             self.run_checks()
 

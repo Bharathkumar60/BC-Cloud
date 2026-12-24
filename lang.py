@@ -188,7 +188,26 @@ TELUGU = {
     "Open IDBI Kiosk. Click the red ✕ next to iWinNAC: the download starts.": "IDBI Kiosk తెరవండి. iWinNAC పక్కన ఎర్ర ✕ నొక్కండి: డౌన్ లోడ్ మొదలవుతుంది.",
     "Press Install next to Epson PLQ-35 in BC Cloud. No other window opens.": "BC Cloud లో Epson PLQ-35 పక్కన ఇన్ స్టాల్ నొక్కండి. వేరే విండో ఏదీ రాదు.",
     "Connect the printer with the USB cable and switch it on. Windows adds the printer by itself.": "ప్రింటర్ ని USB కేబుల్ తో కనెక్ట్ చేసి ఆన్ చేయండి. Windows ప్రింటర్ ని తానే యాడ్ చేస్తుంది.",
-    "In the printer's own menu: Interface USB, Emulation PR2.": "ప్రింటర్ మెనూలో: Interface USB, Emulation PR2 పెట్టండి.",
+    "Important: the printer must speak PR2 on USB. If not, the passbook page shows PERI_INIT_FAILED.":
+        "ముఖ్యం: USB లో ప్రింటర్ PR2 లో ఉండాలి. లేకపోతే పాస్ బుక్ పేజీలో PERI_INIT_FAILED వస్తుంది.",
+    "Printer off, wait 5 seconds. Hold F1/Eject and F2 together and switch it on. Insert an A4 paper.":
+        "ప్రింటర్ ఆఫ్ చేసి 5 సెకన్లు ఆగండి. F1/Eject, F2 రెండూ నొక్కి పట్టుకుని ఆన్ చేయండి. A4 పేపర్ పెట్టండి.",
+    "Press F2 for the language, F1/Eject to skip printing. Press F2 until Target Printer Mode, then F1/Eject.":
+        "భాషకి F2, ప్రింట్ వద్దు అంటే F1/Eject నొక్కండి. Target Printer Mode వచ్చే వరకు F2, తర్వాత F1/Eject నొక్కండి.",
+    "F1/Eject goes to the next item, F2 changes it. Set Interface2 to USB and Software2 to PR2. Switch the printer off and on.":
+        "F1/Eject తర్వాతి దానికి వెళ్తుంది, F2 మారుస్తుంది. Interface2 = USB, Software2 = PR2 పెట్టండి. ప్రింటర్ ఆఫ్ చేసి ఆన్ చేయండి.",
+    "Open System Check in BC Cloud: Passbook printer must show ✓.":
+        "BC Cloud లో System Check తెరవండి: Passbook printer దగ్గర ✓ రావాలి.",
+    "Passbook printer": "పాస్ బుక్ ప్రింటర్",
+    "Connected and set to PR2": "కనెక్ట్ అయింది, PR2 లో ఉంది",
+    "The printer is not set to PR2. The passbook page will show PERI_INIT_FAILED.":
+        "ప్రింటర్ PR2 లో లేదు. పాస్ బుక్ పేజీలో PERI_INIT_FAILED వస్తుంది.",
+    "Another program is using the printer. Close the bank page and check again.":
+        "వేరే ప్రోగ్రామ్ ప్రింటర్ వాడుతోంది. బ్యాంక్ పేజీ మూసి మళ్ళీ చెక్ చేయండి.",
+    "Printer is not seen. Switch it on and connect the USB cable.":
+        "ప్రింటర్ కనిపించడం లేదు. ఆన్ చేసి USB కేబుల్ కనెక్ట్ చేయండి.",
+    "BOB: System Check tells if the passbook printer is ready, and How to shows the right printer setting (PR2).":
+        "BOB: పాస్ బుక్ ప్రింటర్ సిద్ధంగా ఉందో System Check చెప్తుంది. సరైన ప్రింటర్ సెట్టింగ్ (PR2) How to లో ఉంది.",
     "Print one test passbook from BOB Kiosk.": "BOB Kiosk నుండి ఒక పాస్ బుక్ టెస్ట్ ప్రింట్ తీయండి.",
     "For login:": "లాగిన్ కి:",
     "Not installed: {}": "ఇన్ స్టాల్ కాలేదు: {}",

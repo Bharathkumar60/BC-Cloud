@@ -245,7 +245,7 @@
       "required": false,
       "version": "1.0.60",
       "own_versions": "^1\\.0\\.",
-      "url": "",
+      "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/bank-periservices-trial-2/BOB-PeriServices-1.0.60.msi",
       "installer_type": "msi",
       "silent_args": "/qn /norestart",
       "match": [

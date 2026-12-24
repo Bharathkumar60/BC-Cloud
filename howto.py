@@ -43,7 +43,11 @@ STEPS = {
     "epson-plq35": (
         "Press Install next to Epson PLQ-35 in BC Cloud. No other window opens.",
         "Connect the printer with the USB cable and switch it on. Windows adds the printer by itself.",
-        "In the printer's own menu: Interface USB, Emulation PR2.",
+        "Important: the printer must speak PR2 on USB. If not, the passbook page shows PERI_INIT_FAILED.",
+        "Printer off, wait 5 seconds. Hold F1/Eject and F2 together and switch it on. Insert an A4 paper.",
+        "Press F2 for the language, F1/Eject to skip printing. Press F2 until Target Printer Mode, then F1/Eject.",
+        "F1/Eject goes to the next item, F2 changes it. Set Interface2 to USB and Software2 to PR2. Switch the printer off and on.",
+        "Open System Check in BC Cloud: Passbook printer must show ✓.",
         "Print one test passbook from BOB Kiosk.",
     ),
 }

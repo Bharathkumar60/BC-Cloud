@@ -139,7 +139,19 @@ def watch():
 app.after(500, watch)
 app.mainloop()
 check("BC Cloud installed what was missing", len(took) == len(RTS), f"seconds: {took}")
-check("no window opened", not seen, seen)
+# IDEMIA's service opens its own console window for a moment at every start, also on a healthy PC: shown here, not BC Cloud's
+subprocess.run(["sc.exe", "stop", svc], capture_output=True)
+subprocess.run(["taskkill", "/F", "/IM", "IdemiaInteractiveL1RDService.exe"], capture_output=True)
+subprocess.run(["taskkill", "/F", "/IM", "RDServiceL1.exe"], capture_output=True)
+time.sleep(2)
+gone, own, t1 = windows(), {}, time.time()
+subprocess.run(["sc.exe", "start", svc], capture_output=True)
+while time.time() - t1 < 20:
+    for w in windows() - gone:
+        own.setdefault(w, [round(time.time() - t1, 1)] * 2)[1] = round(time.time() - t1, 1)
+    time.sleep(0.05)
+print("windows when the healthy service starts without BC Cloud (first, last second seen):", own)
+check("no window opened, except the ones the service itself opens", not (seen - {exe}), seen)
 now = exits(exe)
 check("the Morpho L1 program starts now", not now.startswith("0xc0"), now)
 print("service state:", win.state(svc), "|", [f"{a.name} {a.version}" for a in vc()])

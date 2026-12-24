@@ -114,17 +114,11 @@ class Settings(unittest.TestCase):
 
 
 class Serial(unittest.TestCase):
-    def test_morpho(self):
-        f = device_serial.find
-        self.assertEqual(f([r"USB\ROOT_HUB30\4&1a", r"USB\VID_079B&PID_0047\293715913-2325I007910"]), "2325I007910")
-        self.assertEqual(f([r"USB\VID_225D&PID_0009\2325I007910"]), "2325I007910")
-
-    def test_never_a_doubtful_number(self):
-        f = device_serial.find
-        self.assertEqual(f([r"USB\VID_079B&PID_0047\5&2C0F&0&1", r"USB\VID_2C0F&PID_1205\2325I007910",
-                            r"USB\VID_079B&PID_0047&MI_00\6&1&0&0000", r"USB\VID_1A86&PID_7523\123"]), "")
-        self.assertEqual(device_serial.current(), "")
-
+    def test_the_fingerprint_device_is_not_read(self):
+        """RD, 24 Dec 2026: BC Cloud must not read the Morpho serial number."""
+        self.assertFalse(hasattr(device_serial, "current") or hasattr(device_serial, "find"))
+        source = (Path(kg.__file__).parent / "bc_cloud.py").read_text("utf-8")
+        self.assertNotIn("device_serial", source)
 
 
 class Bank(unittest.TestCase):

@@ -1,26 +1,9 @@
-"""Serial number of the Morpho fingerprint device that is plugged in (the number printed on its back).
-
-A CSP needs it to pay for the RD service when that has expired. Windows knows it without asking the RD service: the
-USB name of a Morpho / IDEMIA device ends in part number-serial number, e.g. USB\\VID_079B&PID_0047\\293715913-2325I007910.
-Only a number in that exact form is shown, because a wrong one would be paid for. Other makers' devices do not give theirs.
-"""
+"""Names of the USB devices that are plugged in, from Windows' own list (no device is opened). kioskgate.py looks there for
+a GPS that is not a CH341. BC Cloud does not read the serial number of the fingerprint device (removed on 24 Dec 2026)."""
 from __future__ import annotations
 
 import ctypes
 import os
-import re
-
-import updater as up
-
-MORPHO = re.compile(r"^USB\\VID_(?:079B|225D)&PID_[0-9A-F]{4}\\(?:[0-9A-Z]+-)?(\d{4}I\d{6})$", re.I)
-
-
-def find(ids: list[str]) -> str:
-    for i in ids:
-        m = MORPHO.match(i.strip())
-        if m:
-            return m.group(1).upper()
-    return ""
 
 
 def usb_ids(kind: str = "USB") -> list[str]:
@@ -37,12 +20,3 @@ def usb_ids(kind: str = "USB") -> list[str]:
         if cfg.CM_Get_Device_ID_ListW(kind, buf, len(buf), flags) == 0:
             return [x for x in buf[:].split("\0") if x]
     return []
-
-
-def current() -> str:
-    """The serial number, or "" when no Morpho device is plugged in."""
-    try:
-        return find(usb_ids())
-    except Exception as e:  # noqa: BLE001
-        up.log.warning("device serial: %s", e)
-        return ""

@@ -559,11 +559,16 @@ class App(tk.Tk):
     def _plug_line(self, parent, items: list[up.Package], **pack) -> None:
         """● Connected / ● Not connected, for the devices of these packages that this CSP uses."""
         mine = {p.id for p in self.my_packages()}
-        for d in dict.fromkeys(devices.OF.get(p.id) for p in items if p.id in mine):
-            if d in self.plugged:
-                on = self.plugged[d]
-                tk.Label(parent, text="● " + T("Connected" if on else "Not connected"), bg=parent["bg"],
-                         fg=C["green" if on else "red"], font=("Segoe UI Semibold", 9)).pack(**pack)
+        both = [d for d in dict.fromkeys(devices.OF.get(p.id) for p in items if p.id in mine) if d in self.plugged]
+        if not both:
+            return
+        box = tk.Frame(parent, bg=parent["bg"])
+        box.pack(**pack)
+        for d in both:
+            on = self.plugged[d]
+            text = "● " + T("Connected" if on else "Not connected") if len(both) == 1 else f"{'✓' if on else '✕'} {T(devices.NAMES[d])}"
+            tk.Label(box, text=text, bg=parent["bg"], fg=C["green" if on else "red"], font=("Segoe UI Semibold", 9),
+                     wraplength=110, justify="left").pack(anchor="w")
 
     def _serial_tick(self) -> None:
         found = device_serial.current()
@@ -1286,14 +1291,18 @@ class App(tk.Tk):
             pic = lockui.device_picture(group, 56, self)
             if pic:
                 self._device_pics.append(pic)
-                tk.Label(f, image=pic, bg="white").pack(anchor="w", padx=14, pady=(10, 0))
+                top = tk.Frame(f, bg="white")                # connected or not stands next to the picture: no room below
+                top.pack(anchor="w", fill="x", padx=14, pady=(10, 0))
+                tk.Label(top, image=pic, bg="white").pack(side="left")
+                self._plug_line(top, items, side="left", padx=(6, 0))
             tk.Label(f, text=T(group), bg="white", fg=C["muted"], font=("Segoe UI", 9)).pack(anchor="w", padx=14, pady=(4, 0))
             now = lockui.picked_device(lockui.device_choices(items), chosen) if chosen is not None else ""
             if group == lockui.FINGERPRINT and now == "Not available":
                 now = ""
             tk.Label(f, text=T(now or "Not chosen yet"), bg="white", fg=C["text"], font=("Segoe UI Semibold", 11),
                      wraplength=180 if len(groups) < 4 else 124, justify="left").pack(anchor="w", padx=14)
-            self._plug_line(f, items, anchor="w", padx=14)
+            if not pic:
+                self._plug_line(f, items, anchor="w", padx=14)
             if group == lockui.FINGERPRINT:
                 self._serial_line(f, narrow=len(groups) > 3)
             self.button(f, "Change", self.choose_devices, True).pack(anchor="w", side="bottom", padx=14, pady=(6, 12))

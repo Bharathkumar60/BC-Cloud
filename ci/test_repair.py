@@ -130,17 +130,18 @@ import sys, time; sys.path.insert(0, {root!r})
 import test_repair as t, installhelp, repair
 p = t.PK[{pid!r}]
 repair.begin([p], ())
-o = installhelp.install(p, lambda s: print('SAYS', s, flush=True), changing=lambda: repair.changing(p.id))
+o = installhelp.install(p, lambda s: print('SAYS', s, flush=True), reinstall={again}, changing=lambda: repair.changing(p.id))
 repair.finished(p.id, o.reason)
 """
 
 
-def child(pid):
-    return subprocess.Popen([sys.executable, "-X", "utf8", "-c", CHILD.format(root=str(ROOT / "ci"), pid=pid)], cwd=ROOT)
+def child(pid, again):
+    return subprocess.Popen([sys.executable, "-X", "utf8", "-c", CHILD.format(root=str(ROOT / "ci"), pid=pid, again=again)], cwd=ROOT)
 
 
 def go_on():
     """What the next BC Cloud does."""
+    up._DRIVER_CACHE["t"] = 0.0
     waited = repair.settle(lambda s: print("  ", s, flush=True))
     st = {p.id: up.package_status(p) for p in M.packages}
     todo, fresh, _ = repair.plan(M.packages, st)
@@ -156,8 +157,9 @@ def go_on():
 
 def cutoff():
     win = sw.Windows()
-    for pid, after in (("periservices", 1), ("periservices", 6), ("ch341", 1), ("l1rd", 4)):
-        c = child(pid)
+    for pid, after, again in (("periservices", 1, False), ("periservices", 5, True), ("periservices", 14, True), ("periservices", 20, True),
+                              ("ch341", 0.1, False), ("l1rd", 4, False)):
+        c = child(pid, again)
         s = wait(lambda: repair.left().get(pid, {}).get("phase") == "changing", 240, 0.05)
         time.sleep(after)
         c.kill()                                                    # as a power cut or Task Manager

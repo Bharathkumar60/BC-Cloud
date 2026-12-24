@@ -907,6 +907,15 @@ def msi_strip_selfreg(msi: Path) -> bool:
         return False
 
 
+def put_service_back(pkg: Package) -> None:
+    """The uninstall of PeriServices stops with 1603 when its service is gone from Windows, and then it can be neither
+    removed nor installed. An empty service with that name lets it finish; the uninstall or remove_leftovers() deletes it."""
+    for svc in pkg.delete_services:
+        if IS_WINDOWS and not service_exists(svc):
+            log.info("%s is gone: putting an empty one there for the uninstall", svc)
+            run(["sc.exe", "create", svc, "binPath=", r"C:\Windows\System32\cmd.exe", "start=", "demand"], 30)
+
+
 def remove_app(app: "InstalledApp", pkg: Package) -> int:
     """Run one uninstall (MSI with a log). For strip_selfreg packages the cached MSI is fixed first,
     so its uninstall does not stop at the same self-registration error."""
@@ -928,6 +937,7 @@ def remove_app(app: "InstalledApp", pkg: Package) -> int:
                 except OSError as e:
                     log.warning("backup %s: %s", cached, e)
                 msi_strip_selfreg(cached)
+        put_service_back(pkg)
     rc = run_waiting(cmd, UNINSTALL_TIMEOUT)
     if rc == 1603 and code:
         time.sleep(5)

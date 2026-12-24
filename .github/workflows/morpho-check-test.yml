@@ -13,7 +13,7 @@ jobs:
         run: |
           $u = "https://github.com/Bharathkumar60/BC-Cloud/releases/download/v1.0.2/Windows_L1RDService-HTTPs-LocalHost.1.exe"
           Invoke-WebRequest -UseBasicParsing $u -OutFile l1.exe
-          Start-Process .\l1.exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-" -Wait
+          Start-Process .\l1.exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-" -PassThru | ForEach-Object { $null = $_.WaitForExit(240000) }
           Start-Sleep 20
           powershell -NoProfile -ExecutionPolicy Bypass -File tools/morpho_check.ps1
           Write-Host "=== 3 restarts, as before SBI Kiosk opens"

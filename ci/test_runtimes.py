@@ -6,6 +6,7 @@ from ctypes import wintypes
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.stdout.reconfigure(line_buffering=True)
 import updater as up
 import svcwatch as sw
 import runtimes as rt
@@ -81,8 +82,14 @@ print("2008 x86 present before:", had9)
 m = up.parse_manifest(raw, "online")
 l1 = next(p for p in m.packages if p.id == "l1rd")
 r = up.update_package(l1); print("L1 RD installed:", r.message, flush=True)
-exe = next(iter(glob.glob(r"C:\Program Files*\**\RDServiceL1.exe", recursive=True)), "")
-time.sleep(10)
+import winreg
+with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Services\Idemia_L1RD_Service") as k:
+    path = winreg.QueryValueEx(k, "ImagePath")[0]
+print("service path:", path)
+exe = str(Path(path.split('"')[1] if path.startswith('"') else path[:path.lower().index(".exe") + 4]).with_name("RDServiceL1.exe"))
+print("DLLs beside it:", [f.name for f in Path(exe).parent.glob("*140*.dll")])
+print("2008 files in Windows:", glob.glob(r"C:\Windows\WinSxS\x86_microsoft.vc90.crt*"))
+time.sleep(5)
 win = sw.Windows()
 svc = "Idemia_L1RD_Service"
 print("RDServiceL1.exe:", exe, "| started by hand:", exits(exe), "| service state:", win.state(svc), flush=True)
@@ -105,7 +112,7 @@ def watch():
     for i, x in RTS.items():
         if i not in took and rt.present(x):
             took[i] = round(time.time() - t0)
-    if time.time() - t0 > 240 or (len(took) == len(RTS) and time.time() - t0 > max(took.values()) + 45):
+    if time.time() - t0 > 150 or (len(took) == len(RTS) and time.time() - t0 > max(took.values()) + 25):
         app.quit(); return
     app.after(500, watch)
 

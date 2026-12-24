@@ -199,11 +199,14 @@ details.am summary{border-color:#C5CEDA;border-radius:5px}.npw{border:1px solid 
 .sb{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;background:color-mix(in srgb,var(--b) 14%,#fff)}.sb i{background:var(--b)}.sb i+i{background:color-mix(in srgb,var(--b) 50%,#fff)}.tot .sb{background:#ffffff2e}.tot .sb i+i{background:#8FB2E6}
 .bl .q{padding-left:10px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}.tot .q{color:#C3D2E8}
 .bl button{background:none;color:var(--ink);border:1px solid transparent;border-radius:8px;padding:5px 2px;text-align:center;font-size:12.5px;font-weight:400;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums}
-.bl button b{display:block;font-size:16px;font-weight:600}.tot button{color:#C3D2E8}.bl.tot button b{font-size:18px;color:#fff}
-.bl button:hover{background:color-mix(in srgb,var(--b) 10%,transparent)}.bl button[aria-pressed=true]{border-color:var(--b);background:color-mix(in srgb,var(--b) 10%,transparent)}
-.bl .n-latest,.bl .n-live{color:#17693F}.bl .n-old{color:#8A5200}.bl .n-blocked{color:#B3261E}.bl .z{color:#8592A4}.bl .z b{font-weight:400}.bl.tot button{color:#C3D2E8}.bl.tot .z b{color:#A9BCD8}
+/* each number column has its own light colour; a zero keeps only a breath of it */
+.bl .n-all{--c:#E3EDFB;--k:#0F3F86}.bl .n-pc{--c:#DBF1F3;--k:#0B5963}.bl .n-latest{--c:#DDF3E4;--k:#17633B}.bl .n-old{--c:#FDEDC8;--k:#784800}.bl .n-notpc{--c:#EAE6FA;--k:#493896}.bl .n-blocked{--c:#FCE1DF;--k:#A3221A}.bl .n-live{--c:#E6F4CC;--k:#43600E}
+.bl button{margin:0 4px;background:var(--c);color:var(--k)}.bl button b{display:block;font-size:16px;font-weight:600}.bl.tot button b{font-size:18px}
+.bl .z{background:color-mix(in srgb,var(--c) 38%,#fff);color:#6F7D90}.bl .z b{font-weight:400}.bl.tot .z{background:color-mix(in srgb,var(--c) 16%,var(--navy));color:#C3D2E8}
+.bl button:hover{background:color-mix(in srgb,var(--k) 14%,var(--c))}.bl.tot .z:hover{background:color-mix(in srgb,var(--c) 28%,var(--navy))}.bl button[aria-pressed=true]{border-color:var(--k);box-shadow:0 0 0 1px var(--k)}.bl.tot button[aria-pressed=true]{border-color:var(--navy);box-shadow:0 0 0 2px #fff}
 .bcs.sk{height:286px;animation:sk 1.2s ease-in-out infinite alternate}@keyframes sk{to{background:#E9EEF5}}
-@media(max-width:960px){.bl{grid-template-columns:repeat(7,minmax(0,1fr));padding:8px 6px 2px}.bl .chip{grid-column:1/3;margin-left:6px}.bl .sb{grid-column:3/7}.bl .q{text-align:right;padding:0 6px 0 0}.bl button{font-size:11px}.bcs.sk{height:460px}}
+@media(max-width:960px){.bl{grid-template-columns:repeat(7,minmax(0,1fr));padding:8px 6px 2px}.bl .chip{grid-column:1/3;margin-left:6px}.bl .sb{grid-column:3/7}.bl .q{text-align:right;padding:0 6px 0 0}.bl button{font-size:11px;margin:0 2px;padding-inline:0}.bcs.sk{height:460px}}
+@media(max-width:380px){.bl button{font-size:9.5px;margin:0 1px}}
 /* two graphs under the bank lines: one colour each, the number is written at every bar, a press lists those CSPs */
 .gr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:22px}.gr[hidden]{display:none}.gr .card[hidden]{display:none!important}.gr .card{margin:0;border-radius:14px;padding:16px 18px;display:flex;flex-direction:column}.gr h2{font-size:15px}.gr .muted{margin:0;font-size:12.5px}
 .gr button{background:none;color:var(--ink);padding:0;border-radius:8px;font-size:12.5px;font-weight:400;font-variant-numeric:tabular-nums}.gr button:hover{background:#EEF3FA}.gr button[aria-pressed=true]{background:#E3ECF8;box-shadow:inset 0 0 0 1px var(--blue)}

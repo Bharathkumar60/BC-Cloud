@@ -127,6 +127,8 @@ def devices(name, first):
             boxes = {p.group for p in opts}
             if len(d._pics) != len(boxes):
                 problems.append(f"My devices: {len(d._pics)} pictures for {len(boxes)} boxes")
+            if d.winfo_width() > d.winfo_screenwidth():
+                problems.append(f"My devices: {d.winfo_width() - d.winfo_screenwidth()} px wider than the screen")
             shot(name, d)
         finally:
             d.destroy()

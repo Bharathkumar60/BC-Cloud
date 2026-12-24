@@ -940,6 +940,8 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
     look = {"indicatoron": False, "image": dots[0], "selectimage": dots[1], "compound": "left", "relief": "flat",
             "offrelief": "flat", "overrelief": "flat", "padx": 6, "pady": 4} if dots else {}
     pics = d._pics = []
+    n = len(groups) or 1                              # every box has room on the screen, also on a small one (1024 wide)
+    wide = min(246, (d.winfo_screenwidth() - 64 - 10 * (n - 1)) // n)
     picks = {}                                        # group -> (StringVar, {choice: [ids]})
     for col, (g, items) in enumerate(groups.items()):
         choices = device_choices(items)
@@ -951,7 +953,7 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
         picks[g] = (var, {name: ids for name, ids, _ in choices})
         box = tk.Frame(grid, bg="white", highlightbackground=colors["frame"], highlightthickness=1)
         box.grid(row=0, column=col, sticky="nsew", padx=(0 if col == 0 else 10, 0))
-        grid.grid_columnconfigure(col, minsize=246)
+        grid.grid_columnconfigure(col, minsize=wide)
         tk.Label(box, text=T(g), bg=colors["tint"], fg=colors["navy"], font=("Segoe UI Semibold", 11), anchor="w",
                  padx=12, pady=7).pack(fill="x", pady=(0, 6))
         pic = device_picture(g, 76, d)
@@ -965,7 +967,7 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
                            tristatevalue="?", bg="white", activebackground="#F3F7FC", cursor="hand2",
                            selectcolor=colors["tint2"] if dots else "white", **look,
                            fg=colors["muted"] if soon else colors["text"], font=("Segoe UI", 10), bd=0,
-                           highlightthickness=0, wraplength=195, justify="left", anchor="w").pack(
+                           highlightthickness=0, wraplength=min(195, wide - 62), justify="left", anchor="w").pack(
                 fill="x", padx=6, pady=1)
         tk.Frame(box, bg="white", height=6).pack()
     err = tk.Label(d, text="", bg="white", fg=colors["red"], font=("Segoe UI Semibold", 9))

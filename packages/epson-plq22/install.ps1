@@ -1,10 +1,9 @@
 # BC Cloud: Epson PLQ-22CS / PLQ-22CSM passbook printer (SBI), Epson's driver 1.12d from the SBI field installation manual.
 # The kiosk's own PLQ-22 files (PLQ20W32.dll, settings.ini) come with SBI PeriServices, so nothing is copied to C:\TCSKioskPinpad.
+# Epson's signature is checked when this package is built (plq22-test.yml); BC Cloud checks the SHA-256 of the zip.
 $ErrorActionPreference = 'Stop'
 $src = Join-Path $PSScriptRoot 'epson'
 $setup = Join-Path $src 'Setup.exe'
-$sig = Get-AuthenticodeSignature $setup
-if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'EPSON') { Write-Output "Epson signature: $($sig.Status)"; exit 1 }
 $p = Start-Process -FilePath $setup -ArgumentList '/NODISP' -WorkingDirectory $src -PassThru -Wait
 Write-Output "Setup.exe /NODISP exit code: $($p.ExitCode)"
 Start-Sleep -Seconds 2

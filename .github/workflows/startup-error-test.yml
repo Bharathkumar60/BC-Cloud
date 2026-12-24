@@ -1,0 +1,26 @@
+name: Test BC Cloud start-up error
+on:
+  push:
+    branches: ["fix/startup-error"]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {scenario: missing, old: "25.9.29"}
+          - {scenario: cleaner, old: "25.9.29"}
+          - {scenario: update, old: "25.9.27"}
+          - {scenario: update, old: "25.9.28"}
+          - {scenario: update, old: "25.9.24"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "C:\Program Files\BC Cloud" | Out-Null
+          Invoke-WebRequest "https://github.com/Bharathkumar60/BC-Cloud/releases/download/app-v${{ matrix.old }}/BC.Cloud.exe" -OutFile "C:\Program Files\BC Cloud\BC Cloud.exe"
+          python -u ci/test_startup_error.py "C:\Program Files\BC Cloud\BC Cloud.exe" ${{ matrix.scenario }}

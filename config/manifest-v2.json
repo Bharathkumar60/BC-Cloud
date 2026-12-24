@@ -322,13 +322,14 @@
       "required": false,
       "group": "Passbook printer",
       "version": "",
-      "url": "",
+      "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-epson-plq22-1.12d/Epson-PLQ22-Driver-1.12d.zip",
+      "sha256": "168c1afe4ec22bba51fe329b0e5f0e4082ca563970f2a0ac5b50b955c45f36a9",
       "installer_type": "zip",
       "uninstall_first": false,
       "match": [
         "EPSON PLQ-22"
       ],
-      "notes": "Coming soon.",
+      "notes": "Epson's own driver 1.12d (the file on RD's PC and on https://nict.ind.in/sbi.html are the same), unchanged, with packages/epson-plq22/install.ps1: no window. The kiosk's PLQ-22 files come with SBI PeriServices. Tested on Windows without a printer (.github/workflows/plq22-test.yml); printing on a real PLQ-22 not seen yet.",
       "install_cmd": [
         "powershell.exe",
         "-NoProfile",
@@ -411,7 +412,8 @@
       "required": false,
       "group": "Iris device",
       "version": "1.2.2",
-      "url": "",
+      "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-mantra-iris-1.2.2/Mantra-Iris-MIS100V2-1.2.2.zip",
+      "sha256": "1bb258235305a446d8b80adc48f0b5eb084cf08231f8c8de296a2d2576de9220",
       "installer_type": "zip",
       "uninstall_first": false,
       "match": [

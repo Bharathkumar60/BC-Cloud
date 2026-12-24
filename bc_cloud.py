@@ -987,15 +987,16 @@ class App(tk.Tk):
         pages = [(n, v) for n, v in DEVICE_PAGES.items() if not self.manifest or self.device_package(v[0])]
         mine = {p.id for p in self.my_packages()}
         pages = [(n, v) for n, v in pages if v[0] != "mantra-l1rd" or v[0] in mine]      # only where Mantra is used
+        tight = len(pages) > 4                               # a third row must fit in the smallest window
         for i, (name, (pid, svc_key)) in enumerate(pages):
             pkg = self.device_package(pid)
             st = self.statuses.get(pkg.id if pkg else pid)
             detected = bool(st and st.installed)
             f = tk.Frame(grid, bg="white", highlightbackground=C["line"], highlightthickness=1)
-            f.grid(row=i // 2, column=i % 2, sticky="nsew", padx=(0, 8) if i % 2 == 0 else 0, pady=4)
+            f.grid(row=i // 2, column=i % 2, sticky="nsew", padx=(0, 8) if i % 2 == 0 else 0, pady=2 if tight else 4)
             grid.grid_columnconfigure(i % 2, weight=1, uniform="dev")
             head = tk.Frame(f, bg="white")
-            head.pack(fill="x", padx=12, pady=(10, 2))
+            head.pack(fill="x", padx=12, pady=(4 if tight else 10, 2))
             tk.Label(head, text=T(name), bg="white", fg=C["text"], font=("Segoe UI Semibold", 11)).pack(side="left")
             tk.Label(head, text=T("● Installed" if detected else "● Not detected"), bg="white",
                      fg=C["green"] if detected else C["red"], font=("Segoe UI Semibold", 8)).pack(side="right")
@@ -1007,7 +1008,7 @@ class App(tk.Tk):
             if pid == "l1rd":
                 self._serial_line(f)
             row = tk.Frame(f, bg="white")
-            row.pack(anchor="w", padx=12, pady=(8, 10))
+            row.pack(anchor="w", padx=12, pady=(3, 5) if tight else (8, 10))
             if pkg and pkg.url:
                 self.button(row, "Reinstall" if detected else "Install",
                             lambda p=pkg, again=detected: self.run_reinstall([p]) if again else self.run_install([p]),
@@ -1024,7 +1025,7 @@ class App(tk.Tk):
             odd = len(pages) % 2                          # the free place next to the last card, else a line of its own
             f = tk.Frame(grid if odd else self.content, bg=C["note"], highlightbackground=C["note_line"], highlightthickness=1)
             if odd:
-                f.grid(row=len(pages) // 2, column=1, sticky="nsew", pady=4)
+                f.grid(row=len(pages) // 2, column=1, sticky="nsew", pady=2)
             else:
                 f.pack(fill="x", pady=(4, 0))
             self.button(f, "Reinstall all", lambda: self.run_reinstall(again), True).pack(
@@ -1037,11 +1038,13 @@ class App(tk.Tk):
         adv = tk.Frame(self.content, bg="white", highlightbackground=C["line"], highlightthickness=1)
         adv.pack(fill="x", pady=(6, 0))
         rr = tk.Frame(adv, bg="white")
-        rr.pack(fill="x", padx=12, pady=(5, 0))
+        rr.pack(fill="x", padx=12, pady=(5, 5 if tight else 0))
         tk.Label(rr, text=T("Morpho advanced repair"), bg="white", fg=C["text"], font=("Segoe UI Semibold", 10)).pack(side="left")
         for text, fn in (("Re-enable Morpho USB", tools.enable_morpho_usb), ("Disable Morpho USB", tools.disable_morpho_usb),
                          ("Deep cleanup", tools.morpho_deep_cleanup)):
             self.button(rr, text, lambda fn=fn: self.run_tool(fn, confirm=True), False).pack(side="right", padx=(6, 0))
+        if tight:                                            # the question before each of the three says it too
+            return
         tk.Label(adv, text=T("Only when Morpho L1 RD is being repaired. Not run during normal installation."),
                  bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(anchor="w", padx=12, pady=(0, 5))
 

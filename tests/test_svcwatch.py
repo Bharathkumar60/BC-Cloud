@@ -11,6 +11,7 @@ import updater as up  # noqa: E402
 M = up.parse_manifest({"packages": [
     {"id": "periservices", "name": "SBI PeriServices"},
     {"id": "l1rd", "name": "Morpho", "required": False, "group": "Fingerprint device", "brand": "Morpho"},
+    {"id": "morphoagent", "name": "MorphoAgent", "required": False, "group": "Fingerprint device", "brand": "Morpho"},
     {"id": "mantra-l1rd", "name": "Mantra", "required": False, "group": "Fingerprint device", "brand": "Mantra"},
     {"id": "prn", "name": "Printer", "required": False, "group": "Passbook printer"}]}, "x")
 
@@ -52,6 +53,13 @@ class Wanted(unittest.TestCase):
         self.assertEqual(self.ids(have("l1rd"), {"l1rd"}), {"l1rd"})
         self.assertEqual(self.ids(have(), None), set())
         self.assertEqual(sw.wanted_services(None, {}, None), [])
+
+    def test_morphoagent_switch_in_the_update_list(self):
+        both, chosen = have("l1rd", "morphoagent"), {"l1rd", "morphoagent"}
+        for value, want in ((None, chosen), (True, chosen), (False, {"l1rd"})):
+            raw = {} if value is None else {"morphoagent_auto": value}
+            with mock.patch.object(M, "raw", raw):
+                self.assertEqual(self.ids(both, chosen), want, raw)
 
 
 class Watch(unittest.TestCase):

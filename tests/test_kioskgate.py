@@ -102,6 +102,17 @@ class Settings(unittest.TestCase):
             m = up.Manifest({"kiosk_window": {"url": "https://x/", **raw}}, [], [], {}, "x")
             self.assertIs(kiosk.settings(m, "A")["need_services"], want)
 
+    def test_kiosk_opens_without_morphoagent_when_switched_off(self):
+        win = Win(**{PERI: sw.RUNNING, MORPHO: sw.RUNNING, AGENT: sw.STOPPED})
+        for raw, want in (({}, ["MorphoAgent"]), ({"morphoagent_auto": True}, ["MorphoAgent"]),
+                          ({"morphoagent_auto": False}, [])):
+            app = mock.Mock(manifest=up.Manifest(raw, [], PKGS, {}, "x"), statuses={"ch341": mock.Mock(installed="1")})
+            gate = kg.Gate(app, {}, lambda: True, win)
+            with mock.patch.object(up, "list_installed_apps", return_value=[]), \
+                    mock.patch.object(up, "my_devices", return_value=MORPHO_IDS), \
+                    mock.patch.object(kg, "rd_services", return_value=[MORPHO]):
+                self.assertEqual([n.name for n in gate._look()], want, raw)
+
     def test_answered_boxes_are_remembered(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(up, "MY_DEVICES_FILE", Path(d) / "m.json"), \
                 mock.patch.object(up, "ROOT", Path(d)):

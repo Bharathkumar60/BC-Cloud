@@ -7,7 +7,8 @@ device's software (RD service; for Morpho also MorphoAgent), installed and runni
 * What BC Cloud cannot check does not stop a CSP: an RD service of any maker that runs is enough, a GPS on another
   USB driver counts, and software that has no download in the update list is not asked for.
 * Only for SBI KO codes (for_bank), and not for RD's own User ID (App.is_admin): that PC has no bank software.
-* "kiosk_window": {"need_services": false} in the update list turns all of this off, without a new version.
+* "kiosk_window": {"need_services": false} in the update list turns all of this off, without a new version;
+  "morphoagent_auto": false (top level) only stops asking for MorphoAgent and starting it.
 """
 from __future__ import annotations
 
@@ -157,7 +158,9 @@ class Gate:
             if p.id == "ch341":
                 return gps_ready(p, self.app.statuses.get(p.id))
             return bool(up.package_status(p, apps).installed)
-        return needs(m.packages if m else [], up.my_devices(), installed, self.win, rd_services())
+        off = sw.left_alone(m)
+        return needs([p for p in m.packages if p.id not in off] if m else [], up.my_devices(), installed, self.win,
+                     rd_services())
 
     def _ready(self, go, tried: bool) -> tuple[bool, bool]:
         if not self.win or not self.enabled():

@@ -6,6 +6,8 @@ BC Cloud starts it again within seconds, in the background, without any window.
 - Nothing is started while BC Cloud installs, updates, repairs or removes something, while Windows runs an MSI
   installer, or (Morpho) after "Disable Morpho USB".
 - A service that is set to Disabled in Windows is left alone.
+- "morphoagent_auto": false in the update list: MorphoAgent is left alone on every PC (also in kioskgate.py), without
+  a new version. Its own service still starts with Windows; installing or restarting it by a click works as before.
 - A service that does not stay running is tried again after 1, 5 and then every 30 minutes, not in a loop.
 
 Windows is asked directly (advapi32), so checking every few seconds costs nothing and no console can appear.
@@ -44,12 +46,20 @@ DISABLED = 4
 ERROR_ALREADY_RUNNING = 1056
 
 
+def left_alone(manifest) -> set[str]:
+    """Package ids BC Cloud neither starts by itself nor asks for before SBI Kiosk opens."""
+    raw = getattr(manifest, "raw", None) or {}
+    return {"morphoagent"} if raw.get("morphoagent_auto") is False else set()
+
+
 def wanted_services(manifest, statuses: dict, chosen: set | None) -> list[tuple[str, str]]:
     """(package id, service name) of every service this PC needs."""
     if not manifest:
         return []
-    out = []
+    out, off = [], left_alone(manifest)
     for p in manifest.packages:
+        if p.id in off:
+            continue
         names = SERVICES.get(p.id)
         st = statuses.get(p.id)
         if not names or not st or not st.installed:

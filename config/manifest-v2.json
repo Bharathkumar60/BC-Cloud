@@ -39,17 +39,14 @@
         "common"
       ],
       "version": "3.8.2023.02",
-      "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02/CH341-Driver-3.8.zip",
-      "sha256": "539d92067e8e160b26ff733d2c92e8455efe00eee61542f7abb2b368cda510f6",
+      "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02-r2/CH341-Driver-3.8-r2.zip",
+      "sha256": "0dd00957d54696b5ed8b574207d8d26ea60cf05d43b60cce9a1d277fd54d3720",
       "installer_type": "zip",
       "uninstall_first": false,
       "install_cmd": [
-        "powershell.exe",
-        "-NoProfile",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-File",
-        "install.ps1"
+        "cmd.exe",
+        "/c",
+        "install.cmd"
       ],
       "match": [
         "^CH34[01]"
@@ -59,28 +56,28 @@
       "by_bank": {
         "sbi": {
           "version": "3.8.2023.02",
-          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02/CH341-Driver-3.8.zip",
-          "sha256": "539d92067e8e160b26ff733d2c92e8455efe00eee61542f7abb2b368cda510f6"
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02-r2/CH341-Driver-3.8-r2.zip",
+          "sha256": "0dd00957d54696b5ed8b574207d8d26ea60cf05d43b60cce9a1d277fd54d3720"
         },
         "bob": {
           "version": "3.8.2023.02",
-          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02/CH341-Driver-3.8.zip",
-          "sha256": "539d92067e8e160b26ff733d2c92e8455efe00eee61542f7abb2b368cda510f6"
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02-r2/CH341-Driver-3.8-r2.zip",
+          "sha256": "0dd00957d54696b5ed8b574207d8d26ea60cf05d43b60cce9a1d277fd54d3720"
         },
         "boi": {
           "version": "3.8.2023.02",
-          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02/CH341-Driver-3.8.zip",
-          "sha256": "539d92067e8e160b26ff733d2c92e8455efe00eee61542f7abb2b368cda510f6"
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02-r2/CH341-Driver-3.8-r2.zip",
+          "sha256": "0dd00957d54696b5ed8b574207d8d26ea60cf05d43b60cce9a1d277fd54d3720"
         },
         "pnb": {
           "version": "3.8.2023.02",
-          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02/CH341-Driver-3.8.zip",
-          "sha256": "539d92067e8e160b26ff733d2c92e8455efe00eee61542f7abb2b368cda510f6"
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02-r2/CH341-Driver-3.8-r2.zip",
+          "sha256": "0dd00957d54696b5ed8b574207d8d26ea60cf05d43b60cce9a1d277fd54d3720"
         },
         "idbi": {
           "version": "3.8.2023.02",
-          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02/CH341-Driver-3.8.zip",
-          "sha256": "539d92067e8e160b26ff733d2c92e8455efe00eee61542f7abb2b368cda510f6"
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02-r2/CH341-Driver-3.8-r2.zip",
+          "sha256": "0dd00957d54696b5ed8b574207d8d26ea60cf05d43b60cce9a1d277fd54d3720"
         }
       }
     },

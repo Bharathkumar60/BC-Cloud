@@ -1,6 +1,6 @@
 """Windows CI: why the GPS driver (CH341) install can return 1, and the package that replaces it. Publishes nothing.
-    python ci/test_ch341.py <folder with the live package> <new package zip>"""
-import functools, hashlib, http.server, json, shutil, subprocess, sys, threading, winreg
+    python ci/test_ch341.py <folder with the first package> <package zip>"""
+import hashlib, json, shutil, subprocess, sys, winreg
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -44,17 +44,15 @@ for a in (["/bogus", "x.inf"], ["/add-driver", "none.inf", "/install"]):
     r = subprocess.run(["pnputil.exe", *a], capture_output=True, text=True)
     print("FACT pnputil", a, "exit", r.returncode, "|", r.stdout.strip()[:200].replace("\n", " / "), flush=True)
 fresh()
-print("FACT live package exit", up.run(PS, 300, cwd=live, output=LOG), "| log:", log(), flush=True)
+print("FACT first package exit", up.run(PS, 300, cwd=live, output=LOG), "| log:", log(), flush=True)
 fresh()
 policy(True)
-print("FACT live package, scripts blocked by policy: exit", up.run(PS, 300, cwd=live, output=LOG), "| log:", log(), flush=True)
+print("FACT first package, scripts blocked by policy: exit", up.run(PS, 300, cwd=live, output=LOG), "| log:", log(), flush=True)
 
 # ---- new package through BC Cloud, scripts still blocked
-srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8099), functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(z.parent)))
-threading.Thread(target=srv.serve_forever, daemon=True).start()
 data = next(p for p in json.load(open("config/manifest-v2.json", encoding="utf-8"))["packages"] if p["id"] == "ch341")
-pkg = up.Package.from_dict(dict(data, url=f"http://127.0.0.1:8099/{z.name}", sha256=hashlib.sha256(z.read_bytes()).hexdigest(),
-                                install_cmd=["cmd.exe", "/c", "install.cmd"]))
+pkg = up.Package.from_dict(data)
+check("the zip under test is the one in the list", hashlib.sha256(z.read_bytes()).hexdigest() == pkg.sha256)
 
 
 def state():

@@ -17,15 +17,11 @@ jobs:
       - run: python -m pip install certifi
       - shell: pwsh
         run: |
-          curl.exe -sfL --retry 3 -o live.zip https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02/CH341-Driver-3.8.zip
-          if ((Get-FileHash live.zip).Hash -ne '539d92067e8e160b26ff733d2c92e8455efe00eee61542f7abb2b368cda510f6') { throw 'live hash' }
-          Expand-Archive live.zip live
-          New-Item -ItemType Directory new, out | Out-Null
-          Copy-Item live\driver new\driver -Recurse
-          Copy-Item packages\ch341\install.cmd new\
-          Compress-Archive new\* out\CH341-Driver-3.8-r2.zip
-          (Get-FileHash out\CH341-Driver-3.8-r2.zip).Hash.ToLower()
-      - run: python -X utf8 ci/test_ch341.py live out/CH341-Driver-3.8-r2.zip
-      - uses: actions/upload-artifact@v4
-        if: matrix.os == 'windows-latest'
-        with: {name: ch341-package, path: out/}
+          curl.exe -sfL --retry 3 -o first.zip https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02/CH341-Driver-3.8.zip
+          curl.exe -sfL --retry 3 -o now.zip https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02-r2/CH341-Driver-3.8-r2.zip
+          Expand-Archive first.zip first; Expand-Archive now.zip now
+          if (Compare-Object (Get-ChildItem first\driver | Get-FileHash).Hash (Get-ChildItem now\driver | Get-FileHash).Hash) { throw 'the driver files differ' }
+          mkdir old | Out-Null
+          curl.exe -sfL --retry 3 -o old\updater.py https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/app-v25.9.35/updater.py
+      - run: python -X utf8 ci/test_ch341.py first now.zip
+      - run: python -X utf8 ci/test_ch341_old_app.py old

@@ -1,5 +1,6 @@
 """Give one bank's PeriServices to named CSPs only:  python3 tools/trial_on.py bob 1A1234 [more User IDs]
-Everyone else keeps seeing "Coming soon". Changes config/manifest-v2.json; commit and push main to make it live."""
+Everyone else keeps seeing "Coming soon". For every CSP of the bank (only after RD says so):  python3 tools/trial_on.py bob --all
+ Changes config/manifest-v2.json; commit and push main to make it live."""
 import json
 import re
 import sys
@@ -14,12 +15,18 @@ FILES = {
 
 def turn_on(manifest: dict, bank: str, ids: list[str]) -> dict:
     ids = [i.strip().upper() for i in ids if i.strip()]
-    if not ids or not all(re.fullmatch(r"[A-Z0-9]{4,}", i) for i in ids):
+    everyone = ids == ["--ALL"]
+    if not everyone and (not ids or not all(re.fullmatch(r"[A-Z0-9]{4,}", i) for i in ids)):
         raise ValueError("give at least one User ID, letters and digits only")
     name, sha = FILES[bank]
     p = next(p for p in manifest["packages"] if p["id"] == f"{bank}-periservices")
     if p.get("url"):
         raise ValueError(f"{p['name']} is already on for everyone")
+    if everyone:
+        for k in ("testers", "trial_url"):
+            p.pop(k, None)
+        p.update(url=BASE + name, sha256=sha)
+        return p
     p.update(trial_url=BASE + name, sha256=sha, testers=sorted(set(p.get("testers", [])) | set(ids)))
     return p
 
@@ -29,4 +36,4 @@ if __name__ == "__main__":
     data = json.loads(path.read_text(encoding="utf-8"))
     pkg = turn_on(data, sys.argv[1].lower(), sys.argv[2:])
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"{pkg['name']} is on for {pkg['testers']}")
+    print(f"{pkg['name']} is on for {pkg.get('testers') or 'every CSP of the bank'}")

@@ -37,7 +37,7 @@ STEPS = {
         *_IWINNAC,
     ),
     "idbi-iwinnac": (
-        "Open the IDBI login page your bank gave you. Click the red ✕ next to iWinNAC: the download starts.",
+        "Open IDBI Kiosk. Click the red ✕ next to iWinNAC: the download starts.",
         *_IWINNAC,
     ),
     "epson-plq35": (

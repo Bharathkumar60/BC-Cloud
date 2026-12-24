@@ -179,7 +179,7 @@ TELUGU = {
     "Right-click setup, choose Install, press Next until it is finished, then Close.": "setup మీద రైట్ క్లిక్ చేసి Install నొక్కండి. పూర్తయ్యే వరకు Next, తర్వాత Close నొక్కండి.",
     "Restart the PC once, so that the service starts.": "సర్వీస్ స్టార్ట్ అవ్వడానికి PC ని ఒకసారి Restart చేయండి.",
     "Open PNB Kiosk between 8 AM and 8 PM. Click the red ✕ next to iWinNAC on the login page: the download starts.": "PNB Kiosk ని ఉదయం 8 నుండి రాత్రి 8 లోపు తెరవండి. లాగిన్ పేజీలో iWinNAC పక్కన ఎర్ర ✕ నొక్కండి: డౌన్ లోడ్ మొదలవుతుంది.",
-    "Open the IDBI login page your bank gave you. Click the red ✕ next to iWinNAC: the download starts.": "మీ బ్యాంక్ ఇచ్చిన IDBI లాగిన్ పేజీ తెరవండి. iWinNAC పక్కన ఎర్ర ✕ నొక్కండి: డౌన్ లోడ్ మొదలవుతుంది.",
+    "Open IDBI Kiosk. Click the red ✕ next to iWinNAC: the download starts.": "IDBI Kiosk తెరవండి. iWinNAC పక్కన ఎర్ర ✕ నొక్కండి: డౌన్ లోడ్ మొదలవుతుంది.",
     "Press Install next to Epson PLQ-35 in BC Cloud. No other window opens.": "BC Cloud లో Epson PLQ-35 పక్కన ఇన్ స్టాల్ నొక్కండి. వేరే విండో ఏదీ రాదు.",
     "Connect the printer with the USB cable and switch it on. Windows adds the printer by itself.": "ప్రింటర్ ని USB కేబుల్ తో కనెక్ట్ చేసి ఆన్ చేయండి. Windows ప్రింటర్ ని తానే యాడ్ చేస్తుంది.",
     "In the printer's own menu: Interface USB, Emulation PR2.": "ప్రింటర్ మెనూలో: Interface USB, Emulation PR2 పెట్టండి.",

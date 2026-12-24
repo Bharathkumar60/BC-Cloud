@@ -51,6 +51,7 @@ class Banks(unittest.TestCase):
             self.assertFalse([u for _, _, u in links if "sbi" in u.lower()], bank)
         for bank in ("indianbank", "unionbank"):             # not one of our banks
             self.assertEqual([label for _, label, _ in bc.bank_links(bank)], ["BC Cloud"])
+        self.assertEqual([label for _, label, _ in bc.bank_links("idbi")], ["IDBI Kiosk", "BC Cloud"])
         self.assertEqual(bc.bank_links("sbi"), bc.QUICK_LINKS)
         for png, _, _ in bc.ALL_LINKS:
             self.assertTrue((ROOT / png).exists(), png)

@@ -6,13 +6,13 @@ on:
     inputs:
       publish: {description: "yes = publish the tested zip", default: "no"}
   push:
-    branches: ["plq22/**"]
+    branches: ["plq22/package"]
 permissions:
   contents: write
 jobs:
   test:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

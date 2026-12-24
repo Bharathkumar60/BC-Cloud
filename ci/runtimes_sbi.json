@@ -16,7 +16,27 @@
     "detect": [
       "{sys32}\\vcruntime140.dll",
       "{sys32}\\msvcp140.dll"
-    ]
+    ],
+    "match": "Visual C\\+\\+ (v14|2015|2017|2019|2022).*x86"
+  },
+  {
+    "id": "vc10-x86",
+    "name": "Microsoft Visual C++ 2010 (x86)",
+    "version": "10.0.40219.325",
+    "banks": [
+      "sbi"
+    ],
+    "url": "https://download.microsoft.com/download/1/6/5/165255E7-1014-4D0A-B094-B6A430A6BFFC/vcredist_x86.exe",
+    "sha256": "99dce3c841cc6028560830f7866c9ce2928c98cf3256892ef8e6cf755147b0d8",
+    "args": [
+      "/q",
+      "/norestart"
+    ],
+    "detect": [
+      "{sys32}\\msvcr100.dll",
+      "{sys32}\\msvcp100.dll"
+    ],
+    "match": "Visual C\\+\\+ 2010.*x86"
   },
   {
     "id": "vc9-x86",
@@ -32,6 +52,7 @@
     ],
     "detect": [
       "%SystemRoot%\\WinSxS\\x86_microsoft.vc90.crt_1fc8b3b9a1e18e3b_9.0.*\\msvcr90.dll"
-    ]
+    ],
+    "match": "Visual C\\+\\+ 2008 Redistributable - x86"
   }
 ]

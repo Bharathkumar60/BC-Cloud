@@ -76,7 +76,7 @@ if MODE == "clean":
             code = a.msi_product_code
             c = ["msiexec.exe", "/x", code, "/qn", "/norestart"] if code else up.split_command(cmd) + ([] if "/quiet" in cmd else ["/quiet", "/norestart"])
             print("remove", a.name, a.version, subprocess.run(c, capture_output=True).returncode, flush=True)
-for f in ("vcruntime140.dll", "msvcp140.dll"):
+for f in ("vcruntime140.dll", "msvcp140.dll", "msvcr100.dll", "msvcp100.dll"):
     p = Path(rt.sys32()) / f
     if p.exists():
         print("still there, taken away:", f)
@@ -131,7 +131,7 @@ def watch():
     for i, x in RTS.items():
         if i not in took and rt.present(x):
             took[i] = round(time.time() - t0)
-    if time.time() - t0 > 150 or (len(took) == len(RTS) and time.time() - t0 > max(took.values()) + 25):
+    if time.time() - t0 > 110 or (len(took) == len(RTS) and time.time() - t0 > max(took.values()) + 25):
         app.quit(); return
     app.after(500, watch)
 

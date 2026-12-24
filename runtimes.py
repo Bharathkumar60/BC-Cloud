@@ -1,7 +1,7 @@
 """Microsoft's Visual C++ runtimes ("Visual Basic" to most CSPs), put on the PC in the background when they are missing.
 
 Some bank software is delivered without the Microsoft files it needs: the Morpho L1 RD service does not start on a PC
-without the 32-bit Visual C++ 2015-2022 runtime. The update list says which runtimes a bank's PCs need ("runtimes"),
+without the 32-bit Visual C++ 2015-2022 and 2010 runtimes (its setup brings the 64-bit files, for a 32-bit program). The update list says which runtimes a bank's PCs need ("runtimes"),
 where Microsoft has them and how to see that they are there. BC Cloud installs only what is missing:
 
 - no window and no restart; nothing changes on a PC that already has them,
@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import glob
 import os
+import re
 import threading
 import time
 from dataclasses import dataclass, field
@@ -37,6 +38,7 @@ class Runtime:
     sha256: str
     args: list[str]
     detect: list[str]                        # files (* allowed); every line must be found. {sys32} = the 32-bit system folder
+    match: str = ""                          # its name in Windows' list of apps, to repair it when only its files are gone
     banks: list[str] = field(default_factory=lambda: ["common"])
     testers: list[str] = field(default_factory=list)      # trial: only these User IDs
 
@@ -72,15 +74,29 @@ def present(r: Runtime) -> bool:
     return all(glob.glob(os.path.expandvars(p.replace("{sys32}", sys32()))) for p in r.detect)
 
 
+def repair_command(r: Runtime) -> list[str]:
+    """Windows lists the runtime but its files are gone: its own setup, which Windows keeps, puts them back."""
+    for a in up.list_installed_apps() if r.match else []:
+        if not re.search(r.match, a.name, re.I):
+            continue
+        if a.msi_product_code:
+            return ["msiexec.exe", "/fa", a.msi_product_code, "/qn", "/norestart"]
+        cmd = up.split_command(a.quiet_uninstall or a.uninstall)
+        if cmd and "package cache" in cmd[0].lower() and os.path.isfile(cmd[0]):
+            return [cmd[0], "/repair", "/quiet", "/norestart"]
+    return []
+
+
 def install(r: Runtime) -> up.Result:
     """Download from Microsoft (SHA-256 checked) and install without a window. Never raises."""
     try:
+        cmd = repair_command(r)
+        if cmd:
+            rc = up.run_waiting(cmd, TIMEOUT_S)
+            if present(r):
+                return up.Result(True, "Repaired", rc in up.REBOOT_EXIT_CODES)
         pkg = up.Package(id=r.id, name=r.name, version=r.version, url=r.url, sha256=r.sha256, installer_type="exe")
-        exe = up.download(pkg)
-        rc = up.run_waiting([str(exe), *r.args], TIMEOUT_S)
-        if not present(r) and rc in (0, ALREADY_THERE) and "/install" in r.args:
-            # Windows thinks it is installed but its files are gone: put them back
-            rc = up.run_waiting([str(exe), *("/repair" if a == "/install" else a for a in r.args)], TIMEOUT_S)
+        rc = up.run_waiting([str(up.download(pkg)), *r.args], TIMEOUT_S)
         if rc not in up.OK_EXIT_CODES and rc != ALREADY_THERE:
             return up.Result(False, f"Installer returned code {rc}")
         if not present(r):

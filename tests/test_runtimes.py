@@ -14,7 +14,7 @@ RAW = {"runtimes": json.loads((ROOT / "ci" / "runtimes_sbi.json").read_text("utf
 
 class List(unittest.TestCase):
     def test_only_sbi_and_only_from_microsoft(self):
-        self.assertEqual([r.id for r in rt.wanted(RAW, "sbi", "1A1")], ["vc14-x86", "vc9-x86"])
+        self.assertEqual([r.id for r in rt.wanted(RAW, "sbi", "1A1")], ["vc14-x86", "vc10-x86", "vc9-x86"])
         self.assertEqual(rt.wanted(RAW, "bob", "1A1"), [])
         for r in rt.parse(RAW):
             self.assertRegex(r.url, r"^https://download\.(visualstudio\.)?microsoft\.com/")
@@ -41,7 +41,7 @@ class Keep(unittest.TestCase):
                            lambda r, res: self.told.append((r.id, res.ok)), lambda: self.t)
 
     def test_only_what_is_missing_and_once(self):
-        self.there = {"vc9-x86"}
+        self.there = {"vc9-x86", "vc10-x86"}
         self.assertEqual(self.k.tick(), ["vc14-x86"])
         self.assertEqual(self.k.tick(), [])
         self.assertEqual(self.told, [("vc14-x86", True)])
@@ -51,10 +51,10 @@ class Keep(unittest.TestCase):
         self.assertEqual(self.k.tick(), [])
         self.assertEqual(self.calls, [])
         self.free = True
-        self.assertEqual(len(self.k.tick()), 2)
+        self.assertEqual(len(self.k.tick()), 3)
 
     def test_failure_is_not_looped(self):
-        self.ok, self.there = False, {"vc9-x86"}
+        self.ok, self.there = False, {"vc9-x86", "vc10-x86"}
         for _ in range(48 * 60):                       # two days, a look every minute
             self.k.tick()
             self.t += 60
@@ -62,25 +62,39 @@ class Keep(unittest.TestCase):
 
 
 class Install(unittest.TestCase):
-    def go(self, codes, there):
+    CACHE = r'"C:\ProgramData\Package Cache\{1}\VC_redist.x86.exe"  /uninstall /quiet'
+
+    def go(self, codes, there, apps=()):
         r, runs, there = rt.parse(RAW)[0], [], iter(there)
         with mock.patch.object(up, "download", return_value=Path("v.exe")), \
+                mock.patch.object(up, "list_installed_apps", return_value=list(apps)), \
+                mock.patch.object(rt.os.path, "isfile", return_value=True), \
                 mock.patch.object(up, "run_waiting", side_effect=lambda c, t: runs.append(c) or codes[len(runs) - 1]), \
                 mock.patch.object(rt, "present", side_effect=lambda r: next(there)):
             return rt.install(r), runs
 
-    def test_ok_restart_and_repair(self):
-        res, runs = self.go([3010], [True, True])
+    def app(self, name, quiet=CACHE, key="{1}", msi=False):
+        return up.InstalledApp(name, "14.52", key, "", quiet, msi)
+
+    def test_install(self):
+        res, runs = self.go([3010], [True], [self.app("Microsoft Visual C++ v14 Redistributable (x64) - 14.52")])
         self.assertTrue(res.ok and res.reboot)
         self.assertEqual(runs, [["v.exe", "/install", "/quiet", "/norestart"]])
-        res, runs = self.go([0, 0], [False, True])
+
+    def test_files_gone_but_listed_is_repaired(self):
+        res, runs = self.go([0], [True], [self.app("Microsoft Visual C++ v14 Redistributable (x86) - 14.52")])
         self.assertTrue(res.ok)
-        self.assertIn("/repair", runs[1])
+        self.assertEqual(runs, [[r"C:\ProgramData\Package Cache\{1}\VC_redist.x86.exe", "/repair", "/quiet", "/norestart"]])
+        code = "{9BE518E6-ECC6-35A9-88E4-87755C07200F}"
+        _, runs = self.go([1, 0], [False, True], [self.app("Microsoft Visual C++ 2015 x86", "", code, True)])
+        self.assertEqual(runs[0], ["msiexec.exe", "/fa", code, "/qn", "/norestart"])
+        self.assertEqual(runs[1][0], "v.exe")              # the repair did not help: a fresh copy
 
     def test_failed(self):
-        self.assertFalse(self.go([1603], [False, False])[0].ok)
-        self.assertFalse(self.go([0, 0], [False, False])[0].ok)
-        with mock.patch.object(up, "download", side_effect=RuntimeError("no internet")):
+        self.assertFalse(self.go([1603], [False])[0].ok)
+        self.assertFalse(self.go([0], [False])[0].ok)
+        with mock.patch.object(up, "download", side_effect=RuntimeError("no internet")), \
+                mock.patch.object(up, "list_installed_apps", return_value=[]):
             self.assertFalse(rt.install(rt.parse(RAW)[0]).ok)
 
 

@@ -1,0 +1,44 @@
+name: Epson PLQ-22 package (SBI passbook printer)
+# Builds the package from Epson's own driver files (unchanged) and tests it on Windows.
+# publish = yes: only when every check passes, the zip becomes a release file. The software list is not touched.
+on:
+  workflow_dispatch:
+    inputs:
+      publish: {description: "yes = publish the tested zip", default: "no"}
+  push:
+    branches: ["plq22/**"]
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python -m pip install certifi
+      - shell: pwsh
+        run: |
+          curl.exe -sfL --retry 3 -o p.zip "https://nict.ind.in/downloads/sbi_apr23/Passbook_Printer_Drivers.zip"
+          7z x -y -op p.zip | Out-Null
+          7z x -y -oe (Get-ChildItem p -Recurse -Filter Epson.zip | select -First 1).FullName | Out-Null
+          $d = (Get-ChildItem e -Recurse -Filter ScnDrv112d.zip | select -First 1).FullName
+          if ((Get-FileHash $d).Hash -ne 'fec23d70ee98089d5e78128b4733050f5bfc45072c66034aea98e008834d6cf7') { throw 'Epson file changed' }
+          Expand-Archive $d x
+          mkdir pk, out | Out-Null
+          Copy-Item x\ScnDrv112d pk\epson -Recurse
+          Copy-Item packages\epson-plq22\install.ps1 pk\
+          $g = Get-AuthenticodeSignature pk\epson\Setup.exe; "RESULT Epson setup: $($g.Status) $($g.SignerCertificate.Subject)"
+          if ($g.Status -ne 'Valid' -or $g.SignerCertificate.Subject -notmatch 'EPSON') { throw 'signature' }
+          Compress-Archive pk\* out\Epson-PLQ22-Driver-1.12d.zip
+          "RESULT sha256 $((Get-FileHash out\Epson-PLQ22-Driver-1.12d.zip).Hash.ToLower())"
+      - run: python -X utf8 ci/test_plq22.py out/Epson-PLQ22-Driver-1.12d.zip
+      - if: inputs.publish == 'yes'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sbi-epson-plq22-1.12d
+          name: Epson PLQ-22CS driver 1.12d (SBI)
+          make_latest: "false"
+          files: out/Epson-PLQ22-Driver-1.12d.zip
+          body: Epson's own PLQ-22CS/CSM driver 1.12d, unchanged, with BC Cloud's silent install script.

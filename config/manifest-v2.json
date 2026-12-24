@@ -310,7 +310,7 @@
     },
     {
       "id": "epson-plq20",
-      "name": "Epson PLQ20/22CS Passbook Printer",
+      "name": "Epson PLQ-22CS Passbook Printer",
       "category": "Driver",
       "banks": [
         "sbi"
@@ -322,9 +322,18 @@
       "installer_type": "zip",
       "uninstall_first": false,
       "match": [
-        "EPSON PLQ-2[02]"
+        "EPSON PLQ-22"
       ],
-      "notes": "Coming soon."
+      "notes": "Coming soon.",
+      "install_cmd": [
+        "powershell.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "install.ps1"
+      ],
+      "uninstall_args": "/NODISP"
     },
     {
       "id": "epson-plq50",
@@ -340,9 +349,7 @@
       "installer_type": "zip",
       "uninstall_first": false,
       "match": [
-        "EPSON PLQ-50CSK",
-        "EPSON PLQ-22",
-        "EPSON Scan for Business"
+        "EPSON PLQ-50CSK"
       ],
       "notes": "Epson setup window opens: click Next / Finish. Then PLQ20W32.dll + settings.ini are copied to C:\\TCSKioskPinpad\\bin (field installation manual).",
       "sha256": "f9edd9c9fd07411ff344bd80361aaadcf3dafabdcb2a1f07035e9d9acce60522",
@@ -353,10 +360,6 @@
         "Bypass",
         "-File",
         "install.ps1"
-      ],
-      "detect_paths": [
-        "C:\\TCSKioskPinpad\\bin\\PLQ20W32.dll",
-        "%ProgramFiles(x86)%\\EPSON\\PLQ-Driver"
       ],
       "uninstall_args": "/NODISP"
     },

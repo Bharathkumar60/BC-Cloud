@@ -247,6 +247,7 @@ class App(tk.Tk):
         runtimes.start(self)                         # Microsoft Visual C++, where bank software fails without it
         iwinnac.start(self)                          # PNB, IDBI: the ✓ of iWinNAC on the login page
         self.after(1000, self._watch_show_flag)
+        self.after(60000, self._rate_from_tray)
         self._beat = time.time()
         threading.Thread(target=self._message_watchdog, daemon=True, name="message-watchdog").start()
         self.after(5000, self._sweep_message_screen)
@@ -1740,13 +1741,31 @@ class App(tk.Tk):
         """The star rating when it is time for it, but never over an installation or another question."""
         if self.locked() or self.overlay or self.hidden or self.notice or self.rate or self.is_admin() or not self.session:
             return
-        if not rating.due(self.session.user_id, self._just_installed):
+        if not rating.due(self.session.user_id, self._just_installed, since=lockui.agreed_at()):
             return
         if self.busy or (self.install_win and self.install_win.winfo_exists()) or self.tk.call("grab", "current") or \
                 (self.page == "Feedback" and self._fb_draft.get("text")):
             self._rate_soon()
             return
+        self._ask_now()
+
+    def _ask_now(self) -> None:
+        rating.asked(self.session.user_id)
         self.ask_rating()
+
+    def _rate_from_tray(self) -> None:
+        """Most agents leave BC Cloud as the icon by the clock. Without stars its window opens with the question once a
+        day, only when the desktop is in front: never over the bank's page, an installation or a message."""
+        self.after(60000, self._rate_from_tray)
+        s = self.session
+        if not self.hidden or not s or self.locked() or self.overlay or self.notice or self.is_admin() or self.busy or \
+                up.my_devices() is None or not lockui.agreed() or not rating.no_stars(s.user_id) or \
+                not rating.due(s.user_id, self._just_installed, since=lockui.agreed_at()) or \
+                (self.install_win and self.install_win.winfo_exists()) or self.tk.call("grab", "current") or \
+                not rating.desk_free():
+            return
+        self.show_window()
+        self._ask_now()
 
     def _rate_soon(self) -> None:
         """Look again in a moment (one timer at a time)."""

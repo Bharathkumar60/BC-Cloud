@@ -417,6 +417,13 @@ def agreed() -> bool:
     return AGREED_FILE.exists()
 
 
+def agreed_at() -> float | None:
+    try:
+        return float(json.loads(AGREED_FILE.read_text("utf-8"))["at"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 class NoticeOverlay(tk.Frame):
     """What BC Cloud does on this PC, with "I agree", like the page of a software installer. It covers the window only,
     so messages, installs and the desktop icons go on behind it. done(True) = agreed, done(False) = asked again later."""

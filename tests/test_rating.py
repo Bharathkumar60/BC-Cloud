@@ -27,6 +27,22 @@ class Due(unittest.TestCase):
         self.assertFalse(rating.due("A", now=T0))
         self.assertTrue(rating.due("A", True, now=T0))
 
+    def test_no_stars_once_a_day_until_given(self):
+        self.assertFalse(rating.due("A", now=T0 + DAY / 2, since=T0))     # a new PC: not in the first day
+        self.assertTrue(rating.due("A", now=T0 + DAY, since=T0))
+        for day in range(1, 30):
+            t = T0 + day * DAY
+            self.assertTrue(rating.due("A", now=t, since=T0))
+            rating.asked("A", t)
+            rating._memory.clear()
+            self.assertTrue(rating.no_stars("A"))
+            self.assertFalse(rating.due("A", True, t + DAY - 60, since=T0))
+        rating.save("A", 3, T0 + 30 * DAY)
+        rating.asked("A", T0 + 36 * DAY)                                  # asked again after 1-4 stars: they stay
+        self.assertFalse(rating.no_stars("A"))
+        self.assertFalse(rating.due("A", now=T0 + 31 * DAY, since=T0))
+        self.assertTrue(rating.due("A", now=T0 + 35 * DAY, since=T0))
+
     def test_low_stars_every_5_days_until_5(self):
         for stars in (1, 2, 3, 4):
             rating.save("A", stars, T0)

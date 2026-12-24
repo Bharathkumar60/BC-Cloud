@@ -185,6 +185,29 @@ def stars(code):
         user = app.session.user_id
         if rating.due(user) or not rating.due(user, now=time.time() + 5 * 86400 + 60):
             problems.append("2 stars: not asked again after 5 days")
+        # no stars yet, only the icon by the clock: once a day, and only over the empty desktop
+        rating.save(user, 0, time.time() - 2 * 86400)
+        keep_free, free = rating.desk_free, []
+        rating.desk_free = lambda: bool(free)
+        app.hidden = True
+        app.withdraw()
+        app._rate_from_tray()
+        if app.rate or not app.hidden:
+            problems.append("the rating came over another program")
+        free.append(1)
+        app._rate_from_tray()
+        settle(1.2)
+        if not app.rate or app.hidden or app.state() == "withdrawn":
+            problems.append("no rating from the icon by the clock")
+        app.close_rating()
+        app.hidden = True
+        app._rate_from_tray()
+        app._rate_if_due()
+        if app.rate or not app.hidden:
+            problems.append("asked twice on one day")
+        app.hidden = False
+        rating.desk_free = keep_free
+        rating.desk_free()                               # the real one must not fail on Windows
         rating.save(user, 2, time.time() - 6 * 86400)
         app.first_questions()
         if not app.rate:

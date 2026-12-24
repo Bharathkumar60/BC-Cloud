@@ -2,6 +2,9 @@
 "BC Cloud Version 1.0.21": the number only, no other names. A new release adds its lines on top; lang.py needs the
 Telugu of every line."""
 VERSIONS = (
+    ("1.0.35", (
+        "If you have not given stars yet, BC Cloud asks you once a day until you do.",
+    )),
     ("1.0.34", (
         "SBI: Device Tools has Fix fingerprint, for when the Morpho device is connected but the finger is not captured.",
         "SBI: installing the Morpho software no longer leaves the old certificate file that stopped the finger capture.",

@@ -602,13 +602,14 @@
       "required": false,
       "group": "Micro ATM",
       "version": "",
-      "url": "",
+      "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-ingenico-move2500-3.40/Ingenico-MOVE2500-Driver-3.40.zip",
+      "sha256": "21c65eb1ec253c425afa8603b605583727707a19f64bee65957e4dbf8d2a2655",
       "installer_type": "zip",
       "uninstall_first": false,
       "match": [
         "Ingenico.*USB"
       ],
-      "notes": "Coming soon.",
+      "notes": "Ingenico's own signed USB driver setup 3.40, unchanged, with packages/ingenico-move2500/install.ps1: no window. Tested on Windows with SBI PeriServices and the TVS driver, which stay as they were, without a Micro ATM (.github/workflows/move2500-test.yml).",
       "install_cmd": [
         "powershell.exe",
         "-NoProfile",

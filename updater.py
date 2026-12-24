@@ -524,14 +524,24 @@ def driver_store() -> dict[str, str]:
                 if compare_versions(ver, out.get(name, "")) > 0:
                     out[name] = ver
                 name = ""
-        if r.returncode and not out:
-            for _, name, ver in _driver_folders():
-                if name not in out or compare_versions(ver, out[name]) > 0:
-                    out[name] = ver
     except Exception as e:  # noqa: BLE001
         log.warning("pnputil failed: %s", e)
     _DRIVER_CACHE.update(t=time.time(), data=out)
     return out
+
+
+def driver_version(inf: str) -> str:
+    """Version of an added driver, "" = not there. Also where pnputil gives no list (driver_store() stays empty there:
+    the SBI Kiosk check then lets the CSP through)."""
+    drivers = driver_store()
+    if drivers or not IS_WINDOWS:
+        return drivers.get(inf.lower(), "")
+    try:
+        found = [ver for _, name, ver in _driver_folders() if name == inf.lower()]
+    except OSError as e:
+        log.warning("driver folders: %s", e)
+        return ""
+    return max(found, key=parse_version, default="")
 
 
 def driver_published_names(inf: str) -> list[str]:
@@ -635,7 +645,7 @@ def _package_status(pkg: Package, apps: list[InstalledApp]) -> Status:
     if pkg.detect_file:
         installed = file_version(pkg.detect_file)
     if not installed and pkg.detect_driver_inf:
-        installed = driver_store().get(pkg.detect_driver_inf.lower(), "")
+        installed = driver_version(pkg.detect_driver_inf)
     if not installed and entries:
         installed = entries[0].version or "?"
     if not installed and pkg.detect_registry and registry_key_exists(pkg.detect_registry):
@@ -1473,7 +1483,7 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
         entries = find_installed(pkg, list_installed_apps())
         reg_version = file_version(pkg.detect_file) if pkg.detect_file else ""
         if not reg_version and pkg.detect_driver_inf:
-            reg_version = driver_store().get(pkg.detect_driver_inf.lower(), "")
+            reg_version = driver_version(pkg.detect_driver_inf)
         reg_version = reg_version or (entries[0].version if entries else "")
         if not entries and not reg_version and (
                 (pkg.detect_registry and registry_key_exists(pkg.detect_registry)) or paths_exist(pkg.detect_paths)):

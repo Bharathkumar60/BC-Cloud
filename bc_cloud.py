@@ -108,7 +108,8 @@ GROUP_ICONS = {"GPS device": "⌖", "Passbook printer": "⎙", "Iris device": "�
 RD_VALIDITY_URL = "https://rdserviceonline.com/pages/172iserialvalidatenumber"
 RD_RENEW_URL = "https://rdserviceonline.com/products/rd-service-device-whitelisting"
 DEVICE_PAGES = {"GPS Device": ("ch341", "gps"), "Morpho RD": ("l1rd", "l1rd"),
-                "MorphoAgent": ("morphoagent", "morphoagent"), "PeriServices": ("periservices", "periservices")}
+                "MorphoAgent": ("morphoagent", "morphoagent"), "PeriServices": ("periservices", "periservices"),
+                "Mantra RD": ("mantra-l1rd", "mantra-l1rd")}
 STATUS_TEXT = {"Up to date": "Up to date", "Newer than server": "Up to date", "Update available": "Update Available",
                "Not installed": "Not Installed", "No download link yet": "Coming soon"}
 
@@ -984,6 +985,8 @@ class App(tk.Tk):
         grid = tk.Frame(self.content, bg=C["bg"])
         grid.pack(fill="x")
         pages = [(n, v) for n, v in DEVICE_PAGES.items() if not self.manifest or self.device_package(v[0])]
+        mine = {p.id for p in self.my_packages()}
+        pages = [(n, v) for n, v in pages if v[0] != "mantra-l1rd" or v[0] in mine]      # only where Mantra is used
         for i, (name, (pid, svc_key)) in enumerate(pages):
             pkg = self.device_package(pid)
             st = self.statuses.get(pkg.id if pkg else pid)
@@ -1007,13 +1010,23 @@ class App(tk.Tk):
             row.pack(anchor="w", padx=12, pady=(8, 10))
             if pkg and pkg.url:
                 self.button(row, "Reinstall" if detected else "Install",
-                            lambda p=pkg: self.run_install([p], force=True), True).pack(side="left", padx=(0, 6))
-            if svc_key in ("l1rd", "periservices", "morphoagent"):
+                            lambda p=pkg, again=detected: self.run_reinstall([p]) if again else self.run_install([p]),
+                            True).pack(side="left", padx=(0, 6))
+            if svc_key in ("l1rd", "periservices", "morphoagent", "mantra-l1rd"):
                 self.button(row, "Restart service", lambda k=svc_key: self.run_tool(tools.restart_services, k),
                             False).pack(side="left", padx=(0, 6))
             if pid == "l1rd":
                 self.button(row, "Allow port 11100", lambda: self.run_tool(tools.allow_morpho_port),
                             False).pack(side="left")
+        again = [p for p in (self.device_package(v[0]) for _, v in pages)
+                 if p and p.url and self.statuses.get(p.id) and self.statuses[p.id].installed]
+        if again:
+            f = tk.Frame(self.content, bg=C["note"], highlightbackground=C["note_line"], highlightthickness=1)
+            f.pack(fill="x", pady=(8, 0))
+            self.button(f, "Reinstall all", lambda: self.run_reinstall(again), True).pack(side="right", padx=12, pady=8)
+            tk.Label(f, text=T("Not working? Reinstall removes the old software with its folders on C: and installs it fresh."),
+                     bg=C["note"], fg=C["text"], font=("Segoe UI", 9), wraplength=430, justify="left").pack(
+                side="left", padx=12, pady=6)
         adv = tk.Frame(self.content, bg="white", highlightbackground=C["line"], highlightthickness=1)
         adv.pack(fill="x", pady=(8, 0))
         tk.Label(adv, text=T("Morpho advanced repair"), bg="white", fg=C["text"], font=("Segoe UI Semibold", 10)).pack(
@@ -1886,6 +1899,18 @@ class App(tk.Tk):
         self._open_install_window(pkgs)
         self._worker(self._install, pkgs, force)
 
+    def run_reinstall(self, pkgs: list[up.Package]) -> None:
+        """Device Tools: take the old software off completely, with its folders on C:, and install it fresh."""
+        if self.busy:
+            messagebox.showinfo("BC Cloud", T("Please wait, BC Cloud is still working."))
+            return
+        names = "\n".join(f"  • {p.name}" for p in pkgs)
+        if messagebox.askyesno(T("BC Cloud — Reinstall"),
+                               T(f"These will be removed completely and installed fresh:\n\n{names}\n\n"
+                                 "Their old folders on C: are deleted too. The new files are downloaded first.\n"
+                                 "Please close the bank kiosk and browser windows.\n\nContinue?"), icon="warning"):
+            self.run_install(pkgs, force=True, ask=False)
+
     def _open_install_window(self, pkgs) -> None:
         w = tk.Toplevel(self)
         w.title(T("BC Cloud — Installing"))
@@ -1945,11 +1970,7 @@ class App(tk.Tk):
                     self.events.put(("call", self._iw, "detail",
                                      f"Downloading from GitHub… {done / 1e6:.1f} / {total / 1e6:.1f} MB"))
 
-            if force:
-                st = self.statuses.get(p.id)
-                if st and not st.needs_action:
-                    up.uninstall_package(p)
-            r = up.update_package(p, report, progress)
+            r = up.update_package(p, report, progress, reinstall=force)
             results.append((p, r))
             auth.queue_event("install", p.name, p.version, r.ok, "" if r.ok else r.message)
             self.events.put(("call", self._refresh_one, p.id, up.package_status(p)))
@@ -1977,7 +1998,7 @@ class App(tk.Tk):
         if self.install_win and self.install_win.winfo_exists():
             if failed:
                 self._iw("title", "Installation completed with errors.")
-                self._iw("detail", "\n".join(f"{p.name}: {r.message}" for p, r in failed))
+                self._iw("detail", "\n".join(f"{p.name}: {T(r.message)}" for p, r in failed))
             else:
                 self._iw("title", "Installation completed successfully.")
                 self._iw("detail", "Restart required to finish one or more changes." if reboot

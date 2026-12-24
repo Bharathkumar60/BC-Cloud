@@ -1,9 +1,6 @@
 name: What software leaves behind after uninstall
 on:
   workflow_dispatch:
-  push:
-    branches: ["reinstall/**"]
-    paths: ["ci/probe_leftovers.py", ".github/workflows/probe-leftovers.yml"]
 permissions:
   contents: read
 jobs:

@@ -42,8 +42,8 @@ import installguard
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.9.33"        # build version: the number updates compare (always goes up)
-DISPLAY_VERSION = "1.0.28"    # version shown to agents (restarted at 1.0.0 after the trials)
+APP_VERSION = "25.9.34"        # build version: the number updates compare (always goes up)
+DISPLAY_VERSION = "1.0.29"    # version shown to agents (restarted at 1.0.0 after the trials)
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -919,6 +919,189 @@ def remove_leftovers(pkg: Package) -> Optional[str]:
     return None
 
 
+# ---------------------------------------------------------------------------
+# Clean reinstall: what the normal uninstall of each software leaves on the PC
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Clean:
+    """Only this software's own things (found with ci/probe_leftovers.py on a clean Windows). The list is written here
+    and never read from the update list or the registry, so nothing from outside can make BC Cloud delete a folder."""
+    paths: tuple[str, ...] = ()
+    parents: tuple[str, ...] = ()         # deleted only when empty
+    services: tuple[str, ...] = ()
+    infs: tuple[str, ...] = ()            # driver packages, by their original inf name
+    registry: tuple[str, ...] = ()        # keys below HKLM\\SOFTWARE, 64 and 32 bit
+
+
+# The Morpho USB driver comes with the L1 RD Service and with MorphoAgent, and each of them puts it back.
+MORPHO_USB = Clean(paths=(r"C:\Morpho\MorphoSmart USB Driver",), parents=(r"C:\Morpho",), services=("MSO_SpUsb_Service",),
+                   infs=("usbbiodriver.inf",))
+MORPHO_USB_APP = r"^MorphoSmart USB"
+PERISERVICES = Clean(paths=(r"C:\TCSKioskPinpad",), services=("PinpadService",))
+# Left alone on purpose, other makers' devices use them: C:\FingerprintSensors, the Cogent (3M) and Mantra MFS100 drivers
+# that MorphoAgent also installs, Mantra's Iris RD Service, SOFTWARE\Mantra.
+CLEAN: dict[str, Clean] = {
+    "ch341": Clean(paths=(r"C:\WCH.CN\CH341SER",), parents=(r"C:\WCH.CN",), infs=("ch341ser.inf",)),
+    "l1rd": Clean(paths=(r"C:\IdemiaL1RdService", r"C:\Morpho\certdata", r"C:\MorphoL1\certdata"),
+                  parents=(r"C:\MorphoL1", r"C:\Morpho"), services=("Idemia_L1RD_Service", "Morpholm_RDSrv"),
+                  registry=("Morpho",)),
+    "morphoagent": Clean(paths=(r"C:\MorphoAgent", r"C:\MORPHORDLOG"), services=("MORPHO_Agent_Service",)),
+    "mantra-l1rd": Clean(paths=(r"%ProgramFiles%\Mantra\RDService\L1Device", r"%ProgramData%\MantraMFS110"),
+                         parents=(r"%ProgramFiles%\Mantra\RDService", r"%ProgramFiles%\Mantra"),
+                         services=("MantraMFS110AVDM", "MFS110SecureWorker")),
+    "periservices": PERISERVICES,
+    "bob-periservices": PERISERVICES,
+    "boi-periservices": PERISERVICES,
+}
+
+
+def delete_service(name: str) -> None:
+    if not service_exists(name):
+        return
+    run(["sc.exe", "stop", name], 60)
+    time.sleep(2)
+    run(["sc.exe", "delete", name], 60)
+
+
+def close_programs_in(folder: Path) -> None:
+    """End programs that run from inside this folder; Windows does not delete an exe that is running."""
+    if not IS_WINDOWS or not folder.is_dir():
+        return
+    env_path = str(folder).rstrip("\\").replace("'", "''") + "\\"
+    run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
+         f"$d='{env_path}'; Get-Process | Where-Object {{ $_.Path -and $_.Path.StartsWith($d,'OrdinalIgnoreCase') }} | "
+         "Stop-Process -Force -ErrorAction SilentlyContinue"], 60)
+
+
+def clear_folders(c: Clean) -> list[str]:
+    """Delete the folders of the list. Returns the ones Windows did not let go."""
+    stuck = []
+    for text in c.paths:
+        path = Path(os.path.expandvars(text))
+        if not path.is_dir():
+            continue
+        close_programs_in(path)
+        for _ in range(5):
+            shutil.rmtree(path, ignore_errors=True)       # does not follow links out of the folder
+            if not path.exists():
+                break
+            time.sleep(2)
+        else:
+            stuck.append(str(path))
+        log.info("clean: %s %s", path, "still there" if path.exists() else "deleted")
+    for text in c.parents:
+        try:
+            Path(os.path.expandvars(text)).rmdir()        # works only on an empty folder
+        except OSError:
+            pass
+    return stuck
+
+
+def delete_software_key(name: str) -> None:
+    """HKLM\\SOFTWARE\\<name> with everything below it, 64 and 32 bit."""
+    if not IS_WINDOWS or not re.fullmatch(r"\w+", name):
+        return
+    for view in ("/reg:64", "/reg:32"):
+        run(["reg.exe", "delete", f"HKLM\\SOFTWARE\\{name}", "/f", view], 30)
+
+
+def forget_app(app: InstalledApp) -> None:
+    """Take a dead entry (its uninstaller is gone or broken) out of the Windows Apps list."""
+    if not IS_WINDOWS or not app.key or "\\" in app.key:
+        return
+    import winreg
+    sub = "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + app.key
+    for hive, view in ((winreg.HKEY_LOCAL_MACHINE, winreg.KEY_WOW64_64KEY), (winreg.HKEY_LOCAL_MACHINE, winreg.KEY_WOW64_32KEY),
+                       (winreg.HKEY_CURRENT_USER, 0)):
+        try:
+            with winreg.OpenKey(hive, sub, 0, winreg.KEY_READ | view) as k:
+                if str(winreg.QueryValueEx(k, "DisplayName")[0]).strip() != app.name:
+                    continue
+            winreg.DeleteKeyEx(hive, sub, view, 0)
+            log.info("clean: Apps entry %s removed", app.name)
+        except OSError:
+            continue
+
+
+def clean_driver(inf: str) -> bool:
+    """True = Windows wants a restart."""
+    reboot = False
+    for oem in driver_published_names(inf):
+        reboot |= run(["pnputil.exe", "/delete-driver", oem, "/uninstall", "/force"], UNINSTALL_TIMEOUT) == 3010
+    _DRIVER_CACHE["t"] = 0.0
+    return reboot
+
+
+def clean_morpho_usb() -> bool:
+    """The Morpho USB driver that L1 RD and MorphoAgent share, with its own entry in the Apps list."""
+    entries = [a for a in list_installed_apps() if re.search(MORPHO_USB_APP, a.name, re.I)]
+    for app in entries:
+        cmd = uninstall_command(app, Package.from_dict({"id": "morpho-usb", "name": app.name}))
+        if cmd and (app.msi_product_code or os.path.exists(cmd[0])):
+            run_waiting(cmd, 3 * 60)
+    for svc in MORPHO_USB.services:
+        delete_service(svc)
+    reboot = any([clean_driver(i) for i in MORPHO_USB.infs])
+    clear_folders(MORPHO_USB)
+    for app in entries:
+        if not app.msi_product_code:
+            forget_app(app)
+    return reboot
+
+
+def clean_leftovers(pkg: Package) -> tuple[bool, list[str]]:
+    """After the uninstall: everything of CLEAN. Returns (restart needed, folders that could not be deleted)."""
+    c = CLEAN.get(pkg.id)
+    if not c:
+        return False, []
+    reboot = False
+    for svc in c.services:
+        delete_service(svc)
+    for inf in c.infs:
+        reboot |= clean_driver(inf)
+    if pkg.id == "l1rd" or (pkg.id == "morphoagent" and not any(
+            re.search(r"IDEMIA.*RD|Morpho.*RD\s*Serv", a.name, re.I) for a in list_installed_apps())):
+        reboot |= clean_morpho_usb()              # MorphoAgent alone must not break an L1 RD Service that works
+    stuck = clear_folders(c)
+    for name in c.registry:
+        delete_software_key(name)
+    return reboot, stuck
+
+
+# The PLQ-50 printer package puts these two files into the folder of PeriServices. A new PeriServices has other ones.
+PLQ50_APP = r"EPSON PLQ-50CSK"
+PLQ50_FILES = ("PLQ20W32.dll", "settings.ini")
+PINPAD_BIN = Path(r"C:\TCSKioskPinpad\bin")
+KEPT = ROOT / "plq50-files"
+
+
+def _has_plq50() -> bool:
+    return any(re.search(PLQ50_APP, a.name, re.I) for a in list_installed_apps())
+
+
+def keep_printer_files(pkg: Package) -> None:
+    if CLEAN.get(pkg.id) is not PERISERVICES or not _has_plq50():
+        return
+    if all((PINPAD_BIN / f).is_file() for f in PLQ50_FILES):
+        KEPT.mkdir(parents=True, exist_ok=True)
+        for f in PLQ50_FILES:
+            shutil.copy2(PINPAD_BIN / f, KEPT / f)
+
+
+def put_back_printer_files(pkg: Package) -> None:
+    if CLEAN.get(pkg.id) is not PERISERVICES or not all((KEPT / f).is_file() for f in PLQ50_FILES):
+        return
+    try:
+        if _has_plq50() and PINPAD_BIN.is_dir():
+            stop_things(pkg)
+            for f in PLQ50_FILES:
+                shutil.copy2(KEPT / f, PINPAD_BIN / f)
+        shutil.rmtree(KEPT, ignore_errors=True)
+    except OSError as e:
+        log.warning("PLQ-50 files: %s", e)
+
+
 def uninstall_command(app: InstalledApp, pkg: Package) -> list[str]:
     code = app.msi_product_code
     if code:
@@ -1131,26 +1314,56 @@ class Result:
     reboot: bool = False
 
 
+REMOVED_NOT_INSTALLED = "The old one was removed, but the new one did not install. Restart the PC and press Install."
+
+
 def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
                    progress: Callable[[int, int], None] = lambda a, b: None,
-                   require_hash: bool = True) -> Result:
-    """Download, verify, uninstall old, install new, verify.  Never raises."""
+                   require_hash: bool = True, reinstall: bool = False) -> Result:
+    """Download, verify, uninstall old, install new, verify.  Never raises.
+    reinstall: also when it is up to date, and everything the old one leaves behind (CLEAN) goes too. Nothing is
+    removed before the new file is on the PC and verified."""
+    removed = False
     try:
         report("Checking installed version")
         before = package_status(pkg)
-        if not before.needs_action:
+        if not before.needs_action and not reinstall:
             return Result(True, f"Already {before.state.lower()} ({before.installed})")
 
+        if reinstall and (not pkg.url or (pkg.kind() == "zip" and not pkg.install_cmd)):
+            return Result(False, "There is no file to install now, so nothing was removed.")
         report("Downloading")
-        installer = download(pkg, progress, require_hash=require_hash)
+        try:
+            installer = download(pkg, progress, require_hash=require_hash)
+        except Exception as e:  # noqa: BLE001
+            if not reinstall:
+                raise
+            log.warning("reinstall %s: %s", pkg.id, e)
+            return Result(False, "The new file could not be downloaded, so nothing was removed. Check the internet "
+                                 "and try again.")
 
         report("Stopping related services")
         stop_things(pkg)
+        keep_printer_files(pkg)
 
         reboot = False
-        if pkg.uninstall_first and before.entries:
+        if (pkg.uninstall_first or reinstall) and before.entries:
             for app in before.entries:
                 report(f"Removing old version {app.version or ''}".strip())
+                if reinstall and pkg.id in CLEAN and not app.msi_product_code:
+                    # A damaged uninstaller is a usual reason to reinstall: its folder and entry are removed by hand.
+                    removed = True
+                    try:
+                        rc = remove_app(app, pkg)
+                        gone = rc in OK_EXIT_CODES and wait_until_removed(pkg, app, 120)
+                    except OSError as e:
+                        log.warning("uninstaller of %s: %s", app.name, e)
+                        rc, gone = -2, False
+                    reboot |= rc in REBOOT_EXIT_CODES
+                    if not gone:
+                        clear_folders(CLEAN[pkg.id])
+                        forget_app(app)
+                    continue
                 rc = remove_app(app, pkg)
                 if rc == -2:
                     log.warning("no uninstall command for %s", app.name)
@@ -1162,7 +1375,14 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
                 reboot |= rc in REBOOT_EXIT_CODES
                 if IS_WINDOWS and not wait_until_removed(pkg, app):
                     return Result(False, "Old version is still installed after uninstall")
+                removed = True
             time.sleep(2)
+
+        if reinstall:
+            report("Removing old files and services")
+            removed = removed or bool(before.installed)
+            restart, stuck = clean_leftovers(pkg)
+            reboot |= restart or bool(stuck)
 
         if pkg.delete_services or pkg.remove_paths:
             report("Removing old files and services")
@@ -1208,9 +1428,12 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
                 hint = f". Log: {LOGS / (pkg.id + '-install.log')}"
             if pkg.kind() == "zip":
                 hint = f". Log: {LOGS / (pkg.id + '-install.log')}"
+            if reinstall and removed:
+                return Result(False, REMOVED_NOT_INSTALLED, reboot)
             return Result(False, f"Installer returned code {rc}{hint}", reboot)
         reboot |= rc in REBOOT_EXIT_CODES
 
+        put_back_printer_files(pkg)
         start_things(pkg)
 
         report("Verifying")
@@ -1237,7 +1460,7 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
                              "(check 'match' in the manifest)", reboot)
     except Exception as e:  # noqa: BLE001
         log.exception("update %s failed", pkg.id)
-        return Result(False, str(e))
+        return Result(False, REMOVED_NOT_INSTALLED if reinstall and removed else str(e))
 
 
 # ---------------------------------------------------------------------------

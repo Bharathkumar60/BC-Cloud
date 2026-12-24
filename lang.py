@@ -460,6 +460,21 @@ TELUGU = {
     "{} was uninstalled.": "{} తీసేసింది.",
     "BC Cloud — Installing": "BC Cloud — ఇన్ స్టాల్ అవుతోంది",
     "BC Cloud — Prepare System": "BC Cloud — సిద్ధం చేయడం",
+    "BC Cloud — Reinstall": "BC Cloud — మళ్ళీ ఇన్ స్టాల్",
+    "Reinstall all": "అన్నీ మళ్ళీ ఇన్ స్టాల్",
+    "Mantra RD": "Mantra RD",
+    "Not working? Reinstall removes the old software with its folders on C: and installs it fresh.":
+        "పని చేయట్లేదా? 'మళ్ళీ ఇన్ స్టాల్' పాత సాఫ్ట్ వేర్ ని C: లో ఉన్న ఫోల్డర్ల తో సహా తీసేసి, కొత్తగా ఇన్ స్టాల్ చేస్తుంది.",
+    "These will be removed completely and installed fresh:": "ఇవి పూర్తిగా తీసేసి, కొత్తగా ఇన్ స్టాల్ అవుతాయి:",
+    "Their old folders on C: are deleted too. The new files are downloaded first.":
+        "C: లో ఉన్న వీటి పాత ఫోల్డర్లు కూడా తీసేస్తుంది. కొత్త ఫైళ్ళు ముందే డౌన్ లోడ్ అవుతాయి.",
+    "There is no file to install now, so nothing was removed.": "ఇప్పుడు ఇన్ స్టాల్ చేయడానికి ఫైల్ లేదు, కాబట్టి ఏదీ తీసేయలేదు.",
+    "The new file could not be downloaded, so nothing was removed. Check the internet and try again.":
+        "కొత్త ఫైల్ డౌన్ లోడ్ అవ్వలేదు, కాబట్టి ఏదీ తీసేయలేదు. ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.",
+    "The old one was removed, but the new one did not install. Restart the PC and press Install.":
+        "పాతది తీసేసింది, కానీ కొత్తది ఇన్ స్టాల్ అవ్వలేదు. PC రీస్టార్ట్ చేసి 'ఇన్ స్టాల్' నొక్కండి.",
+    "Device Tools: Reinstall removes GPS, Morpho, Mantra or PeriServices completely, with the old folders on C:, and installs it fresh.":
+        "డివైజ్ టూల్స్: 'మళ్ళీ ఇన్ స్టాల్' నొక్కితే GPS, Morpho, Mantra, PeriServices పాతవి C: లో ఉన్న ఫోల్డర్ల తో సహా పూర్తిగా తీసేసి, కొత్తగా ఇన్ స్టాల్ చేస్తుంది.",
     "BC Cloud — Advanced Repair": "BC Cloud — అడ్వాన్స్ డ్ రిపేర్",
     "BC Cloud — Clear Complete": "BC Cloud — క్లియర్ పూర్తయింది",
     # tools

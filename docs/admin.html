@@ -191,20 +191,19 @@ main section>.top{margin:0 -32px 24px;padding:18px 32px;min-height:78px;align-it
 .pill{border-radius:4px;padding:2px 8px;font-weight:500}.pill.wait{color:var(--orange)}.live{background:var(--green);box-shadow:none;width:8px;height:8px}
 details.am summary{border-color:#C5CEDA;border-radius:5px}.npw{border:1px solid #C5CEDA;border-radius:5px;background:#F7F9FC}
 /* notification form */
-.bcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.bc{--b:#5A6678;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 18px 12px;display:flex;flex-direction:column}
-.bc.tot{--b:#fff;background:var(--navy);border-color:var(--navy);color:#fff}
-.bc button{background:none;color:inherit;border:1px solid transparent;border-radius:8px;padding:0;text-align:left;font-weight:400;font-variant-numeric:tabular-nums}
-.bc button:hover{background:color-mix(in srgb,var(--b) 9%,transparent)}.bc button[aria-pressed=true]{border-color:var(--b);background:color-mix(in srgb,var(--b) 9%,transparent)}
-.bc .hd{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.chip{display:inline-block;min-width:58px;padding:5px 12px;border-radius:8px;background:var(--b);color:#fff;font-size:14px;font-weight:700;text-align:center}.tot .chip{background:none;padding-left:0;text-align:left;font-size:17px}
-.bc .all{padding:4px 9px;font-size:13.5px;color:var(--muted)}.bc .all b{font-size:16px;font-weight:600;color:var(--ink)}.tot .all,.tot .all b{color:#fff}
-.bc .ins{display:flex;align-items:baseline;gap:9px;margin:12px 0 10px -9px;padding:2px 9px;align-self:flex-start;font-size:14.5px}.bc .ins b{font-size:38px;line-height:1.1;font-weight:700;letter-spacing:-.02em}.bc .ins em{font-style:normal;color:var(--muted)}.tot .ins em{color:#C3D2E8}
-.sb{display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden;background:color-mix(in srgb,var(--b) 15%,#fff)}.sb i{background:var(--b)}.sb i+i{background:color-mix(in srgb,var(--b) 50%,#fff)}.tot .sb{background:#ffffff2e}.tot .sb i+i{background:#8FB2E6}
-.nm5{display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between;margin:10px -8px 0}.nm5 button{padding:6px 8px;font-size:12.5px;color:var(--muted);line-height:1.35}.nm5 b{display:block;font-size:18px;font-weight:600;color:var(--ink)}
-.nm5 .n-latest b,.nm5 .n-live b{color:#17693F}.nm5 .n-old b{color:#8A5200}.nm5 .n-blocked b{color:#B3261E}.nm5 .z b{color:#66758A;font-weight:500}.tot .nm5 button{color:#C3D2E8}.tot .nm5 b{color:#fff}.tot .nm5 .z b{color:#C3D2E8}
-.sk .bc>*{visibility:hidden}.sk .bc{background:#fff;border-color:var(--line);animation:sk 1.2s ease-in-out infinite alternate}@keyframes sk{to{background:#E9EEF5}}
-@media(max-width:1240px){.bcs{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:1000px) and (min-width:761px),(max-width:620px){.bcs{grid-template-columns:minmax(0,1fr)}}
+/* one slim line for each bank; the Total strip on top also names the numbers under it */
+.bcs{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;padding-bottom:6px}
+.bl{--b:#5A6678;display:grid;grid-template-columns:78px minmax(60px,1fr) 52px repeat(7,minmax(62px,88px));align-items:center;padding:3px 12px 3px 16px}
+.bl.tot{--b:#fff;background:var(--navy);color:#fff;padding-block:6px;margin-bottom:6px}
+.chip{justify-self:start;min-width:58px;padding:4px 10px;border-radius:7px;background:var(--b);color:#fff;font-size:13.5px;font-weight:700;text-align:center}.tot .chip{background:none;padding:0;text-align:left;font-size:16px}
+.sb{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;background:color-mix(in srgb,var(--b) 14%,#fff)}.sb i{background:var(--b)}.sb i+i{background:color-mix(in srgb,var(--b) 50%,#fff)}.tot .sb{background:#ffffff2e}.tot .sb i+i{background:#8FB2E6}
+.bl .q{padding-left:10px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}.tot .q{color:#C3D2E8}
+.bl button{background:none;color:var(--ink);border:1px solid transparent;border-radius:8px;padding:5px 2px;text-align:center;font-size:12.5px;font-weight:400;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bl button b{display:block;font-size:16px;font-weight:600}.tot button{color:#C3D2E8}.bl.tot button b{font-size:18px;color:#fff}
+.bl button:hover{background:color-mix(in srgb,var(--b) 10%,transparent)}.bl button[aria-pressed=true]{border-color:var(--b);background:color-mix(in srgb,var(--b) 10%,transparent)}
+.bl .n-latest,.bl .n-live{color:#17693F}.bl .n-old{color:#8A5200}.bl .n-blocked{color:#B3261E}.bl .z{color:#8592A4}.bl .z b{font-weight:400}.bl.tot button{color:#C3D2E8}.bl.tot .z b{color:#A9BCD8}
+.bcs.sk{height:286px;animation:sk 1.2s ease-in-out infinite alternate}@keyframes sk{to{background:#E9EEF5}}
+@media(max-width:960px){.bl{grid-template-columns:repeat(7,minmax(0,1fr));padding:8px 6px 2px}.bl .chip{grid-column:1/3;margin-left:6px}.bl .sb{grid-column:3/7}.bl .q{text-align:right;padding:0 6px 0 0}.bl button{font-size:11px}.bcs.sk{height:460px}}
 /* a CSP in a list: who it is in one place, so a row reads like a contact and not like a timetable */
 .who{display:flex;align-items:center;gap:12px;min-width:200px}.who .av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--b);background:color-mix(in srgb,var(--b) 13%,#fff)}
 .who b,.l2 b{display:block;font-weight:600;font-size:14.5px;line-height:1.35}.l2 b{font-weight:500;font-size:13.5px}.who span span,.l2 span{color:var(--muted);font-size:12.5px;line-height:1.35}
@@ -609,21 +608,19 @@ const bankOpts=more=>[...new Set(BANKS.concat(D.adminBank&&isMain()?'ADMIN':[],m
 [['ab','abh'],['eb','ebh']].forEach(([s,h])=>{$(h).textContent=ADMH;$(s).addEventListener('change',()=>{$(h).hidden=$(s).value!=='ADMIN'})});
 let BK=null;const inBank=a=>BK===null||bankOf(a)===BK;       // the bank chosen on the Dashboard; null = all
 function bankList(){const n={};D.agents.forEach(a=>{const b=bankGrp(a);n[b]=(n[b]||0)+1});const r=b=>b===''?99:b==='ADMIN'?98:(BANKS.indexOf(b)+1||50);return Object.keys(n).sort((x,y)=>r(x)-r(y)||(x<y?-1:1)).map(b=>[b,n[b]])}
-// one card for each bank and a Total. The phone app counts the same way: Total = Installed + Pending, Installed = Updated +
+// one line for each bank and a Total. The phone app counts the same way: Total = Installed + Pending, Installed = Updated +
 // Old version; blocked CSPs are also in the other columns
 const BKC={SBI:'#075CCB',BOB:'#CB420C',BOI:'#0170B2',PNB:'#A20E37',IDBI:'#007F6C'};      // the same bank colours as in BC Cloud
 const COLS=[['all',()=>true],['pc',a=>a.pc],['latest',a=>a.pc&&a.ver===GH.latest],['old',a=>a.pc&&a.ver!==GH.latest],['notpc',a=>!a.pc],['blocked',a=>/blocked/i.test(a.status)],['live',a=>isLive(a)]],IN=Object.fromEntries(COLS);
 function drawBanks(){const L=bankList(),nb=bankOpts();if($('ab')._h!==nb){const v=$('ab').value;$('ab')._h=nb;$('ab').innerHTML=nb;$('ab').value=v}
   if(BK!==null&&!BANKS.includes(BK)&&(BK==='ADMIN'||!L.some(x=>x[0]===BK)))BK=null;
-  const C=csps(),card=(k,t,A)=>{const n=A.length,N=Object.fromEntries(COLS.map(([g,f])=>[g,A.filter(f).length])),q=x=>n?x/n*100:0;
-    const num=(g,c,h)=>{const w=!GH.latest&&(g==='latest'||g==='old');return `<button type="button" class="${c}${N[g]||w?'':' z'}" data-b="${esc(k)}" data-n="${g}" aria-label="${esc(t+', '+GT[g]+': '+(w?'loading':N[g]))}" aria-pressed="${G===g&&(k==='*'?BK===null:BK===k)}">${h(w?'…':N[g])}</button>`};
-    return `<article class="bc${k==='*'?' tot':''}"${k==='*'?'':` style="--b:${BKC[k]||'#5A6678'}"`}><div class="hd"><span class="chip">${esc(t)}</span>${num('all','all',v=>`<b>${v}</b> CSPs`)}</div>
-    ${num('pc','ins',v=>`<b>${v}</b> installed <em>${Math.round(q(N.pc))}%</em>`)}
-    <div class="sb" title="${N.pc} of ${n} installed">${N.latest?`<i style="width:${q(N.latest)}%"></i>`:'<i style="width:0"></i>'}<i style="width:${q(N.old)}%"></i></div>
-    <div class="nm5">${[['latest','Updated'],['old','Old'],['notpc','Pending'],['blocked','Blocked'],['live','Online']].map(([g,l])=>num(g,'n-'+g,v=>`<b>${v}</b>${l}`)).join('')}</div></article>`};
+  const C=csps(),line=(k,t,A)=>{const n=A.length,N=Object.fromEntries(COLS.map(([g,f])=>[g,A.filter(f).length])),q=x=>n?x/n*100:0,tot=k==='*';
+    const num=([g,l])=>{const w=!GH.latest&&(g==='latest'||g==='old');return `<button type="button" class="n-${g}${N[g]||w?'':' z'}" data-b="${esc(k)}" data-n="${g}" title="${esc(GT[g])}" aria-label="${esc(t+', '+GT[g]+': '+(w?'loading':N[g]))}" aria-pressed="${G===g&&(tot?BK===null:BK===k)}"><b>${w?'…':N[g]}</b>${tot?l:''}</button>`};
+    return `<div class="bl${tot?' tot':''}"${tot?'':` style="--b:${BKC[k]||'#5A6678'}"`}><span class="chip">${esc(t)}</span><div class="sb" title="${N.pc} of ${n} installed"><i style="width:${q(N.latest)}%"></i><i style="width:${q(N.old)}%"></i></div><span class="q">${Math.round(q(N.pc))}%</span>
+    ${[['all','CSPs'],['pc','Installed'],['latest','Updated'],['old','Old'],['notpc','Pending'],['blocked','Blocked'],['live','Online']].map(num).join('')}</div>`};
   $('bks').classList.remove('sk');
-  $('bks').innerHTML=card('*','Total',C)+[...new Set(BANKS.concat(L.map(x=>x[0]).filter(b=>b!=='ADMIN')))].map(b=>card(b,bankName(b),C.filter(a=>bankOf(a)===b))).join('');
-  $('bkn').textContent=`Press a number to see those CSPs below. Installed: logged in on a PC. Updated: on the newest version${GH.latest?' '+dv(GH.latest):''}. Pending: not logged in on any PC yet. Admins are not counted.`;
+  $('bks').innerHTML=line('*','Total',C)+[...new Set(BANKS.concat(L.map(x=>x[0]).filter(b=>b!=='ADMIN')))].map(b=>line(b,bankName(b),C.filter(a=>bankOf(a)===b))).join('');
+  $('bkn').textContent=`Press a number to see those CSPs below. Installed: logged in on a PC. Updated: on the newest version${GH.latest?' '+dv(GH.latest):''}. Pending: not logged in on any PC yet. The bar and %: installed. Admins are not counted.`;
   const v=$('fb').value,h='<option value="*">All banks</option>'+L.map(([b,n])=>`<option value="${esc(b)}">${esc(bankName(b))} (${n})</option>`).join('');
   if($('fb')._h!==h){$('fb')._h=$('fb').innerHTML=h;$('fb').value=[...$('fb').options].some(o=>o.value===v)?v:'*'}}   // left alone while it is open
 $('bks').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;BK=b.dataset.b==='*'?null:b.dataset.b;G=b.dataset.n;$('gq').value='';NG=PG;drawBanks();drawGroup();if($('grp').getBoundingClientRect().top>innerHeight-160)$('grp').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});

@@ -1,0 +1,46 @@
+name: Mantra Iris MIS100V2 package (SBI)
+# Builds the package from Mantra's own signed installers (unchanged) and tests it on Windows.
+# publish = yes: only when every check passes, the zip becomes a release file. The software list is not touched.
+on:
+  workflow_dispatch:
+    inputs:
+      publish: {description: "yes = publish the tested zip", default: "no"}
+  push:
+    branches: ["plq22/mantra-iris"]
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python -m pip install certifi
+      - shell: pwsh
+        run: |
+          curl.exe -sfL --retry 3 -o i.rar "https://nict.ind.in/downloads/bob/27062025/iris%20new.rar"
+          7z x -y -ox i.rar | Out-Null
+          mkdir pk, out | Out-Null
+          $want = @{ 'MIS100V2_Driver_2.2.0.0.exe' = 'e3610fcac97329185e41d978780ab09c68a0537630503800a1f6262ccb06d68e'
+                     'MantraRDServiceIris_1.2.2.exe' = 'dfa0f0057fb981a39ae62ca7b0493deebe9a0c8c4a0a6a5a7668a33b758b39ae' }
+          foreach ($n in $want.Keys) {
+            $e = (Get-ChildItem x -Recurse -Filter $n | select -First 1).FullName
+            if ((Get-FileHash $e).Hash -ne $want[$n]) { throw "$n changed" }
+            $g = Get-AuthenticodeSignature $e; "RESULT ${n}: $($g.Status) $($g.SignerCertificate.Subject)"
+            if ($g.Status -ne 'Valid' -or $g.SignerCertificate.Subject -notmatch 'MANTRA SOFTECH') { throw 'signature' }
+            Copy-Item $e pk\
+          }
+          Copy-Item packages\mantra-iris\install.ps1 pk\
+          Compress-Archive pk\* out\Mantra-Iris-MIS100V2-1.2.2.zip
+          "RESULT sha256 $((Get-FileHash out\Mantra-Iris-MIS100V2-1.2.2.zip).Hash.ToLower())"
+      - run: python -X utf8 ci/test_mantra_iris.py out/Mantra-Iris-MIS100V2-1.2.2.zip
+      - if: inputs.publish == 'yes'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sbi-mantra-iris-1.2.2
+          name: Mantra Iris MIS100V2 driver 2.2.0.0 and RD Service 1.2.2 (SBI)
+          make_latest: "false"
+          files: out/Mantra-Iris-MIS100V2-1.2.2.zip
+          body: Mantra's own signed installers, unchanged, with BC Cloud's silent install script.

@@ -559,13 +559,15 @@ let SB='';const pkB=p=>p.banks&&p.banks.length?p.banks:['common'],pkAll=p=>pkB(p
 const pkT=p=>pkAll(p)?'All banks':pkB(p).map(b=>b.toUpperCase()).join(', '),pkTag=p=>pkAll(p)?'<span class="tg" style="--b:#5A6678">All banks</span>':pkB(p).map(b=>`<span class="tg" style="--b:${BKC[b.toUpperCase()]||'#5A6678'}">${esc(b.toUpperCase())}</span>`).join('');
 // by_bank: one software kept separately for each bank (its own version and file), so one row for each bank here
 const softRows=()=>(SM&&SM.packages||[]).flatMap(p=>p.by_bank?Object.keys(p.by_bank).map(b=>({...p,...p.by_bank[b],banks:[b],own:b,key:p.id+'|'+b})):[{...p,key:p.id}]);
+// the same software for all banks at once: offered for the upload only, under "All"
+const softAll=()=>(SM&&SM.packages||[]).filter(p=>p.by_bank).map(p=>({...p,banks:['common'],key:p.id,version:[...new Set(Object.values(p.by_bank).map(x=>x.version))].join(' / ')})),softPick=()=>softRows().concat(softAll()).find(p=>p.key===$('spk').value);
 function drawSoft(){if(!SM)return;const A=softRows(),keep=$('spk').value,P=A.filter(p=>pkIn(p,SB));if(SB)P.sort((x,y)=>(pkB(x).length>1||pkAll(x))-(pkB(y).length>1||pkAll(y)));
   $('sbk').innerHTML=[''].concat(BANKS.map(b=>b.toLowerCase())).map(b=>`<button type="button" data-k="${b}" aria-pressed="${b===SB}">${b?b.toUpperCase():'All'}<small>${A.filter(p=>pkIn(p,b)).length}</small></button>`).join('');
-  $('spk').innerHTML=P.map(p=>`<option value="${esc(p.key)}">${esc(p.name)} · ${esc(pkT(p))} (now ${esc(p.version||'-')})</option>`).join('')+'<option value="new">New software</option>';
+  $('spk').innerHTML=P.concat(SB?[]:softAll()).map(p=>`<option value="${esc(p.key)}">${esc(p.name)} · ${esc(pkT(p))} (now ${esc(p.version||'-')})</option>`).join('')+'<option value="new">New software</option>';
   if([...$('spk').options].some(o=>o.value===keep))$('spk').value=keep;pkNote();
   $('slist').className='';$('slist').innerHTML='<div class="scroll ppl" style="min-height:0;max-height:none"><table><thead><tr><th>Software</th><th>Bank</th><th>Version</th><th>Type</th><th>Who gets it</th></tr></thead><tbody>'+P.map(p=>`<tr><td><b style="font-weight:600;white-space:normal">${esc(p.name)}</b></td><td>${pkTag(p)}</td><td>${esc(p.version||'-')}</td><td class="muted">${esc(p.installer_type||'')}</td><td>${p.testers&&p.testers.length?'Test: '+esc(p.testers.join(', ')):p.url?(pkAll(p)?'Every CSP':'Every '+esc(pkT(p))+' CSP'):'<span class="muted">Coming soon</span>'}</td></tr>`).join('')+'</tbody></table></div>'}
 // one entry for more than one bank: a new version reaches all of them
-function pkNote(){const p=softRows().find(x=>x.key===$('spk').value),more=p&&(pkAll(p)||pkB(p).length>1);$('spn').hidden=!more;if(more)$('spn').textContent=`Shared: a new version goes to ${pkAll(p)?'CSPs of all banks':pkT(p)+' CSPs'}, not to one bank only.`}
+function pkNote(){const p=softPick(),more=p&&(pkAll(p)||pkB(p).length>1);$('spn').hidden=!more&&!(p&&p.own);if(p&&p.own)$('spn').textContent=`Only ${pkT(p)} CSPs. It reaches PCs that have BC Cloud 1.0.23 or newer.`;if(more)$('spn').textContent=`Shared: a new version goes to ${pkAll(p)?'CSPs of all banks':pkT(p)+' CSPs'}, not to one bank only.`}
 $('sbk').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){SB=b.dataset.k;drawSoft()}});$('spk').addEventListener('change',pkNote);
 // Software PIN: kept in this page's memory only (never saved); the server checks it on every upload and publish.
 let SPIN='';
@@ -592,7 +594,7 @@ async function putDrive(url,file){const CH=16*1024*1024;let off=0,res=null;$('sb
       catch(e){if(tr>=4)throw e;sprog('Network problem, trying again…');await new Promise(z=>setTimeout(z,3000*(tr+1)))}}
     off=end;$('sbarv').style.width=(100*off/file.size).toFixed(1)+'%';sprog(`Uploading ${(off/1048576).toFixed(0)} of ${(file.size/1048576).toFixed(0)} MB…`)}
   return res}
-$('sup').onclick=async()=>{const f=$('sfi').files[0],cur=softRows().find(p=>p.key===$('spk').value),pkg=cur?cur.id:'new';if(!f)return toast('Choose the installer file');
+$('sup').onclick=async()=>{const f=$('sfi').files[0],cur=softPick(),pkg=cur?cur.id:'new';if(!f)return toast('Choose the installer file');
   if(!await ask('Upload this file?',`${f.name} (${(f.size/1048576).toFixed(0)} MB) for ${cur?cur.name+(cur.own?' of '+pkT(cur)+' only':''):'a new software'}. Nothing reaches agents until you check it and press Publish.`,'Upload'))return;
   $('sup').disabled=true;$('sres').innerHTML='';
   SU=cur&&cur.own?cur:null;try{const st=await call('adminUploadStart',{pin:SPIN,file:{name:f.name,size:f.size}});const d=await putDrive(st.url,f);

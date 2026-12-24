@@ -628,7 +628,8 @@
     ],
     "mode": "block",
     "off_for": [],
-    "restart_l1": true
+    "restart_l1": true,
+    "need_services": false
   },
   "about": {
     "updates": 75

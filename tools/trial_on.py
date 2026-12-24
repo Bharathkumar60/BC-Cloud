@@ -1,6 +1,6 @@
 """Give one bank's PeriServices to named CSPs only:  python3 tools/trial_on.py bob 1A1234 [more User IDs]
 Everyone else keeps seeing "Coming soon". For every CSP of the bank (only after RD says so):  python3 tools/trial_on.py bob --all
- Changes config/manifest-v2.json; commit and push main to make it live."""
+Changes config/manifest-v2.json; commit and push main to make it live."""
 import json
 import re
 import sys

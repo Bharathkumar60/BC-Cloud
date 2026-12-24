@@ -1,7 +1,7 @@
 {
   "auth_url": "https://script.google.com/macros/s/AKfycbzCqm7b4DespFyx2fR4CB2ppBpEJGRIyKPLjZ4d5-CuK2JMMC635xz0Mb6jk84hotMH/exec",
   "schema_version": 2,
-  "updated": "2026-12-21",
+  "updated": "2026-12-24",
   "app": {
     "version": "25.9.27",
     "url": "https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/app-download/BC.Cloud-25.9.27.exe",
@@ -164,7 +164,7 @@
       "required": false,
       "version": "1.0.60",
       "own_versions": "^1\\.0\\.",
-      "url": "",
+      "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/bank-periservices-trial-2/BOB-PeriServices-1.0.60.msi",
       "installer_type": "msi",
       "silent_args": "/qn /norestart",
       "match": [
@@ -183,7 +183,8 @@
         "C:\\TCSKioskPinpad"
       ],
       "strip_selfreg": true,
-      "notes": "DRAFT, not tested on a PC. TCS PeriServiceSetup 1.0.60 for Bank of Baroda, from https://nict.ind.in/bob.html (zip sha256 3b6a116b61abe9da5755066e1464924a5ba5e0d8c25e042b990f02e9882f2b82; no signature). Same name, service and folder as SBI's 1.1.x, so a PC can hold only one of the two."
+      "notes": "BOB PeriServices 1.0.60. The old version is removed automatically. Restart the PC after installing.",
+      "sha256": "e7291a47858e4bf1996e4eef9cf86f4a1c58d711fc9eca7043ac7779d5e5998c"
     },
     {
       "id": "boi-periservices",
@@ -195,7 +196,7 @@
       "required": false,
       "version": "1.0.36",
       "own_versions": "^1\\.0\\.[0-3]?\\d$",
-      "url": "",
+      "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/bank-periservices-trial-2/BOI-PeriServices-1.0.36.msi",
       "installer_type": "msi",
       "silent_args": "/qn /norestart",
       "match": [
@@ -214,7 +215,8 @@
         "C:\\TCSKioskPinpad"
       ],
       "strip_selfreg": true,
-      "notes": "DRAFT, not tested on a PC. TCS PeriServiceSetup_BOI 1.0.36 (May 2023) for Bank of India, from https://nict.ind.in/boi.html (zip sha256 8adf6505496b9878f252d61ccbc8cf56a6bf49317e95c987ab52aadf01b1e45e; no signature). Same name, service and folder as SBI's and BOB's. own_versions must follow when BOI goes past 1.0.39."
+      "notes": "BOI PeriServices 1.0.36. The old version is removed automatically. Restart the PC after installing.",
+      "sha256": "aea72a9651ceac4d0ec1cb22d17d9b307dd2a4f94e3024aaa513cd4fa6386555"
     },
     {
       "id": "pnb-iwinnac",

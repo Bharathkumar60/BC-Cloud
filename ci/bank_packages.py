@@ -19,7 +19,7 @@ def sh(cmd):
 
 def pkg(pid, file=None):
     d = dict(next(p for p in data["packages"] if p["id"] == pid))
-    if file:
+    if file and not d["url"]:                    # on in the list: test the very file the CSPs get
         d["url"] = f"http://127.0.0.1:8099/{file}"
         d["sha256"] = hashlib.sha256((work / file).read_bytes()).hexdigest()
     return up.Package.from_dict(d)

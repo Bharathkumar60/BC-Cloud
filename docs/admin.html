@@ -204,6 +204,15 @@ details.am summary{border-color:#C5CEDA;border-radius:5px}.npw{border:1px solid 
 .bl .n-latest,.bl .n-live{color:#17693F}.bl .n-old{color:#8A5200}.bl .n-blocked{color:#B3261E}.bl .z{color:#8592A4}.bl .z b{font-weight:400}.bl.tot button{color:#C3D2E8}.bl.tot .z b{color:#A9BCD8}
 .bcs.sk{height:286px;animation:sk 1.2s ease-in-out infinite alternate}@keyframes sk{to{background:#E9EEF5}}
 @media(max-width:960px){.bl{grid-template-columns:repeat(7,minmax(0,1fr));padding:8px 6px 2px}.bl .chip{grid-column:1/3;margin-left:6px}.bl .sb{grid-column:3/7}.bl .q{text-align:right;padding:0 6px 0 0}.bl button{font-size:11px}.bcs.sk{height:460px}}
+/* two graphs under the bank lines: one colour each, the number is written at every bar, a press lists those CSPs */
+.gr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:22px}.gr[hidden]{display:none}.gr .card[hidden]{display:none!important}.gr .card{margin:0;border-radius:14px;padding:16px 18px;display:flex;flex-direction:column}.gr h2{font-size:15px}.gr .muted{margin:0;font-size:12.5px}
+.gr button{background:none;color:var(--ink);padding:0;border-radius:8px;font-size:12.5px;font-weight:400;font-variant-numeric:tabular-nums}.gr button:hover{background:#EEF3FA}.gr button[aria-pressed=true]{background:#E3ECF8;box-shadow:inset 0 0 0 1px var(--blue)}
+.gr b{font-size:14.5px;font-weight:600}.gr i{display:block;background:var(--blue)}
+.cols{display:flex;justify-content:space-around;gap:2px;height:148px;margin:10px 0 8px;position:relative}.cols::after{content:"";position:absolute;left:0;right:0;bottom:24px;height:1px;background:#C5CEDA}
+.cols button{flex:0 1 76px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}.cols i{width:min(40px,70%);border-radius:4px 4px 0 0}.cols span{height:24px;line-height:26px;color:var(--muted);white-space:nowrap}
+.rows{display:grid;gap:4px;margin:12px 0 8px}.rows button{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:10px;padding:6px 8px 6px 6px;margin-left:-6px;text-align:left}.rows span{color:var(--muted)}.rows em{display:flex;align-items:center;gap:8px;font-style:normal}.rows i{height:14px;min-width:1px;border-radius:0 4px 4px 0}
+@media(max-width:960px){.gr{grid-template-columns:minmax(0,1fr)}}
+.bseg{margin-bottom:14px;flex-wrap:wrap}.bseg small{margin-left:6px;opacity:.75;font-size:12px}.tg{display:inline-block;margin-right:8px;font-size:12.5px;font-weight:600;color:var(--b)}
 /* a CSP in a list: who it is in one place, so a row reads like a contact and not like a timetable */
 .who{display:flex;align-items:center;gap:12px;min-width:200px}.who .av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--b);background:color-mix(in srgb,var(--b) 13%,#fff)}
 .who b,.l2 b{display:block;font-weight:600;font-size:14.5px;line-height:1.35}.l2 b{font-weight:500;font-size:13.5px}.who span span,.l2 span{color:var(--muted);font-size:12.5px;line-height:1.35}
@@ -272,6 +281,10 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
       <div class="top"><div><h1>Dashboard</h1><div class="muted" id="today"></div></div><button class="ghost" id="refresh">Refresh</button></div>
       <div class="bcs sk" id="bks" aria-label="Bank wise"></div>
       <p class="muted" id="bkn" style="margin:12px 0 22px;font-size:13px"></p>
+      <div class="gr" id="gr" hidden>
+        <div class="card"><h2>New installs by day</h2><p class="muted" id="ginh"></p><div class="cols" id="gin"></div></div>
+        <div class="card"><h2>When installed PCs were last online</h2><p class="muted" id="gseh"></p><div class="rows" id="gse"></div></div>
+      </div>
       <div class="card" id="grp" style="margin-bottom:22px">
         <div class="top" style="margin:0 0 12px"><div><h2 id="gt">Agents</h2><div class="muted" id="gc"></div></div>
           <input id="gq" name="search-gq" autocomplete="off" placeholder="Search name, User ID, mobile or PC" style="max-width:320px"></div>
@@ -386,11 +399,12 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
         <p class="muted" id="slerr" style="color:#B3261E"></p>
       </div>
       <div id="sbody" hidden>
+      <div class="seg bseg" id="sbk" role="group" aria-label="Bank"></div>
       <div class="card" style="max-width:820px">
         <h2>Upload installer</h2>
         <p class="muted" id="supst"></p>
         <div class="grid2">
-          <div class="field"><label for="spk">Software</label><select id="spk"></select></div>
+          <div class="field"><label for="spk">Software</label><select id="spk"></select><p class="muted" id="spn" style="margin:6px 0 0;color:#8A5A00" hidden></p></div>
           <div class="field"><label for="sfi">Installer file <span class="muted">(.exe, .msi or .zip)</span></label><input id="sfi" type="file" accept=".exe,.msi,.zip"></div>
         </div>
         <button id="sup">Upload and check</button>
@@ -539,8 +553,20 @@ const GT={all:'All CSPs',pc:'Installed: logged in on a PC',notpc:'Pending: not l
 // ---------------------------------------------------------------- software upload (admin page -> Google Drive -> GitHub)
 const TESTERS='1A6813';let SM=null;
 function loadSoft(){fetch('https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/main/config/manifest-v2.json?'+Date.now()).then(r=>r.json()).then(m=>{SM=m;
-  const P=m.packages||[];$('spk').innerHTML=P.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (now ${esc(p.version||'-')})</option>`).join('')+'<option value="new">New software</option>';
-  $('slist').innerHTML='<table><tr><th>Software</th><th>Version</th><th>Type</th><th>Agents</th></tr>'+P.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.version||'-')}</td><td>${esc(p.installer_type||'')}</td><td>${p.testers&&p.testers.length?'Test: '+esc(p.testers.join(', ')):(p.url?'Everyone':'Coming soon')}</td></tr>`).join('')+'</table>'}).catch(()=>{$('slist').textContent='Could not load the list.'})}
+  drawSoft()}).catch(()=>{$('slist').textContent='Could not load the list.'})}
+// by bank: what that bank's CSPs get, its own software first, then what it shares with other banks
+let SB='';const pkB=p=>p.banks&&p.banks.length?p.banks:['common'],pkAll=p=>pkB(p).includes('common'),pkIn=(p,b)=>!b||pkAll(p)||pkB(p).includes(b);
+const pkT=p=>pkAll(p)?'All banks':pkB(p).map(b=>b.toUpperCase()).join(', '),pkTag=p=>pkAll(p)?'<span class="tg" style="--b:#5A6678">All banks</span>':pkB(p).map(b=>`<span class="tg" style="--b:${BKC[b.toUpperCase()]||'#5A6678'}">${esc(b.toUpperCase())}</span>`).join('');
+// by_bank: one software kept separately for each bank (its own version and file), so one row for each bank here
+const softRows=()=>(SM&&SM.packages||[]).flatMap(p=>p.by_bank?Object.keys(p.by_bank).map(b=>({...p,...p.by_bank[b],banks:[b],own:b,key:p.id+'|'+b})):[{...p,key:p.id}]);
+function drawSoft(){if(!SM)return;const A=softRows(),keep=$('spk').value,P=A.filter(p=>pkIn(p,SB));if(SB)P.sort((x,y)=>(pkB(x).length>1||pkAll(x))-(pkB(y).length>1||pkAll(y)));
+  $('sbk').innerHTML=[''].concat(BANKS.map(b=>b.toLowerCase())).map(b=>`<button type="button" data-k="${b}" aria-pressed="${b===SB}">${b?b.toUpperCase():'All'}<small>${A.filter(p=>pkIn(p,b)).length}</small></button>`).join('');
+  $('spk').innerHTML=P.map(p=>`<option value="${esc(p.key)}">${esc(p.name)} · ${esc(pkT(p))} (now ${esc(p.version||'-')})</option>`).join('')+'<option value="new">New software</option>';
+  if([...$('spk').options].some(o=>o.value===keep))$('spk').value=keep;pkNote();
+  $('slist').className='';$('slist').innerHTML='<div class="scroll ppl" style="min-height:0;max-height:none"><table><thead><tr><th>Software</th><th>Bank</th><th>Version</th><th>Type</th><th>Who gets it</th></tr></thead><tbody>'+P.map(p=>`<tr><td><b style="font-weight:600;white-space:normal">${esc(p.name)}</b></td><td>${pkTag(p)}</td><td>${esc(p.version||'-')}</td><td class="muted">${esc(p.installer_type||'')}</td><td>${p.testers&&p.testers.length?'Test: '+esc(p.testers.join(', ')):p.url?(pkAll(p)?'Every CSP':'Every '+esc(pkT(p))+' CSP'):'<span class="muted">Coming soon</span>'}</td></tr>`).join('')+'</tbody></table></div>'}
+// one entry for more than one bank: a new version reaches all of them
+function pkNote(){const p=softRows().find(x=>x.key===$('spk').value),more=p&&(pkAll(p)||pkB(p).length>1);$('spn').hidden=!more;if(more)$('spn').textContent=`Shared: a new version goes to ${pkAll(p)?'CSPs of all banks':pkT(p)+' CSPs'}, not to one bank only.`}
+$('sbk').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){SB=b.dataset.k;drawSoft()}});$('spk').addEventListener('change',pkNote);
 // Software PIN: kept in this page's memory only (never saved); the server checks it on every upload and publish.
 let SPIN='';
 function softLock(msg){SPIN='';$('sbody').hidden=true;$('slock').hidden=false;const first=!(D&&D.softPinSet);
@@ -566,11 +592,10 @@ async function putDrive(url,file){const CH=16*1024*1024;let off=0,res=null;$('sb
       catch(e){if(tr>=4)throw e;sprog('Network problem, trying again…');await new Promise(z=>setTimeout(z,3000*(tr+1)))}}
     off=end;$('sbarv').style.width=(100*off/file.size).toFixed(1)+'%';sprog(`Uploading ${(off/1048576).toFixed(0)} of ${(file.size/1048576).toFixed(0)} MB…`)}
   return res}
-$('sup').onclick=async()=>{const f=$('sfi').files[0],pkg=$('spk').value;if(!f)return toast('Choose the installer file');
-  const cur=(SM.packages||[]).find(p=>p.id===pkg);
-  if(!await ask('Upload this file?',`${f.name} (${(f.size/1048576).toFixed(0)} MB) for ${cur?cur.name:'a new software'}. Nothing reaches agents until you check it and press Publish.`,'Upload'))return;
+$('sup').onclick=async()=>{const f=$('sfi').files[0],cur=softRows().find(p=>p.key===$('spk').value),pkg=cur?cur.id:'new';if(!f)return toast('Choose the installer file');
+  if(!await ask('Upload this file?',`${f.name} (${(f.size/1048576).toFixed(0)} MB) for ${cur?cur.name+(cur.own?' of '+pkT(cur)+' only':''):'a new software'}. Nothing reaches agents until you check it and press Publish.`,'Upload'))return;
   $('sup').disabled=true;$('sres').innerHTML='';
-  try{const st=await call('adminUploadStart',{pin:SPIN,file:{name:f.name,size:f.size}});const d=await putDrive(st.url,f);
+  SU=cur&&cur.own?cur:null;try{const st=await call('adminUploadStart',{pin:SPIN,file:{name:f.name,size:f.size}});const d=await putDrive(st.url,f);
     sprog('Uploaded. GitHub checks the file in 5–15 minutes. You can leave this page open…');const c=await call('adminUploadCheck',{pin:SPIN,upload:{fileId:d.id,pkg}});pollSoft(c.job,0)}
   catch(e){sprog('Upload failed: '+e.message);$('sup').disabled=false;if(/PIN/.test(e.message))softLock(e.message)}};
 function pollSoft(job,n){call('adminUploadStatus',{job}).then(d=>{
@@ -578,25 +603,27 @@ function pollSoft(job,n){call('adminUploadStatus',{job}).then(d=>{
   $('sup').disabled=false;if(d.status==='failed'){sprog('');$('sres').innerHTML=`<p style="color:#B3261E"><b>The check failed.</b> Is the file a real installer? <a href="${esc(d.log)}" target="_blank">Details</a></p>`;return}
   if(d.status==='published'){sprog('');$('sres').innerHTML='<p><b style="color:#1B7A4B">✓ Published.</b> Agent PCs get it at their next check.</p>';loadSoft();return}
   sprog('');drawCheck(d)}).catch(()=>setTimeout(()=>pollSoft(job,n+1),15000))}
-function drawCheck(d){const isNew=!d.current,mb=(d.size/1048576).toFixed(1);
+let SU=null;       // the bank's own row this upload is for; null = the whole entry, as before
+function drawCheck(d){const isNew=!d.current,own=!isNew&&SU&&SU.id===(d.pkg||SU.id)?SU:null,nowV=isNew?'':own?own.version:d.current.version,mb=(d.size/1048576).toFixed(1);
   const silent=d.silent_known?`<b style="color:#1B7A4B">✓ Silent install: ${esc(d.type.toUpperCase())} (${esc(d.silent_args)})</b>`:`<b style="color:#B3261E">✗ Installer type not recognised: it may show windows on agents' PCs.</b>`;
   $('sres').innerHTML=`<div class="card" style="background:#F6FAFF;margin-top:14px"><h2>Check before publishing</h2>
   <table><tr><td>File</td><td><b>${esc(d.file)}</b> · ${mb} MB</td></tr><tr><td>Name inside the file</td><td>${esc(d.name||'(not found)')}</td></tr>
-  ${isNew?'':`<tr><td>Software</td><td>${esc(d.current.name)} — now version <b>${esc(d.current.version||'-')}</b></td></tr>`}
+  ${isNew?'':`<tr><td>Software</td><td>${esc(d.current.name)}${own?' for <b>'+esc(pkT(own))+'</b> only':''}, now version <b>${esc(nowV||'-')}</b></td></tr>`}
   <tr><td>Install</td><td>${isNew?silent:`<b style="color:#1B7A4B">✓ Same silent settings as before (${esc(d.current.silent_args||d.current.type)})</b>`}</td></tr></table>
   ${d.warning?`<p style="color:#B3261E"><b>⚠ ${esc(d.warning)}</b></p>`:''}
   <div class="grid2" style="margin-top:12px"><div class="field"><label for="sv">Version (as Windows "Apps" list shows it after install)</label><input id="sv" value="${esc(d.version||'')}"></div>
   ${isNew?`<div class="field"><label for="sn">Name agents see</label><input id="sn" value="${esc(d.name||'')}"></div>
   <div class="field"><label for="sb">Bank</label><select id="sb"><option value="sbi">SBI</option><option value="common">All banks</option><option value="bob">BOB</option><option value="boi">BOI</option><option value="pnb">PNB</option><option value="idbi">IDBI</option></select></div>
   <div class="field"><label for="st">Test first on these User IDs</label><input id="st" value="${TESTERS}"></div>`:''}</div>
-  <p class="muted">${isNew?'A new software goes only to the test User IDs first. When it installs well there, ask Claude to turn it on for everyone.':'After Publish, every agent PC with this software updates it silently at its next check (within about 10 minutes when BC Cloud is open).'}</p>
+  <p class="muted">${isNew?'A new software goes only to the test User IDs first. When it installs well there, ask Claude to turn it on for everyone.':'After Publish, every '+(own?pkT(own)+' ':'')+'agent PC with this software updates it silently at its next check (within about 10 minutes when BC Cloud is open).'}</p>
   <button id="spub" class="green">Publish</button></div>`;
+  if(isNew&&SB)$('sb').value=SB;
   $('spub').onclick=async()=>{const v=$('sv').value.trim();if(!v)return toast('Type the version');
     if(isNew&&!$('sn').value.trim())return toast('Type the name');
-    if(!isNew&&v===d.current.version)return toast('This version is already in the list');
-    const who=isNew?'the test User IDs ('+$('st').value+')':'every agent PC that has '+d.current.name;
+    if(!isNew&&v===nowV)return toast('This version is already in the list');
+    const who=isNew?'the test User IDs ('+$('st').value+')':'every '+(own?pkT(own)+' ':'')+'agent PC that has '+d.current.name+(own?'. The other banks do not change':'');
     if(!await ask('Publish now?',`${isNew?$('sn').value:d.current.name} version ${v} goes to ${who}.`,'Publish'))return;
-    $('spub').disabled=true;call('adminUploadPublish',{pin:SPIN,upload:{job:d.job,version:v,name:isNew?$('sn').value:'',bank:isNew?$('sb').value:'',testers:isNew?$('st').value:''}})
+    $('spub').disabled=true;call('adminUploadPublish',{pin:SPIN,upload:{job:d.job,version:v,name:isNew?$('sn').value:'',bank:isNew?$('sb').value:own?own.own:'',testers:isNew?$('st').value:''}})
       .then(()=>{$('sres').innerHTML='';pollSoft(d.job,0)}).catch(e=>{$('spub').disabled=false;if(/PIN/.test(e.message))softLock(e.message)})}}
 function loadLatest(){fetch('https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/main/config/manifest-v2.json?'+Date.now()).then(r=>r.json()).then(m=>{const v=(m.app||{}).version||'';if(v&&(v!==GH.latest)){GH.latest=v;GH.display=(m.app||{}).display||'';if(READY)drawAll()}}).catch(()=>{})}
 // bank wise: the short name comes from the server (mainBank_ in Code.gs). A blank bank is its own group, never SBI
@@ -623,7 +650,23 @@ function drawBanks(){const L=bankList(),nb=bankOpts();if($('ab')._h!==nb){const 
   $('bkn').textContent=`Press a number to see those CSPs below. Installed: logged in on a PC. Updated: on the newest version${GH.latest?' '+dv(GH.latest):''}. Pending: not logged in on any PC yet. The bar and %: installed. Admins are not counted.`;
   const v=$('fb').value,h='<option value="*">All banks</option>'+L.map(([b,n])=>`<option value="${esc(b)}">${esc(bankName(b))} (${n})</option>`).join('');
   if($('fb')._h!==h){$('fb')._h=$('fb').innerHTML=h;$('fb').value=[...$('fb').options].some(o=>o.value===v)?v:'*'}}   // left alone while it is open
-$('bks').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;BK=b.dataset.b==='*'?null:b.dataset.b;G=b.dataset.n;$('gq').value='';NG=PG;drawBanks();drawGroup();if($('grp').getBoundingClientRect().top>innerHeight-160)$('grp').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+$('bks').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)pick(b.dataset.b==='*'?null:b.dataset.b,b.dataset.n)});
+function pick(bank,g){BK=bank;G=g;$('gq').value='';NG=PG;drawBanks();drawGraphs();drawGroup();if($('grp').getBoundingClientRect().top>innerHeight-160)$('grp').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+// graphs, only from real dates: First Login (kept since 22 Dec 2026) and the last time BC Cloud was on. Both count installed CSPs
+const DAY0='2026-12-22',ago=t=>Math.round((Date.parse(istDay(Date.now()))-Date.parse(istDay(t)))/864e5),dayT=d=>`${+d.slice(8)} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.slice(5,7)-1]}`;
+const SEEN=[['Today',n=>n<1],['Yesterday',n=>n===1],['2 to 6 days ago',n=>n>1&&n<7],['7 days or more',n=>n>6]];
+const grpF=g=>IN[g]||(g.startsWith('in:')?a=>a.pc&&firstAt(a)&&istDay(firstAt(a))===g.slice(3):a=>a.pc&&(seenAt(a)?SEEN[g.slice(3)]?.[1](ago(seenAt(a))):g==='se:x'));
+const grpT=g=>GT[g]||(g.startsWith('in:')?'Installed on '+dayT(g.slice(3)):g==='se:x'?'Last online: not known':'Last online: '+SEEN[g.slice(3)][0].toLowerCase());
+function drawGraphs(){const A=csps().filter(IN.pc);$('gr').hidden=!A.length;if(!A.length)return;
+  const now=Date.now(),days=[...Array(14).keys()].map(i=>istDay(now-(13-i)*864e5)).filter(d=>d>=DAY0),n=days.map(d=>A.filter(grpF('in:'+d)).length),mx=Math.max(1,...n),known=A.filter(firstAt).length;
+  const at=(g,l)=>`type="button" data-g="${g}" aria-pressed="${G===g}" title="Press to see these CSPs" aria-label="${esc(l)}"`;
+  $('gin').parentElement.hidden=!known;
+  $('ginh').textContent=known<A.length?`${A.length-known} more installed PCs have no first-login date, so they are not in this graph.`:'First login of each CSP on a PC.';
+  $('gin').innerHTML=days.map((d,i)=>`<button ${at('in:'+d,`${dayT(d)}: ${n[i]} new installs`)}><b>${n[i]}</b><i style="height:${Math.round(n[i]/mx*98)}px"></i><span>${i===days.length-1?'Today':dayT(d)}</span></button>`).join('');
+  const L=SEEN.map(([t],i)=>[t,'se:'+i]).concat([['Not known','se:x']]).map(([t,g])=>[t,g,A.filter(grpF(g)).length]).filter(x=>x[1]!=='se:x'||x[2]),m2=Math.max(1,...L.map(x=>x[2]));
+  $('gseh').textContent=`${A.length} installed PCs.`;
+  $('gse').innerHTML=L.map(([t,g,v])=>`<button ${at(g,`${t}: ${v} PCs`)}><span>${t}</span><em><i style="width:calc((100% - 44px)*${(v/m2).toFixed(3)})"></i><b>${v}</b></em></button>`).join('')}
+$('gr').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)pick(null,b.dataset.g)});
 const AH='<tr><th>CSP</th><th>Bank</th><th>Status</th><th>PC</th><th>Last seen</th></tr>';
 // long lists: the first 60 rows, the rest on request, so typing in a search box stays quick
 const PG=60;let NG=PG,NA=PG;const moreBtn=(n,all)=>all>n?`<p class="more"><button class="ghost sm">Show all ${all}</button></p>`:'';
@@ -633,7 +676,7 @@ function cspCells(a,extra){const bl=/blocked/i.test(a.status);return `<td><div c
     <td><span class="bt" style="--b:${bkCol(a)}">${bankCell(a)}</span></td><td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span>${extra||''}</td>
     <td>${a.pc?`<div class="l2"><b>${esc(a.pc)}</b><span>${a.ver?esc(dv(a.ver)):''}</span></div>`:'<span class="muted">-</span>'}</td><td>${seenCell(a)}</td>`}
 function drawGroup(){const q=$('gq').value.trim().toLowerCase();
-  $('gt').textContent=GT[G]+(BK===null?'':' · '+bankName(BK));
+  $('gt').textContent=grpT(G)+(BK===null?'':' · '+bankName(BK));
   if(G==='place'){const M={};csps().filter(a=>a.pc&&inBank(a)).forEach(a=>{const k=a.place||'(no place in the agent list)';(M[k]=M[k]||[]).push(a)});
     let K=Object.keys(M).sort((x,y)=>M[y].length-M[x].length);if(q)K=K.filter(k=>k.toLowerCase().includes(q)||M[k].some(a=>(a.id+' '+a.name).toLowerCase().includes(q)));
     $('gth').innerHTML='<tr><th>Place</th><th>Agents on a PC</th><th>Who</th></tr>';
@@ -646,7 +689,7 @@ function drawGroup(){const q=$('gq').value.trim().toLowerCase();
     $('gth').innerHTML='<tr><th>User ID</th><th>Name</th><th>Mobile</th><th>PC</th><th>First login</th><th>Version</th></tr>';
     $('gc').textContent=`${total} agents started using BC Cloud on a PC (test IDs ${TEST_IDS.join(', ')} not counted). First-login dates are recorded from 22 Dec 2026.`;
     $('gtb').innerHTML=L.slice(0,200).map(a=>`<tr><td class="id">${esc(a.id)}</td><td>${esc(a.name)}</td><td>${esc(a.mobile||'-')}</td><td>${esc(a.pc)}</td><td>${esc(firstAt(a)?fmtT(firstAt(a)):(a.first||'before 22 Dec'))}</td><td>${esc(dv(a.ver))}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">No new users yet.</td></tr>';return}
-  let L=csps().filter(inBank).filter(IN[G]);
+  let L=csps().filter(inBank).filter(grpF(G));
   const total=L.length;
   if(q)L=L.filter(a=>(a.id+' '+a.name+' '+a.mobile+' '+a.pc+' '+a.csp+' '+(a.place||'')).toLowerCase().includes(q));
   L.sort((a,b)=>seenAt(b)-seenAt(a)||String(a.name).localeCompare(String(b.name)));
@@ -665,7 +708,7 @@ function drawView(v,quiet){if(v==='home')drawHome();if(v==='agents'&&!(quiet&&do
 function drawHome(){
   const A=D.agents;
   $('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  drawGroup();
+  drawGraphs();drawGroup();
   const rec=A.filter(a=>seenAt(a)).sort((a,b)=>seenAt(b)-seenAt(a)).slice(0,6);
   $('recent').className='';$('recent').innerHTML=rec.length?rec.map(a=>`<div class="msg"><div class="dot"></div><div class="tx"><b>${esc(a.name||a.id)}</b>${isLive(a)?' <span class="pill ok">Online now</span>':''}<p>${esc(a.id)} · ${esc(a.pc||'-')} · ${esc(dv(a.ver))} · ${esc(fmtT(seenAt(a)))}</p></div></div>`).join(''):'<p class="muted">No agent has logged in yet.</p>';
   const lm=D.messages.find(m=>m.show);$('lastmsg').className='';

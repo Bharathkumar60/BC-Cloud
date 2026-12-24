@@ -192,10 +192,10 @@ TELUGU = {
         "ముఖ్యం: USB లో ప్రింటర్ PR2 లో ఉండాలి. లేకపోతే పాస్ బుక్ పేజీలో PERI_INIT_FAILED వస్తుంది.",
     "Printer off, wait 5 seconds. Hold F1/Eject and F2 together and switch it on. Insert an A4 paper.":
         "ప్రింటర్ ఆఫ్ చేసి 5 సెకన్లు ఆగండి. F1/Eject, F2 రెండూ నొక్కి పట్టుకుని ఆన్ చేయండి. A4 పేపర్ పెట్టండి.",
-    "Press F2 for the language, F1/Eject to skip printing. Press F2 until Target Printer Mode, then F1/Eject.":
-        "భాషకి F2, ప్రింట్ వద్దు అంటే F1/Eject నొక్కండి. Target Printer Mode వచ్చే వరకు F2, తర్వాత F1/Eject నొక్కండి.",
-    "F1/Eject goes to the next item, F2 changes it. Set Interface2 to USB and Software2 to PR2. Switch the printer off and on.":
-        "F1/Eject తర్వాతి దానికి వెళ్తుంది, F2 మారుస్తుంది. Interface2 = USB, Software2 = PR2 పెట్టండి. ప్రింటర్ ఆఫ్ చేసి ఆన్ చేయండి.",
+    "Language: F2. Print the current settings: F1. Main Menu: F2 until Target Printer Mode Settings, then F1. Olivetti Mode: F1.":
+        "Language: F2. Print the current settings: F1. Main Menu లో Target Printer Mode Settings వచ్చే వరకు F2, తర్వాత F1. Olivetti Mode: F1.",
+    "I/F mode: F2 until Single, then F1. Interface: F2 until USB, then F1. Software: F2 until PR2, then F1. Switch the printer off and on.":
+        "I/F mode: Single వచ్చే వరకు F2, తర్వాత F1. Interface: USB వచ్చే వరకు F2, తర్వాత F1. Software: PR2 వచ్చే వరకు F2, తర్వాత F1. ప్రింటర్ ఆఫ్ చేసి ఆన్ చేయండి.",
     "Open System Check in BC Cloud: Passbook printer must show ✓.":
         "BC Cloud లో System Check తెరవండి: Passbook printer దగ్గర ✓ రావాలి.",
     "Passbook printer": "పాస్ బుక్ ప్రింటర్",

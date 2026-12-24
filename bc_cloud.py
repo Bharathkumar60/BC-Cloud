@@ -468,8 +468,17 @@ class App(tk.Tk):
                 if hasattr(self, "nav"):             # not at the start: the window is drawn after this
                     self._styles()
                     self._draw_again()
+            if self.manifest and self._bank_versions(key) and not self.busy:
+                self.after_idle(self.check_now)          # compare this PC with the versions of that bank
             if self.statuses and not self.busy:
                 self._show_pending()
+
+    def _bank_versions(self, bank: str) -> bool:
+        s = self.session or auth.load()
+        if not up.apply_bank(self.manifest, bank):
+            return False
+        up.apply_testers(self.manifest, s.user_id if s else "")
+        return True
 
     def _bank_labels(self) -> None:
         self._follow_bank()
@@ -1406,6 +1415,7 @@ class App(tk.Tk):
         m = up.load_manifest(resource_path("manifest-v2.json"))
         self._check_login(m)
         s_ = self.session or auth.load()
+        up.apply_bank(m, up.bank_id(m, self.bank_name()))
         up.apply_testers(m, s_.user_id if s_ else "")
         if m.source in ("online", "cache"):
             save_kiosk_cfg(kiosk.settings(m, s_.user_id if s_ else ""))

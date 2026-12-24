@@ -247,6 +247,8 @@ TELUGU = {
         "BC Cloud కి స్టార్స్ ఇవ్వండి, ఏదైనా సమస్య ఉంటే చెప్పండి. కొత్త Feedback పేజీ ఎప్పుడూ మెనూలో ఉంటుంది.",
     "Old notifications no longer pop up when the PC was off for days; they are under the bell.":
         "PC కొన్ని రోజులు ఆఫ్ లో ఉంటే పాత నోటిఫికేషన్లు స్క్రీన్ మీదకి రావు, బెల్ కింద ఉంటాయి.",
+    "Each bank has its own version of the fingerprint and GPS software. An update for one bank does not touch the others.":
+        "ఫింగర్ ప్రింట్, GPS సాఫ్ట్ వేర్ ప్రతి బ్యాంక్ కి వేరుగా ఉంటుంది. ఒక బ్యాంక్ అప్ డేట్ మిగతా బ్యాంక్ లను మార్చదు.",
     "BC Cloud has the colours of your own bank.": "BC Cloud మీ బ్యాంక్ కలర్ లో కనిపిస్తుంది.",
     "BOB, BOI, PNB and IDBI are here too. You see only the software of your own bank.":
         "BOB, BOI, PNB, IDBI కూడా వచ్చాయి. మీ బ్యాంక్ సాఫ్ట్ వేర్ మాత్రమే మీకు కనిపిస్తుంది.",

@@ -226,13 +226,28 @@
         "pnb"
       ],
       "required": false,
-      "version": "",
-      "url": "",
+      "version": "0.0.36",
+      "url": "https://bcportal.pnbfikiosk.pnb.bank.in/kiosk/Download/iwinnac.zip",
       "installer_type": "zip",
       "match": [
         "^iWinNAC"
       ],
-      "notes": "DRAFT. Integra iWinNAC. Official file: https://bcportal.pnbfikiosk.pnb.bank.in/kiosk/Download/iwinnac.zip (site opens 08:00-20:00 IST). Service 'Integra WinNAC', port 12030. The Apps list shows another number (0.0.36) than the release (0.0.4.4)."
+      "notes": "Integra iWinNAC 0.0.3.7, downloaded from PNB's own login site (open 8 AM to 8 PM only). After installing, open https://localhost:12030/service/ once in the browser: Advanced, then Proceed. Windows shows the version as 0.0.36.",
+      "sha256": "3d8eb844af8b51aac91ea25aaedf6ce02428d0863df476b9ef1d6e1228d46e28",
+      "install_cmd": [
+        "powershell.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-Command",
+        "$ErrorActionPreference='Continue'; $m=Get-ChildItem . -Recurse -Filter iWinNACSetup.msi | Select-Object -First 1; if (-not $m) { Write-Output 'iWinNACSetup.msi not found'; exit 2 }; Set-Location $m.DirectoryName; $pfx=Join-Path $m.DirectoryName 'localhost.pfx'; $x=New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($pfx,'','MachineKeySet,PersistKeySet'); $t=$x.Thumbprint; $st=New-Object System.Security.Cryptography.X509Certificates.X509Store('My','LocalMachine'); $st.Open('ReadWrite'); $st.Add($x); $st.Close(); netsh http delete sslcert ipport=0.0.0.0:12030 | Out-Null; netsh http add sslcert ipport=0.0.0.0:12030 certhash=$t 'appid={00000000-0000-0000-1111-AABBCCDDEEFF}'; if ($LASTEXITCODE -ne 0) { Write-Output 'Port 12030 certificate was not set'; exit 3 }; $r=Start-Process msiexec.exe -ArgumentList '/i','iWinNACSetup.msi','/qn','/norestart' -Wait -PassThru; if ($r.ExitCode -ne 0 -and $r.ExitCode -ne 3010) { exit $r.ExitCode }; $to=Join-Path $(if (${env:ProgramFiles(x86)}) { ${env:ProgramFiles(x86)} } else { $env:ProgramFiles }) 'Integra\\iWinNAC'; Copy-Item *.bmp $to -Force; sc.exe failure 'Integra WinNAC' reset= 0 actions= restart/60000/restart/60000/restart/60000; reg.exe add 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power' /v HiberbootEnabled /t REG_DWORD /d 0 /f; exit $r.ExitCode"
+      ],
+      "stop_services": [
+        "Integra WinNAC"
+      ],
+      "start_services": [
+        "Integra WinNAC"
+      ]
     },
     {
       "id": "idbi-iwinnac",

@@ -38,7 +38,6 @@ import checks
 import lang
 from lang import T
 import svcwatch
-import runtimes
 import iwinnac
 import kioskgate
 import howto
@@ -241,7 +240,6 @@ class App(tk.Tk):
             self.after(5000, self._kiosk_tick)
         svcwatch.start(self)                         # starts stopped PeriServices / RD services again
         iwinnac.start(self)                          # PNB, IDBI: the ✓ of iWinNAC on the login page
-        runtimes.start(self)                         # Microsoft Visual C++ files the bank software needs
         self.after(1000, self._watch_show_flag)
         self._beat = time.time()
         threading.Thread(target=self._message_watchdog, daemon=True, name="message-watchdog").start()

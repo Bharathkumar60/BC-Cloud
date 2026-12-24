@@ -3,9 +3,8 @@
 Telugu of every line."""
 VERSIONS = (
     ("1.0.26", (
-        "SBI: if Microsoft Visual C++ (Visual Basic) is missing on the PC, BC Cloud installs it by itself in the background.",
         "IDBI Kiosk and BOI Kiosk icons on the desktop, like SBI Kiosk.",
-        "PNB, IDBI: the ✓ of iWinNAC on the login page comes by itself. No more Advanced, Proceed and Allow.",
+        "PNB, IDBI: the ✓ of iWinNAC on the login page comes by itself. No more Advanced and Proceed.",
     )),
     ("1.0.25", (
         "BC Cloud starts safely even when a cleaner empties the TEMP folder of the PC.",

@@ -5,7 +5,7 @@ a = Analysis(
            ("link_bc.png", "."), ("link_b.png", "."), ("link_sbikiosk.png", "."), ("link_bobkiosk.png", "."), ("link_pnbkiosk.png", "."), ("link_idbikiosk.png", "."), ("link_boikiosk.png", "."),
            ("link_bc.ico", "."), ("link_b.ico", "."), ("link_sbikiosk.ico", "."),
            ("link_bobkiosk.ico", "."), ("link_pnbkiosk.ico", "."), ("link_idbikiosk.ico", "."), ("link_boikiosk.ico", ".")],
-    hiddenimports=["updater", "tools", "auth", "lockui", "kiosk", "desklinks", "installguard", "videomsg", "notifystyles", "svcwatch", "iwinnac", "kioskgate", "howto", "device_serial", "msgviews", "checks", "lang", "palette", "rating", "whatsnew", "PIL.Image", "PIL.ImageTk", "certifi", "pystray", "pystray._win32"],
+    hiddenimports=["updater", "tools", "auth", "lockui", "kiosk", "desklinks", "installguard", "videomsg", "notifystyles", "svcwatch", "runtimes", "iwinnac", "kioskgate", "howto", "device_serial", "msgviews", "checks", "lang", "palette", "rating", "whatsnew", "PIL.Image", "PIL.ImageTk", "certifi", "pystray", "pystray._win32"],
 )
 pyz = PYZ(a.pure)
 exe = EXE(

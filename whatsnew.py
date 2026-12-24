@@ -2,6 +2,9 @@
 "BC Cloud Version 1.0.21": the number only, no other names. A new release adds its lines on top; lang.py needs the
 Telugu of every line."""
 VERSIONS = (
+    ("1.0.27", (
+        "SBI: if the fingerprint software does not work because Microsoft Visual C++ (Visual Basic) is missing, BC Cloud installs it by itself.",
+    )),
     ("1.0.26", (
         "IDBI Kiosk and BOI Kiosk icons on the desktop, like SBI Kiosk.",
         "PNB, IDBI: the ✓ of iWinNAC on the login page comes by itself. No more Advanced and Proceed.",

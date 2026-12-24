@@ -43,6 +43,8 @@ def services(pid):
 
 
 def running(pid, limit=90):
+    if pid == "ch341":                           # a driver only, no service
+        return {}
     end = time.time() + limit
     while time.time() < end:
         s = services(pid)

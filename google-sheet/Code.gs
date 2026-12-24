@@ -485,7 +485,7 @@ function cleanViews_(s) {
   return String(s || '').split(',').filter(function (x) { return /^[\w-]{6,24}~[a-z]~\d{1,4}~\d{9,11}$/.test(x); }).slice(-15).join(',');
 }
 
-/** Which devices are plugged in (devices.py): "morpho:1,gps:0". From BC Cloud 1.0.32 on. */
+/** Which devices are plugged in (devices.py): "mantra:1,gps:0". From BC Cloud 1.0.33 on. */
 function cleanDevices_(s) {
   return String(s || '').split(',').filter(function (x) { return /^(morpho|mantra|iris|gps|printer|atm):[01]$/.test(x); }).slice(0, 6).join(',');
 }

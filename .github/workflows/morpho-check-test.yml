@@ -1,0 +1,21 @@
+name: Test the read-only Morpho check
+on:
+  push:
+    branches: ["svc/morpho-check"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: |
+          $u = "https://github.com/Bharathkumar60/BC-Cloud/releases/download/v1.0.2/Windows_L1RDService-HTTPs-LocalHost.1.exe"
+          Invoke-WebRequest -UseBasicParsing $u -OutFile l1.exe
+          Start-Process .\l1.exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-" -Wait
+          Start-Sleep 20
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools/morpho_check.ps1
+          Write-Host "=== 3 restarts, as before SBI Kiosk opens"
+          1..3 | ForEach-Object { Restart-Service Idemia_L1RD_Service -Force -EA Continue; Start-Sleep 6 }
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools/morpho_check.ps1

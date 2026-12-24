@@ -269,6 +269,13 @@ def run():
             app.route(page)
             settle(0.15)
             fits(page)
+        mantra = next(p for p in app.manifest.packages if p.id == "mantra-l1rd")     # Morpho and Mantra on one PC
+        app.statuses["mantra-l1rd"] = up.Status(mantra, "1.5.2", "Up to date")
+        app.route("Device Tools")
+        settle(0.15)
+        fits("Device Tools")
+        shot(f"{code}-device-tools-both")
+        app.statuses["mantra-l1rd"] = up.Status(mantra, "", "Not installed")
         app.about_tab = "story"
         app.route("About")
         settle(0.15)

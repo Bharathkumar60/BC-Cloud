@@ -1021,23 +1021,29 @@ class App(tk.Tk):
         again = [p for p in (self.device_package(v[0]) for _, v in pages)
                  if p and p.url and self.statuses.get(p.id) and self.statuses[p.id].installed]
         if again:
-            f = tk.Frame(self.content, bg=C["note"], highlightbackground=C["note_line"], highlightthickness=1)
-            f.pack(fill="x", pady=(8, 0))
-            self.button(f, "Reinstall all", lambda: self.run_reinstall(again), True).pack(side="right", padx=12, pady=8)
+            odd = len(pages) % 2                          # the free place next to the last card, else a line of its own
+            f = tk.Frame(grid if odd else self.content, bg=C["note"], highlightbackground=C["note_line"], highlightthickness=1)
+            if odd:
+                f.grid(row=len(pages) // 2, column=1, sticky="nsew", pady=4)
+            else:
+                f.pack(fill="x", pady=(4, 0))
+            self.button(f, "Reinstall all", lambda: self.run_reinstall(again), True).pack(
+                side="bottom" if odd else "right", anchor="w" if odd else "e", padx=12, pady=6)
             tk.Label(f, text=T("Not working? Reinstall removes the old software with its folders on C: and installs it fresh."),
-                     bg=C["note"], fg=C["text"], font=("Segoe UI", 9), wraplength=430, justify="left").pack(
-                side="left", padx=12, pady=6)
+                     bg=C["note"], fg=C["text"], font=("Segoe UI", 8 if odd else 9), wraplength=330 if odd else 430,
+                     justify="left").pack(side="top" if odd else "left", anchor="w", padx=12, pady=4)
+        if not mine & {"l1rd", "morphoagent"}:
+            return
         adv = tk.Frame(self.content, bg="white", highlightbackground=C["line"], highlightthickness=1)
-        adv.pack(fill="x", pady=(8, 0))
-        tk.Label(adv, text=T("Morpho advanced repair"), bg="white", fg=C["text"], font=("Segoe UI Semibold", 10)).pack(
-            anchor="w", padx=12, pady=(10, 0))
-        tk.Label(adv, text=T("Only when Morpho L1 RD is being repaired. Not run during normal installation."),
-                 bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(anchor="w", padx=12)
+        adv.pack(fill="x", pady=(6, 0))
         rr = tk.Frame(adv, bg="white")
-        rr.pack(anchor="w", padx=12, pady=(6, 10))
-        for text, fn in (("Deep cleanup", tools.morpho_deep_cleanup), ("Disable Morpho USB", tools.disable_morpho_usb),
-                         ("Re-enable Morpho USB", tools.enable_morpho_usb)):
-            self.button(rr, text, lambda fn=fn: self.run_tool(fn, confirm=True), False).pack(side="left", padx=(0, 6))
+        rr.pack(fill="x", padx=12, pady=(5, 0))
+        tk.Label(rr, text=T("Morpho advanced repair"), bg="white", fg=C["text"], font=("Segoe UI Semibold", 10)).pack(side="left")
+        for text, fn in (("Re-enable Morpho USB", tools.enable_morpho_usb), ("Disable Morpho USB", tools.disable_morpho_usb),
+                         ("Deep cleanup", tools.morpho_deep_cleanup)):
+            self.button(rr, text, lambda fn=fn: self.run_tool(fn, confirm=True), False).pack(side="right", padx=(6, 0))
+        tk.Label(adv, text=T("Only when Morpho L1 RD is being repaired. Not run during normal installation."),
+                 bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(anchor="w", padx=12, pady=(0, 5))
 
     def show_kiosk_portals(self) -> None:
         self.clear()

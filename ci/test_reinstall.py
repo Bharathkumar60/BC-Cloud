@@ -13,11 +13,13 @@ import winreg
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import runtimes  # noqa: E402
 import svcwatch  # noqa: E402
 import updater as up  # noqa: E402
 
 up.setup_logging()
-PK = {p.id: p for p in up.load_manifest(Path("config/manifest-v2.json")).packages}
+M = up.load_manifest(Path("config/manifest-v2.json"))
+PK = {p.id: p for p in M.packages}
 bad = []
 NEIGHBOURS = [Path(p) for p in (r"C:\FingerprintSensors\bcc-keep.txt", r"C:\Program Files\Mantra\RDService\Iris\bcc-keep.txt",
                                 r"C:\Morpho\bcc-keep.txt", r"C:\WCH.CN\Other\bcc-keep.txt", r"C:\TCSOther\bcc-keep.txt")]
@@ -35,6 +37,7 @@ def services(pid):
     for n in names:
         q = subprocess.run(["sc", "query", n], capture_output=True, text=True)
         if q.returncode == 0:
+            print("  ", n, [x.strip() for x in q.stdout.splitlines() if "STATE" in x], flush=True)
             out[n] = "RUNNING" in q.stdout
     return out
 
@@ -137,6 +140,10 @@ def together():
                 check(f"after {pid}: {other} still fine", up.package_status(PK[other]).installed != "" and all(s.values()), s)
 
 
+if sys.argv[1] in ("l1rd", "together"):          # the test PC has no 2010 runtime, without it Morpho L1 never runs (runtimes.py)
+    for rt in runtimes.parse(M.raw):
+        if rt.id in ("vc14-x86", "vc10-x86"):
+            print(rt.id, runtimes.present(rt) or runtimes.install(rt), flush=True)
 together() if sys.argv[1] == "together" else one(sys.argv[1])
 print("FAILED:" if bad else "ALL PASSED", bad)
 sys.exit(bool(bad))

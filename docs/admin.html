@@ -765,7 +765,7 @@ const isoIST=t=>new Date(t+IST).toISOString().slice(0,16),fromIST=v=>v?Date.pars
 const hm=n=>n<60?n+(n===1?' minute':' minutes'):n%60?`${Math.floor(n/60)} h ${n%60} min`:n/60+(n===60?' hour':' hours'),HRS=[1,2,3,4,6,8,12,18,24];
 const hl=h=>h>24?h/24+' days':hm(h*60);
 $('rpe').innerHTML='<option value="0">No repeat</option>'+[...Array(30).keys()].map(i=>i+1).concat(45,HRS.map(h=>h*60)).map(n=>`<option value="${n}">Every ${hm(n)}</option>`).join('');
-$('rpl').innerHTML=HRS.concat(48,72,168).map(h=>`<option value="${h}">${hl(h)}</option>`).join('')+'<option value="end">Until a date and time…</option>';
+$('rpl').innerHTML=[.5].concat(HRS,48,72,168).map(h=>`<option value="${h}">${hl(h)}</option>`).join('')+'<option value="end">Until a date and time…</option>';
 const scrolls=()=>!!D.repeat&&/^(top|bottom)$/.test(style());
 function setTime(n){n=+n||60;const m=n%60===0;$('tmn').value=m?n/60:n;$('tmu').value=m?'60':'1'}
 function getTime(){if(!D.screenTime||!scrolls())return 0;const v=$('tmn').value.trim(),n=Math.round(+v*$('tmu').value);
@@ -779,7 +779,7 @@ function drawRepeat(){const on=$('rpe').value!=='0',end=$('rpl').value==='end';$
   if(on&&end&&!$('rpu').value)$('rpu').value=isoIST(Date.now()+864e5);
   let t='',n=0;try{n=getTime()||60}catch(e){t=e.message+'. '}
   if(D.screenTime&&n){const q=runTime();t=`Stays ${secText(n)} each time.`+(q>n?` This text needs about ${q} seconds to run once, so ${secText(n)} is too short to read it all.`:'')+' '}
-  if(on){const u=endOf();t+=u>Date.now()?`Comes again every ${hm(+$('rpe').value)} until ${fmtT(u)}. ✕ closes it for that time only; Hide, Delete or Stop repeat ends it within a few minutes.`:'Choose an end time later than now.'}
+  if(on){const u=endOf();t+=u>Date.now()?!end&&+$('rpl').value*60<=$('rpe').value?`Comes only once: it ends at ${fmtT(u)}, before the next repeat. Choose a shorter Repeat or a longer time.`:`Comes again every ${hm(+$('rpe').value)} until ${fmtT(u)}. ✕ closes it for that time only; Hide, Delete or Stop repeat ends it within a few minutes.`:'Choose an end time later than now.'}
   if(D.screenTime)t+=' After the text has run 2 times, the CSP can press Skip.';$('rpx').textContent=t.trim()}
 function setRepeat(r){const on=r&&r.until*1000>Date.now(),e=$('rpe');e.querySelector('[data-own]')?.remove();
   if(on&&![...e.options].some(x=>+x.value===r.every))e.insertAdjacentHTML('beforeend',`<option data-own value="${r.every}">Every ${hm(r.every)}</option>`);

@@ -70,7 +70,7 @@ class ManifestParsing(unittest.TestCase):
         m = up.parse_manifest(json.loads(MANIFEST.read_text("utf-8")), "bundled")
         by = {p.id: p for p in m.packages}
         bob, sbi = by["bob-periservices"], by["periservices"]
-        self.assertEqual(up.package_status(bob, [app("PeriServiceSetup", "1.1.84")]).state, "No download link yet")
+        self.assertEqual(up.package_status(bob, [app("PeriServiceSetup", "1.1.84")]).state, "Update available")
         boi = by["boi-periservices"]
         bob.url = boi.url = "x"
         for pkg, ver, want in ((boi, "1.0.60", "Update available"), (boi, "1.1.84", "Update available"),

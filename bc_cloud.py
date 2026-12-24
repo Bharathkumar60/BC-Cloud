@@ -43,14 +43,13 @@ import runtimes
 import iwinnac
 import kioskgate
 import howto
-import device_serial
 import devices
 
 DEVELOPER = "Bharath Kumar"
 CHECK_EVERY_MS = 10 * 60 * 1000              # re-check the update list (new BC Cloud, drivers) every 10 minutes
 VERIFY_EVERY_S = 60 * 60                     # full login re-check with the server at most once an hour
 MESSAGES_EVERY_MS = 3 * 60 * 1000            # look for new admin messages every 3 minutes
-SERIAL_CHECK_MS = 15000                      # was a fingerprint device plugged in or out?
+PLUG_CHECK_MS = 15000                        # was a device plugged in or out?
 REPEAT_CHECK_MS = 5000                       # is a repeating message due again?
 
 KIOSK_URLS = {
@@ -222,11 +221,10 @@ class App(tk.Tk):
         self.gate = kioskgate.Gate(self, C, lambda: kioskgate.for_bank(self.bank_name()) and not self.is_admin() and
                                    (load_kiosk_cfg() or {}).get("need_services") is not False)
         self.plugged: dict[str, bool] = {}           # devices.look()
-        self.serial = ""                             # of the Morpho device that is plugged in
         self._follow_bank()                          # the colours of the saved login, before anything is drawn
         self._styles()
         self._shell()
-        self.after(3000, self._serial_tick)
+        self.after(3000, self._plug_tick)
         self.refresh_bell()
         if self.lock_url:
             self.show_login(checking=True)
@@ -537,18 +535,8 @@ class App(tk.Tk):
             if need() > width:
                 w.pack_forget()
 
-    def _serial_line(self, parent, narrow: bool = False) -> None:
-        """Small, next to the Morpho device: its serial number (needed to renew the RD service) with Copy."""
-        if not self.serial:
-            return
-        line = tk.Frame(parent, bg="white")
-        line.pack(anchor="w", padx=(14, 0), pady=(1, 0))
-        tk.Label(line, text=f"S/N {self.serial}" if narrow else T(f"Serial number {self.serial}"), bg="white",
-                 fg=C["muted"], font=("Segoe UI", 8)).pack(side="left")
-        copy = tk.Button(line, text=T("Copy"), bg=C["tint"], fg=C["blue"], bd=0, font=("Segoe UI Semibold", 8),
-                         cursor="hand2", padx=6, pady=0, activebackground=C["tint2"])
-        copy.config(command=lambda: self.copy_serial(copy))
-        copy.pack(side="left", padx=(6, 0))
+    def _rd_links(self, parent) -> None:
+        """Small, at the Morpho device: is its RD service still valid, and paying for the next period."""
         links = tk.Frame(parent, bg="white")
         links.pack(anchor="w", padx=(10, 0))
         for text, url in (("Check validity", RD_VALIDITY_URL), ("Renew", RD_RENEW_URL)):
@@ -570,25 +558,14 @@ class App(tk.Tk):
             tk.Label(box, text=text, bg=parent["bg"], fg=C["green" if on else "red"], font=("Segoe UI Semibold", 9),
                      wraplength=wrap, justify="left").pack(anchor="w")
 
-    def _serial_tick(self) -> None:
-        found = device_serial.current()
-        if found != self.serial:
-            self.serial = found
-            if self.page in ("Profile", "Device Tools"):
-                self.route(self.page)
+    def _plug_tick(self) -> None:
         plugged = devices.look({p.id for p in self.my_packages()})
         auth.device_report = devices.for_server(plugged)
         if plugged != self.plugged:
             self.plugged = plugged
             if self.page in ("Dashboard", "Profile", "Drivers"):
                 self.route(self.page)
-        self.after(SERIAL_CHECK_MS, self._serial_tick)
-
-    def copy_serial(self, b: tk.Button) -> None:
-        self.clipboard_clear()
-        self.clipboard_append(self.serial)
-        b.config(text=T("Copied ✓"))
-        self.after(2000, lambda: b.winfo_exists() and b.config(text=T("Copy")))
+        self.after(PLUG_CHECK_MS, self._plug_tick)
 
     def set_language(self, code: str) -> None:
         """English / Telugu: draw everything again in that language, on the page the agent is on."""
@@ -1037,8 +1014,8 @@ class App(tk.Tk):
             info = T(f"Version {ver}") + ("   ·   " + ", ".join(f"{n}: {T(s_)}" for n, s_ in svc) if svc else "")
             tk.Label(f, text=info, bg="white", fg=C["muted"], font=("Segoe UI", 8), wraplength=330,
                      justify="left").pack(anchor="w", padx=12)
-            if pid == "l1rd":
-                self._serial_line(f)
+            if pid == "l1rd" and detected:
+                self._rd_links(f)
             row = tk.Frame(f, bg="white")
             row.pack(anchor="w", padx=12, pady=(3, 5) if tight else (8, 10))
             if pkg and pkg.url:
@@ -1294,7 +1271,7 @@ class App(tk.Tk):
                 top = tk.Frame(f, bg="white")                # connected or not stands next to the picture: no room below
                 top.pack(anchor="w", fill="x", padx=14, pady=(10, 0))
                 tk.Label(top, image=pic, bg="white").pack(side="left")
-                self._plug_line(top, items, 74 if len(groups) > 3 else 120, side="left", padx=(6, 0))
+                self._plug_line(top, items, 70 if len(groups) > 3 else 120, side="left", padx=(6, 0))
             tk.Label(f, text=T(group), bg="white", fg=C["muted"], font=("Segoe UI", 9)).pack(anchor="w", padx=14, pady=(4, 0))
             now = lockui.picked_device(lockui.device_choices(items), chosen) if chosen is not None else ""
             if group == lockui.FINGERPRINT and now == "Not available":
@@ -1303,8 +1280,6 @@ class App(tk.Tk):
                      wraplength=180 if len(groups) < 4 else 124, justify="left").pack(anchor="w", padx=14)
             if not pic:
                 self._plug_line(f, items, anchor="w", padx=14)
-            if group == lockui.FINGERPRINT:
-                self._serial_line(f, narrow=len(groups) > 3)
             self.button(f, "Change", self.choose_devices, True).pack(anchor="w", side="bottom", padx=14, pady=(6, 12))
 
     def show_about(self) -> None:

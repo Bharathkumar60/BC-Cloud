@@ -73,9 +73,9 @@ assert.equal(w.admin('adminData').agents[0].liveVer, '25.9.19');
 
 // ---- why an installation failed, and which devices are plugged in
 { const f = server([H, A('C1', '', ''), A('C2', '', '')]), mach = 'a'.repeat(64);
-  f.api({ action: 'messages', user_id: 'C1', app_version: '25.9.37', views: '', devices: 'morpho:1,gps:0,<b>:1' });
+  f.api({ action: 'messages', user_id: 'C1', app_version: '25.9.38', views: '', devices: 'mantra:1,gps:0,<b>:1' });
   f.api({ action: 'messages', user_id: 'C2', app_version: '25.9.30', views: '' });
-  const L = f.admin('adminData').agents; assert.equal(L[0].devices, 'morpho:1,gps:0'); assert.equal(L[1].devices, '');
+  const L = f.admin('adminData').agents; assert.equal(L[0].devices, 'mantra:1,gps:0'); assert.equal(L[1].devices, '');
   const s1 = f.api({ action: 'login', user_id: 'C1', password: f.sheets.Agents.rows[1][H.indexOf('Password')], machine_id: mach });
   if (s1.ok) {
     const send = events => assert.equal(f.api({ action: 'report', user_id: 'C1', token: s1.token, machine_id: mach, pc_name: 'P', events }).ok, true);

@@ -206,6 +206,8 @@ TELUGU = {
         "వేరే ప్రోగ్రామ్ ప్రింటర్ వాడుతోంది. బ్యాంక్ పేజీ మూసి మళ్ళీ చెక్ చేయండి.",
     "Printer is not seen. Switch it on and connect the USB cable.":
         "ప్రింటర్ కనిపించడం లేదు. ఆన్ చేసి USB కేబుల్ కనెక్ట్ చేయండి.",
+    "BC Cloud no longer reads the serial number of the Morpho device.":
+        "BC Cloud ఇక Morpho పరికరం సీరియల్ నంబర్ చదవదు.",
     "BOB: How to shows the exact button steps to set the Epson PLQ-35 printer to PR2 on USB.":
         "BOB: Epson PLQ-35 ప్రింటర్ ని USB లో PR2 కి మార్చే బటన్ స్టెప్స్ How to లో ఉన్నాయి.",
     "BOB: System Check tells if the passbook printer is ready, and How to shows the right printer setting (PR2).":
@@ -254,7 +256,6 @@ TELUGU = {
     "This PC": "ఈ PC",
     "Not chosen yet": "ఇంకా ఎంచుకోలేదు",
     "Change": "మార్చు",
-    "Serial number {}": "సీరియల్ నంబర్ {}",
     # what BC Cloud does ("I agree")
     "Before you start": "మొదలుపెట్టే ముందు",
     "Please read what BC Cloud does on this PC.": "ఈ PC లో BC Cloud ఏమి చేస్తుందో చదవండి.",
@@ -544,11 +545,9 @@ TELUGU = {
     "Choose fingerprint device": "ఫింగర్ ప్రింట్ డివైజ్ ఎంచుకోండి",
     "Try again": "మళ్ళీ ప్రయత్నించండి",
     "Install now": "ఇప్పుడే ఇన్ స్టాల్ చేయండి",
-    # Morpho serial number at the top
+    # validity of the Morpho RD service
     "Check validity": "వ్యాలిడిటీ చూడు",
     "Renew": "రెన్యువల్",
-    "Copy": "కాపీ",
-    "Copied ✓": "కాపీ అయింది ✓",
     # BC Cloud's own update, clock icon
     "⬆  Updating BC Cloud to {}…": "⬆  BC Cloud {} కి అప్ డేట్ అవుతోంది…",
     "⬆  BC Cloud {} is ready": "⬆  BC Cloud {} సిద్ధంగా ఉంది",

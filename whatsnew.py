@@ -2,9 +2,12 @@
 "BC Cloud Version 1.0.21": the number only, no other names. A new release adds its lines on top; lang.py needs the
 Telugu of every line."""
 VERSIONS = (
-    ("1.0.32", (
+    ("1.0.33", (
         "BC Cloud shows if your GPS, passbook printer and Micro ATM are connected or not.",
         "Before installing, BC Cloud checks the internet, C: drive, restart and USB device. If it fails, it tries once more, tells you what to do and tells support why.",
+    )),
+    ("1.0.31", (
+        "BC Cloud no longer reads the serial number of the Morpho device.",
     )),
     ("1.0.30", (
         "BOB: How to shows the exact button steps to set the Epson PLQ-35 printer to PR2 on USB.",

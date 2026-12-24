@@ -42,6 +42,9 @@ REASONS = {
 }
 AGAIN = {"failed", "old", "damaged"}         # a second try can help: a file in use, an antivirus scan, a broken download
 
+# no second try by itself while it is looked into whether MorphoAgent disturbs the fingerprint capture on SBI's login page
+ONCE = {"morphoagent", "l1rd", "mantra-l1rd"}
+
 DISK_FULL = {112, 39}
 BLOCKED = {5, 225, 226, 577, 1260, 1625, 1643, 1644, 4551}     # refused by policy, antivirus or missing rights
 
@@ -246,7 +249,7 @@ def _install(pkg, report, progress, reinstall) -> Outcome:
         reason = why(pkg, r, lines)
         if reason == "not_seen" and _seen_later(pkg):
             r = up.Result(True, "Installed", r.reboot)
-        elif reason in AGAIN and not r.reboot and not restart_pending() and not (pkg.kind() == "msi" and r.code == 1603):
+        elif reason in AGAIN and pkg.id not in ONCE and not r.reboot and not restart_pending() and not (pkg.kind() == "msi" and r.code == 1603):
             # (1603: update_package has already tried a second way)
             first = describe(pkg, reason, r, 1, lines)
             up.log.info("%s failed, trying once more: %s", pkg.id, first)

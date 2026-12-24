@@ -75,6 +75,9 @@ class Install(Base):
             self.assertEqual((o.reason, self.calls), (reason, 1), r)
             self.assertEqual(o.advice, ih.REASONS[reason][1])
 
+    def test_fingerprint_software_is_not_tried_again_by_itself(self):
+        self.assertEqual((self.go(INNO, BAD, GOOD).reason, self.calls), ("failed", 1))
+
     def test_inno_5_is_not_access_denied(self):
         self.assertEqual(ih.why(INNO, up.Result(False, "x", code=5)), "failed")
         self.assertEqual(ih.why(ZIP, up.Result(False, "x", code=5)), "blocked")

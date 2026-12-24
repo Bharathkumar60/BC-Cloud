@@ -85,6 +85,58 @@ class Banks(unittest.TestCase):
         r = checks.login_ready("PNB", [("A", True), ("B", False)])[0]
         self.assertEqual((r["state"], r["detail"]), ("bad", "Not installed: B"))
 
+    PER_BANK = ("ch341", "l1rd", "morphoagent", "mantra-l1rd")
+
+    def test_nothing_changes_for_a_pc_today(self):
+        """The same software, version and file for every bank, and one row of each (also for an older BC Cloud)."""
+        before = {p.id: p for p in self.m.packages}
+        for bank in ("sbi", "bob", "boi", "pnb", "idbi", "unionbank"):
+            self.assertFalse(up.apply_bank(self.m, bank), bank)
+        self.assertEqual({p.id: p for p in self.m.packages}, before)
+        for pid in self.PER_BANK:
+            p = before[pid]
+            self.assertEqual(sorted(p.by_bank), ["bob", "boi", "idbi", "pnb", "sbi"])
+            self.assertTrue(p.url and p.sha256 and p.version)
+
+    def test_an_update_for_one_bank_stays_there(self):
+        raw = json.loads(json.dumps(self.m.raw))
+        rd = next(p for p in raw["packages"] if p["id"] == "l1rd")
+        rd["by_bank"]["bob"] = {"version": "5.0.0.11", "url": "https://x/new.exe", "sha256": "a" * 64}
+        m = up.parse_manifest(raw, "online")
+
+        def l1():
+            return next(p for p in m.packages if p.id == "l1rd")
+        old, app = l1(), up.InstalledApp("x", "5.0.0.10", "k", "", "", False)
+        with mock.patch.object(up, "find_installed", return_value=[app]), mock.patch.object(up, "file_version", return_value=""):
+            for bank, state in (("sbi", "Up to date"), ("bob", "Update available"), ("pnb", "Up to date"),
+                                ("bob", "Update available"), ("unionbank", "Up to date")):
+                up.apply_bank(m, bank)
+                self.assertEqual(up.package_status(l1(), []).state, state, bank)
+        self.assertEqual(l1(), old)
+        up.apply_bank(m, "bob")
+        self.assertEqual((l1().url, l1().sha256, l1().name, l1().match), ("https://x/new.exe", "a" * 64, old.name, old.match))
+        self.assertEqual(len([p for p in m.for_bank("all") if p.id == "l1rd"]), 1)
+
+    def test_admin_publish(self):
+        import shutil
+        import subprocess
+
+        def publish(bank, pkg="l1rd"):
+            d = Path(tempfile.mkdtemp())
+            (d / "config").mkdir()
+            shutil.copy(ROOT / "config" / "manifest-v2.json", d / "config")
+            (d / "u.json").write_text(json.dumps({"pkg": pkg, "url": "https://x/n", "sha256": "b" * 64, "type": "exe", "file": "n"}))
+            r = subprocess.run([sys.executable, str(ROOT / "ci" / "apply_upload.py"), "u.json", "9.9", "", bank, ""], cwd=d, capture_output=True)
+            m = json.loads((d / "config" / "manifest-v2.json").read_text("utf-8"))
+            p = next(p for p in m["packages"] if p["id"] == pkg)
+            return r.returncode, p["version"], [b for b, v in p.get("by_bank", {}).items() if v["version"] == "9.9"]
+        now = next(p for p in self.m.packages if p.id == "l1rd").version
+        self.assertEqual(publish("bob"), (0, now, ["bob"]))
+        self.assertEqual(publish("common"), (0, "9.9", ["sbi", "bob", "boi", "pnb", "idbi"]))
+        self.assertEqual(publish("common", "bob-periservices"), (0, "9.9", []))
+        self.assertEqual(publish("bob", "bob-periservices"), (0, "9.9", []))
+        self.assertEqual(publish("pnb", "bob-periservices")[:2], (1, "1.0.60"))
+
 
 if __name__ == "__main__":
     unittest.main()

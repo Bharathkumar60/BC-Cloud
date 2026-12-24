@@ -42,8 +42,8 @@ import installguard
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.9.27"        # build version: the number updates compare (always goes up)
-DISPLAY_VERSION = "1.0.22"    # version shown to agents (restarted at 1.0.0 after the trials)
+APP_VERSION = "25.9.28"        # build version: the number updates compare (always goes up)
+DISPLAY_VERSION = "1.0.23"    # version shown to agents (restarted at 1.0.0 after the trials)
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -159,6 +159,8 @@ class Package:
                                           # does not match is the other bank's build and is replaced, even when higher
     group: str = ""                       # optional device type, e.g. "Passbook printer": the agent picks theirs
     notes: str = ""
+    by_bank: dict = field(default_factory=dict)   # {"bob": {"version", "url", "sha256"}}: software every bank uses, but each
+                                          # bank gets its own version. The fields outside are for BC Cloud before 1.0.23
 
     @classmethod
     def from_dict(cls, d: dict) -> "Package":
@@ -235,6 +237,26 @@ def save_my_devices(ids: Iterable[str], asked: Iterable[str] = ()) -> None:
         MY_DEVICES_FILE.write_text(json.dumps({"ids": sorted(set(ids)), "asked": sorted(set(asked))}), encoding="utf-8")
     except OSError as e:
         log.warning("my devices: %s", e)
+
+
+def apply_bank(m: "Manifest", bank: str) -> bool:
+    """Take the bank's own version of the software that is kept separately for each bank (by_bank). The id stays the
+    same, so what is installed and what the CSP picked still counts. True = something is different now."""
+    changed = False
+    raw: dict[str, dict] = {}
+    for key in ("packages", "software", "drivers"):
+        for d in m.raw.get(key, []):
+            if isinstance(d, dict) and d.get("id"):
+                raw.setdefault(d["id"], d)
+    for i, p in enumerate(m.packages):
+        if not p.by_bank:
+            continue
+        own = p.by_bank.get(bank)
+        new = Package.from_dict({**raw[p.id], **(own if isinstance(own, dict) else {}), "id": p.id})
+        if new != p:
+            m.packages[i] = new
+            changed = True
+    return changed
 
 
 def apply_testers(m: "Manifest", user_id: str) -> None:

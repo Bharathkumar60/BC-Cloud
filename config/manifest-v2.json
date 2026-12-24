@@ -55,7 +55,34 @@
         "^CH34[01]"
       ],
       "detect_driver_inf": "ch341ser.inf",
-      "notes": "WCH CH341 USB-serial driver for the GPS device (Windows 10/11 build). Installed silently with pnputil; detected from the Windows driver store."
+      "notes": "WCH CH341 USB-serial driver for the GPS device (Windows 10/11 build). Installed silently with pnputil; detected from the Windows driver store.",
+      "by_bank": {
+        "sbi": {
+          "version": "3.8.2023.02",
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02/CH341-Driver-3.8.zip",
+          "sha256": "539d92067e8e160b26ff733d2c92e8455efe00eee61542f7abb2b368cda510f6"
+        },
+        "bob": {
+          "version": "3.8.2023.02",
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02/CH341-Driver-3.8.zip",
+          "sha256": "539d92067e8e160b26ff733d2c92e8455efe00eee61542f7abb2b368cda510f6"
+        },
+        "boi": {
+          "version": "3.8.2023.02",
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02/CH341-Driver-3.8.zip",
+          "sha256": "539d92067e8e160b26ff733d2c92e8455efe00eee61542f7abb2b368cda510f6"
+        },
+        "pnb": {
+          "version": "3.8.2023.02",
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02/CH341-Driver-3.8.zip",
+          "sha256": "539d92067e8e160b26ff733d2c92e8455efe00eee61542f7abb2b368cda510f6"
+        },
+        "idbi": {
+          "version": "3.8.2023.02",
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/gps-ch341-3.8.2023.02/CH341-Driver-3.8.zip",
+          "sha256": "539d92067e8e160b26ff733d2c92e8455efe00eee61542f7abb2b368cda510f6"
+        }
+      }
     },
     {
       "id": "l1rd",
@@ -89,7 +116,34 @@
       "required": false,
       "group": "Fingerprint device",
       "brand": "Morpho",
-      "default_on": true
+      "default_on": true,
+      "by_bank": {
+        "sbi": {
+          "version": "5.0.0.10",
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/v1.0.2/Windows_L1RDService-HTTPs-LocalHost.1.exe",
+          "sha256": "6526f20fa94001f4c9739e69bb66d3220c9e79ca3618edcdcaef6579d17e5a22"
+        },
+        "bob": {
+          "version": "5.0.0.10",
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/v1.0.2/Windows_L1RDService-HTTPs-LocalHost.1.exe",
+          "sha256": "6526f20fa94001f4c9739e69bb66d3220c9e79ca3618edcdcaef6579d17e5a22"
+        },
+        "boi": {
+          "version": "5.0.0.10",
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/v1.0.2/Windows_L1RDService-HTTPs-LocalHost.1.exe",
+          "sha256": "6526f20fa94001f4c9739e69bb66d3220c9e79ca3618edcdcaef6579d17e5a22"
+        },
+        "pnb": {
+          "version": "5.0.0.10",
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/v1.0.2/Windows_L1RDService-HTTPs-LocalHost.1.exe",
+          "sha256": "6526f20fa94001f4c9739e69bb66d3220c9e79ca3618edcdcaef6579d17e5a22"
+        },
+        "idbi": {
+          "version": "5.0.0.10",
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/v1.0.2/Windows_L1RDService-HTTPs-LocalHost.1.exe",
+          "sha256": "6526f20fa94001f4c9739e69bb66d3220c9e79ca3618edcdcaef6579d17e5a22"
+        }
+      }
     },
     {
       "id": "morphoagent",
@@ -120,7 +174,34 @@
         "-File",
         "install.ps1"
       ],
-      "notes": "Vendor MorphoAgentSetupUpdater.exe 1.11.23.616 with packages/morphoagent/install.ps1: runs the setup on a hidden desktop (its Install.bat command window, the Precision 'Biometric Common SDK' wizard and any Visual C++ prompt from the MFS100 driver stay off the CSP's screen), closes the SDK wizard, and closes leftovers so the next MSI does not get 1618."
+      "notes": "Vendor MorphoAgentSetupUpdater.exe 1.11.23.616 with packages/morphoagent/install.ps1: runs the setup on a hidden desktop (its Install.bat command window, the Precision 'Biometric Common SDK' wizard and any Visual C++ prompt from the MFS100 driver stay off the CSP's screen), closes the SDK wizard, and closes leftovers so the next MSI does not get 1618.",
+      "by_bank": {
+        "sbi": {
+          "version": "1.11.23.616",
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/morphoagent-1.11.23.616-silent/MorphoAgent-1.11.23.616-silent.zip",
+          "sha256": "c7ecd106014e522e65e602e6e9ab0d0d5ea263c54628aeb7219d8425987081ac"
+        },
+        "bob": {
+          "version": "1.11.23.616",
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/morphoagent-1.11.23.616-silent/MorphoAgent-1.11.23.616-silent.zip",
+          "sha256": "c7ecd106014e522e65e602e6e9ab0d0d5ea263c54628aeb7219d8425987081ac"
+        },
+        "boi": {
+          "version": "1.11.23.616",
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/morphoagent-1.11.23.616-silent/MorphoAgent-1.11.23.616-silent.zip",
+          "sha256": "c7ecd106014e522e65e602e6e9ab0d0d5ea263c54628aeb7219d8425987081ac"
+        },
+        "pnb": {
+          "version": "1.11.23.616",
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/morphoagent-1.11.23.616-silent/MorphoAgent-1.11.23.616-silent.zip",
+          "sha256": "c7ecd106014e522e65e602e6e9ab0d0d5ea263c54628aeb7219d8425987081ac"
+        },
+        "idbi": {
+          "version": "1.11.23.616",
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/morphoagent-1.11.23.616-silent/MorphoAgent-1.11.23.616-silent.zip",
+          "sha256": "c7ecd106014e522e65e602e6e9ab0d0d5ea263c54628aeb7219d8425987081ac"
+        }
+      }
     },
     {
       "id": "periservices",
@@ -292,7 +373,34 @@
       ],
       "notes": "Only for agents with a Mantra fingerprint device. Update all skips it unless already installed.",
       "group": "Fingerprint device",
-      "brand": "Mantra"
+      "brand": "Mantra",
+      "by_bank": {
+        "sbi": {
+          "version": "1.5.2",
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-2026-12-21/MantraL1RDService.exe",
+          "sha256": "7b17cd9d6c82ce32358b3737a817c87df7042be3f6a9f3661b08026929f32197"
+        },
+        "bob": {
+          "version": "1.5.2",
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-2026-12-21/MantraL1RDService.exe",
+          "sha256": "7b17cd9d6c82ce32358b3737a817c87df7042be3f6a9f3661b08026929f32197"
+        },
+        "boi": {
+          "version": "1.5.2",
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-2026-12-21/MantraL1RDService.exe",
+          "sha256": "7b17cd9d6c82ce32358b3737a817c87df7042be3f6a9f3661b08026929f32197"
+        },
+        "pnb": {
+          "version": "1.5.2",
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-2026-12-21/MantraL1RDService.exe",
+          "sha256": "7b17cd9d6c82ce32358b3737a817c87df7042be3f6a9f3661b08026929f32197"
+        },
+        "idbi": {
+          "version": "1.5.2",
+          "url": "https://github.com/Bharathkumar60/BC-Cloud/releases/download/sbi-2026-12-21/MantraL1RDService.exe",
+          "sha256": "7b17cd9d6c82ce32358b3737a817c87df7042be3f6a9f3661b08026929f32197"
+        }
+      }
     },
     {
       "id": "tvs-speed40plus",

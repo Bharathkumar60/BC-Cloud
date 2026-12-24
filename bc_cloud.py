@@ -468,8 +468,17 @@ class App(tk.Tk):
                 if hasattr(self, "nav"):             # not at the start: the window is drawn after this
                     self._styles()
                     self._draw_again()
+            if self.manifest and self._bank_versions(key) and not self.busy:
+                self.after_idle(self.check_now)          # compare this PC with the versions of that bank
             if self.statuses and not self.busy:
                 self._show_pending()
+
+    def _bank_versions(self, bank: str) -> bool:
+        s = self.session or auth.load()
+        if not up.apply_bank(self.manifest, bank):
+            return False
+        up.apply_testers(self.manifest, s.user_id if s else "")
+        return True
 
     def _bank_labels(self) -> None:
         self._follow_bank()
@@ -513,14 +522,14 @@ class App(tk.Tk):
             if need() > width:
                 w.pack_forget()
 
-    def _serial_line(self, parent) -> None:
+    def _serial_line(self, parent, narrow: bool = False) -> None:
         """Small, next to the Morpho device: its serial number (needed to renew the RD service) with Copy."""
         if not self.serial:
             return
         line = tk.Frame(parent, bg="white")
         line.pack(anchor="w", padx=(14, 0), pady=(1, 0))
-        tk.Label(line, text=T(f"Serial number {self.serial}"), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(
-            side="left")
+        tk.Label(line, text=f"S/N {self.serial}" if narrow else T(f"Serial number {self.serial}"), bg="white",
+                 fg=C["muted"], font=("Segoe UI", 8)).pack(side="left")
         copy = tk.Button(line, text=T("Copy"), bg=C["tint"], fg=C["blue"], bd=0, font=("Segoe UI Semibold", 8),
                          cursor="hand2", padx=6, pady=0, activebackground=C["tint2"])
         copy.config(command=lambda: self.copy_serial(copy))
@@ -1212,9 +1221,9 @@ class App(tk.Tk):
             if group == lockui.FINGERPRINT and now == "Not available":
                 now = ""
             tk.Label(f, text=T(now or "Not chosen yet"), bg="white", fg=C["text"], font=("Segoe UI Semibold", 11),
-                     wraplength=180, justify="left").pack(anchor="w", padx=14)
+                     wraplength=180 if len(groups) < 4 else 124, justify="left").pack(anchor="w", padx=14)
             if group == lockui.FINGERPRINT:
-                self._serial_line(f)
+                self._serial_line(f, narrow=len(groups) > 3)
             self.button(f, "Change", self.choose_devices, True).pack(anchor="w", side="bottom", padx=14, pady=(6, 12))
 
     def show_about(self) -> None:
@@ -1406,6 +1415,7 @@ class App(tk.Tk):
         m = up.load_manifest(resource_path("manifest-v2.json"))
         self._check_login(m)
         s_ = self.session or auth.load()
+        up.apply_bank(m, up.bank_id(m, self.bank_name()))
         up.apply_testers(m, s_.user_id if s_ else "")
         if m.source in ("online", "cache"):
             save_kiosk_cfg(kiosk.settings(m, s_.user_id if s_ else ""))

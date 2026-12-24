@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v4
       - shell: pwsh
         run: |
-          foreach ($r in (Get-Content ci/runtimes_sbi.json -Raw | ConvertFrom-Json)) {
+          foreach ($r in (Get-Content config/manifest-v2.json -Raw | ConvertFrom-Json).runtimes) {
             curl.exe -sfL --retry 3 -o "$($r.id).exe" $r.url
             $g = Get-AuthenticodeSignature "$($r.id).exe"
             "RESULT $($r.id): $($g.Status) | $($g.SignerCertificate.Subject) | sha ok: $((Get-FileHash "$($r.id).exe").Hash -eq $r.sha256)"

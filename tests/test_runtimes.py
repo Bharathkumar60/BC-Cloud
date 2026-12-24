@@ -9,7 +9,7 @@ sys.path.insert(0, str(ROOT))
 import runtimes as rt  # noqa: E402
 import updater as up  # noqa: E402
 
-RAW = {"runtimes": json.loads((ROOT / "ci" / "runtimes_sbi.json").read_text("utf-8"))}
+RAW = json.loads((ROOT / "config" / "manifest-v2.json").read_text("utf-8"))
 
 
 class List(unittest.TestCase):

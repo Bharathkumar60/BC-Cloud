@@ -1,5 +1,5 @@
 """Windows CI: a PC without the 32-bit Visual C++ files. The real Morpho L1 RD Service is installed, then the real BC Cloud
-window (logged in as an SBI test user, update list from this checkout + ci/runtimes_sbi.json) must put them there by itself.
+window (logged in as an SBI test user, update list from this checkout) must put them there by itself.
 usage: test_runtimes.py clean|damaged   (damaged = Windows lists the runtime but its files are gone)"""
 import ctypes, glob, json, os, subprocess, sys, threading, time
 from ctypes import wintypes
@@ -15,7 +15,6 @@ MODE = sys.argv[1]
 raw = json.loads(Path("config/manifest-v2.json").read_text("utf-8"))
 raw.pop("auth_url", None)
 raw["app"] = {}
-raw["runtimes"] = json.loads(Path("ci/runtimes_sbi.json").read_text("utf-8"))
 RTS = {r.id: r for r in rt.parse(raw)}
 bad = []
 u32 = ctypes.windll.user32

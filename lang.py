@@ -88,6 +88,12 @@ TELUGU = {
     "Version on this PC": "ఈ PC లో వెర్షన్",
     "Latest version": "కొత్త వెర్షన్",
     "BC Cloud (this app)": "BC Cloud (ఈ యాప్)",
+    "Download": "డౌన్ లోడ్",
+    "phone app": "ఫోన్ యాప్",
+    "For your Android phone, not for this PC. Remove the old i-locator from the phone first.":
+        "ఇది మీ Android ఫోన్ కోసం, ఈ PC కోసం కాదు. ముందు ఫోన్ లో పాత i-locator తీసేయండి.",
+    "IDBI: the Software page has the i-locator phone app.":
+        "IDBI: సాఫ్ట్ వేర్ పేజీలో i-locator ఫోన్ యాప్ ఉంది.",
     "Install and update from the Dashboard.": "ఇన్ స్టాల్, అప్ డేట్ డాష్ బోర్డ్ లో చేయండి.",
     "Open Dashboard": "డాష్ బోర్డ్ ఓపెన్",
     "Checking the software list…": "సాఫ్ట్ వేర్ లిస్ట్ చూస్తోంది…",

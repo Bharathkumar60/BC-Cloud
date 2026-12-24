@@ -57,6 +57,14 @@ class Banks(unittest.TestCase):
             self.assertTrue((ROOT / png.replace(".png", ".ico")).exists(), png)
             self.assertEqual((ROOT / "BC_Cloud.spec").read_text("utf-8").count(f'"{png}"'), 1)
 
+    def test_phone_apps_are_never_software_of_the_pc(self):
+        self.assertEqual(set(bc.PHONE_APPS), {"idbi"})
+        links = {u for _, _, u in bc.ALL_LINKS} | {p.url for p in self.m.packages}
+        for name, url in bc.PHONE_APPS["idbi"]:
+            self.assertTrue(url.startswith("https://"))
+            self.assertNotIn(url, links)
+            self.assertNotIn(name, [p.name for p in self.m.packages])
+
     def test_what_the_login_needs(self):
         def have(**installed):
             st = {p.id: mock.Mock(installed=installed.get(p.id.replace("-", "_"), "")) for p in self.m.packages}

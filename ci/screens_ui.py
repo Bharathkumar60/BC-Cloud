@@ -302,6 +302,11 @@ def run():
             settle(0.3)
             fits("Dashboard")
             shot(f"{code}-bank-{bank.lower().replace(' ', '-')}")
+            if bank == "IDBI":                       # the only bank with a phone app under the list
+                app.route("Software")
+                settle(0.3)
+                fits("Software")
+                shot(f"{code}-bank-idbi-software")
             app.route("Browser & Cookies")
             settle(0.15)
             fits("Browser & Cookies")

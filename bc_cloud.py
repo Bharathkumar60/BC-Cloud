@@ -74,6 +74,11 @@ BANK_LINKS = {
     "idbi": (QUICK_LINKS[1],),
     "boi": (QUICK_LINKS[1],),
 }
+# Apps for the agent's Android phone, from the software page of bccloud.in. Only a link: never counted as software of
+# this PC, and never opened by BC Cloud itself.
+PHONE_APPS = {
+    "idbi": (("i-locator", "https://drive.google.com/uc?export=download&id=1kAid_H7yymWnArqseJWAy1D65Dq2O8fh"),),
+}
 ALL_LINKS = tuple(dict.fromkeys(QUICK_LINKS + tuple(x for links in BANK_LINKS.values() for x in links)))
 # What a bank's login page asks for on the PC. "rd" = the RD service of any fingerprint device.
 LOGIN_NEEDS = {
@@ -852,6 +857,13 @@ class App(tk.Tk):
         self.button(row, "Open Dashboard", lambda: self.route("Dashboard"), True).pack(side="left")
         tk.Label(row, text=T("Install and update from the Dashboard."), bg=C["bg"], fg=C["muted"],
                  font=("Segoe UI", 9)).pack(side="left", padx=10)
+        for name, url in PHONE_APPS.get(self.bank_key(), ()):
+            f = self.card(pady=(12, 0))
+            self.button(f, "Download", lambda u=url: self.open_link(u), False).pack(side="right", padx=10, pady=8)
+            tk.Label(f, text=f"{name} · {T('phone app')}", bg="white", fg=C["text"],
+                     font=("Segoe UI Semibold", 9)).pack(anchor="w", padx=10, pady=(8, 0))
+            tk.Label(f, text=T("For your Android phone, not for this PC. Remove the old i-locator from the phone first."),
+                     bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(anchor="w", padx=10, pady=(0, 8))
 
     def show_drivers(self) -> None:
         """One column for each kind of device, with a card for each model."""

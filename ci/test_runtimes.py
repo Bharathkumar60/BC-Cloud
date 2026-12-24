@@ -56,6 +56,17 @@ def exits(exe):
         return str(e)
 
 
+import logging
+LOGGED = []
+
+
+class Keep(logging.Handler):
+    def emit(self, r):
+        LOGGED.append(r.getMessage())
+
+
+up.log.addHandler(Keep())
+up.log.addHandler(logging.StreamHandler(sys.stdout)); up.log.setLevel(logging.INFO)
 ctypes.windll.kernel32.SetErrorMode(0x8007)          # no "DLL not found" boxes from this test's own children
 print("at first:", [f"{a.name} {a.version}" for a in vc()], {i: rt.present(r) for i, r in RTS.items()})
 if MODE == "clean":
@@ -101,12 +112,20 @@ bc_cloud.up.load_manifest = lambda *a, **k: up.parse_manifest(json.loads(json.du
 rt.FIRST_LOOK_S, rt.LOOK_EVERY_S = 5, 10
 app = bc_cloud.App()
 app.first_questions = lambda *a: None
-app.session = auth.Session("t", "ZZTEST", "Test", "SBI")
+app.lock_url = ''
+SESSION = auth.Session("t", "ZZTEST", "Test", "SBI")
 up.save_my_devices(["l1rd"], ["Fingerprint device"])
 before = windows(); seen = set(); t0 = time.time(); took = {}
 
 
+last = [0]
+
+
 def watch():
+    app.session = SESSION                     # there is no login server in this test
+    if time.time() - last[0] > 15:
+        last[0] = time.time()
+        print(f'  {time.time() - t0:.0f}s busy={app.busy} msi={win.msi_running()} page={app.page} took={took}')
     app.withdraw()
     seen.update(windows() - before)
     for i, x in RTS.items():
@@ -124,9 +143,8 @@ check("no window opened", not seen, seen)
 now = exits(exe)
 check("the Morpho L1 program starts now", not now.startswith("0xc0"), now)
 print("service state:", win.state(svc), "|", [f"{a.name} {a.version}" for a in vc()])
-check("Windows lists the runtime", any("2015-2022" in a.name and "x86" in a.name for a in vc()))
-log = (up.LOGS / "bc_cloud.log").read_text("utf-8", "replace") if (up.LOGS / "bc_cloud.log").exists() else ""
-print("\n".join(l for l in log.splitlines() if "runtime" in l.lower() or "VC_redist" in l or "vcredist" in l or "exit" in l)[-3000:])
-check("installed only once", log.count("installing it in the background") <= len(RTS), log.count("installing it in the background"))
+check("Windows lists the runtime", any(("2015-2022" in a.name or "v14" in a.name) and "x86" in a.name for a in vc()))
+tries = [l for l in LOGGED if "installing it in the background" in l]
+check("installed only once", len(tries) == len(RTS) - had9, tries)
 sys.stdout.flush()
 os._exit(1 if bad else 0)

@@ -134,6 +134,11 @@ class Devices(unittest.TestCase):
     def look(self, ids, *usb, printers=()):
         return devices.look(set(ids), [self.HUB, *usb], list(printers))
 
+    def test_morpho_is_left_alone(self):
+        self.assertEqual(self.look({"l1rd", "morphoagent"}, r"USB\VID_225D&PID_0009\1"), {})
+        self.assertEqual(self.look({"l1rd", "ch341"}), {"gps": False})
+
+    @mock.patch.object(devices, "OFF", set())
     def test_each_device(self):
         ids = {"l1rd", "mantra-l1rd", "mantra-iris", "ch341", "tvs-speed40plus", "ingenico-move2500"}
         self.assertEqual(set(self.look(ids).values()), {False})

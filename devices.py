@@ -1,4 +1,5 @@
 """Which of the CSP's devices are plugged in right now. Asks Windows for the USB names, nothing is opened or changed.
+Morpho is left out (OFF): RD wants BC Cloud not to look at the Morpho device (24 Dec 2026).
 
 The USB numbers come from the makers' own driver files (the packages BC Cloud installs)."""
 from __future__ import annotations
@@ -21,6 +22,7 @@ USB = {
     "atm": rf"VID_(?:0B00|079B&PID_{_TELIUM})",
 }
 USB = {k: re.compile(r"^USB\\" + v, re.I) for k, v in USB.items()}
+OFF = {"morpho"}
 NAMES = {"morpho": "Morpho", "mantra": "Mantra", "iris": "Iris device", "gps": "GPS device",
          "printer": "Passbook printer", "atm": "Micro ATM"}
 OF = {"l1rd": "morpho", "morphoagent": "morpho", "mantra-l1rd": "mantra", "mantra-iris": "iris", "ch341": "gps",
@@ -38,7 +40,7 @@ def _epson(usb: list[str], printers: list[str]) -> bool:
 
 def look(ids: set[str], usb: list[str] | None = None, printers: list[str] | None = None) -> dict[str, bool]:
     """{device: plugged in} for the devices these packages belong to. {} = Windows did not say."""
-    want = {OF[i]: None for i in OF if i in ids}
+    want = {OF[i]: None for i in OF if i in ids and OF[i] not in OFF}
     try:
         usb = device_serial.usb_ids() if usb is None else usb
         printers = device_serial.usb_ids("USBPRINT") if printers is None else printers

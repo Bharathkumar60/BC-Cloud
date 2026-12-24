@@ -471,8 +471,8 @@ TELUGU = {
     "This software is not ready to install yet.": "ఈ సాఫ్ట్ వేర్ ఇన్ స్టాల్ కి ఇంకా సిద్ధంగా లేదు.",
     "Restart the PC, then press Install again. BC Cloud support gets the reason by itself.":
         "PC రీస్టార్ట్ చేసి, మళ్ళీ 'ఇన్ స్టాల్' నొక్కండి. కారణం BC Cloud సపోర్ట్ కి తనే వెళ్తుంది.",
-    "BC Cloud shows if your fingerprint device, GPS, passbook printer and Micro ATM are connected or not.":
-        "ఫింగర్ ప్రింట్ డివైజ్, GPS, పాస్ బుక్ ప్రింటర్, మైక్రో ATM కనెక్ట్ అయ్యాయో లేదో BC Cloud చూపిస్తుంది.",
+    "BC Cloud shows if your GPS, passbook printer and Micro ATM are connected or not.":
+        "GPS, పాస్ బుక్ ప్రింటర్, మైక్రో ATM కనెక్ట్ అయ్యాయో లేదో BC Cloud చూపిస్తుంది.",
     "Before installing, BC Cloud checks the internet, C: drive, restart and USB device. If it fails, it tries once more, tells you what to do and tells support why.":
         "ఇన్ స్టాల్ కి ముందు ఇంటర్నెట్, C: డ్రైవ్, రీస్టార్ట్, USB డివైజ్ చెక్ చేస్తుంది. అవ్వకపోతే ఇంకోసారి ప్రయత్నించి, ఏమి చేయాలో మీకు, కారణం సపోర్ట్ కి చెబుతుంది.",
     "Installation completed with errors.": "కొన్ని ఇన్ స్టాల్ అవ్వలేదు.",

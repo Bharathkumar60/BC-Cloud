@@ -3,7 +3,7 @@
 Telugu of every line."""
 VERSIONS = (
     ("1.0.32", (
-        "BC Cloud shows if your fingerprint device, GPS, passbook printer and Micro ATM are connected or not.",
+        "BC Cloud shows if your GPS, passbook printer and Micro ATM are connected or not.",
         "Before installing, BC Cloud checks the internet, C: drive, restart and USB device. If it fails, it tries once more, tells you what to do and tells support why.",
     )),
     ("1.0.30", (

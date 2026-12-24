@@ -30,7 +30,7 @@ def install(pkg):
 
 
 usb = device_serial.usb_ids()                             # the test PC is virtual: it may have no USB at all
-print("USB names:", usb[:4], devices.look({"ch341", "l1rd"}), flush=True)
+print("USB names:", usb[:4], devices.look({"ch341"}), flush=True)
 check("Windows gives the device names", len(device_serial.usb_ids("ROOT")) > 3, device_serial.usb_ids("ROOT")[:3])
 check("no USB: nothing is said to be unplugged", bool(usb) or devices.look({"ch341"}) == {})
 boot = ih._boot_time()

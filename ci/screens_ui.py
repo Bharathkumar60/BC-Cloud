@@ -36,7 +36,7 @@ tools.service_state = lambda key: {"l1rd": [("Idemia_L1RD_Service", "Running")],
                                    "periservices": [("PinpadService", "Stopped")]}.get(key, [])
 import devices as plugs  # noqa: E402
 import installhelp  # noqa: E402
-plugs.look = lambda ids, *a: {d: d not in ("printer", "atm") for d in plugs.NAMES if d in {plugs.OF.get(i) for i in ids}}
+plugs.look = lambda ids, *a: {d: d not in ("printer", "atm") for d in plugs.NAMES if d in {plugs.OF.get(i) for i in ids} - plugs.OFF}
 import auth  # noqa: E402
 auth.fetch_messages = lambda url: None
 auth.flush_events = lambda *a, **k: None

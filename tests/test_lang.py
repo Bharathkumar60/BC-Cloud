@@ -50,6 +50,8 @@ class Telugu(unittest.TestCase):
 
     def test_nothing_is_missing(self):
         import bc_cloud
+        import devices
+        import installhelp
         import lockui
         import rating
         import whatsnew
@@ -57,7 +59,11 @@ class Telugu(unittest.TestCase):
         lang._now["lang"] = "te"
         every = list(used()) + [("NAV", 0, n) for _, n in bc_cloud.NAV] + [("status", 0, s) for s in bc_cloud.STATUS_TEXT.values()] + \
             [("whatsnew", 0, t) for v in whatsnew.VERSIONS for t in v[1]] + [("notice", 0, t) for t in lockui.NoticeOverlay.LINES] + \
-            [("reason", 0, t) for t in rating.REASONS]
+            [("reason", 0, t) for t in rating.REASONS] + [("installhelp", 0, r[1]) for r in installhelp.REASONS.values()] + \
+            [("devices", 0, n) for n in devices.NAMES.values() if n not in ("Morpho", "Mantra")] + \
+            [("before installing", 0, t) for t in ("Checking this PC", "Before installing", "Did not install. Trying once more…", "Connected",
+             "Not connected", "Connected:", "Not connected:", "It goes on by itself in 1 minute.", "Windows is waiting for a restart. Restart the PC first, then install.",
+             "Morpho is not plugged in. Connect its USB cable now.")]
         for file, line, text in every:
             sample = text.replace("{}", "7")
             for part in sample.split("\n"):

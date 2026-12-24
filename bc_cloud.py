@@ -33,6 +33,7 @@ import notifystyles
 import kiosk
 import desklinks
 import installguard
+import installhelp
 import videomsg
 import checks
 import lang
@@ -43,6 +44,7 @@ import iwinnac
 import kioskgate
 import howto
 import device_serial
+import devices
 
 DEVELOPER = "Bharath Kumar"
 CHECK_EVERY_MS = 10 * 60 * 1000              # re-check the update list (new BC Cloud, drivers) every 10 minutes
@@ -219,6 +221,7 @@ class App(tk.Tk):
 
         self.gate = kioskgate.Gate(self, C, lambda: kioskgate.for_bank(self.bank_name()) and not self.is_admin() and
                                    (load_kiosk_cfg() or {}).get("need_services") is not False)
+        self.plugged: dict[str, bool] = {}           # devices.look()
         self.serial = ""                             # of the Morpho device that is plugged in
         self._follow_bank()                          # the colours of the saved login, before anything is drawn
         self._styles()
@@ -553,11 +556,26 @@ class App(tk.Tk):
                       font=("Segoe UI", 8, "underline"), cursor="hand2", padx=4, pady=0,
                       activebackground="white").pack(side="left")
 
+    def _plug_line(self, parent, items: list[up.Package], **pack) -> None:
+        """● Connected / ● Not connected, for the devices of these packages that this CSP uses."""
+        mine = {p.id for p in self.my_packages()}
+        for d in dict.fromkeys(devices.OF.get(p.id) for p in items if p.id in mine):
+            if d in self.plugged:
+                on = self.plugged[d]
+                tk.Label(parent, text="● " + T("Connected" if on else "Not connected"), bg=parent["bg"],
+                         fg=C["green" if on else "red"], font=("Segoe UI Semibold", 9)).pack(**pack)
+
     def _serial_tick(self) -> None:
         found = device_serial.current()
         if found != self.serial:
             self.serial = found
             if self.page in ("Profile", "Device Tools"):
+                self.route(self.page)
+        plugged = devices.look({p.id for p in self.my_packages()})
+        auth.device_report = devices.for_server(plugged)
+        if plugged != self.plugged:
+            self.plugged = plugged
+            if self.page in ("Dashboard", "Profile", "Drivers"):
                 self.route(self.page)
         self.after(SERIAL_CHECK_MS, self._serial_tick)
 
@@ -681,6 +699,14 @@ class App(tk.Tk):
         self.heading("Dashboard", "BC Cloud • Software, driver and device management")
         hero = tk.Frame(self.content, bg=C["hero"], highlightbackground=C["hero_line"], highlightthickness=1)
         hero.pack(fill="x", pady=(0, 8))
+        if self.plugged:
+            line = tk.Frame(hero, bg=C["hero"])
+            line.pack(side="bottom", anchor="w", padx=12, pady=(0, 7))
+            for on, title, col in ((True, "Connected:", "green"), (False, "Not connected:", "red")):
+                names = [T(devices.NAMES[d]) for d, x in self.plugged.items() if x == on]
+                if names:
+                    tk.Label(line, text=f"● {T(title)} {', '.join(names)}", bg=C["hero"], fg=C[col],
+                             font=("Segoe UI Semibold", 9)).pack(side="left", padx=(0, 14))
         left = tk.Frame(hero, bg=C["hero"])
         left.pack(side="left", fill="both", expand=True, padx=12, pady=9)
         tk.Label(left, text=T("Welcome to BC Cloud"), bg=C["hero"], fg=C["hero_text"], font=("Segoe UI", 16, "bold")).pack(
@@ -894,6 +920,7 @@ class App(tk.Tk):
             tk.Label(head, text=GROUP_ICONS.get(g, "▣"), bg=C["tint"], fg=C["blue"], font=("Segoe UI Symbol", 15)).pack(
                 side="left", padx=(12, 6), pady=6)
             tk.Label(head, text=T(g), bg=C["tint"], fg=C["text"], font=("Segoe UI Semibold", 10)).pack(side="left")
+            self._plug_line(col, items, anchor="w", padx=12, pady=(6, 0))
             for n, p in enumerate(sorted(items, key=lambda p: not p.url)):
                 if n:
                     tk.Frame(col, bg=C["line"], height=1).pack(fill="x", padx=12)
@@ -1266,6 +1293,7 @@ class App(tk.Tk):
                 now = ""
             tk.Label(f, text=T(now or "Not chosen yet"), bg="white", fg=C["text"], font=("Segoe UI Semibold", 11),
                      wraplength=180 if len(groups) < 4 else 124, justify="left").pack(anchor="w", padx=14)
+            self._plug_line(f, items, anchor="w", padx=14)
             if group == lockui.FINGERPRINT:
                 self._serial_line(f, narrow=len(groups) > 3)
             self.button(f, "Change", self.choose_devices, True).pack(anchor="w", side="bottom", padx=14, pady=(6, 12))
@@ -1962,10 +1990,50 @@ class App(tk.Tk):
         elif what == "row":
             pid, text, kind = args
             self.iw_rows[pid].config(text=T(text), fg=C.get(kind, C["blue"]))
+        elif what == "fit":                              # a long text must not push the buttons out
+            w.update_idletasks()
+            if w.winfo_reqheight() > w.winfo_height():
+                w.geometry(f"560x{w.winfo_reqheight()}")
+
+    def _iw_ask(self, restart: bool, missing: list[str], go: threading.Event) -> None:
+        """Before the installation: what can make it fail. It goes on by itself after a minute (nobody may be there)."""
+        w = self.install_win
+        if not w or not w.winfo_exists():
+            go.set()
+            return
+        lines = [f"{name} is not plugged in. Connect its USB cable now." for name in missing]
+        if restart:
+            lines.append("Windows is waiting for a restart. Restart the PC first, then install.")
+        self._iw("title", "Before installing")
+        self.iw_detail.config(text="\n".join(map(T, [*lines, "It goes on by itself in 1 minute."])))
+
+        def start():
+            go.set()
+            for b in buttons:
+                if b.winfo_exists():
+                    b.destroy()
+        buttons = [self.button(self.iw_btns, "Install now", start, not restart)]
+        buttons[0].pack(side="right")
+        if restart:
+            b = self.button(self.iw_btns, "Restart Windows",
+                            lambda: subprocess.run(["shutdown", "/r", "/t", "5"], check=False), True)
+            b.pack(side="right", padx=8)
+            buttons.append(b)
+        self._iw("fit")
+        self.after(60000, lambda: None if go.is_set() else start())
+
+    def _look_first(self, pkgs: list[up.Package]) -> None:
+        self.events.put(("call", self._iw, "title", "Checking this PC"))
+        restart, missing = installhelp.restart_pending(), installhelp.missing_devices(pkgs)
+        if restart or missing:
+            go = threading.Event()
+            self.events.put(("call", self._iw_ask, restart, missing, go))
+            go.wait(65)
 
     def _install(self, pkgs: list[up.Package], force: bool) -> None:
         results = []
         self.events.put(("status", "Installing...", "orange"))
+        self._look_first(pkgs)
         for i, p in enumerate(pkgs):
             self.events.put(("call", self._iw, "title", f"Installing {i + 1} of {len(pkgs)}: {p.name}"))
             self.events.put(("call", self._iw, "row", p.id, "Working…", "blue"))
@@ -1979,15 +2047,17 @@ class App(tk.Tk):
                     self.events.put(("call", self._iw, "detail",
                                      f"Downloading from GitHub… {done / 1e6:.1f} / {total / 1e6:.1f} MB"))
 
-            r = up.update_package(p, report, progress, reinstall=force)
-            results.append((p, r))
-            auth.queue_event("install", p.name, p.version, r.ok, "" if r.ok else r.message)
+            o = installhelp.install(p, report, progress, reinstall=force)
+            r = o.result
+            results.append((p, o))
+            auth.queue_event("install", p.name, p.version, r.ok, o.detail)
+            self.events.put(("call", self.flush_report))     # the admin sees a failure while the others still install
             self.events.put(("call", self._refresh_one, p.id, up.package_status(p)))
             self.events.put(("call", self._iw, "row", p.id, "✓ Verified" if r.ok else "✗ Failed",
                              "green" if r.ok else "red"))
             self.events.put(("call", self._iw, "bar", 0))
         self.refresh_after = True
-        self.events.put(("call", self._install_done, results))
+        self.events.put(("call", self._install_done, results, force))
 
     def _refresh_one(self, pid: str, status: up.Status) -> None:
         """Update one row behind the install window as soon as that package finishes."""
@@ -1996,27 +2066,33 @@ class App(tk.Tk):
         if self.install_win and self.install_win.winfo_exists():
             self.install_win.lift()
 
-    def _install_done(self, results) -> None:
-        failed = [(p, r) for p, r in results if not r.ok]
-        self.flush_report()
+    def _install_done(self, results, force: bool = False) -> None:
+        failed = [(p, o) for p, o in results if not o.result.ok]
         self.gate.installed()
-        if any(r.ok for _, r in results):
+        if any(o.result.ok for _, o in results):
             self._just_installed = True
             self._rate_soon()                            # when the window of the installation is closed
-        reboot = any(r.reboot for _, r in results)
+        reboot = any(o.result.reboot or "Restart the PC" in o.advice for _, o in results)
         if self.install_win and self.install_win.winfo_exists():
             if failed:
                 self._iw("title", "Installation completed with errors.")
-                self._iw("detail", "\n".join(f"{p.name}: {T(r.message)}" for p, r in failed))
+                self.iw_detail.config(text="\n".join(f"{p.name}: {T(o.advice)}" for p, o in failed))
             else:
                 self._iw("title", "Installation completed successfully.")
                 self._iw("detail", "Restart required to finish one or more changes." if reboot
                          else f"{len(results)} component(s) installed and verified.")
             self.button(self.iw_btns, "Close", self.install_win.destroy, False).pack(side="right")
+            if failed:
+                def again(pkgs=[p for p, _ in failed]):
+                    if not self.busy:
+                        self.install_win.destroy()
+                    self.run_install(pkgs, force, ask=False)
+                self.button(self.iw_btns, "Try again", again, not reboot).pack(side="right", padx=8)
             if reboot:
                 self.button(self.iw_btns, "Restart Windows",
                             lambda: subprocess.run(["shutdown", "/r", "/t", "5"], check=False), True).pack(
                     side="right", padx=8)
+            self._iw("fit")
 
     def _ticked(self) -> list[up.Package]:
         return [p for p in self.my_packages() if p.id in self.selected]

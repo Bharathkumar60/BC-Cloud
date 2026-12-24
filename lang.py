@@ -225,8 +225,12 @@ TELUGU = {
     "Fingerprint connection (port 11100)": "ఫింగర్ ప్రింట్ కనెక్షన్ (పోర్ట్ 11100)",
     "The browser can reach the fingerprint service": "బ్రౌజర్ కి ఫింగర్ ప్రింట్ సర్వీస్ అందుతోంది",
     "No answer. Restart the fingerprint service.": "స్పందన లేదు. ఫింగర్ ప్రింట్ సర్వీస్ రీస్టార్ట్ చేయండి.",
-    "GPS device is plugged in": "GPS డివైజ్ కనెక్ట్ అయింది",
-    "GPS device is not plugged in": "GPS డివైజ్ కనెక్ట్ కాలేదు",
+    "Devices": "డివైజ్ లు",
+    "All connected": "అన్నీ కనెక్ట్ అయ్యాయి",
+    "Not connected: {}. Check the USB cable.": "కనెక్ట్ కాలేదు: {}. USB కేబుల్ చూడండి.",
+    "Not connected": "కనెక్ట్ కాలేదు",
+    "Connected:": "కనెక్ట్ అయ్యాయి:",
+    "Not connected:": "కనెక్ట్ కాలేదు:",
     "Start service": "సర్వీస్ స్టార్ట్",
     # settings
     "BC Cloud preferences": "BC Cloud సెట్టింగ్స్",
@@ -267,8 +271,8 @@ TELUGU = {
         "BC Cloud పొరపాటున డిలీట్ అవ్వదు. డిలీట్ చేసిన డెస్క్ టాప్ ఐకాన్ దానంతట అదే మళ్ళీ వస్తుంది.",
     "The desktop shortcuts work only while you are logged in.":
         "డెస్క్ టాప్ షార్ట్ కట్లు మీరు లాగిన్ లో ఉన్నప్పుడు మాత్రమే పనిచేస్తాయి.",
-    "The admin can see your ID, this PC's name, the software BC Cloud installs and which messages were shown.":
-        "మీ ID, ఈ PC పేరు, BC Cloud ఇన్ స్టాల్ చేసిన సాఫ్ట్ వేర్, ఏ మెసేజ్ లు చూపించిందో అడ్మిన్ కి కనిపిస్తాయి.",
+    "The admin can see your ID, this PC's name, the software BC Cloud installs, why an installation failed, which devices are connected and which messages were shown.":
+        "మీ ID, ఈ PC పేరు, BC Cloud ఇన్ స్టాల్ చేసిన సాఫ్ట్ వేర్, ఇన్ స్టాల్ అవ్వకపోతే కారణం, ఏ డివైజ్ లు కనెక్ట్ అయ్యాయో, ఏ మెసేజ్ లు చూపించిందో అడ్మిన్ కి కనిపిస్తాయి.",
     # what is new
     "What is new": "కొత్తగా ఏమి వచ్చింది",
     "On this PC": "ఈ PC లో ఉన్నది",
@@ -443,6 +447,34 @@ TELUGU = {
     "Installing new version…": "కొత్త వెర్షన్ ఇన్ స్టాల్ అవుతోంది…",
     "Retrying installation…": "మళ్ళీ ఇన్ స్టాల్ చేస్తోంది…",
     "Verifying…": "సరిచూస్తోంది…",
+    # before an installation, and why it failed (installhelp.py)
+    "Checking this PC": "ఈ PC ని చెక్ చేస్తోంది",
+    "Before installing": "ఇన్ స్టాల్ కి ముందు",
+    "{} is not plugged in. Connect its USB cable now.": "{} కనెక్ట్ అయి లేదు. దాని USB కేబుల్ ఇప్పుడే పెట్టండి.",
+    "Windows is waiting for a restart. Restart the PC first, then install.":
+        "Windows రీస్టార్ట్ కోసం ఆగి ఉంది. ముందు PC రీస్టార్ట్ చేసి, తర్వాత ఇన్ స్టాల్ చేయండి.",
+    "It goes on by itself in 1 minute.": "1 నిమిషంలో తనే ఇన్ స్టాల్ మొదలుపెడుతుంది.",
+    "Did not install. Trying once more…": "ఇన్ స్టాల్ అవ్వలేదు. ఇంకోసారి ప్రయత్నిస్తోంది…",
+    "No internet. Check the cable or Wi-Fi, then press Install again.":
+        "ఇంటర్నెట్ లేదు. కేబుల్ లేదా Wi-Fi చూసి, మళ్ళీ 'ఇన్ స్టాల్' నొక్కండి.",
+    "The file could not be downloaded. Check the internet and press Install again.":
+        "ఫైల్ డౌన్ లోడ్ అవ్వలేదు. ఇంటర్నెట్ చూసి, మళ్ళీ 'ఇన్ స్టాల్' నొక్కండి.",
+    "C: drive is full. Delete files you do not need, then press Install again.":
+        "C: డ్రైవ్ నిండిపోయింది. అవసరం లేని ఫైళ్ళు తీసేసి, మళ్ళీ 'ఇన్ స్టాల్' నొక్కండి.",
+    "Restart the PC, then press Install again.": "PC రీస్టార్ట్ చేసి, మళ్ళీ 'ఇన్ స్టాల్' నొక్కండి.",
+    "Another installation is still running. Restart the PC, then press Install again.":
+        "వేరే ఇన్ స్టాల్ ఇంకా నడుస్తోంది. PC రీస్టార్ట్ చేసి, మళ్ళీ 'ఇన్ స్టాల్' నొక్కండి.",
+    "Windows security or the antivirus stopped it. BC Cloud support gets the reason by itself.":
+        "Windows సెక్యూరిటీ లేదా యాంటీవైరస్ దీన్ని ఆపింది. కారణం BC Cloud సపోర్ట్ కి తనే వెళ్తుంది.",
+    "The old version could not be removed. Restart the PC, then press Install again.":
+        "పాత వెర్షన్ తీసేయలేకపోయింది. PC రీస్టార్ట్ చేసి, మళ్ళీ 'ఇన్ స్టాల్' నొక్కండి.",
+    "This software is not ready to install yet.": "ఈ సాఫ్ట్ వేర్ ఇన్ స్టాల్ కి ఇంకా సిద్ధంగా లేదు.",
+    "Restart the PC, then press Install again. BC Cloud support gets the reason by itself.":
+        "PC రీస్టార్ట్ చేసి, మళ్ళీ 'ఇన్ స్టాల్' నొక్కండి. కారణం BC Cloud సపోర్ట్ కి తనే వెళ్తుంది.",
+    "BC Cloud shows if your fingerprint device, GPS, passbook printer and Micro ATM are connected or not.":
+        "ఫింగర్ ప్రింట్ డివైజ్, GPS, పాస్ బుక్ ప్రింటర్, మైక్రో ATM కనెక్ట్ అయ్యాయో లేదో BC Cloud చూపిస్తుంది.",
+    "Before installing, BC Cloud checks the internet, C: drive, restart and USB device. If it fails, it tries once more, tells you what to do and tells support why.":
+        "ఇన్ స్టాల్ కి ముందు ఇంటర్నెట్, C: డ్రైవ్, రీస్టార్ట్, USB డివైజ్ చెక్ చేస్తుంది. అవ్వకపోతే ఇంకోసారి ప్రయత్నించి, ఏమి చేయాలో మీకు, కారణం సపోర్ట్ కి చెబుతుంది.",
     "Installation completed with errors.": "కొన్ని ఇన్ స్టాల్ అవ్వలేదు.",
     "Installation completed successfully.": "ఇన్ స్టాల్ విజయవంతంగా పూర్తయింది.",
     "Restart required to finish one or more changes.": "పూర్తి కావడానికి PC రీస్టార్ట్ చేయాలి.",
@@ -566,7 +598,7 @@ def _telugu(text: str) -> str:
     for rx, te in _PATTERNS:
         m = rx.match(text)
         if m:
-            return te.format(*(TELUGU.get(g, g) for g in m.groups()))
+            return te.format(*(", ".join(TELUGU.get(x, x) for x in g.split(", ")) for g in m.groups()))
     return text
 
 

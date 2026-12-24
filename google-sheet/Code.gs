@@ -399,7 +399,7 @@ function doPost(e) {
   if (b.action === 'messages') {                         // quick poll every 3 minutes, no lock, no sheet
     var uid = String(b.user_id || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 30);
     if (uid) CacheService.getScriptCache().put('hb_' + uid, String(Date.now()) + '|' + String(b.app_version || '').slice(0, 20) +
-                                                         (b.views === undefined ? '' : '|' + cleanViews_(b.views)), 21600);
+                                                         (b.views === undefined ? '' : '|' + cleanViews_(b.views) + '|' + cleanDevices_(b.devices)), 21600);
     return out_({ ok: true, messages: messagesFor_(uid, cachedMessages_()) });
   }
   var lock = LockService.getScriptLock();
@@ -463,7 +463,7 @@ function doPost(e) {
         var r = Math.max(0, Math.min(5, +ev.rating || 0));
         rows.push([t, a.id, noFormula_(a.name), noFormula_(String(b.pc_name || a.pcName || '').slice(0, 60)), noFormula_(String(ev.type || '').slice(0, 20)),
                    noFormula_(String(ev.item || '').slice(0, 80)), noFormula_(String(ev.ver || '').slice(0, 40)),
-                   ev.type === 'rating' ? '' : (ev.ok ? 'OK' : 'FAILED'), r || '', noFormula_(String(ev.detail || '').slice(0, ev.type === 'rating' || ev.type === 'feedback' ? 600 : 200))]);
+                   ev.type === 'rating' ? '' : (ev.ok ? 'OK' : 'FAILED'), r || '', noFormula_(String(ev.detail || '').slice(0, ev.type === 'rating' || ev.type === 'feedback' ? 600 : ev.type === 'install' ? 900 : 200))]);
       });
       if (rows.length) {
         var act = activitySheet_();
@@ -483,6 +483,11 @@ function doPost(e) {
 // logins do not wait. The 5-minute GitHub poll and the report itself copy it to the "Notification views" tab.
 function cleanViews_(s) {
   return String(s || '').split(',').filter(function (x) { return /^[\w-]{6,24}~[a-z]~\d{1,4}~\d{9,11}$/.test(x); }).slice(-15).join(',');
+}
+
+/** Which devices are plugged in (devices.py): "morpho:1,gps:0". From BC Cloud 1.0.32 on. */
+function cleanDevices_(s) {
+  return String(s || '').split(',').filter(function (x) { return /^(morpho|mantra|iris|gps|printer|atm):[01]$/.test(x); }).slice(0, 6).join(',');
 }
 
 function viewRank_(p) { return p[1] === 'l' ? 5 : p[1] === 'x' ? (+p[2] > 3 ? 5 : 4) : p[1] === 't' ? 3 : p[1] === 's' ? 2 : p[1] === 'b' ? 1 : 0; }
@@ -549,7 +554,7 @@ function activitySheet_() {
 function adminReport(t) {
   needAdmin_(t);
   var sh = SpreadsheetApp.getActive().getSheetByName('Activity');
-  var per = {}, recent = [], said = [], tz = Session.getScriptTimeZone(), counts = {};
+  var per = {}, recent = [], said = [], failed = [], done = {}, tz = Session.getScriptTimeZone(), counts = {};
   if (sh && sh.getLastRow() > 1) {
     var n = sh.getLastRow() - 1, start = Math.max(2, sh.getLastRow() - 20000 + 1);
     var v = sh.getRange(start, 1, sh.getLastRow() - start + 1, ACTIVITY_HEADERS.length).getValues();
@@ -562,7 +567,8 @@ function adminReport(t) {
       if (ts > p.last) { p.last = ts; p.pc = r[3] || p.pc; p.name = r[2] || p.name; }
       if (ev === 'open') p.opens++;
       else if (ev === 'install') {
-        if (r[7] === 'OK') { p.installs++; p.items[r[5]] = 1; counts[r[5]] = (counts[r[5]] || 0) + 1; } else p.failed++;
+        if (r[7] === 'OK') { p.installs++; p.items[r[5]] = 1; counts[r[5]] = (counts[r[5]] || 0) + 1; done[id + '|' + r[5]] = ts; }
+        else { p.failed++; failed.push({ ts: ts, id: id, name: r[2], pc: r[3], item: r[5], ver: r[6], detail: String(r[9] || '') }); }
       } else if (ev === 'uninstall') p.uninstalls++;
       else if (ev === 'rating' && +r[8]) { p.ratings++; p.ratingSum += +r[8]; p.lastRating = +r[8]; }
       if (ev === 'rating' || ev === 'feedback')
@@ -583,7 +589,10 @@ function adminReport(t) {
   }).sort(function (x, y) { return y.lastTs - x.lastTs; });                 // last used on top
   recent.sort(function (x, y) { return y.ts - x.ts; });
   said.sort(function (x, y) { return y.ts - x.ts; });
-  return { agents: agents, recent: recent, feedback: said.slice(0, 500), items: counts, log: isMain_() ? adminLogRows_() : null };
+  failed.sort(function (x, y) { return y.ts - x.ts; });
+  failed = failed.slice(0, 300);
+  failed.forEach(function (f) { f.fixed = (done[f.id + '|' + f.item] || 0) > f.ts; });       // it went in later
+  return { agents: agents, recent: recent, feedback: said.slice(0, 500), failures: failed, items: counts, log: isMain_() ? adminLogRows_() : null };
 }
 
 /** Adds a WhatsApp column with a "Send" link per agent: opens WhatsApp with the agent's
@@ -1037,7 +1046,7 @@ function adminData(t, lite) {
                     pc: g('PC Name') || (g('PC ID') ? 'yes' : ''), ver: g('BC Cloud Version'),
                     seenTs: ts(seenRaw, i), seen: ts(seenRaw, i) ? fmt(ts(seenRaw, i)) : g('Last Seen'),
                     firstTs: ts(firstRaw, i), first: ts(firstRaw, i) ? fmt(ts(firstRaw, i)) : g('First Login'),
-                    liveTs: +live[0] || 0, liveVer: live[1] || '',
+                    liveTs: +live[0] || 0, liveVer: live[1] || '', devices: live[3] || '',
                     locked: +(hb['fail_' + g('User ID').toUpperCase()] || 0) >= MAX_FAILS,
                     pwdefault: g('Password') === DEFAULT_MARK,
                     place: col.place.map(function (c) { return String(r[c - 1]).trim(); }).filter(String).join(', '),

@@ -42,8 +42,8 @@ import installguard
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.9.35"        # build version: the number updates compare (always goes up)
-DISPLAY_VERSION = "1.0.30"    # version shown to agents (restarted at 1.0.0 after the trials)
+APP_VERSION = "25.9.37"        # build version: the number updates compare (always goes up)
+DISPLAY_VERSION = "1.0.32"    # version shown to agents (restarted at 1.0.0 after the trials)
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -1134,6 +1134,8 @@ def install_command(installer: Path, pkg: Package, log_path: Optional[Path] = No
         return cmd
     if not args:
         args = {"inno": INNO_SILENT.split(), "nsis": [NSIS_SILENT]}.get(kind, [])
+    if kind == "inno" and log_path:
+        args = [*args, f"/LOG={log_path}"]       # says why, when it fails
     return [str(installer)] + args
 
 
@@ -1312,6 +1314,7 @@ class Result:
     ok: bool
     message: str
     reboot: bool = False
+    code: int | None = None                  # exit code or Windows error of what failed, for installhelp.py
 
 
 REMOVED_NOT_INSTALLED = "The old one was removed, but the new one did not install. Restart the PC and press Install."
@@ -1371,7 +1374,7 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
                 if rc == 1605:          # MSI: product already gone
                     continue
                 if rc not in OK_EXIT_CODES:
-                    return Result(False, f"Old version uninstall failed (code {rc})")
+                    return Result(False, f"Old version uninstall failed (code {rc})", code=rc)
                 reboot |= rc in REBOOT_EXIT_CODES
                 if IS_WINDOWS and not wait_until_removed(pkg, app):
                     return Result(False, "Old version is still installed after uninstall")
@@ -1429,8 +1432,8 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
             if pkg.kind() == "zip":
                 hint = f". Log: {LOGS / (pkg.id + '-install.log')}"
             if reinstall and removed:
-                return Result(False, REMOVED_NOT_INSTALLED, reboot)
-            return Result(False, f"Installer returned code {rc}{hint}", reboot)
+                return Result(False, REMOVED_NOT_INSTALLED, reboot, rc)
+            return Result(False, f"Installer returned code {rc}{hint}", reboot, rc)
         reboot |= rc in REBOOT_EXIT_CODES
 
         put_back_printer_files(pkg)
@@ -1460,7 +1463,7 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
                              "(check 'match' in the manifest)", reboot)
     except Exception as e:  # noqa: BLE001
         log.exception("update %s failed", pkg.id)
-        return Result(False, REMOVED_NOT_INSTALLED if reinstall and removed else str(e))
+        return Result(False, REMOVED_NOT_INSTALLED if reinstall and removed else str(e), code=getattr(e, "winerror", None))
 
 
 # ---------------------------------------------------------------------------

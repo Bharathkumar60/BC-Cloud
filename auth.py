@@ -12,6 +12,7 @@ import json
 import logging
 import os
 import platform
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -213,6 +214,9 @@ def verify(url: str, s: Session) -> Session:
     return s
 
 
+device_report = ""                       # which devices are plugged in (devices.for_server), kept up to date by the window
+
+
 def fetch_messages(url: str) -> list:
     """Quick poll for admin notices (no login check). Raises Offline / AuthError."""
     s = load()
@@ -221,6 +225,7 @@ def fetch_messages(url: str) -> list:
         body["user_id"] = s.user_id               # "online now" heartbeat for the admin page (cache only)
         import lockui
         body["views"] = msgviews.for_server(lockui.popped_ids(), cached_messages())    # notification report
+        body["devices"] = device_report
     d = _call(url, body)
     _remember_messages(d)
     return cached_messages()
@@ -294,11 +299,17 @@ def login_mode(manifest_data: Optional[dict] = None) -> str:
 
 # ---------------------------------------------------------------- activity report for the admin page
 REPORT_QUEUE = up.ROOT / "report_queue.json"
+_queue_lock, _send_lock = threading.Lock(), threading.Lock()       # the file; one sender at a time, or events go twice
 
 
 def queue_event(kind: str, item: str = "", version: str = "", ok: bool = True, detail: str = "",
                 rating: int = 0) -> None:
     """Remember one event (open / install / uninstall / rating / feedback); sent with flush_events()."""
+    with _queue_lock:
+        _queue(kind, item, version, ok, detail, rating)
+
+
+def _queue(kind: str, item: str, version: str, ok: bool, detail: str, rating: int) -> None:
     try:
         q = json.loads(REPORT_QUEUE.read_text("utf-8"))
         if not isinstance(q, list):
@@ -306,7 +317,7 @@ def queue_event(kind: str, item: str = "", version: str = "", ok: bool = True, d
     except (OSError, ValueError):
         q = []
     q.append({"t": int(time.time()), "type": kind, "item": item[:80], "ver": version[:40], "ok": bool(ok),
-              "detail": detail[:500], "rating": int(rating)})
+              "detail": detail[:900], "rating": int(rating)})
     try:
         up.ROOT.mkdir(parents=True, exist_ok=True)
         REPORT_QUEUE.write_text(json.dumps(q[-200:]), encoding="utf-8")
@@ -318,6 +329,11 @@ def flush_events(url: str, s: "Session") -> None:
     """Send queued events (keeps them when offline). Runs in a worker thread."""
     if not url or not s:
         return
+    with _send_lock:
+        _flush(url, s)
+
+
+def _flush(url: str, s: "Session") -> None:
     try:
         q = json.loads(REPORT_QUEUE.read_text("utf-8"))
     except (OSError, ValueError):
@@ -332,8 +348,9 @@ def flush_events(url: str, s: "Session") -> None:
     except AuthError as e:
         up.log.warning("report refused: %s", e)
         return
-    try:
-        rest = json.loads(REPORT_QUEUE.read_text("utf-8"))[len(q[:50]):]
-        REPORT_QUEUE.write_text(json.dumps(rest), encoding="utf-8")
-    except (OSError, ValueError):
-        pass
+    with _queue_lock:
+        try:
+            rest = json.loads(REPORT_QUEUE.read_text("utf-8"))[len(q[:50]):]
+            REPORT_QUEUE.write_text(json.dumps(rest), encoding="utf-8")
+        except (OSError, ValueError):
+            pass

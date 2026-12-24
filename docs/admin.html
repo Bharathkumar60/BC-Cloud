@@ -188,7 +188,7 @@ main section>.top{margin:0 -32px 24px;padding:18px 32px;min-height:78px;align-it
 .stat span{font-size:12.5px;line-height:1.35;color:var(--muted)}
 /* tables */
 .scroll{border-radius:6px}table{font-size:13.5px;font-variant-numeric:tabular-nums}th{background:#F1F4F8;color:#3D4A60;font-size:12.5px;padding:10px 12px}td{padding:9px 12px;border-bottom-color:#E8ECF2}tr:hover td{background:#F7F9FC}.card td .muted{margin:0}
-.pill{border-radius:4px;padding:2px 8px;font-weight:500}.pill.wait{color:var(--orange)}.live{background:var(--green);box-shadow:none;width:8px;height:8px}
+.dvs{display:flex;flex-wrap:wrap;gap:2px 8px;max-width:230px;font-size:11.5px;margin-top:2px}.dvs .y{color:var(--green)}.dvs .n{color:var(--red)}.dvs.off{opacity:.55}.pill{border-radius:4px;padding:2px 8px;font-weight:500}.pill.wait{color:var(--orange)}.live{background:var(--green);box-shadow:none;width:8px;height:8px}
 details.am summary{border-color:#C5CEDA;border-radius:5px}.npw{border:1px solid #C5CEDA;border-radius:5px;background:#F7F9FC}
 /* notification form */
 /* one slim line for each bank; the Total strip on top also names the numbers under it */
@@ -379,6 +379,10 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
         <div class="toolbar"><input id="rq" name="search-rq" autocomplete="off" placeholder="Search by name, User ID or PC"></div>
         <div class="scroll"><table><thead><tr><th>User ID</th><th>Name</th><th>PC</th><th>Opened</th><th>Installed</th><th>Failed</th><th>Uninstalled</th><th>Rating</th><th>Last used</th><th>Installed items</th></tr></thead><tbody id="rtb"><tr><td colspan="10" class="muted">Loading…</td></tr></tbody></table></div>
       </div>
+      <div class="card" id="flc" hidden><h2>Install failures</h2><p class="muted" id="fln"></p>
+        <div class="toolbar"><select id="flf" style="min-width:220px" aria-label="Which failures"><option value="open">Not installed yet</option><option value="*">All</option></select></div>
+        <div class="scroll"><table><thead><tr><th>Date &amp; time</th><th>CSP</th><th>Mobile</th><th>Bank</th><th>Software</th><th>Reason</th></tr></thead><tbody id="flb"></tbody></table></div>
+      </div>
       <div class="card" id="fbc" hidden><h2>Ratings and feedback</h2><p class="muted" id="fbn"></p>
         <div class="toolbar"><select id="fbf" style="min-width:260px" aria-label="Which ratings"><option value="low">1 to 4 stars and messages</option><option value="text">Only with a reason or message</option><option value="*">All</option></select></div>
         <div class="scroll"><table><thead><tr><th>Date &amp; time</th><th>Agent</th><th>Stars</th><th>Reason / message</th><th>Mobile</th><th>Bank</th><th>Version</th></tr></thead><tbody id="fbb"></tbody></table></div>
@@ -496,7 +500,7 @@ $('refresh').onclick=()=>load(true);
 let R=null;
 function stars(n){n=+n||0;return n?'<span style="color:#B07A10">'+'★'.repeat(Math.round(n))+'</span><span style="color:#C9D3E0">'+'★'.repeat(5-Math.round(n))+'</span>':'<span class="muted">-</span>'}
 function loadReport(say){$('rtb').innerHTML='<tr><td colspan="8" class="muted">Loading…</td></tr>';
-  return call('adminReport').then(d=>{R=d;drawReport();drawFeedback();drawLog();if(say)toast('Updated')}).catch(()=>{})}
+  return call('adminReport').then(d=>{R=d;drawReport();drawFails();drawFeedback();drawLog();if(say)toast('Updated')}).catch(()=>{})}
 // "22-12-2026 15:51" -> date + 3:51 PM (Indian time from the script)
 function when(t,ts){if(ts){const f=fmtT(ts).split(', ');return `${f[0]}, ${f[1]}`}
   const m=/^(\d\d-\d\d-\d{4}) (\d\d):(\d\d)/.exec(t||'');if(!m)return esc(t||'-');const h=+m[2];
@@ -512,6 +516,14 @@ function drawReport(){if(!R)return;const A=R.agents,q=$('rq').value.trim().toLow
   const rows=A.slice().sort((x,y)=>(y.lastTs||parseSeen(y.last))-(x.lastTs||parseSeen(x.last))).filter(a=>!q||[a.id,a.name,a.pc,placeOf(a.id)].join(' ').toLowerCase().includes(q));
   $('rtb').innerHTML=rows.length?rows.map(a=>`<tr><td class="id">${esc(a.id)}</td><td>${esc(a.name||'-')}</td><td>${esc(a.pc||'-')}</td><td>${a.opens}</td><td>${a.installs}</td><td>${a.failed?'<span style="color:#B3261E">'+a.failed+'</span>':0}</td><td>${a.uninstalls}</td><td>${stars(a.lastRating)}${a.avgRating?'<div class="muted">avg '+a.avgRating+'</div>':''}</td><td>${when(a.last,a.lastTs)}</td><td class="muted" style="max-width:260px">${esc(a.items||'-')}</td></tr>`).join(''):'<tr><td colspan="10" class="muted">No activity yet. Agents on BC Cloud 25.7 or newer send it.</td></tr>';
   $('rev').innerHTML=R.recent.slice().sort((x,y)=>(y.ts||0)-(x.ts||0)).map(e=>`<tr><td>${when(e.time,e.ts)}</td><td class="id">${esc(e.id)}</td><td>${esc(e.name||'-')}</td><td>${esc(e.event)}</td><td>${esc(e.item)} ${esc(e.ver)}</td><td>${e.event==='rating'?stars(e.rating):(e.result==='FAILED'?'<span style="color:#B3261E" title="'+esc(e.detail)+'">Failed</span>':esc(e.result))}</td></tr>`).join('')}
+// why an installation failed on a CSP's PC (installhelp.py): "reason · code · … · lines of the setup's log"
+function drawFails(){const F=R&&R.failures;$('flc').hidden=!F;if(!F)return;
+  const seen={},L=F.filter(e=>{const k=e.id+'|'+e.item;if(seen[k]){seen[k].n++;return $('flf').value==='*'}seen[k]=e;e.n=1;return $('flf').value==='*'||!e.fixed}),open=Object.values(seen).filter(e=>!e.fixed).length;
+  $('fln').textContent=open?`${open} not installed yet. Newest first.`:'Everything that failed was installed later.';
+  $('flb').innerHTML=L.length?L.slice(0,200).map(e=>{const a=D&&D.agents?D.agents.find(x=>up(x.id)===up(e.id)):null,p=String(e.detail||'').split(' · ');
+    return `<tr><td>${esc(fmtT(e.ts))}</td><td class="id">${esc(e.id)}<div class="muted">${esc(e.name||'')}</div></td><td>${esc(a&&a.mobile||'-')}</td><td>${a?bankCell(a):'-'}</td><td>${esc(e.item)}<div class="muted">${esc(e.ver)}</div></td>
+      <td style="min-width:300px;white-space:normal;overflow-wrap:anywhere"><b>${esc(p[0]||'No reason was sent')}</b>${e.fixed?' <span class="pill ok">Installed later</span>':''}${e.n>1?` <span class="muted">${e.n} times</span>`:''}${p.length>1?`<div class="muted">${p.slice(1).map(esc).join('<br>')}</div>`:''}</td></tr>`}).join(''):'<tr><td colspan="6" class="muted">Nothing here.</td></tr>'}
+$('flf').addEventListener('change',drawFails);
 // what agents rated and wrote; the server sends it from the version with R.feedback on
 function drawFeedback(){const F=R&&R.feedback;$('fbc').hidden=!F;if(!F)return;
   const now=[0,0,0,0,0,0];notAdm(R.agents).forEach(a=>{const n=Math.round(+a.lastRating||0);if(n)now[n]++});
@@ -679,7 +691,11 @@ $('gmore').onclick=e=>{if(e.target.closest('button')){NG=1e9;drawGroup()}};$('am
 const bkCol=a=>BKC[bankOf(a)]||'#5A6678',ini=a=>String(a.name||a.id).trim().split(/\s+/).slice(0,2).map(x=>[...x][0]||'').join('').toUpperCase();
 function cspCells(a,extra){const bl=/blocked/i.test(a.status);return `<td><div class="who" style="--b:${bkCol(a)}"><span class="av" aria-hidden="true">${esc(ini(a))}</span><span><b>${esc(a.name||'-')}</b><span>${esc(a.id)}${a.mobile?' · '+esc(a.mobile):''}</span></span></div></td>
     <td><span class="bt" style="--b:${bkCol(a)}">${bankCell(a)}</span></td><td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span>${extra||''}</td>
-    <td>${a.pc?`<div class="l2"><b>${esc(a.pc)}</b><span>${a.ver?esc(dv(a.ver)):''}</span></div>`:'<span class="muted">-</span>'}</td><td>${seenCell(a)}</td>`}
+    <td>${a.pc?`<div class="l2"><b>${esc(a.pc)}</b><span>${a.ver?esc(dv(a.ver)):''}</span></div>${devOf(a)}`:'<span class="muted">-</span>'}</td><td>${seenCell(a)}</td>`}
+// what BC Cloud 1.0.32+ said when it was last online: green = plugged in, red = not. Pale when the PC is off now
+const DEV={morpho:'Morpho',mantra:'Mantra',iris:'Iris',gps:'GPS',printer:'Printer',atm:'Micro ATM'};
+function devOf(a){if(!a.devices)return '';const L=a.devices.split(',').map(x=>x.split(':')).filter(x=>DEV[x[0]]);
+  return `<div class="dvs${isLive(a)?'':' off'}"${isLive(a)?'':' title="When this PC was last online"'}>`+L.map(([d,on])=>`<span class="${on==='1'?'y':'n'}" title="${DEV[d]}: ${on==='1'?'Connected':'Not connected'}">${on==='1'?'✓':'✕'} ${DEV[d]}</span>`).join('')+'</div>'}
 function drawGroup(){const q=$('gq').value.trim().toLowerCase();
   $('gt').textContent=grpT(G)+(BK===null?'':' · '+bankName(BK));
   if(G==='place'){const M={};csps().filter(a=>a.pc&&inBank(a)).forEach(a=>{const k=a.place||'(no place in the agent list)';(M[k]=M[k]||[]).push(a)});

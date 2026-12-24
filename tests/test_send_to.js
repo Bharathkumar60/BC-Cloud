@@ -71,6 +71,22 @@ poll('C1', `${mid}~x~30~${T + 60}`); w.ctx.doGet({ parameter: { action: 'uploadQ
 assert.equal(w.sheets['Notification views'].rows.find(r => r[0] === 'C1')[1], `${mid}~x~30~${T + 60}`);  // saved without the admin page
 assert.equal(w.admin('adminData').agents[0].liveVer, '25.9.19');
 
+// ---- why an installation failed, and which devices are plugged in
+{ const f = server([H, A('C1', '', ''), A('C2', '', '')]), mach = 'a'.repeat(64);
+  f.api({ action: 'messages', user_id: 'C1', app_version: '25.9.37', views: '', devices: 'morpho:1,gps:0,<b>:1' });
+  f.api({ action: 'messages', user_id: 'C2', app_version: '25.9.30', views: '' });
+  const L = f.admin('adminData').agents; assert.equal(L[0].devices, 'morpho:1,gps:0'); assert.equal(L[1].devices, '');
+  const s1 = f.api({ action: 'login', user_id: 'C1', password: f.sheets.Agents.rows[1][H.indexOf('Password')], machine_id: mach });
+  if (s1.ok) {
+    const send = events => assert.equal(f.api({ action: 'report', user_id: 'C1', token: s1.token, machine_id: mach, pc_name: 'P', events }).ok, true);
+    const ev = (t, item, ok, detail) => ({ t, type: 'install', item, ver: '1', ok, detail });
+    send([ev(1766500000, 'GPS', false, 'x'.repeat(950)), ev(1766500000, 'Peri', false, 'Setup failed · code 1603')]); send([ev(1766500900, 'GPS', true, '')]);
+    const F = f.admin('adminReport').failures; assert.equal(F.length, 2);
+    assert.equal(F.find(x => x.item === 'GPS').detail.length, 900); assert.equal(F.find(x => x.item === 'GPS').fixed, true); assert.equal(F.find(x => x.item === 'Peri').fixed, false);
+    console.log('failures: OK');
+  } else console.log('LOGIN', s1), process.exit(1);
+}
+
 // ---- repeat
 const z = server([H, A('C1', '', '')]), nowS = () => Math.floor(Date.now() / 1000), rep = () => z.api({ action: 'messages', user_id: 'C1' }).messages.map(m => m.repeat);
 const say = (repeat, to) => ({ msg: { title: 'r', text: 'x', repeat, to } }), end = nowS() + 7200;

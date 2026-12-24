@@ -10,6 +10,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from email.utils import parsedate_to_datetime
 
+import devices
 import plqprinter
 import tools
 import updater as up
@@ -77,6 +78,19 @@ def passbook_printer() -> dict:
     return _row(name, "warn", "Printer is not seen. Switch it on and connect the USB cable.", "howto:epson-plq35")
 
 
+def plugged(needed: set[str]) -> list[dict]:
+    """One line for all devices of this CSP."""
+    seen = devices.look(needed)
+    if "bob-periservices" in needed:         # passbook_printer() says more about it
+        seen.pop("printer", None)
+    if not seen:
+        return []
+    off = ", ".join(devices.NAMES[d] for d, on in seen.items() if not on)
+    if off:
+        return [_row("Devices", "warn", f"Not connected: {off}. Check the USB cable.")]
+    return [_row("Devices", "ok", "All connected")]
+
+
 def _answers(port: int) -> bool:
     try:
         with socket.create_connection(("127.0.0.1", port), timeout=1):
@@ -121,9 +135,7 @@ def run(needed: set[str], pending: int, bank: str = "", login: list[tuple[str, b
     if "bob-periservices" in needed:
         jobs.append(lambda: [service("BOB PeriServices", "periservices")])
         jobs.append(lambda: [passbook_printer()])
-    if "ch341" in needed:
-        jobs.append(lambda: [_row("GPS device", "ok", "GPS device is plugged in") if tools.gps_connected() else
-                             _row("GPS device", "warn", "GPS device is not plugged in")])
+    jobs.append(lambda: plugged(needed))
 
     def safe(job):
         try:

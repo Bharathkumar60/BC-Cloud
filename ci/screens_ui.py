@@ -34,7 +34,9 @@ up.list_installed_apps = lambda: []
 import tools  # noqa: E402
 tools.service_state = lambda key: {"l1rd": [("Idemia_L1RD_Service", "Running")],
                                    "periservices": [("PinpadService", "Stopped")]}.get(key, [])
-tools.gps_connected = lambda: True
+import devices as plugs  # noqa: E402
+import installhelp  # noqa: E402
+plugs.look = lambda ids, *a: {d: d not in ("printer", "atm") for d in plugs.NAMES if d in {plugs.OF.get(i) for i in ids}}
 import auth  # noqa: E402
 auth.fetch_messages = lambda url: None
 auth.flush_events = lambda *a, **k: None
@@ -215,6 +217,34 @@ def stars(code):
         settle()
 
 
+def install_window(code):
+    """What can go wrong is said before the installation, and what to do after a failed one."""
+    pk = [p for p in app.packages("all") if p.id in ("ch341", "periservices", "l1rd")]
+    app._open_install_window(pk)
+    go = bc_cloud.threading.Event()
+    app._iw_ask(True, ["GPS device"], go)
+    settle(0.3)
+
+    def whole(what):
+        w = app.install_win
+        w.update_idletasks()
+        if w.winfo_reqheight() > w.winfo_height() or w.winfo_reqwidth() > w.winfo_width():
+            problems.append(f"{code} {what}: {w.winfo_reqwidth()}x{w.winfo_reqheight()} does not fit in {w.winfo_width()}x{w.winfo_height()}")
+    whole("before installing")
+    shot(f"{code}-install-before", app.install_win)
+    app.iw_btns.winfo_children()[0].invoke()             # Install now
+    if not go.is_set() or app.iw_btns.winfo_children():
+        problems.append("Install now did not go on")
+    why = installhelp.REASONS
+    bad = [(p, installhelp.Outcome(up.Result(False, "x", code=1), k, why[k][1])) for p, k in zip(pk, ("blocked", "failed", "old"))]
+    app._install_done(bad)
+    app._just_installed = False
+    settle(0.3)
+    whole("failed installation")
+    shot(f"{code}-install-failed", app.install_win)
+    app.install_win.destroy()
+
+
 def run():
     for _ in range(100):                                 # the first check of the update list
         settle(0.1)
@@ -242,6 +272,7 @@ def run():
         if app.notice or not lockui.agreed():
             problems.append("I agree did not close the notice")
         stars(code)
+        install_window(code)
         app._serial_tick()
         app.check_rows = None
         if app.winfo_width() < 900:

@@ -1,9 +1,9 @@
 name: PNB iWinNAC package
-# Takes iWinNAC from PNB's own login site (open 08:00-20:00 IST only) and shows what is in it. Publishes nothing.
+# Shows what is in PNB's iWinNAC and installs it with BC Cloud's own updater on a throw-away PC. Publishes nothing.
 on:
   workflow_dispatch:
-  push:
-    branches: ["banks/pnb-iwinnac"]
+    inputs:
+      k: {description: "key of the test file", required: true}
 permissions:
   contents: read
 jobs:
@@ -14,14 +14,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - name: Get the file from PNB
-        shell: pwsh
+      - name: Get the file
+        # PNB's site does not answer outside India, so the test file (as downloaded from PNB) comes in encrypted parts
+        shell: bash
         run: |
-          curl.exe -sSfL --retry 2 --connect-timeout 30 -o p.zip https://bcportal.pnbfikiosk.pnb.bank.in/kiosk/Download/iwinnac.zip
-          if ($LASTEXITCODE) { throw "download $LASTEXITCODE" }
-          $h = (Get-FileHash p.zip).Hash.ToLower(); "RESULT sha256 $h"
-          if ($h -ne '3d8eb844af8b51aac91ea25aaedf6ce02428d0863df476b9ef1d6e1228d46e28') { throw 'PNB file changed' }
-          Expand-Archive p.zip p
+          K=$(python -c "import json,os;print(json.load(open(os.environ['GITHUB_EVENT_PATH']))['inputs']['k'])"); echo "::add-mask::$K"
+          mkdir pnb; cat testfile/part* | openssl enc -d -aes-256-cbc -pbkdf2 -pass "pass:$K" -out pnb/iwinnac.zip
+          echo "3d8eb844af8b51aac91ea25aaedf6ce02428d0863df476b9ef1d6e1228d46e28  pnb/iwinnac.zip" | sha256sum -c
+          7z x -y -op pnb/iwinnac.zip > /dev/null
       - name: What is in it
         shell: pwsh
         run: |
@@ -38,3 +38,6 @@ jobs:
           Get-ChildItem x -Recurse -File -Include *.exe,*.dll | % { $g = Get-AuthenticodeSignature $_.FullName; "FILE $($_.Name) | $($_.VersionInfo.CompanyName) | $($_.VersionInfo.FileVersion) | $($g.Status) $($g.SignerCertificate.Subject)" }
           & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -SignatureUpdate | select -Last 2
           & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File $d -DisableRemediation; "RESULT Defender exit $LASTEXITCODE (0 = nothing found)"
+      - run: python -m pip install certifi
+      - run: python -X utf8 ci/test_pnb_iwinnac.py pnb/iwinnac.zip
+        if: always()

@@ -29,8 +29,10 @@ def install(pkg):
     return o, said
 
 
-check("USB names", bool(device_serial.usb_ids()), device_serial.usb_ids()[:4])
-check("devices", devices.look({"ch341", "l1rd"}) == {"morpho": False, "gps": False}, devices.look({"ch341", "l1rd"}))
+usb = device_serial.usb_ids()                             # the test PC is virtual: it may have no USB at all
+print("USB names:", usb[:4], devices.look({"ch341", "l1rd"}), flush=True)
+check("Windows gives the device names", len(device_serial.usb_ids("ROOT")) > 3, device_serial.usb_ids("ROOT")[:3])
+check("no USB: nothing is said to be unplugged", bool(usb) or devices.look({"ch341"}) == {})
 boot = ih._boot_time()
 check("time of the last start", 0 < time.time() - boot < 86400 * 3, f"{(time.time() - boot) / 60:.0f} min ago")
 print("restart pending on this PC:", ih.restart_pending(), flush=True)
@@ -44,11 +46,12 @@ o, _ = install(script)
 check("PowerShell blocked by policy", o.reason == "blocked" and "cannot be loaded" in o.detail, o.detail)
 subprocess.run(["reg", "delete", POLICY, "/f"], check=True)
 
-o, said = install(dataclasses.replace(PK["periservices"], silent_args=r"/qn /norestart TARGETDIR=Q:\no INSTALLDIR=Q:\no INSTALLFOLDER=Q:\no", id="peri-test"))
-if not o.result.ok:
-    check("MSI failure says why", "code 16" in o.detail and len(o.detail.split(" · ")) >= 4, o.detail)
-else:
-    print("  (this MSI does not mind a wrong folder)")
+WRONG = ["TARGETDIR=Q:\\no", "INSTALLDIR=Q:\\no", "INSTALLFOLDER=Q:\\no"]
+run = up.run
+up.run = lambda cmd, *a, **k: run([*cmd, *WRONG] if "/passive" in cmd else cmd, *a, **k)      # its second way must fail too
+o, said = install(dataclasses.replace(PK["periservices"], silent_args=" ".join(["/qn", "/norestart", *WRONG]), id="peri-test"))
+up.run = run
+check("MSI failure says why", o.reason == "failed" and "code 1603" in o.detail and len(o.detail.split(" · ")) >= 4, o.detail)
 o, said = install(dataclasses.replace(PK["l1rd"], sha256="0" * 64, id="damaged-test"))
 check("wrong file: tried twice", o.reason == "damaged" and "2 tries" in o.detail, o.detail)
 o, _ = install(dataclasses.replace(PK["l1rd"], url="https://github.com/Bharathkumar60/BC-Cloud/releases/download/none/none.exe", id="gone-test"))

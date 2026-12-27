@@ -262,6 +262,7 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
     <path fill="#A9D3F7" d="M0 420v-96c44-26 100-26 142 4 30-52 104-70 158-32 44-40 116-40 158 4 56-26 116-6 146 42 52-20 104-10 140 24 38-52 112-66 166-26 46-44 124-46 170 2 54-32 124-22 162 26 50-26 124-34 198 0v52z"/>
     <path fill="#EAF4FD" d="M0 420v-34c64-24 132-20 186 8 60-36 150-36 206 2 66-28 138-24 190 6 64-34 152-34 212 0 62-30 146-30 206 0 58-32 142-34 200-2 70-28 160-28 240 0v20z"/>
   </svg>
+  <div class="formbox" id="pw" role="status" hidden><p class="sub" style="text-align:center;margin:0">Opening…</p></div>
   <form class="formbox" id="lf">
     <img src="logo.png" alt="BC Cloud" width="174" height="58">
     <h1>Admin login</h1>
@@ -497,13 +498,17 @@ $('lf').addEventListener('submit',ev=>{ev.preventDefault();$('err').textContent=
   const dk='bcdev:'+$('u').value.trim().toUpperCase(),np=$('lnf').hidden?'':$('ln').value;let dev='';try{dev=localStorage.getItem(dk)||localStorage.getItem('bcdev')||''}catch(e){}
   post(Object.assign({action:'adminLogin',user:$('u').value,pass:$('p').value,dev,data:1},np?{new_pass:np}:{})).then(j=>{T=j.token;try{sessionStorage.setItem('bct',T);if(j.dev)localStorage.setItem(dk,j.dev)}catch(e){}$('p').value=$('ln').value='';$('lnf').hidden=true;start(j.data)})
   .catch(e=>{$('err').textContent=e.message;if(e.choose){$('lnf').hidden=false;$('ln').focus()}}).finally(()=>{$('lb').textContent='Log in';$('lb').disabled=false})});
-function logout(){T='';try{sessionStorage.removeItem('bct');sessionStorage.removeItem('bcd')}catch(e){}$('app').style.display='none';$('login').style.display=''}
+function logout(quiet){T='';try{sessionStorage.removeItem('bct');sessionStorage.removeItem('bcd')}catch(e){}$('app').style.display='none';$('login').style.display='';if(!quiet)askPortal()}
 $('out').onclick=()=>{logout();location.reload()};       // nothing of this login stays for the next one
 // inside bccloud.in's State Admin: logging out there ends this login too
-addEventListener('message',e=>{if(e.origin!=='https://www.bccloud.in')return;if(e.data==='bccloud-logout')return logout();
+addEventListener('message',e=>{if(e.origin!=='https://www.bccloud.in')return;if(e.data==='bccloud-logout')return logout(true);
+  if(EMB&&e.data&&e.data.type==='bccloud-login'){portalWait(false);if(e.data.token&&!T){T=String(e.data.token);try{sessionStorage.setItem('bct',T)}catch(x){}$('err').textContent='';start()}return}
   if(EMB&&e.data&&e.data.type==='bccloud-page'){PAGE=e.data.page;if(T)openPage()}});
 // inside bccloud.in (State Admin) that site is the menu: it says which page to show, and this page hides its own menu
-const EMB=window.parent!==window&&location.hash==='#embed';let PAGE='';
+const EMB=window.parent!==window&&location.hash==='#embed';let PAGE='',ASKED=0,ASKT;
+// the State Admin login is enough there: ask that site for this page's token; the login form shows only if none comes
+function portalWait(on){clearTimeout(ASKT);$('lf').style.display=on?'none':'';$('pw').hidden=!on;if(on)ASKT=setTimeout(()=>portalWait(false),30000)}
+function askPortal(){if(!EMB||Date.now()-ASKED<60000)return;ASKED=Date.now();portalWait(true);parent.postMessage({type:'bcadmin-login'},'https://www.bccloud.in')}
 if(EMB)document.documentElement.classList.add('emb');
 function openPage(){const b=['home','notify','agents','report','soft'].includes(PAGE)&&document.querySelector(`nav button[data-v="${PAGE}"]`);if(b&&!b.hidden&&b.style.display!=='none')b.click()}
 ['u','p'].forEach(i=>$(i).addEventListener('input',()=>{$('lnf').hidden=true;$('ln').value=''}));
@@ -1078,7 +1083,7 @@ $('pf').addEventListener('submit',ev=>{ev.preventDefault();const o=$('op').value
   $('pb').disabled=true;post({action:'adminChangePass',token:T,old_pass:o,new_pass:n}).then(j=>{T=j.token;try{sessionStorage.setItem('bct',T)}catch(e){}
     $('op').value=$('np').value=$('np2').value='';toast('Password changed')}).catch(e=>toast(e.message)).finally(()=>$('pb').disabled=false)});
 
-if(T)start();
+if(T)start();else askPortal();
 }
 </script>
 </body>

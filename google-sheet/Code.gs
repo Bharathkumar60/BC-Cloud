@@ -953,6 +953,20 @@ function adminLogin(user, pass, dev, newPass) {
   return { token: a ? staffToken_(a) : adminToken_(), dev: devId ? dev : adminDevKey_(user) };
 }
 
+/** bccloud.in's State Admin opens the admin page without a second password. The State login's own server says whether
+ *  that session is a State Admin's (it answers getLoginHistory to nobody else); a DM's or an ended session gets nothing. */
+var STATE_API = 'https://script.google.com/macros/s/AKfycbxzaXO8ore_lJxBnHxtole7fxtsec_9pI1te52Ojh3Flcw7aLKX4AaNwiXRfAIP_QpZ/exec';
+function adminFromState_(t) {
+  t = String(t || '');
+  if (/^[0-9a-f]{64}$/.test(t)) {
+    var r = null;
+    try { r = JSON.parse(UrlFetchApp.fetch(STATE_API + '?action=getLoginHistory&token=' + t, { muteHttpExceptions: true }).getContentText()); } catch (e) {}
+    var good = r && r.success === true && Array.isArray(r.loginHistory) && adminToken_();
+    if (good) return good;
+  }
+  throw new Error('State Admin login needed.');
+}
+
 /** Admin changes their own password from the admin page; returns a fresh login token. */
 function adminChangePass(t, oldPass, newPass) {
   needAdmin_(t);
@@ -1518,6 +1532,7 @@ function adminDo_(b) {
         var lr = { ok: true, token: li.token, dev: li.dev };
         if (b.data) try { lr.data = adminData(li.token, true); } catch (e) {}      // the page opens without a second wait
         return lr;
+      case 'adminFromState': return { ok: true, token: adminFromState_(b.state) };
       case 'adminData': return { ok: true, data: adminData(b.token, b.lite) };
       case 'adminSetDefaultPass': return { ok: true, data: adminSetDefaultPass(b.token, b.pass) };
       case 'adminAction': return { ok: true, data: adminAction(b.token, b.op, b.user_id) };

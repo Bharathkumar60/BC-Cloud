@@ -8378,7 +8378,7 @@
             }
         } catch (obsErr) {}
 
-        // 100% Live from Google Sheet (RBO Contact Details tab) — Zero Hardcoded Fallback Data
+        // 100% Live from Google Sheet (RBO Contact Details tab) \u2014 Zero Hardcoded Fallback Data
         const DEFAULT_RBO_DATA = [];
         // Office names only, by the S.No of the RBO Contact Details sheet. Managers, phones and mails always come from the sheet.
         const RBO_OFFICES = [
@@ -8695,7 +8695,7 @@
             if (d.includes("VIZINAGARAM") || d.includes("VIZIANAGARAM")) return "VIZIANAGARAM";
             if (d.includes("NELLORE") || d.includes("SRI POTTI SRIRAMULU") || d === "SPSR") return "SPSR NELLORE";
             if (d.includes("ANANTAPUR")) return "ANANTAPUR";
-            if (d === "श्रीकाकुलम" || d === "శ్రీకాకుళం") return "SRIKAKULAM";
+            if (d === "\u0936\u094d\u0930\u0940\u0915\u093e\u0915\u0941\u0932\u092e" || d === "\u0c36\u0c4d\u0c30\u0c40\u0c15\u0c3e\u0c15\u0c41\u0c33\u0c02") return "SRIKAKULAM";
             return d;
         }
 
@@ -9551,7 +9551,7 @@
             return cleaned.length > 0 ? cleaned : [...DEFAULT_RBO_DATA];
         }
 
-        // 100% Live from Google Sheet — Zero Hardcoded Users/Fallback Data
+        // 100% Live from Google Sheet \u2014 Zero Hardcoded Users/Fallback Data
         const DEFAULT_CLOUD_PAYLOAD = {"users": [], "headers": ["BC_CODE", "BC NAME", "MOB_NUMBER", "DISTRICT", "BANK", "CSC ID", "Region", "Category", "STATUS"], "bcData": [], "onboardingData": [], "visitData": [], "sssData": [], "koData": [], "dspData": []};
         let isDataLoadedOnce = false;
 
@@ -11913,7 +11913,7 @@
                 }));
                 await fetch(scriptUrl, { method: 'POST', mode: 'no-cors', body: formData });
                 if (btnEl) {
-                    btnEl.textContent = "✓";
+                    btnEl.textContent = "\u2713";
                     btnEl.style.background = "#059669";
                     btnEl.disabled = false;
                     setTimeout(() => {
@@ -13820,7 +13820,7 @@
             titleEl.innerText = `${dispName} (${codeU})`;
             subEl.innerText = md
                 ? `SBI CSP Master Data Submitted on ${md.updatedAt || "Verified"}`
-                : `Status: Remaining (CSP has not submitted Master Data yet — showing Main Data baseline)`;
+                : `Status: Remaining (CSP has not submitted Master Data yet \u2014 showing Main Data baseline)`;
 
             const kv = (label, val) => `<div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:8px 11px;"><div style="font-size:10.5px; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:2px;">${label}</div><div style="font-size:13px; font-weight:600; color:#0f172a; word-break:break-word;">${val || "-"}</div></div>`;
             const sec = (num, title, inner) => `<div style="background:#ffffff; border:1px solid #dbeafe; border-radius:12px; margin-bottom:14px; overflow:hidden;"><div style="background:#eff6ff; padding:9px 14px; font-size:13px; font-weight:800; color:#1e3a8a; border-bottom:1px solid #dbeafe;">${num}. ${title}</div><div style="padding:12px 14px; display:grid; grid-template-columns:repeat(auto-fill,minmax(185px,1fr)); gap:10px;">${inner}</div></div>`;
@@ -14630,7 +14630,7 @@
                     <td style="font-weight: 600; color: #0f172a;">${escH(v.location)}</td>
                     <td style="color: #334155;">${escH(v.branch)}</td>
                     <td style="text-align: center;">
-                        <button type="button" onclick="deleteIndianVacantLocation('${escJs(v.district)}', '${escJs(v.location)}', '${escJs(v.branch)}', this)" style="background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; border-radius: 5px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer;">🗑 Delete</button>
+                        <button type="button" onclick="deleteIndianVacantLocation('${escJs(v.district)}', '${escJs(v.location)}', '${escJs(v.branch)}', this)" style="background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; border-radius: 5px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer;">\ud83d\uddd1 Delete</button>
                     </td>
                 </tr>
             `).join('');
@@ -14681,7 +14681,7 @@
                 await fetch(scriptUrl, { method: 'POST', mode: 'no-cors', body: fd });
                 showToast(`Added ${location} (${district}) to Indian Vacant List!`, "success");
             } catch (e) {
-                showToast("Saved locally — check connection.", "info");
+                showToast("Saved locally \u2014 check connection.", "info");
             } finally {
                 if (btn) { btn.disabled = false; btn.textContent = "+ Add Location"; }
             }
@@ -14714,7 +14714,7 @@
                 await fetch(scriptUrl, { method: 'POST', mode: 'no-cors', body: fd });
                 showToast(`Deleted ${location} from Indian Vacant List!`, "success");
             } catch (e) {
-                showToast("Deleted locally — check connection.", "info");
+                showToast("Deleted locally \u2014 check connection.", "info");
             }
         }
 
@@ -14745,9 +14745,9 @@
             else if (/Safari\//i.test(ua)) br = "Safari";
 
             const scr = (window.screen && window.screen.width && window.screen.height)
-                ? ` (${window.screen.width}×${window.screen.height})`
+                ? ` (${window.screen.width}\u00d7${window.screen.height})`
                 : "";
-            return `${formFactor} • ${os} • ${br}${scr}`;
+            return `${formFactor} \u2022 ${os} \u2022 ${br}${scr}`;
         }
 
         function formatSpentDuration(ms) {
@@ -15100,9 +15100,9 @@
             const coordMatch = loc.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
             if (coordMatch) {
                 const mapsUrl = `https://www.google.com/maps?q=${coordMatch[1]},${coordMatch[2]}`;
-                return `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" style="color:#004C97; font-weight:600; font-size:11.5px; text-decoration:none;" title="Open in Google Maps">📍 ${escH(loc)}</a>`;
+                return `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" style="color:#004C97; font-weight:600; font-size:11.5px; text-decoration:none;" title="Open in Google Maps">\ud83d\udccd ${escH(loc)}</a>`;
             }
-            return `<span style="color:#334155; font-size:11.5px; font-weight:600;">📍 ${escH(loc)}</span>`;
+            return `<span style="color:#334155; font-size:11.5px; font-weight:600;">\ud83d\udccd ${escH(loc)}</span>`;
         }
 
         function renderSessionStatusCells(row, escH) {
@@ -15116,7 +15116,7 @@
             }
             if (isSessionActivelyOnline(row)) {
                 return {
-                    logoutHtml: `<span style="background:#dcfce7; color:#15803d; font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:999px;">● Online</span>`,
+                    logoutHtml: `<span style="background:#dcfce7; color:#15803d; font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:999px;">\u25cf Online</span>`,
                     spentHtml: `<span style="font-size:11px; color:#059669; font-weight:700;">Active</span>`,
                     online: true
                 };
@@ -15191,7 +15191,7 @@
             }
 
             if (metaEl) {
-                metaEl.textContent = `${groups.length} Employee(s) • Click any person to expand ${limitMode === "LAST10" ? "Last 10" : "All"} logins${dateDmy ? " (" + dateDmy + ")" : ""}`;
+                metaEl.textContent = `${groups.length} Employee(s) \u2022 Click any person to expand ${limitMode === "LAST10" ? "Last 10" : "All"} logins${dateDmy ? " (" + dateDmy + ")" : ""}`;
             }
 
             const escH = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -15217,7 +15217,7 @@
                     : `<span class="lh-st">Offline</span>`;
 
                 const locHtml = formatLocationLinkHtml(latest.location, escH);
-                const ipTag = latest.ipAddress ? ` • IP ${escH(latest.ipAddress)}` : '';
+                const ipTag = latest.ipAddress ? ` \u2022 IP ${escH(latest.ipAddress)}` : '';
                 const devTag = `${escH(latest.device || "-")}`;
 
                 htmlRows += `
@@ -15225,7 +15225,7 @@
                         <td style="text-align: center; color: #64748b; font-weight: 700;">${idx + 1}</td>
                         <td>
                             <div class="lh-n" data-i="${escH(String(latest.name || latest.userId || "-").trim().split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase())}">${escH(latest.name || "-")}</div>
-                            <div class="lh-s">${escH(latest.userId || "-")}${latest.mobile ? ' • ' + escH(latest.mobile) : ''}</div>
+                            <div class="lh-s">${escH(latest.userId || "-")}${latest.mobile ? ' \u2022 ' + escH(latest.mobile) : ''}</div>
                         </td>
                         <td style="text-align: center;">${roleBadge}</td>
                         <td style="color: #334155; font-weight: 600;">${escH(latest.district || "-")}</td>
@@ -15266,7 +15266,7 @@
                         <tr style="background: #f8fafc;">
                             <td colspan="9" style="padding: 10px 16px 14px 36px; border-bottom: 2px solid #c7d2fe;">
                                 <div style="font-size: 11px; font-weight: 800; color: #312e81; margin-bottom: 6px; text-transform: uppercase;">
-                                    ${escH(latest.name)} (${escH(latest.userId)}) — Showing ${shownLogs.length} of ${empLogs.length} Login(s)
+                                    ${escH(latest.name)} (${escH(latest.userId)}) \u2014 Showing ${shownLogs.length} of ${empLogs.length} Login(s)
                                 </div>
                                 <table style="width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; font-size: 11.5px;">
                                     <thead>
@@ -15467,7 +15467,7 @@
                         </td>
                         <td style="text-align:center; padding:5px 3px !important;" onclick="event.stopPropagation()">
                             <div style="display:flex; gap:3px; justify-content:center; align-items:center; flex-wrap:nowrap;">
-                                <button type="button" onclick="openBobNewViewModal(${origIdx})" style="background-color:#ea580c; color:#ffffff; border:none; padding:4px 6px; border-radius:5px; font-size:10.5px; cursor:pointer; font-weight:700;" title="View BOB Application">👁</button>
+                                <button type="button" onclick="openBobNewViewModal(${origIdx})" style="background-color:#ea580c; color:#ffffff; border:none; padding:4px 6px; border-radius:5px; font-size:10.5px; cursor:pointer; font-weight:700;" title="View BOB Application">\ud83d\udc41</button>
                                 <button type="button" onclick="saveInlineBobNewUpdate(${origIdx}, '${safeRef}', this)" style="background-color:#312e81; color:#ffffff; border:none; padding:4px 7px; border-radius:5px; font-size:10.5px; cursor:pointer; font-weight:600;">Save</button>
                                 <button type="button" onclick="sendBcStatusWa('${escJs(mob)}', '${escJs(fullName)}', 'BOB', '${safeRef}')" style="background-color:#f8fafc; color:#312e81; border:1px solid #cbd5e1; padding:4px 5px; border-radius:5px; cursor:pointer; display:inline-flex; align-items:center;" title="Send WhatsApp">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16"><path d="M13.601 2.326A7.85 7.85 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.9 7.9 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.9 7.9 0 0 0 13.6 2.326zM7.994 14.521a6.6 6.6 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.56 6.56 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592m3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.73.73 0 0 0-.529.247c-.182.198-.691.677-.691 1.654s.71 1.916.81 2.049c.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232"/></svg>
@@ -15481,7 +15481,7 @@
                         <td style="font-size:11px; color:#475569;">${escH(selStatus || '-')}</td>
                         <td><span style="font-size:11px; color:#475569;">${escH(rem || '-')}</span>${upDate ? `<div style="font-size:9px; color:#94a3b8; margin-top:2px;">Updated: ${escH(upDate)}</div>` : ''}</td>
                         <td style="text-align:center;" onclick="event.stopPropagation()">
-                            <button type="button" onclick="openBobNewViewModal(${origIdx})" style="background-color:#ea580c; color:#ffffff; border:none; padding:4px 8px; border-radius:5px; font-size:10.5px; cursor:pointer; font-weight:700;">👁 View</button>
+                            <button type="button" onclick="openBobNewViewModal(${origIdx})" style="background-color:#ea580c; color:#ffffff; border:none; padding:4px 8px; border-radius:5px; font-size:10.5px; cursor:pointer; font-weight:700;">\ud83d\udc41 View</button>
                         </td>
                     `;
                 }
@@ -15532,7 +15532,7 @@
                 persistCurrentStateToLocalCache();
 
                 if (btnElement) {
-                    btnElement.innerHTML = "✔ Saved";
+                    btnElement.innerHTML = "\u2714 Saved";
                     btnElement.style.background = "#059669";
                     btnElement.style.opacity = "1";
                 }
@@ -15579,7 +15579,7 @@
                         <label class="ib-field-label" style="color: #9a3412;">${escH(h.replace(/_/g, " "))}</label>
                         <div class="ib-field-box ib-white-box" style="border-color: #fed7aa;">
                             <span class="ib-field-val ${isEmpty ? 'ib-empty' : ''}">
-                                ${isUrl ? `<a href="${escH(vStr)}" target="_blank" rel="noopener noreferrer" style="color:#ea580c; font-weight:700; text-decoration:none;">Open Link ↗</a>` : (isEmpty ? "Not provided" : escH(vStr))}
+                                ${isUrl ? `<a href="${escH(vStr)}" target="_blank" rel="noopener noreferrer" style="color:#ea580c; font-weight:700; text-decoration:none;">Open Link \u2197</a>` : (isEmpty ? "Not provided" : escH(vStr))}
                             </span>
                             ${(!isEmpty && !isUrl) ? `<button type="button" class="ib-copy-btn" title="Copy" onclick="copyIbFieldValue(this, '${escJs(vStr)}')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>` : ''}
                         </div>
@@ -15731,7 +15731,7 @@
             const pageData = mapped.slice((currentBobKoPage - 1) * perPage, currentBobKoPage * perPage);
 
             if (pageData.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="${headers.length + 1}" style="text-align:center; padding: 24px; color: #64748b;">No data rows in BOB KO Generation Format sheet yet — exact ${headers.length} headers are ready.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="${headers.length + 1}" style="text-align:center; padding: 24px; color: #64748b;">No data rows in BOB KO Generation Format sheet yet \u2014 exact ${headers.length} headers are ready.</td></tr>`;
             } else {
                 tbody.innerHTML = pageData.map(m => {
                     const checked = selectedBobKoIndices.has(m.index) ? "checked" : "";
@@ -15837,8 +15837,8 @@
                 return `
                     <div style="display:inline-flex; align-items:center; gap:6px; background:#ffffff; border:1px solid ${isLk ? '#cbd5e1' : '#86efac'}; border-radius:999px; padding:4px 10px; font-size:11px; font-weight:700; color:#1e293b;">
                         <span>${m.label || m.month} <span style="color:#64748b; font-weight:600;">(${m.count})</span></span>
-                        <button type="button" onclick="toggleSssMonthLock('${m.month}', ${!isLk})" title="${isLk ? 'Unlock Month' : 'Lock Month'}" style="background:${isLk ? '#fef3c7' : '#dcfce7'}; color:${isLk ? '#92400e' : '#166534'}; border:none; border-radius:999px; padding:2px 7px; font-size:10px; font-weight:800; cursor:pointer;">${isLk ? '🔒 Locked' : '🔓 Open'}</button>
-                        <button type="button" onclick="deleteSssMonthAdmin('${m.month}', '${m.label || m.month}')" title="Delete this month permanently" style="background:#fef2f2; color:#dc2626; border:1px solid #fecaca; border-radius:999px; padding:2px 7px; font-size:10px; font-weight:800; cursor:pointer;">🗑</button>
+                        <button type="button" onclick="toggleSssMonthLock('${m.month}', ${!isLk})" title="${isLk ? 'Unlock Month' : 'Lock Month'}" style="background:${isLk ? '#fef3c7' : '#dcfce7'}; color:${isLk ? '#92400e' : '#166534'}; border:none; border-radius:999px; padding:2px 7px; font-size:10px; font-weight:800; cursor:pointer;">${isLk ? '\ud83d\udd12 Locked' : '\ud83d\udd13 Open'}</button>
+                        <button type="button" onclick="deleteSssMonthAdmin('${m.month}', '${m.label || m.month}')" title="Delete this month permanently" style="background:#fef2f2; color:#dc2626; border:1px solid #fecaca; border-radius:999px; padding:2px 7px; font-size:10px; font-weight:800; cursor:pointer;">\ud83d\uddd1</button>
                     </div>
                 `;
             }).join('');
@@ -15856,7 +15856,7 @@
                     if (Array.isArray(res.sssMonthsMeta)) liveSssMonthsMeta = res.sssMonthsMeta;
                     renderSssSavedMonthsManager();
                     populateSssMonthDropdowns();
-                    showToast(`${ym} ${nextLocked ? "Locked 🔒" : "Unlocked 🔓"}!`, "success");
+                    showToast(`${ym} ${nextLocked ? "Locked \ud83d\udd12" : "Unlocked \ud83d\udd13"}!`, "success");
                 }
             } catch (e) { showToast("Unable to update lock status.", "error"); }
         }
@@ -15883,7 +15883,7 @@
         function populateSssMonthDropdowns() {
             const list = Array.isArray(liveSssMonthsMeta) ? liveSssMonthsMeta : [];
             const opts = list.length > 0
-                ? list.map(m => `<option value="${m.month}">${m.label || m.month}${m.locked ? ' 🔒' : ''}</option>`).join('')
+                ? list.map(m => `<option value="${m.month}">${m.label || m.month}${m.locked ? ' \ud83d\udd12' : ''}</option>`).join('')
                 : `<option value="${getCurrentYmString()}">Current Month</option>`;
             ["sssSingleMonthSelect", "sssFromMonthSelect", "sssToMonthSelect"].forEach(id => {
                 const el = document.getElementById(id);
@@ -15934,9 +15934,9 @@
                 const tEl = document.getElementById("sssToMonthSelect");
                 fromM = fEl ? fEl.value : "";
                 toM = tEl ? tEl.value : "";
-                const fTxt = fEl && fEl.selectedOptions[0] ? fEl.selectedOptions[0].text.replace(" 🔒", "") : fromM;
-                const tTxt = tEl && tEl.selectedOptions[0] ? tEl.selectedOptions[0].text.replace(" 🔒", "") : toM;
-                lbl = `${fTxt} → ${tTxt}`;
+                const fTxt = fEl && fEl.selectedOptions[0] ? fEl.selectedOptions[0].text.replace(" \ud83d\udd12", "") : fromM;
+                const tTxt = tEl && tEl.selectedOptions[0] ? tEl.selectedOptions[0].text.replace(" \ud83d\udd12", "") : toM;
+                lbl = `${fTxt} \u2192 ${tTxt}`;
             }
 
             if (btn) { btn.disabled = true; btn.textContent = "Loading..."; }
@@ -15958,7 +15958,7 @@
             } catch (e) {
                 showToast("Error loading SSS month data.", "error");
             } finally {
-                if (btn) { btn.disabled = false; btn.textContent = "🔄 Load Month Data"; }
+                if (btn) { btn.disabled = false; btn.textContent = "\ud83d\udd04 Load Month Data"; }
             }
         }
 
@@ -16127,15 +16127,15 @@
                             ${upDate ? `<div style="font-size:9px; color:#94a3b8; margin-top:3px;">Updated: ${upDate}</div>` : ''}
                         </td>
                         <td style="text-align:center; padding:8px 5px; display:flex; gap:5px; justify-content:center; align-items:center;">
-                            ${(item.bank === "INDIAN BK" || item.indianBankDetails) ? `<button type="button" onclick="openIndianBankViewModal('${safeRef}')" style="background-color:#004C97; color:#ffffff; border:1px solid #F5A623; padding:5px 9px; border-radius:5px; font-size:11px; cursor:pointer; font-weight:700; white-space:nowrap;" title="View Indian Bank Application Form">👁 View</button>` : ''}
+                            ${(item.bank === "INDIAN BK" || item.indianBankDetails) ? `<button type="button" onclick="openIndianBankViewModal('${safeRef}')" style="background-color:#004C97; color:#ffffff; border:1px solid #F5A623; padding:5px 9px; border-radius:5px; font-size:11px; cursor:pointer; font-weight:700; white-space:nowrap;" title="View Indian Bank Application Form">\ud83d\udc41 View</button>` : ''}
                             <button onclick="saveInlineBcUpdate('${safeRef}', this)" style="background-color:#312e81; color:white; border:none; padding:5px 10px; border-radius:5px; font-size:11px; cursor:pointer; font-weight:600;">Save</button>
                             <button onclick="sendBcStatusWa('${item.mob}', '${(item.name || '').replace(/'/g, "\\'")}', '${item.bank}', '${safeRef}')" style="background-color:#f8fafc; color:#312e81; border:1px solid #cbd5e1; padding:5px 8px; border-radius:5px; cursor:pointer;" title="Send BC Status WhatsApp Message">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" viewBox="0 0 16 16"><path d="M13.601 2.326A7.85 7.85 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.9 7.9 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.9 7.9 0 0 0 13.6 2.326zM7.994 14.521a6.6 6.6 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.56 6.56 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592m3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.73.73 0 0 0-.529.247c-.182.198-.691.677-.691 1.654s.71 1.916.81 2.049c.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232"/></svg>
                             </button>
-                            <button type="button" onclick="deleteBcOnboardingRow('${safeRef}')" title="Move to Duplicates Box (Ref-safe — keeps Ref No intact)" style="background:#fef3c7; color:#b45309; border:1px solid #fde68a; padding:4px 7px; border-radius:5px; font-size:11px; cursor:pointer; font-weight:800; margin-left:4px;">&#128257;</button>
+                            <button type="button" onclick="deleteBcOnboardingRow('${safeRef}')" title="Move to Duplicates Box (Ref-safe \u2014 keeps Ref No intact)" style="background:#fef3c7; color:#b45309; border:1px solid #fde68a; padding:4px 7px; border-radius:5px; font-size:11px; cursor:pointer; font-weight:800; margin-left:4px;">&#128257;</button>
                         </td>`;
                 } else {
-                    statusCells = `<td><span style="color:#334155; font-size:11px; font-weight:700;">${selStateFI}</span></td><td style="font-size:11px; color:#475569;">${selStatus || '-'}</td><td><span style="font-size:11px; color:#475569;">${rem || '-'}</span>${upDate ? `<div style="font-size:9px; color:#94a3b8; margin-top:3px;">Updated: ${upDate}</div>` : ''}</td>${hasIbRows ? `<td style="text-align:center;">${(item.bank === "INDIAN BK" || item.indianBankDetails) ? `<button type="button" onclick="openIndianBankViewModal('${safeRef}')" style="background-color:#004C97; color:#ffffff; border:1px solid #F5A623; padding:4px 9px; border-radius:5px; font-size:11px; cursor:pointer; font-weight:700;">👁 View</button>` : '-'}</td>` : ''}`;
+                    statusCells = `<td><span style="color:#334155; font-size:11px; font-weight:700;">${selStateFI}</span></td><td style="font-size:11px; color:#475569;">${selStatus || '-'}</td><td><span style="font-size:11px; color:#475569;">${rem || '-'}</span>${upDate ? `<div style="font-size:9px; color:#94a3b8; margin-top:3px;">Updated: ${upDate}</div>` : ''}</td>${hasIbRows ? `<td style="text-align:center;">${(item.bank === "INDIAN BK" || item.indianBankDetails) ? `<button type="button" onclick="openIndianBankViewModal('${safeRef}')" style="background-color:#004C97; color:#ffffff; border:1px solid #F5A623; padding:4px 9px; border-radius:5px; font-size:11px; cursor:pointer; font-weight:700;">\ud83d\udc41 View</button>` : '-'}</td>` : ''}`;
                 }
 
                 const isIbRow = (item.bank === "INDIAN BK" || !!item.indianBankDetails);
@@ -16704,7 +16704,7 @@
             if (saveBtn) {
                 saveBtn.style.display = currentIbEditMode ? "inline-block" : "none";
                 saveBtn.disabled = false;
-                saveBtn.textContent = "💾 Save Changes";
+                saveBtn.textContent = "\ud83d\udcbe Save Changes";
             }
             if (cancelBtn) cancelBtn.style.display = currentIbEditMode ? "inline-block" : "none";
 
@@ -16767,7 +16767,7 @@
                     <div class="ib-doc-card">
                         <div class="ib-doc-title">${escH(doc.label)}</div>
                         ${hasUrl
-                            ? `<a class="ib-doc-link" href="${escH(u)}" target="_blank" rel="noopener noreferrer">View Document ↗</a>`
+                            ? `<a class="ib-doc-link" href="${escH(u)}" target="_blank" rel="noopener noreferrer">View Document \u2197</a>`
                             : `<span style="font-size:11px; color:#94a3b8;">Not uploaded</span>`
                         }
                     </div>
@@ -16777,7 +16777,7 @@
             if (bodyEl) {
                 bodyEl.innerHTML = `
                     <div class="ib-page-sheet">
-                    ${currentIbEditMode ? '<div style="background:#eff6ff; border:1px solid #93c5fd; color:#003366; padding:8px 12px; border-radius:7px; font-size:12px; font-weight:700; margin-bottom:14px;">✏️ Edit Mode Active — Changes chesi top lo "💾 Save Changes" click chestey Google Sheet lo direct ga update avutundi.</div>' : ''}
+                    ${currentIbEditMode ? '<div style="background:#eff6ff; border:1px solid #93c5fd; color:#003366; padding:8px 12px; border-radius:7px; font-size:12px; font-weight:700; margin-bottom:14px;">\u270f\ufe0f Edit Mode Active \u2014 Changes chesi top lo "\ud83d\udcbe Save Changes" click chestey Google Sheet lo direct ga update avutundi.</div>' : ''}
                     <div class="ib-form-grid">
                         ${makeField("LOCATION", d.location || "", true, true, false, "location")}
                         ${makeField("Indian Bank Branch", branchText, true, false, false, "branchName")}
@@ -16883,7 +16883,7 @@
                 await fetch(scriptUrl, { method: 'POST', mode: 'no-cors', body: fd });
                 showToast(`Saved changes for ${item.ref} to Google Sheet!`, "success");
             } catch (err) {
-                showToast("Saved locally — check internet connection.", "info");
+                showToast("Saved locally \u2014 check internet connection.", "info");
             } finally {
                 openIndianBankViewModal(item.ref, false);
             }
@@ -19348,7 +19348,7 @@
             const where = dists.length > 3 ? dists.length + ' Districts' : dists.join(', ');
             const extra = Array.from((area.closest('.view-section') || area).querySelectorAll('select')).filter(s => s.offsetParent && !area.contains(s) && !(rep.dist || []).includes(s.id) && s.options.length && /^all$/i.test(s.options[0].value) && s.value && !/^all$/i.test(s.value))
                 .map(s => s.options[s.selectedIndex].text.trim());
-            const note = rep.meta ? photoText(document.querySelector(rep.meta)).split(/\s*[|•]\s*/).filter(t => t && !/^district( scope)?:|^bank: all|all months$|^click |period:|upload:|synced:|new application status/i.test(t)).join('  |  ') : '';
+            const note = rep.meta ? photoText(document.querySelector(rep.meta)).split(/\s*[|\u2022]\s*/).filter(t => t && !/^district( scope)?:|^bank: all|all months$|^click |period:|upload:|synced:|new application status/i.test(t)).join('  |  ') : '';
             const when = photoPeriod(areaId);
             const meta = [...when.more, areaId === 'capture-target-area' ? '' : note, ...extra].filter(Boolean).join('  |  ');
             const base = { title: rep.title + (where ? ' - ' + where : ''), date: when.main, meta, cards: photoCards(area) };
@@ -23318,11 +23318,11 @@
             const inp = document.getElementById("visitCsvFile");
             const statusDiv = document.getElementById("upload-status");
             if (!inp || !inp.files || !inp.files[0]) {
-                if (statusDiv) { statusDiv.innerHTML = "⚠️ Please select an Excel or CSV file first."; statusDiv.style.color = "#dc2626"; }
+                if (statusDiv) { statusDiv.innerHTML = "\u26a0\ufe0f Please select an Excel or CSV file first."; statusDiv.style.color = "#dc2626"; }
                 return;
             }
             const file = inp.files[0];
-            if (statusDiv) { statusDiv.innerHTML = "⏳ Reading Bulk CSP file & checking duplicates..."; statusDiv.style.color = "var(--primary)"; }
+            if (statusDiv) { statusDiv.innerHTML = "\u23f3 Reading Bulk CSP file & checking duplicates..."; statusDiv.style.color = "var(--primary)"; }
             const reader = new FileReader();
             reader.onload = async function(ev) {
                 try {
@@ -23368,7 +23368,7 @@
                     }
                     if (records.length === 0) throw new Error("No valid CSP rows found in file.");
 
-                    if (statusDiv) { statusDiv.innerHTML = `⏳ Uploading ${records.length} CSP records to Cloud Server...`; statusDiv.style.color = "var(--primary)"; }
+                    if (statusDiv) { statusDiv.innerHTML = `\u23f3 Uploading ${records.length} CSP records to Cloud Server...`; statusDiv.style.color = "var(--primary)"; }
                     const formData = new URLSearchParams();
                     formData.append("action", "bulkAddBcRecords");
                     formData.append("records", JSON.stringify(records));
@@ -23377,14 +23377,14 @@
                     if (!res || !res.success) throw new Error((res && res.error) || "Bulk upload failed.");
 
                     if (statusDiv) {
-                        statusDiv.innerHTML = `✅ Success! Added <strong>${res.addedCount}</strong> new CSPs to Master Database (Skipped <strong>${res.skippedCount}</strong> existing duplicates).`;
+                        statusDiv.innerHTML = `\u2705 Success! Added <strong>${res.addedCount}</strong> new CSPs to Master Database (Skipped <strong>${res.skippedCount}</strong> existing duplicates).`;
                         statusDiv.style.color = "#15803d";
                     }
                     showToast(`Bulk Added ${res.addedCount} CSPs!`, "success");
                     lastLocalMutationTs = Date.now();
                     setTimeout(() => { refreshData(); }, 1200);
                 } catch (err) {
-                    if (statusDiv) { statusDiv.innerHTML = "❌ " + (err.message || "Error uploading file."); statusDiv.style.color = "#dc2626"; }
+                    if (statusDiv) { statusDiv.innerHTML = "\u274c " + (err.message || "Error uploading file."); statusDiv.style.color = "#dc2626"; }
                 }
             };
             reader.readAsArrayBuffer(file);

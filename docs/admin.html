@@ -262,7 +262,7 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
     <path fill="#A9D3F7" d="M0 420v-96c44-26 100-26 142 4 30-52 104-70 158-32 44-40 116-40 158 4 56-26 116-6 146 42 52-20 104-10 140 24 38-52 112-66 166-26 46-44 124-46 170 2 54-32 124-22 162 26 50-26 124-34 198 0v52z"/>
     <path fill="#EAF4FD" d="M0 420v-34c64-24 132-20 186 8 60-36 150-36 206 2 66-28 138-24 190 6 64-34 152-34 212 0 62-30 146-30 206 0 58-32 142-34 200-2 70-28 160-28 240 0v20z"/>
   </svg>
-  <div class="formbox" id="pw" role="status" hidden><p class="sub" style="text-align:center;margin:0">Opening…</p></div>
+  <div class="formbox" id="pw" role="status" hidden><p class="sub" id="pwt" style="text-align:center;margin:0">Opening…</p></div>
   <form class="formbox" id="lf">
     <img src="logo.png" alt="BC Cloud" width="174" height="58">
     <h1>Admin login</h1>
@@ -505,9 +505,9 @@ addEventListener('message',e=>{if(e.origin!=='https://www.bccloud.in')return;if(
   if(EMB&&e.data&&e.data.type==='bccloud-login'){portalWait(false);if(e.data.token&&!T){T=String(e.data.token);try{sessionStorage.setItem('bct',T)}catch(x){}$('err').textContent='';start()}return}
   if(EMB&&e.data&&e.data.type==='bccloud-page'){PAGE=e.data.page;if(T)openPage()}});
 // inside bccloud.in (State Admin) that site is the menu: it says which page to show, and this page hides its own menu
-const EMB=window.parent!==window&&location.hash==='#embed';let PAGE='',ASKED=0,ASKT;
+const EMB=window.parent!==window&&location.hash==='#embed';let PAGE='',ASKED=0,ASKT,ASKH;
 // the State Admin login is enough there: ask that site for this page's token; the login form shows only if none comes
-function portalWait(on){clearTimeout(ASKT);$('lf').style.display=on?'none':'';$('pw').hidden=!on;if(on)ASKT=setTimeout(()=>portalWait(false),30000)}
+function portalWait(on){clearTimeout(ASKT);clearTimeout(ASKH);$('pwt').textContent='Opening…';if(on)ASKH=setTimeout(()=>{$('pwt').textContent='Still opening. If it stays here, refresh this page (Ctrl + Shift + R) and log in again.'},10000);$('lf').style.display=on?'none':'';$('pw').hidden=!on;if(on)ASKT=setTimeout(()=>portalWait(false),30000)}
 function askPortal(){if(!EMB||Date.now()-ASKED<60000)return;ASKED=Date.now();portalWait(true);parent.postMessage({type:'bcadmin-login'},'https://www.bccloud.in')}
 if(EMB)document.documentElement.classList.add('emb');
 function openPage(){const b=['home','notify','agents','report','soft'].includes(PAGE)&&document.querySelector(`nav button[data-v="${PAGE}"]`);if(b&&!b.hidden&&b.style.display!=='none')b.click()}

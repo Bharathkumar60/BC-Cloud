@@ -4717,8 +4717,8 @@
     <!-- POINT 2: LOADING SCREEN WITH LARGE CLEAR LOGO -->
     <div id="loader">
         <div class="loader-card">
-            <div id="loader-pct">1%</div>
-            <div id="loader-text" role="status">Connecting to Secure Database...</div>
+            <span id="loader-logo" aria-hidden="true"></span><div class="ld-row"><span id="loader-pct">1%</span></div>
+            <div id="loader-text" role="status">Signing in...</div>
             <div class="loader-progress-track">
                 <div class="loader-progress-bar" id="loader-progress-bar"></div>
             </div>
@@ -6494,7 +6494,7 @@
                         html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 section{padding:7px 14px 6px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 h3{font-size:15px!important;margin:0 0 3px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .b16{padding:1px 0!important;line-height:1.2}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .b16 :is(span,b){font-size:13.5px!important}
                         html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16{display:block!important;flex:1 1 0!important;min-height:0!important;max-height:300px;padding:0!important;background:none!important;box-shadow:none!important;container-type:size;overflow:hidden}
                         html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16 h3{display:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16>div{display:none!important}
-                        @container (min-height:64px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16>div{display:flex!important;height:100%!important;gap:3px!important;align-items:stretch!important;background:#fff;border-radius:14px;padding:8px 12px 6px!important;box-sizing:border-box}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16 span{display:grid!important;grid-template-rows:0 minmax(0,1fr) 0!important;flex:1 1 0;min-width:0;justify-items:center}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16 :is(b,small){display:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16 i{width:78%!important;max-width:20px;grid-row:2;align-self:end;background:#3d6cb0!important;border-radius:3px 3px 0 0}}
+                        @container (min-height:42px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16>div{display:flex!important;height:100%!important;gap:3px!important;align-items:stretch!important;background:#fff;border-radius:14px;padding:8px 12px 6px!important;box-sizing:border-box}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16 span{display:grid!important;grid-template-rows:0 minmax(0,1fr) 0!important;flex:1 1 0;min-width:0;justify-items:center}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16 :is(b,small){display:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16 i{width:78%!important;max-width:20px;grid-row:2;align-self:end;background:#3d6cb0!important;border-radius:3px 3px 0 0}}
                         @container (min-height:158px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16 span{grid-template-rows:0 minmax(0,1fr) 76px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16 small{display:block!important;grid-row:3;font-size:10.5px!important;max-height:74px!important}}}
                         /* visit summary: every district without scrolling */
                         html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #vsSummaryHead .vs2{display:none}
@@ -6538,7 +6538,6 @@
                         html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row>td:nth-child(1),html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row>td:nth-child(7){display:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row>td:nth-child(3){grid-column:2;grid-row:1;justify-self:end}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row>td:nth-child(6){grid-column:2;grid-row:2;justify-self:end}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row>td:nth-child(4){grid-column:1;grid-row:2;margin-left:42px!important;font-size:13.5px!important}
                         html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row>td:nth-child(5){grid-column:1;grid-row:3;margin-left:42px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row>td:nth-child(5)>div{display:inline;margin-right:8px}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row>td:nth-child(9){grid-column:2;grid-row:3;justify-self:end}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row>td:nth-child(8){grid-column:1/-1;grid-row:4;margin-left:42px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row>td:nth-child(8)>div{max-width:100%}
                         html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #loginHistoryBody>tr:not(.lh-row),html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #loginHistoryBody>tr:not(.lh-row)>td{display:block!important;overflow-x:auto;padding:6px 0!important}}
-                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16:has(span:nth-child(31)){display:none!important}
                         @media(min-width:1001px) and (max-height:700px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #targetExportTable td input{height:18px!important;min-height:0!important;padding-block:0!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #targetExportTable th{height:26px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t .obx-tk{padding-block:5px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t .obx-tk .obx-rg svg{width:72px!important;height:72px!important}}
                         @media(max-width:700px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #capture-target-area,html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #capture-target-area .table-container{height:auto!important;max-height:none!important;flex:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #capture-target-area{overflow:visible!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #capture-target-area .table-container{overflow:auto hidden!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #capture-target-area>div:first-child{display:block!important;text-align:left!important;padding:4px 0!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #capture-target-area>div:first-child>span{display:block;text-align:left!important}}
                         @media(min-width:1001px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #target-chart-box:not([style*="none"]){margin-top:38px!important}}
@@ -6550,10 +6549,31 @@
                         html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-visit-report#view-visit-report#view-visit-report #vsSummaryTable#vsSummaryTable.vs-six th{white-space:normal!important;height:36px!important;padding:0 4px!important;font-size:12px!important;line-height:1.15!important;text-align:center}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-visit-report#view-visit-report#view-visit-report #vsSummaryTable#vsSummaryTable.vs-six th:first-child{padding-left:10px!important}
                         html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-visit-report#view-visit-report#view-visit-report #vsSummaryTable#vsSummaryTable.vs-six td{font-size:13px!important;padding:0 5px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-visit-report#view-visit-report#view-visit-report #vsSummaryTable#vsSummaryTable.vs-six td:first-child{display:block!important;line-height:var(--rh)!important;overflow:hidden;text-overflow:ellipsis;padding-left:10px!important}}
                         @media(min-width:1101px) and (max-width:1480px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-visit-report#view-visit-report#view-visit-report #vsSummaryTable#vsSummaryTable.vs-six td{font-size:11.5px!important;padding:0 4px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-visit-report#view-visit-report#view-visit-report #vsSummaryTable#vsSummaryTable.vs-six th{font-size:11px!important}}
+                        /* loading: small card */
+                        html body #loader#loader#loader{background:rgba(236,241,249,.62)!important;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);padding:16px!important}html body #loader#loader#loader::before,html body #loader#loader#loader .loader-card::before,html body #loader#loader#loader .loader-card::after{display:none!important;content:none!important}
+                        html:has(#loader[style*="display: flex"]) body #login-container{display:flex!important}
+                        html body #loader#loader#loader .loader-card{width:280px!important;max-width:88vw!important;background:#fff!important;border-radius:20px!important;padding:22px 24px 20px!important;box-shadow:0 18px 50px rgba(18,41,79,.2)!important;align-items:stretch!important;display:grid!important;grid-template-columns:1fr auto;gap:0 10px;box-sizing:border-box}
+                        html body #loader#loader#loader #loader-logo{grid-column:1/-1;height:26px;background:center/contain no-repeat;margin-bottom:16px}html body #loader#loader#loader .ld-row{grid-column:2;grid-row:2;align-self:center}html body #loader#loader#loader #loader-pct{font-size:15px!important;font-weight:700!important;line-height:1.3!important;color:#12294f!important;margin:0!important}
+                        html body #loader#loader#loader #loader-text{grid-column:1;grid-row:2;color:#46536c!important;font-size:15px!important;font-weight:500!important;line-height:1.3!important;margin:0!important;text-align:left!important}html body #loader#loader#loader .loader-progress-track{grid-column:1/-1;height:6px!important;background:#e6ecf5!important;margin:10px 0 0!important}html body #loader#loader#loader .loader-progress-bar{background:#c9982e!important;transition:width .4s ease-out!important}
+                        html body #loader#loader#loader #loader-failed{grid-column:1/-1;margin-top:16px;gap:8px}html body #loader#loader#loader #loader-failed button{flex:1;padding:9px 10px;font-size:14px;border-radius:11px}html body #loader#loader#loader #loader-failed #loader-open{background:#e8eef8;color:#12294f}
+                        /* app reports: back */
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-admin:not(.from-reports) #app-admin-back{display:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-admin.from-reports #app-admin-back{margin-bottom:8px!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-admin.from-reports iframe{height:calc(100dvh - 146px)!important}@media(max-width:700px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-admin.from-reports iframe{height:calc(100dvh - 208px)!important}}
+                        /* Bank Wise CSP Data: bank boxes a little taller */
+                        @media(min-width:1001px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-network#view-network #summaryContainer#summaryContainer .stat-card{padding-top:17px!important;padding-bottom:13px!important;row-gap:4px}}
+                        /* mini chart with many bars; tighter lists on short screens */
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16>div:has(span:nth-child(31)){gap:1px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16>div:has(span:nth-child(31)) small{display:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16>div:has(span:nth-child(31)) span{grid-template-rows:0 minmax(0,1fr) 0!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16>div:has(span:nth-child(31)) i{width:100%!important;border-radius:2px 2px 0 0}
+                        @media(min-width:1101px) and (max-height:740px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16>p{margin:0 4px!important;font-size:13px!important;line-height:1.1}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 section{padding:5px 14px 4px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .b16 :is(span,b){font-size:12.5px!important;line-height:1.1!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .b16 em{height:4px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16{gap:6px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 h3{font-size:14px!important;margin-bottom:1px!important}}
+                        /* menu */
+                        #bcx-sheet#bcx-sheet .gr button.tile-only{display:none!important}
+                        @media(max-width:700px){#bcx-tab#bcx-tab button span{font-size:11.5px!important;letter-spacing:-.1px;overflow:visible!important}}
+                        /* upload: last uploads */
+                        #upload-recent{width:100%;max-width:1080px;margin:14px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #upload-recent button{display:grid!important;grid-template-columns:1fr auto;gap:2px 10px;text-align:left!important;padding:14px 18px!important;border:0!important;border-radius:16px!important;background:#fff!important;box-shadow:0 1px 2px rgba(18,41,79,.06),0 6px 18px rgba(18,41,79,.06)!important;cursor:pointer;height:auto!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #upload-recent b{font-size:15px;font-weight:700;color:#12294f}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #upload-recent span{grid-column:1/-1;font-size:14px;font-weight:500;color:#566178}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #upload-recent em{font-style:normal;font-size:13.5px;font-weight:600;color:#8a6413}
+                        @media(max-width:700px){#upload-recent{grid-template-columns:1fr;gap:8px}}
                         #view-admin iframe{display:block;width:100%;height:calc(100vh - 110px);height:calc(100dvh - 110px);min-height:480px;border:0;border-radius:16px;background:#f3f7fc}
                         @media(max-width:992px){#view-admin iframe{height:calc(100vh - 170px);height:calc(100dvh - 170px);min-height:380px}}
                     </style>
-                    <div class="view-section" id="view-admin"><div id="app-admin-frame-box"></div></div>
+                    <div class="view-section" id="view-admin"><div class="page-header" id="app-admin-back"><div><h1>BC Cloud App Reports</h1></div><button type="button" class="btn-back-reports" onclick="goBackInApp(&#39;reports-menu&#39;)">&larr; Back</button></div><div id="app-admin-frame-box"></div></div>
                     <div class="view-section" id="view-rbo-contacts">
                         <div class="page-header">
                             <div>
@@ -8844,6 +8864,7 @@
             const box = document.getElementById('app-admin-frame-box');
             if (!box || !isSuperAdmin) return;
             document.querySelectorAll('[id^="menu-app-"]').forEach(el => el.classList.toggle('active', el.id === 'menu-app-' + appAdminPage));
+            document.getElementById('view-admin').classList.toggle('from-reports', appAdminPage === 'report');
             if (appAdminPage === 'report') document.getElementById('menu-reports-menu')?.classList.add('active');
             if (box.firstChild) return sendAppAdminPage();
             prepareAppAdmin();
@@ -10619,14 +10640,14 @@
             loader.style.opacity = "1";
 
             startLoaderPercent();
-            setLoaderStep(1, "Verifying User Credentials...", 28);
+            setLoaderStep(1, "Signing in...", 28);
             clearInterval(loaderInterval);
             let curStep = 1;
             loaderInterval = setInterval(() => {
                 if (curStep < 3) {
                     curStep++;
-                    if (curStep === 2) setLoaderStep(2, "Syncing PSU Banking Cloud Records...", 62);
-                    if (curStep === 3) setLoaderStep(3, "Preparing Analytics & Modules...", 86);
+                    if (curStep === 2) setLoaderStep(2, "Loading your data...", 62);
+                    if (curStep === 3) setLoaderStep(3, "Almost ready...", 86);
                 }
             }, 420);
 
@@ -10700,7 +10721,7 @@
                 clearInterval(loaderPctTimer);
                 clearAuthToken();
                 const safeErr = escapeHtml(error && error.message ? error.message : "Login failed.");
-                document.getElementById('loader-text').innerHTML = "<span style='color:#fca5a5;'>" + safeErr + "</span>";
+                document.getElementById('loader-text').innerHTML = "<span style='color:#b42318;'>" + safeErr + "</span>";
                 setTimeout(() => {
                     loader.style.display = "none";
                     document.getElementById("login-container").style.display = "flex";
@@ -10720,7 +10741,7 @@
             }
             const loginEl = document.getElementById("login-container");
             if (loginEl) loginEl.style.display = "none";
-            setLoaderStep(2, "Syncing PSU Banking Cloud Records...", 62);
+            setLoaderStep(2, "Loading your data...", 62);
 
             // The portal opens only when all the data is in.
             if (!cameFromLogin) startLoaderPercent();
@@ -10754,12 +10775,12 @@
                     break;
                 }
                 startLoaderPercent();
-                setLoaderStep(2, "Syncing PSU Banking Cloud Records...", 62);
+                setLoaderStep(2, "Loading your data...", 62);
             }
             document.getElementById('loader-failed').style.display = 'none';
             if (dataLoaded) safeSetStorage('bcCloudLoginMs_v1', Date.now() - Math.max(loaderPctStart, askedAt - 5000));
             clearInterval(loaderInterval);
-            setLoaderStep(3, "Preparing Analytics & Modules...", 90);
+            setLoaderStep(3, "Almost ready...", 90);
             selectLoginRole(isAdminUser ? "ADMIN" : "DM");
             completeLoginSession(user, userDist, isAdminUser, false);
             if (typeof passwordDaysRemaining === 'number' && passwordDaysRemaining > 0 && passwordDaysRemaining <= 7) {
@@ -11146,7 +11167,7 @@
                 window.history.pushState({ bcPortalGuard: true, view: 'home', bcStep: 1 }, '', '#home');
             } catch (e) {}
             const loader = document.getElementById("loader");
-            setLoaderStep(4, "Access Granted! Launching Portal...", 100);
+            setLoaderStep(4, "Opening...", 100);
 
             setTimeout(() => {
                 try {
@@ -19481,6 +19502,92 @@
             renderVisitSummary = function () { const r = visit.apply(this, arguments); fitVisitTable(); return r; };
             // the page's own dressing of this view runs right after this function returns
             renderTargetSummary = function () { const r = target.apply(this, arguments); setTimeout(dressTargetSummary, 0); return r; };
+        })();
+
+        // ===== Loading card: the login page stays in view behind it, out of reach while it works =====
+        (function () {
+            const loader = document.getElementById('loader'), login = document.getElementById('login-container');
+            if (!loader || !login) return;
+            new MutationObserver(() => {
+                const on = loader.style.display === 'flex';
+                if (login.inert !== on) login.inert = on;
+                const lg = document.querySelector('#bcx-ph .lg'), logo = document.getElementById('loader-logo');
+                if (on && lg && !logo.style.backgroundImage) {
+                    const own = getComputedStyle(lg).backgroundImage;
+                    logo.style.backgroundImage = own !== 'none' ? own : getComputedStyle(lg, '::before').backgroundImage;
+                }
+            }).observe(loader, { attributes: true, attributeFilter: ['style'] });
+        })();
+
+        // ===== Top menu: only the pages used all day; everything else is one press away in More =====
+        const TOP_MENU = ['Home', 'Onboarding', 'Reports', 'App Dashboard', 'RBO Contacts'];
+        const TILE_ONLY = ['Notifications', 'App Agents', 'Upload Software'];   // these open from the Home tiles
+        function shortenTopMenu() {
+            const nav = document.querySelector('#bcx-ph nav'), tab = document.getElementById('bcx-tab');
+            const grid = document.querySelector('#bcx-sheet .gr'), sheet = document.getElementById('bcx-sheet');
+            if (!nav || !tab || !grid) return;
+            const label = b => (b.querySelector('span')?.textContent || '').trim();
+            const all = [...grid.children];
+            const copy = (name, withIcon) => {
+                const from = all.find(b => label(b) === name);
+                if (!from) return null;
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = from.className;
+                if (withIcon && from.querySelector('svg')) b.appendChild(from.querySelector('svg').cloneNode(true));
+                const t = document.createElement('span');
+                t.textContent = name;
+                b.appendChild(t);
+                b.onclick = () => from.click();
+                return b;
+            };
+            const same = (box, names) => [...box.children].map(label).join('|') === names.join('|');
+            const top = TOP_MENU.filter(n => all.some(b => label(b) === n));
+            if (!same(nav, [...top, 'More'])) {
+                const more = document.createElement('button');
+                more.type = 'button';
+                more.className = 'mo';
+                more.innerHTML = '<span>More</span> &#9662;';
+                more.onclick = () => sheet.classList.add('on');
+                nav.replaceChildren(...top.map(n => copy(n)), more);
+            }
+            const low = top.filter(n => n !== 'App Dashboard'), menu = tab.lastElementChild;
+            if (menu && label(menu) === 'Menu' && !same(tab, [...low, 'Menu'])) tab.replaceChildren(...low.map(n => copy(n, true)), menu);
+            all.forEach(b => b.classList.toggle('tile-only', TILE_ONLY.includes(label(b))));
+        }
+        const SHORT_MENU = false;
+        window.addEventListener('load', () => {
+            if (!SHORT_MENU) return;
+            const watch = new MutationObserver(shortenTopMenu);
+            ['#bcx-ph nav', '#bcx-tab', '#bcx-sheet .gr'].forEach(s => { const el = document.querySelector(s); if (el) watch.observe(el, { childList: true }); });
+            shortenTopMenu();
+        });
+
+        // ===== Upload page: when each report was last uploaded =====
+        function showLastUploads() {
+            const view = document.getElementById('view-visit-upload');
+            if (!view) return;
+            let box = document.getElementById('upload-recent');
+            if (!box) {
+                box = document.createElement('div');
+                box.id = 'upload-recent';
+                view.appendChild(box);
+            }
+            box.replaceChildren(...[['VISIT', 'SBI Visit', liveVisitData], ['SSS', 'SSS Report', liveSssData], ['DSP', 'DSP All Banks', liveDspData]].map(([id, name, rows]) => {
+                const first = (rows || [])[0], at = first ? (first['UPLOAD TIMESTAMP'] || first.uploadDate) : '';
+                const b = document.createElement('button'), t = document.createElement('b'), d = document.createElement('span'), n = document.createElement('em');
+                b.type = 'button';
+                t.textContent = name;
+                d.textContent = at && at !== 'N/A' ? 'Last upload: ' + at : 'Not uploaded yet';
+                n.textContent = (rows || []).length.toLocaleString('en-IN') + ' records';
+                b.append(t, d, n);
+                b.onclick = () => selectUploadService(id);
+                return b;
+            }));
+        }
+        (function () {
+            const show = showUploadTitle;
+            showUploadTitle = function () { const r = show.apply(this, arguments); showLastUploads(); return r; };
         })();
 
         async function executeNormalCapture(areaId, fileName) {

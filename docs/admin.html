@@ -255,6 +255,9 @@ nav button,nav button:hover{border-left:0;border-bottom:3px solid transparent;pa
 main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-height:0}.card{padding:16px}.preview{position:static;padding:16px}.seg{width:100%}.seg button{flex:1 1 auto}main #send{width:100%}input,textarea,select{font-size:16px}
 #rtb td:nth-child(3)::before{content:"PC: ";color:var(--muted)}#rtb td:nth-child(4)::before{content:"Opened: ";color:var(--muted)}#rtb td:nth-child(5)::before{content:"Installed: ";color:var(--muted)}#rtb td:nth-child(6)::before{content:"Failed: ";color:var(--muted)}#rtb td:nth-child(7)::before{content:"Uninstalled: ";color:var(--muted)}#rtb td:nth-child(9)::before{content:"Last used: ";color:var(--muted)}}
 /* shown inside bccloud.in */
+.emb #login{background:#f6f8fc;min-height:100vh}.emb #login .sky,.emb #login .foot{display:none}.emb #login .formbox{box-shadow:0 8px 30px #06193a1f}
+#pw{text-align:center;color:#12294f;padding:0 20px}#pw[hidden]{display:none}#pw i{display:block;width:34px;height:34px;margin:0 auto 16px;border-radius:50%;border:3px solid #d5deec;border-top-color:#12294f;animation:pws .8s linear infinite}#pw.bad i{display:none}
+#pw b{display:block;font-size:17px;font-weight:600}#pw p{margin:4px 0 0;font-size:14px;color:var(--muted)}#pw .btn{margin-top:16px}@keyframes pws{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#pw i{animation-duration:2.4s}}
 .emb aside,.emb section[data-p=home] .two{display:none!important}
 .emb #app{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important}
 /* a phone: one CSP is one compact line as in the phone app (.ph is that line's third text); a press opens its buttons under it */
@@ -273,7 +276,7 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
     <path fill="#A9D3F7" d="M0 420v-96c44-26 100-26 142 4 30-52 104-70 158-32 44-40 116-40 158 4 56-26 116-6 146 42 52-20 104-10 140 24 38-52 112-66 166-26 46-44 124-46 170 2 54-32 124-22 162 26 50-26 124-34 198 0v52z"/>
     <path fill="#EAF4FD" d="M0 420v-34c64-24 132-20 186 8 60-36 150-36 206 2 66-28 138-24 190 6 64-34 152-34 212 0 62-30 146-30 206 0 58-32 142-34 200-2 70-28 160-28 240 0v20z"/>
   </svg>
-  <div class="formbox" id="pw" role="status" hidden><p class="sub" id="pwt" style="text-align:center;margin:0">Opening…</p></div>
+  <div id="pw" role="status" hidden><i></i><b id="pwh">Loading</b><p id="pwt">Please wait</p><button type="button" class="btn" id="pwb" hidden>Try again</button></div>
   <form class="formbox" id="lf">
     <img src="logo.png" alt="BC Cloud" width="174" height="58">
     <h1>Admin login</h1>
@@ -509,21 +512,32 @@ $('lf').addEventListener('submit',ev=>{ev.preventDefault();$('err').textContent=
   const dk='bcdev:'+$('u').value.trim().toUpperCase(),np=$('lnf').hidden?'':$('ln').value;let dev='';try{dev=localStorage.getItem(dk)||localStorage.getItem('bcdev')||''}catch(e){}
   post(Object.assign({action:'adminLogin',user:$('u').value,pass:$('p').value,dev,data:1},np?{new_pass:np}:{})).then(j=>{T=j.token;try{sessionStorage.setItem('bct',T);if(j.dev)localStorage.setItem(dk,j.dev)}catch(e){}$('p').value=$('ln').value='';$('lnf').hidden=true;start(j.data)})
   .catch(e=>{$('err').textContent=e.message;if(e.choose){$('lnf').hidden=false;$('ln').focus()}}).finally(()=>{$('lb').textContent='Log in';$('lb').disabled=false})});
-function logout(quiet){T='';try{sessionStorage.removeItem('bct');sessionStorage.removeItem('bcd')}catch(e){}$('app').style.display='none';$('login').style.display='';if(!quiet)askPortal()}
+function logout(quiet){T='';try{sessionStorage.removeItem('bct');sessionStorage.removeItem('bcd')}catch(e){}$('app').style.display='none';$('login').style.display='';const soon=Date.now()-ASKED<20000;if(!soon)TRIES=0;ASKED=0;if(!quiet&&EMB){if(soon)portalFailed();else askPortal()}}
 $('out').onclick=()=>{logout();location.reload()};       // nothing of this login stays for the next one
 // inside bccloud.in's State Admin: logging out there ends this login too
 addEventListener('message',e=>{if(e.origin!=='https://www.bccloud.in')return;if(e.data==='bccloud-logout')return logout(true);
-  if(EMB&&e.data&&e.data.type==='bccloud-login'){portalWait(false);if(e.data.token&&!T){T=String(e.data.token);try{sessionStorage.setItem('bct',T)}catch(x){}$('err').textContent='';start()}return}
-  if(EMB&&e.data&&e.data.type==='bccloud-page'){PAGE=e.data.page;if(T)openPage()}});
+  if(EMB&&e.data&&e.data.type==='bccloud-login'){if(T||!ASKED)return;
+    if(e.data.token){T=String(e.data.token);try{sessionStorage.setItem('bct',T)}catch(x){}$('err').textContent='';start()}else portalFailed();return}
+  if(EMB&&e.data&&e.data.type==='bccloud-page'){PAGE=e.data.page;waitTitle();if(T){openPage();if(READY&&!BUSY&&Date.now()-READAT>60000)load(false,true)}else if(!ASKED)askPortal()}});
 // inside bccloud.in (State Admin) that site is the menu: it says which page to show, and this page hides its own menu
-const EMB=window.parent!==window&&location.hash==='#embed';let PAGE='',ASKED=0,ASKT,ASKH;
+const EMB=window.parent!==window&&location.hash==='#embed';let PAGE='',ASKED=0,TRIES=0,ASKT;
 // the State Admin login is enough there: ask that site for this page's token; the login form shows only if none comes
-function portalWait(on){clearTimeout(ASKT);clearTimeout(ASKH);$('pwt').textContent='Opening…';if(on)ASKH=setTimeout(()=>{$('pwt').textContent='Still opening. If it stays here, refresh this page (Ctrl + Shift + R) and log in again.'},10000);$('lf').style.display=on?'none':'';$('pw').hidden=!on;if(on)ASKT=setTimeout(()=>portalWait(false),30000)}
-function askPortal(){if(!EMB||Date.now()-ASKED<60000)return;ASKED=Date.now();portalWait(true);parent.postMessage({type:'bcadmin-login'},'https://www.bccloud.in')}
+const PNAME={home:'App Dashboard',notify:'Notifications',agents:'App Agents',report:'App Reports',soft:'Upload Software'};
+function waitTitle(){$('pwh').textContent='Loading '+(PNAME[PAGE]||'BC Cloud App')}
+function portalWait(on){clearTimeout(ASKT);waitTitle();$('pwt').textContent='Please wait';$('pw').className='';$('pwb').hidden=true;$('lf').style.display=on?'none':'';$('pw').hidden=!on;if(on)ASKT=setTimeout(portalFailed,30000)}
+function askPortal(){if(!EMB||ASKED)return;ASKED=Date.now();portalWait(true);parent.postMessage({type:'bcadmin-login'},'https://www.bccloud.in')}
+// a slow server gets three tries before the person is told; an answer that comes after that still opens the page
+function portalFailed(){clearTimeout(ASKT);if(T)return;if(++TRIES<3){ASKED=0;return askPortal()}
+  TRIES=0;ASKED=1;$('pw').className='bad';$('pwh').textContent='The server did not answer';$('pwt').textContent='Please try again.';$('pwb').hidden=false}
+$('pwb').onclick=()=>{ASKED=0;TRIES=0;askPortal()};
 if(EMB)document.documentElement.classList.add('emb');
 function openPage(){const b=['home','notify','agents','report','soft'].includes(PAGE)&&document.querySelector(`nav button[data-v="${PAGE}"]`);if(b&&!b.hidden&&b.style.display!=='none')b.click()}
 ['u','p'].forEach(i=>$(i).addEventListener('input',()=>{$('lnf').hidden=true;$('ln').value=''}));
-function start(d){$('login').style.display='none';$('app').style.display='grid';if(PAGE)setTimeout(openPage);
+function start(d){const open=()=>{clearTimeout(ASKT);$('login').style.display='none';$('app').style.display='grid';if(PAGE)setTimeout(openPage)};
+  // inside bccloud.in the page opens with its numbers in it, not empty
+  let old='';try{old=JSON.parse(sessionStorage.getItem('bcd')||'{}').t}catch(e){}
+  if(EMB&&!d&&old!==T){portalWait(true);clearTimeout(ASKT);const t=T;load().then(()=>{if(T===t)open()});return}
+  open();
   if(d){keep(d);take(d);loadLatest();return}
   // the page was reloaded: show what this tab had, at once, and read the new numbers behind it
   try{const o=JSON.parse(sessionStorage.getItem('bcd')||'null');if(o&&o.t===T){take(o.d);$('today').textContent='Updating…'}}catch(e){}load()}
@@ -577,11 +591,12 @@ $('rq').addEventListener('input',drawReport);$('rrefresh').onclick=()=>loadRepor
 document.querySelector('nav button[data-v="report"]').addEventListener('click',()=>{if(!R)loadReport()});
 
 // keep the numbers live: refresh every minute while this page is open and in front
-setInterval(()=>{if(T&&!document.hidden&&$('dlg').style.display!=='grid'&&!$('eb')?.offsetParent&&!BUSY)load(false,true)},60000);
+setInterval(()=>{if(T&&!document.hidden&&(!EMB||innerWidth)&&$('dlg').style.display!=='grid'&&!$('eb')?.offsetParent&&!BUSY)load(false,true)},60000);
 let READY=false,LS=0,BUSY=0;      // LS: only the newest answer counts, one that was asked before a change is old
 function load(say,quiet){loadLatest();const my=++LS;BUSY++;return call('adminData',{lite:1}).then(d=>{if(my!==LS)return;keep(d);take(d,quiet);if(say)toast('Updated')})
   .catch(()=>{if(!READY)$('today').textContent='Could not load. Press Refresh.'}).finally(()=>{BUSY--})}
-function take(d,quiet){D=d;READY=true;(d.messages||[]).forEach(m=>{const[t,s]=unmark(m.title);m.title=t;m.style=s});(d.agents||[]).forEach(a=>{if(a.liveVer&&a.liveTs>(a.seenTs||0))a.ver=a.liveVer});$('dpb').textContent=d.defaultSet?'Change default password':'Save default password';$('dpst').innerHTML=d.defaultSet?'<b style="color:#1B7A4B">✓ Default password is saved.</b>':'<b style="color:#B3261E">✗ Default password is NOT saved yet. New agents cannot log in until you save it.</b>';const up=!!d.posterUpload;$('mpu').disabled=!up;$('mpu').textContent=up?'Upload poster from PC':'Upload from PC (waiting for Google Drive permission)';$('nrgo').hidden=!d.views;$('who').textContent=isMain()?'Logged in as admin':'Logged in as '+(d.me.name||d.me.id);document.querySelector('nav button[data-v="soft"]').hidden=!isMain();$('cpst').hidden=isMain();drawAll(quiet);if(!document.querySelector('[data-p=notify]').hidden)loadViews()}
+let READAT=0;
+function take(d,quiet){READAT=Date.now();D=d;READY=true;(d.messages||[]).forEach(m=>{const[t,s]=unmark(m.title);m.title=t;m.style=s});(d.agents||[]).forEach(a=>{if(a.liveVer&&a.liveTs>(a.seenTs||0))a.ver=a.liveVer});$('dpb').textContent=d.defaultSet?'Change default password':'Save default password';$('dpst').innerHTML=d.defaultSet?'<b style="color:#1B7A4B">✓ Default password is saved.</b>':'<b style="color:#B3261E">✗ Default password is NOT saved yet. New agents cannot log in until you save it.</b>';const up=!!d.posterUpload;$('mpu').disabled=!up;$('mpu').textContent=up?'Upload poster from PC':'Upload from PC (waiting for Google Drive permission)';$('nrgo').hidden=!d.views;$('who').textContent=isMain()?'Logged in as admin':'Logged in as '+(d.me.name||d.me.id);document.querySelector('nav button[data-v="soft"]').hidden=!isMain();$('cpst').hidden=isMain();drawAll(quiet);if(!document.querySelector('[data-p=notify]').hidden)loadViews()}
 
 // Times: the server sends real timestamps (seenTs/firstTs); the text is only a fallback. Everything in Indian time.
 const IST=5.5*3600e3;

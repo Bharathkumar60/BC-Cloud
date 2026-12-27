@@ -255,8 +255,14 @@ nav button,nav button:hover{border-left:0;border-bottom:3px solid transparent;pa
 main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-height:0}.card{padding:16px}.preview{position:static;padding:16px}.seg{width:100%}.seg button{flex:1 1 auto}main #send{width:100%}input,textarea,select{font-size:16px}
 #rtb td:nth-child(3)::before{content:"PC: ";color:var(--muted)}#rtb td:nth-child(4)::before{content:"Opened: ";color:var(--muted)}#rtb td:nth-child(5)::before{content:"Installed: ";color:var(--muted)}#rtb td:nth-child(6)::before{content:"Failed: ";color:var(--muted)}#rtb td:nth-child(7)::before{content:"Uninstalled: ";color:var(--muted)}#rtb td:nth-child(9)::before{content:"Last used: ";color:var(--muted)}}
 /* shown inside bccloud.in */
-.emb aside,.emb [data-go=add],.emb section[data-p=home] .two{display:none!important}
+.emb aside,.emb section[data-p=home] .two{display:none!important}
 .emb #app{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important}
+/* a phone: one CSP is one compact line as in the phone app (.ph is that line's third text); a press opens its buttons under it */
+.who .ph{display:none}
+@media(max-width:760px){.ppl tr.csp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:0}.ppl tr.csp td{padding:0;border:0}.ppl tr.csp .c-b,.ppl tr.csp .c-p,.ppl tr.csp .c-l{display:none}.ppl tr.csp td,.ppl tr.csp:hover td{background:none}
+.ppl tr.csp .c-w{padding:10px 0}.csp .who{min-width:0}.csp .who>span:last-child{min-width:0;flex:1}.csp .who b,.csp .who span span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.who .ph .live{display:inline-block}.csp .who .ph,.csp .who .ph .one{font-size:12.5px}.csp .who .ph span{display:inline}.csp .ph .bt{font-size:12.5px;color:var(--b)}
+.ppl tr.csp .c-a{display:none;grid-column:1/-1;padding:0 0 12px 50px}.ppl tr.csp.on .c-a,.ppl tr.csp.np .c-a{display:block}.csp details.am{display:block}.csp details.am summary{display:none}.csp details.am[open] .acts{position:static;width:auto;border:0;box-shadow:none;padding:8px 0 0}.csp .acts .sm,.csp .acts .btn,.csp .c-a .xs{padding:9px 13px;font-size:13px}
+#tb tr.csp{cursor:pointer}}
 </style>
 </head>
 <body>
@@ -446,7 +452,7 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
       </div>
     </section>
     <section data-p="add" hidden>
-      <div class="top"><div><h1>Add agent</h1><div class="muted">Creates a User ID and password you can send on WhatsApp.</div></div></div>
+      <div class="top"><div><h1>Add agent</h1><div class="muted">Creates a User ID and password you can send on WhatsApp.</div></div><button class="ghost" data-go="agents">Back to agents</button></div>
       <div class="card" style="max-width:720px">
         <div class="grid2">
           <div class="field"><label for="an">Agent name</label><input id="an" placeholder="Full name"></div>
@@ -724,9 +730,9 @@ const AH='<tr><th>CSP</th><th>Bank</th><th>Status</th><th>PC</th><th>Last seen</
 const PG=60;let NG=PG,NA=PG;const moreBtn=(n,all)=>all>n?`<p class="more"><button class="ghost sm">Show all ${all}</button></p>`:'';
 $('gmore').onclick=e=>{if(e.target.closest('button')){NG=1e9;drawGroup()}};$('amore').onclick=e=>{if(e.target.closest('button')){NA=1e9;drawAgents()}};
 const bkCol=a=>BKC[bankOf(a)]||'#5A6678',ini=a=>String(a.name||a.id).trim().split(/\s+/).slice(0,2).map(x=>[...x][0]||'').join('').toUpperCase();
-function cspCells(a,extra){const bl=/blocked/i.test(a.status);return `<td><div class="who" style="--b:${bkCol(a)}"><span class="av" aria-hidden="true">${esc(ini(a))}</span><span><b>${esc(a.name||'-')}</b><span>${esc(a.id)}${a.mobile?' · '+esc(a.mobile):''}</span></span></div></td>
-    <td><span class="bt" style="--b:${bkCol(a)}">${bankCell(a)}</span></td><td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span>${extra||''}</td>
-    <td>${a.pc?`<div class="l2"><b>${esc(a.pc)}</b><span>${a.ver?esc(dv(a.ver)):''}</span></div>${devOf(a)}`:'<span class="muted">-</span>'}</td><td>${seenCell(a)}</td>`}
+function cspCells(a,extra){const bl=/blocked/i.test(a.status);return `<td class="c-w"><div class="who" style="--b:${bkCol(a)}"><span class="av" aria-hidden="true">${esc(ini(a))}</span><span><b>${esc(a.name||'-')}</b><span>${esc(a.id)}${a.mobile?' · '+esc(a.mobile):''}</span><span class="ph"><span class="bt">${bankCell(a)}</span>${a.pc&&a.ver?' · '+esc(dv(a.ver)):''}${seenAt(a)?' · '+seenCell(a).replace(/-20(\d\d),/,','):''}</span></span></div></td>
+    <td class="c-b"><span class="bt" style="--b:${bkCol(a)}">${bankCell(a)}</span></td><td class="c-s"><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span>${extra||''}</td>
+    <td class="c-p">${a.pc?`<div class="l2"><b>${esc(a.pc)}</b><span>${a.ver?esc(dv(a.ver)):''}</span></div>${devOf(a)}`:'<span class="muted">-</span>'}</td><td class="c-l">${seenCell(a)}</td>`}
 // what BC Cloud 1.0.32+ said when it was last online: green = plugged in, red = not. Pale when the PC is off now
 const DEV={morpho:'Morpho',mantra:'Mantra',iris:'Iris',gps:'GPS',printer:'Printer',atm:'Micro ATM'};
 function devOf(a){if(!a.devices)return '';const L=a.devices.split(',').map(x=>x.split(':')).filter(x=>DEV[x[0]]);
@@ -743,7 +749,7 @@ function drawDevs(){const C=csps().filter(IN.pc),T=C.filter(tells);$('dvc').hidd
   $('dvl').hidden=!DP;if(!DP)return;
   const on=$('dvs').value,L=T.filter(a=>(DP.b==='*'||bankOf(a)===DP.b)&&devIs(a,DP.d,on)).sort((a,b)=>seenAt(b)-seenAt(a));
   $('dvh').textContent=`${DVC.find(x=>x[0]===DP.d)[1]}${DP.b==='*'?'':' · '+bankName(DP.b)}: ${L.length} ${on==='1'?'connected':'not connected'}`;
-  $('dvb').innerHTML=L.slice(0,ND).map(a=>`<tr>${cspCells(a)}</tr>`).join('')||'<tr><td colspan="5" class="muted">No CSPs here.</td></tr>';$('dvm').innerHTML=moreBtn(ND,L.length)}
+  $('dvb').innerHTML=L.slice(0,ND).map(a=>`<tr class="csp">${cspCells(a)}</tr>`).join('')||'<tr><td colspan="5" class="muted">No CSPs here.</td></tr>';$('dvm').innerHTML=moreBtn(ND,L.length)}
 $('dvt').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){DP={b:b.dataset.b,d:b.dataset.d};ND=PG;$('dvs').value='1';drawDevs()}});
 $('dvs').addEventListener('change',()=>{ND=PG;drawDevs()});$('dvm').addEventListener('click',e=>{if(e.target.closest('button')){ND=1e9;drawDevs()}});
 function drawGroup(){const q=$('gq').value.trim().toLowerCase();
@@ -767,7 +773,7 @@ function drawGroup(){const q=$('gq').value.trim().toLowerCase();
   $('gth').innerHTML=AH;
   $('gc').textContent=`${total} ${total===1?'CSP':'CSPs'}`+(q?` · ${L.length} match`:'');
   $('gmore').innerHTML=moreBtn(NG,L.length);
-  $('gtb').innerHTML=L.slice(0,NG).map(a=>`<tr>${cspCells(a)}</tr>`).join('')||'<tr><td colspan="5" class="muted">No CSPs in this group.</td></tr>';
+  $('gtb').innerHTML=L.slice(0,NG).map(a=>`<tr class="csp">${cspCells(a)}</tr>`).join('')||'<tr><td colspan="5" class="muted">No CSPs in this group.</td></tr>';
 }
 // a search box only takes what the admin types in it, never what the browser fills in
 document.addEventListener('input',e=>{if(/^(gq|q|rq|nrq)$/.test(e.target.id)&&document.activeElement!==e.target)e.target.value=''},true);
@@ -1038,12 +1044,14 @@ function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value,fb=$('fb
   $('acount').textContent=`${csps().length} CSPs, ${D.agents.length-csps().length} Admin`+(L.length!==D.agents.length?` · ${L.length} shown`:'');
   $('amore').innerHTML=moreBtn(NA,L.length);L=L.slice(0,NA);
   $('tb').innerHTML=L.map(a=>{const bl=/blocked/i.test(a.status),wa=waOf(a);
-    return `<tr>${cspCells(a,a.pwdefault?'<div class="nm" style="color:#B3261E">No password yet: press New password</div>':'')}
-    <td>${a.locked_admin?'<span class="muted">Main admin only</span>':(NEWPW[a.id]?`<span class="npw" title="New password (shown only on this page)"><code>${esc(NEWPW[a.id])}</code><button class="sm green xs" data-copy="${esc(NEWPW[a.id])}">Copy</button></span>`:`<span class="one" data-id="${esc(a.id)}"><button class="sm ghost xs" data-a="newpass">New password</button></span>`)+` <details class="am"><summary>Actions ▾</summary><div class="acts" data-id="${esc(a.id)}">${bl?'<button class="sm green" data-a="unblock">Unblock</button>':'<button class="sm red" data-a="block">Block</button>'}
+    return `<tr class="csp${NEWPW[a.id]?' np':''}">${cspCells(a,a.pwdefault?'<div class="nm" style="color:#B3261E">No password yet: press New password</div>':'')}
+    <td class="c-a">${a.locked_admin?'<span class="muted">Main admin only</span>':(NEWPW[a.id]?`<span class="npw" title="New password (shown only on this page)"><code>${esc(NEWPW[a.id])}</code><button class="sm green xs" data-copy="${esc(NEWPW[a.id])}">Copy</button></span>`:`<span class="one" data-id="${esc(a.id)}"><button class="sm ghost xs" data-a="newpass">New password</button></span>`)+` <details class="am"><summary>Actions ▾</summary><div class="acts" data-id="${esc(a.id)}">${bl?'<button class="sm green" data-a="unblock">Unblock</button>':'<button class="sm red" data-a="block">Block</button>'}
     ${a.locked?'<button class="sm red" data-a="unlock" title="Locked for 15 minutes after many wrong passwords">Unlock</button>':''}${a.pc?'<button class="sm ghost" data-a="resetpc">Reset PC</button>':''}<button class="sm ghost" data-a="edit">Edit</button>
     ${wa?`<a class="btn" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="sm redo" data-a="delete">Delete</button></div></details>`}${a.locked?'<span class="pill bad" style="margin-left:6px">Locked</span>':''}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">No CSPs found.</td></tr>';
 }
 document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('am')&&d.open)document.querySelectorAll('details.am[open]').forEach(x=>{if(x!==d)x.open=false})},true);
+document.addEventListener('toggle',e=>{const t=e.target.closest&&e.target.closest('tr.csp');if(t)t.classList.toggle('on',e.target.open)},true);
+$('tb').addEventListener('click',e=>{const t=e.target.closest('tr.csp'),d=t&&t.querySelector('details.am');if(d&&innerWidth<=760&&!e.target.closest('.c-a'))d.open=!d.open});
 const ACT={block:['Block this agent?','BC Cloud stops working on their PC until you unblock.','Block',1],
   unblock:['Unblock this agent?','They can use BC Cloud again.','Unblock'],
   unlock:['Unlock this agent?','They typed a wrong password too many times. Unlock lets them try again now, without waiting 15 minutes.','Unlock'],

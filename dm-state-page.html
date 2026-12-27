@@ -5294,9 +5294,9 @@
                                 <h1>🔐 Daily Login History Report (DM &amp; Admin)</h1>
                             </div>
                             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                <button type="button" class="btn-excel" onclick="refreshLoginHistoryFromCloud(this)" style="background-color: #4f46e5;">🔄 Refresh</button>
+                                <button type="button" class="btn-excel" onclick="refreshLoginHistoryFromCloud(this)" style="background-color: #4f46e5;">Refresh</button>
                                 <button type="button" class="btn-excel" onclick="downloadTargetJPG('capture-login-report', 'Daily_Login_History_Report')" style="background-color: #d97706;">Download Photo</button>
-                                <button type="button" class="btn-excel" onclick="exportLoginHistoryExcel()">⬇ Export Excel</button>
+                                <button type="button" class="btn-excel" onclick="exportLoginHistoryExcel()">Export Excel</button>
                                 <button type="button" class="btn-back-reports" onclick="goBackInApp('reports-menu')">⬅ Back</button>
                             </div>
                         </div>
@@ -6489,6 +6489,61 @@
                         @media(max-width:1250px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-reports-menu .reports-hub-grid.reports-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-reports-menu .report-menu-card:not([style*="none"]){min-height:150px!important}}
                         @media(max-width:700px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-reports-menu .reports-hub-grid.reports-hub-grid{gap:10px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-reports-menu .report-menu-card:not([style*="none"]){min-height:max(128px,calc((100vh - 270px)/4))!important;padding:14px 12px 12px!important;border-radius:16px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-reports-menu .report-menu-card .rp-ic{width:48px!important;height:48px!important;border-radius:14px!important;margin:0 0 10px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-reports-menu .report-menu-card .rp-ic svg{width:29px!important;height:29px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-reports-menu .report-menu-card h3{font-size:14.5px!important;line-height:1.3!important;margin:0!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-reports-menu .report-menu-card p{display:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-reports-menu .report-menu-card::after{top:14px!important;right:12px!important;width:26px!important;height:26px!important}}
                         @media(min-width:1251px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-reports-menu .reports-hub-grid:has(#report-card-app[style*="flex"]){grid-template-columns:repeat(4,minmax(0,1fr))!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-reports-menu .report-menu-card:not([style*="none"]){padding-top:max(22px,calc((100vh - 170px)/4 - 96px))!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-reports-menu .report-menu-card .rp-ic{width:72px!important;height:72px!important;border-radius:20px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-reports-menu .report-menu-card .rp-ic svg{width:42px!important;height:42px!important}}
+                        /* mini chart: only in the space left under Top 5 and Bottom 5 */
+                        @media(min-width:1101px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16{display:flex!important;flex-direction:column!important;gap:8px!important;overflow:hidden!important;align-items:stretch!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16>*{flex:0 0 auto}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .n16 .s16{display:none!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 section{padding:7px 14px 6px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 h3{font-size:15px!important;margin:0 0 3px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .b16{padding:1px 0!important;line-height:1.2}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .b16 :is(span,b){font-size:13.5px!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16{display:block!important;flex:1 1 0!important;min-height:0!important;max-height:300px;padding:0!important;background:none!important;box-shadow:none!important;container-type:size;overflow:hidden}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16 h3{display:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16>div{display:none!important}
+                        @container (min-height:64px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16>div{display:flex!important;height:100%!important;gap:3px!important;align-items:stretch!important;background:#fff;border-radius:14px;padding:8px 12px 6px!important;box-sizing:border-box}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16 span{display:grid!important;grid-template-rows:0 minmax(0,1fr) 0!important;flex:1 1 0;min-width:0;justify-items:center}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16 :is(b,small){display:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16 i{width:78%!important;max-width:20px;grid-row:2;align-self:end;background:#3d6cb0!important;border-radius:3px 3px 0 0}}
+                        @container (min-height:158px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16 span{grid-template-rows:0 minmax(0,1fr) 76px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16 small{display:block!important;grid-row:3;font-size:10.5px!important;max-height:74px!important}}}
+                        /* visit summary: every district without scrolling */
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #vsSummaryHead .vs2{display:none}
+                        @media(min-width:1101px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #capture-vs-area:not(.p16){padding:8px 10px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #capture-vs-area:not(.p16)>div:first-child{display:flex!important;align-items:center;justify-content:space-between;gap:14px;background:#12294f!important;border-radius:9px;padding:0 14px;margin-bottom:6px!important;height:32px}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #capture-vs-area:not(.p16)>div:first-child>div{background:none!important;border:0!important;padding:0!important;color:#fff!important;font-size:15px!important;white-space:nowrap}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #capture-vs-area:not(.p16) #vs-date-display{font-size:13px!important;color:#d5dff0!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #capture-vs-area:not(.p16) #vs-date-display strong{color:#f3cf7a!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #vsTopCards .stat-card{padding:6px 14px 4px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #vsTopCards .stat-card .stat-total{font-size:18px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #vsTopCards{margin-bottom:6px!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-visit-report#view-visit-report#view-visit-report #vsSummaryTable#vsSummaryTable th{padding:0 8px!important;height:28px!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-visit-report#view-visit-report#view-visit-report #vsSummaryTable#vsSummaryTable td{height:clamp(20px,calc((100vh - 326px)/var(--n,14)),32px)!important;padding:0 8px!important;line-height:1.15!important;font-size:13.5px!important;border-color:#e3e9f3!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #vsSummaryTable.vs-two{display:grid!important;grid-template-columns:1fr 1fr;column-gap:14px;width:100%!important;border:0!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .vs-two>thead{display:contents!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .vs-two>tbody{display:grid!important;grid-column:1/-1;grid-template-columns:1fr 1fr;grid-template-rows:repeat(var(--half),auto);grid-auto-flow:column;column-gap:14px}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .vs-two tr,html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #vsSummaryHead .vs2{display:grid!important;grid-template-columns:minmax(0,2.1fr) .8fr .95fr 1.05fr .6fr}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .vs-two :is(td,th){display:flex!important;align-items:center;justify-content:center;white-space:nowrap}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .vs-two :is(td,th):first-child{justify-content:flex-start}}
+                        @media(min-width:1101px) and (max-width:1480px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-visit-report#view-visit-report#view-visit-report #vsSummaryTable#vsSummaryTable.vs-two :is(td,th){font-size:12px!important;padding:0 5px!important}}
+                        /* login history */
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #capture-login-report{border:0!important;border-radius:18px!important;padding:12px 14px!important;gap:8px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #capture-login-report h3{font-size:15px!important;color:#12294f!important;text-transform:none!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-n{position:relative;font-size:14.5px;font-weight:700;color:#14203a;padding-left:42px;line-height:1.2}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-n::before{content:attr(data-i);position:absolute;left:0;top:1px;width:32px;height:32px;border-radius:50%;background:#e4ebf7;color:#12294f;display:grid;place-items:center;font-size:12.5px;font-weight:700}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-n+.lh-s{padding-left:42px}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-s{font-size:12.5px;color:#566178;line-height:1.25}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-d{font-size:14px;font-weight:700;color:#14203a;line-height:1.2}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-r{display:inline-block;padding:2px 12px;border-radius:99px;font-size:12.5px;font-weight:700;background:#e4ebf7;color:#12294f}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-r.ad{background:#f6e6bd;color:#3d2c05}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-st{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#566178}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-st::before{content:'';width:8px;height:8px;border-radius:50%;background:#b7c1d3}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-st.on{color:#0f7a4a}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-st.on::before{background:#17a866;box-shadow:0 0 0 3px #d4f3e3}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-l>div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:330px}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-l :is(a,span){font-size:13px!important;color:#24508f!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-b{border-radius:99px!important;border:0!important;padding:5px 14px!important;font-size:12.5px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-b::after{content:'';display:inline-block;width:6px;height:6px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 0 3px 7px}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row.open .lh-b{background:#12294f!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row.open .lh-b::after{transform:rotate(-135deg);margin-bottom:-1px}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-login-report#view-login-report#view-login-report .lh-row>td{height:44px!important;padding:3px 8px!important;border-width:0 0 1px!important;border-color:#e8edf5!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row:hover>td{background:#f3f6fb!important}
+                        /* BC Onboarding Summary */
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-target #obx-t{display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important;gap:10px!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t .obx-tk{display:flex!important;flex-direction:row!important;align-items:center!important;gap:0!important;padding:10px 18px!important;border-radius:18px!important;min-height:0!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t .obx-tk .obx-rg{margin:0 18px 0 0!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t .obx-tk .obx-rg svg{width:82px!important;height:82px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t .obx-tk .obx-rg b{font-size:19px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t .obx-tk .obx-rg span{font-size:10px!important;margin:1px 0 0!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t .obx-tk .obx-st{flex:1;display:flex!important;flex-direction:column-reverse!important;align-items:flex-start!important;border:0!important;border-left:1px solid rgba(255,255,255,.16)!important;padding:4px 0 4px 16px!important;margin:0!important;gap:2px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t .obx-tk .obx-st b{font-size:26px!important;line-height:1!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t .obx-tk .obx-st span{font-size:13px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t .obx-tk>small{display:none!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .tb-banks{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .tb-banks>div{background:#fff;border-radius:16px;box-shadow:0 5px 16px rgba(18,41,79,.06);display:grid;justify-items:center;align-content:center;gap:2px;padding:7px 4px}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .tb-banks span{height:28px;display:grid;place-items:center}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .tb-banks img{max-height:28px!important;max-width:64px!important;width:auto!important;height:auto!important;object-fit:contain}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .tb-banks b{font-size:20px;line-height:1.1;color:#12294f}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .tb-banks small{font-size:12px;font-weight:600;color:#566178;white-space:nowrap}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-target #obx-t .obx-tm{grid-column:1/-1!important;position:relative;padding:10px 16px!important;border-radius:18px!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #targetExportTable .bank-col{background:none!important;color:#14203a!important;box-shadow:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #targetExportTable .obx-p{background:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #targetExportTable .achieved-col{background:none!important;color:#12294f!important;font-size:15px!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #targetExportTable .obx-p>span{display:inline-block;width:46px;text-align:right;font-weight:700;color:#14203a}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #targetExportTable .total-row .obx-p>span{color:#fff!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t .tp{display:inline-block;vertical-align:middle;width:calc(100% - 58px);min-width:60px;height:8px;border-radius:8px;background:#e6ecf5;overflow:hidden}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t .tp i{display:block;height:100%;border-radius:8px;background:#3d6cb0}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t .tp.done i{background:#1f9d63}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t .tp.low i{background:#d9a53a}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #targetExportTable .total-row td{background:#12294f!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t .total-row .tp{background:rgba(255,255,255,.2)}
+                        @media(min-width:1001px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-target #obx-t .obx-tm>.controls-panel{position:absolute;right:14px;top:8px;width:auto!important;z-index:2}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #capture-target-area{padding:0!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #capture-target-area>div:first-child{min-height:34px;margin-bottom:4px}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #targetExportTable td{height:clamp(20px,calc((100vh - 350px)/14),36px)!important;padding-block:0!important;border-bottom:1px solid #edf1f7!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #targetExportTable tbody tr:hover td{background:#f5f8fd!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #targetExportTable tbody tr.total-row:hover td{background:#12294f!important}}
+                        @media(max-width:1000px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-target #obx-t{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important;height:auto!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .tb-banks{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-target #obx-t .obx-tm{overflow:hidden}}
+                        @media(max-width:700px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t .obx-tk{padding:12px!important;display:grid!important;grid-template-columns:84px 1fr 1fr!important;gap:8px 10px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t .obx-tk .obx-rg{margin:0!important;grid-row:1/3!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t .obx-tk .obx-st{padding:0 0 0 10px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t .obx-tk .obx-st b{font-size:21px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .tb-banks>div{padding:6px 2px;border-radius:12px}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .tb-banks b{font-size:18px}}
+                        /* DSP and SSS summaries: shorter rows, more districts at once */
+                        @media(min-width:1101px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper :is(#view-dsp-report#view-dsp-report#view-dsp-report,#view-sss-report#view-sss-report#view-sss-report) :is(#capture-dsp-summary-area,#capture-sss-summary-area) tbody td{height:clamp(24px,calc((100vh - 370px)/14),34px)!important;padding-block:0!important}}
+                        @media(max-width:700px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #capture-login-report,html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #capture-login-report .table-container{height:auto!important;max-height:none!important;overflow:visible!important;flex:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #loginHistoryTopCards .stat-card:nth-child(n+4){display:none!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #loginHistoryTable,html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #loginHistoryBody{display:block!important;min-width:0!important;width:100%!important;border:0!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #loginHistoryTable>thead{display:none!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-login-report#view-login-report#view-login-report .lh-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 2px;border-bottom:1px solid #e3e9f3}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-login-report#view-login-report#view-login-report .lh-row>td{display:block;height:auto!important;padding:0!important;border:0!important;background:none!important;text-align:left!important;width:auto!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row>td:nth-child(1),html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row>td:nth-child(7){display:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row>td:nth-child(3){grid-column:2;grid-row:1;justify-self:end}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row>td:nth-child(6){grid-column:2;grid-row:2;justify-self:end}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row>td:nth-child(4){grid-column:1;grid-row:2;margin-left:42px!important;font-size:13.5px!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row>td:nth-child(5){grid-column:1;grid-row:3;margin-left:42px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row>td:nth-child(5)>div{display:inline;margin-right:8px}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row>td:nth-child(9){grid-column:2;grid-row:3;justify-self:end}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row>td:nth-child(8){grid-column:1/-1;grid-row:4;margin-left:42px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .lh-row>td:nth-child(8)>div{max-width:100%}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #loginHistoryBody>tr:not(.lh-row),html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #loginHistoryBody>tr:not(.lh-row)>td{display:block!important;overflow-x:auto;padding:6px 0!important}}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .s16 .g16:has(span:nth-child(31)){display:none!important}
+                        @media(min-width:1001px) and (max-height:700px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #targetExportTable td input{height:18px!important;min-height:0!important;padding-block:0!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #targetExportTable th{height:26px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t .obx-tk{padding-block:5px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t .obx-tk .obx-rg svg{width:72px!important;height:72px!important}}
+                        @media(max-width:700px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #capture-target-area,html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #capture-target-area .table-container{height:auto!important;max-height:none!important;flex:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #capture-target-area{overflow:visible!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #capture-target-area .table-container{overflow:auto hidden!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #capture-target-area>div:first-child{display:block!important;text-align:left!important;padding:4px 0!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #obx-t #capture-target-area>div:first-child>span{display:block;text-align:left!important}}
+                        @media(min-width:1001px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #target-chart-box:not([style*="none"]){margin-top:38px!important}}
+                        @media(max-width:700px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-target #obx-t .obx-tm{overflow:visible!important;height:auto!important;flex:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #vsSummaryTable{min-width:0!important;width:100%!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-visit-report#view-visit-report#view-visit-report #vsSummaryTable#vsSummaryTable :is(td,th){padding:3px 4px!important;font-size:12px!important;height:30px!important;white-space:normal!important;border-color:#e3e9f3!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-visit-report#view-visit-report#view-visit-report #vsSummaryTable#vsSummaryTable th{font-size:11px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #capture-vs-area:not(.p16){padding:10px 8px!important}}
+                        @media(max-width:1000px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-target #obx-t{flex:0 0 auto!important;grid-template-rows:max-content max-content max-content!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-target #obx-t .obx-tk{height:auto!important}}
                         #view-admin iframe{display:block;width:100%;height:calc(100vh - 110px);height:calc(100dvh - 110px);min-height:480px;border:0;border-radius:16px;background:#f3f7fc}
                         @media(max-width:992px){#view-admin iframe{height:calc(100vh - 170px);height:calc(100dvh - 170px);min-height:380px}}
                     </style>
@@ -15035,7 +15090,7 @@
                 }
             } catch (e) {
             } finally {
-                if (btnEl) { btnEl.disabled = false; btnEl.textContent = "🔄 Refresh"; }
+                if (btnEl) { btnEl.disabled = false; btnEl.textContent = "Refresh"; }
             }
         }
 
@@ -15154,36 +15209,36 @@
                 const isOpen = expandedLoginUsers.has(empKey) || (empVal !== "ALL");
                 const isAdm = String(latest.role || "").trim().toUpperCase() === "ADMIN";
                 const roleBadge = isAdm
-                    ? '<span class="bank-badge" style="background:#1e40af;">Admin</span>'
-                    : '<span class="bank-badge" style="background:#0f766e;">DM</span>';
+                    ? '<span class="lh-r ad">Admin</span>'
+                    : '<span class="lh-r">DM</span>';
                 const stInfo = renderSessionStatusCells(latest, escH);
                 const statusPill = stInfo.online
-                    ? `<span style="background:#dcfce7; color:#15803d; font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px;">● Online</span>`
-                    : `<span style="background:#f1f5f9; color:#475569; font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px;">Offline</span>`;
+                    ? `<span class="lh-st on">Online</span>`
+                    : `<span class="lh-st">Offline</span>`;
 
                 const locHtml = formatLocationLinkHtml(latest.location, escH);
-                const ipTag = latest.ipAddress ? `<div style="font-size:10.5px; color:#004C97; font-family:monospace;">IP: ${escH(latest.ipAddress)}</div>` : '';
-                const devTag = `<div style="font-size:10.5px; color:#64748b;">${escH(latest.device || "-")}</div>`;
+                const ipTag = latest.ipAddress ? ` • IP ${escH(latest.ipAddress)}` : '';
+                const devTag = `${escH(latest.device || "-")}`;
 
                 htmlRows += `
-                    <tr onclick="toggleLoginEmpDropdown('${escJs(empKey)}')" style="cursor: pointer; background: ${isOpen ? '#f0f5ff' : '#ffffff'};">
+                    <tr class="lh-row${isOpen ? ' open' : ''}" onclick="toggleLoginEmpDropdown('${escJs(empKey)}')" style="cursor: pointer; background: ${isOpen ? '#f0f5ff' : '#ffffff'};">
                         <td style="text-align: center; color: #64748b; font-weight: 700;">${idx + 1}</td>
                         <td>
-                            <div style="font-weight: 700; color: #0f172a; font-size: 12.5px;">${escH(latest.name || "-")}</div>
-                            <div style="font-family: monospace; font-size: 11px; color: #312e81; font-weight: 700;">${escH(latest.userId || "-")}${latest.mobile ? ' • ' + escH(latest.mobile) : ''}</div>
+                            <div class="lh-n" data-i="${escH(String(latest.name || latest.userId || "-").trim().split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase())}">${escH(latest.name || "-")}</div>
+                            <div class="lh-s">${escH(latest.userId || "-")}${latest.mobile ? ' • ' + escH(latest.mobile) : ''}</div>
                         </td>
                         <td style="text-align: center;">${roleBadge}</td>
                         <td style="color: #334155; font-weight: 600;">${escH(latest.district || "-")}</td>
                         <td>
-                            <div style="font-weight: 700; color: #004C97; font-size: 12px;">${escH(latest.date || "-")}</div>
-                            <div style="font-size: 11px; color: #475569;">${escH(latest.time || "-")}</div>
+                            <div class="lh-d">${escH(latest.date || "-")}</div>
+                            <div class="lh-s">${escH(latest.time || "-")}</div>
                         </td>
                         <td style="text-align: center;">${statusPill}</td>
                         <td style="text-align: center;"><span style="background:#eef2ff; color:#312e81; font-weight:800; font-size:11.5px; padding:3px 9px; border-radius:999px;">${empLogs.length}</span></td>
-                        <td>${locHtml}${devTag}${ipTag}</td>
+                        <td class="lh-l"><div>${locHtml}</div><div class="lh-s">${devTag}${ipTag}</div></td>
                         <td style="text-align: center;">
-                            <button type="button" onclick="event.stopPropagation(); toggleLoginEmpDropdown('${escJs(empKey)}')" style="background: ${isOpen ? '#312e81' : '#eef2ff'}; color: ${isOpen ? '#ffffff' : '#312e81'}; border: 1px solid #c7d2fe; border-radius: 6px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer;">
-                                ${isOpen ? '▲ Hide' : '▼ Last ' + shownLogs.length}
+                            <button type="button" onclick="event.stopPropagation(); toggleLoginEmpDropdown('${escJs(empKey)}')" style="background: ${isOpen ? '#312e81' : '#eef2ff'}; color: ${isOpen ? '#ffffff' : '#312e81'}; border: 1px solid #c7d2fe; border-radius: 6px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer;" class="lh-b">
+                                ${isOpen ? 'Hide' : 'Last ' + shownLogs.length}
                             </button>
                         </td>
                     </tr>
@@ -18990,16 +19045,16 @@
         const PHOTO_REPORTS = {
             'capture-master-status-area': { title: 'All-in-One Active / Inactive Report', dist: ['msDistrictSelect'] },
             'capture-login-report': { title: 'Login Activity Report', dist: ['loginRepDistFilter'], meta: '#login-history-meta' },
-            'capture-bank-ko-summary': { title: 'Bank Wise Active / Inactive KO Summary', dist: ['netSumDistrictSelect', 'netSumNewDistSelect'] },
+            'capture-bank-ko-summary': { title: 'Bank Wise Active / Inactive KO Summary', single: true, dist: ['netSumDistrictSelect', 'netSumNewDistSelect'] },
             'capture-bank-ko-detailed': { title: 'Bank Wise KO List', dist: ['netDetDistrictSelect', 'netDetNewDistSelect'] },
-            'capture-act-summary-area': { title: 'New Code Activation Summary', dist: ['actSumDistSelect'], meta: '#act-summary-meta-display' },
+            'capture-act-summary-area': { title: 'New Code Activation Summary', single: true, dist: ['actSumDistSelect'], meta: '#act-summary-meta-display' },
             'capture-act-area': { title: 'New Code Activation', dist: ['actDistSelect'] },
             'capture-rbo-area': { title: 'SBI RBO Contact Details' },
-            'capture-target-area': { title: 'BC Onboarding Summary', meta: '#target-month-display' },
-            'capture-vs-area': { title: 'SBI BC Visit Progress Summary', meta: '#vs-date-display' },
-            'capture-sss-summary-area': { title: 'Social Schemes (SSS) Summary', dist: ['sssSumDistrictSelect'], meta: '#sss-summary-date-display' },
+            'capture-target-area': { title: 'BC Onboarding Summary', single: true, meta: '#target-month-display' },
+            'capture-vs-area': { title: 'SBI BC Visit Progress Summary', single: true, meta: '#vs-date-display' },
+            'capture-sss-summary-area': { title: 'Social Schemes (SSS) Summary', single: true, dist: ['sssSumDistrictSelect'], meta: '#sss-summary-date-display' },
             'capture-sss-area': { title: 'SSS Detailed Report (SBI)', dist: ['sssDistrictSelect', 'sssNewDistrictSelect'], meta: '#sss-meta-display' },
-            'capture-dsp-summary-area': { title: 'DSP Active / Inactive Summary', dist: ['dspSumDistrictSelect'], meta: '#dsp-summary-date-display' },
+            'capture-dsp-summary-area': { title: 'DSP Active / Inactive Summary', single: true, dist: ['dspSumDistrictSelect'], meta: '#dsp-summary-date-display' },
             'capture-dsp-area': { title: 'DSP Active / Inactive Report', dist: ['dspDistrictSelect', 'dspNewDistrictSelect'], meta: '#dsp-meta-display' }
         };
         const PHOTO_FONT = "'Anek Telugu', Inter, 'Segoe UI', Roboto, Arial, sans-serif";
@@ -19037,7 +19092,7 @@
 
         /** The table as a grid of cells: { t: text, bg, fg, pill, al, cs, rs }. */
         function photoCells(table) {
-            const read = (rows, head) => rows.filter(tr => tr.style.display !== 'none').map(tr => {
+            const read = (rows, head) => rows.filter(tr => tr.style.display !== 'none' && !tr.classList.contains('vs2')).map(tr => {
                 const trBg = photoSolid(getComputedStyle(tr).backgroundColor);
                 return Array.from(tr.cells).map(td => {
                     const st = getComputedStyle(td), t = photoText(td);
@@ -19094,8 +19149,49 @@
             return lines;
         }
 
+        /** Any date in the data as DD-MM-YYYY, with its time if it has one. */
+        function photoDate(value, ref) {
+            const s = String(value ?? '').trim(), two = n => String(n).padStart(2, '0');
+            if (!s || /^(n\/a|-|null|undefined)$/i.test(s)) return '';
+            const months = 'janfebmaraprmayjunjulaugsepoctnovdec';
+            const m = s.match(/^(\d{1,2})[-\s\/.,]+([A-Za-z]{3})[A-Za-z]*[-\s\/.,]+(\d{4}|\d{2})(?!\d)(.*)$/), k = m ? months.indexOf(m[2].toLowerCase()) : -1;
+            if (k > -1 && k % 3 === 0) return `${two(m[1])}-${two(k / 3 + 1)}-${m[3].length === 2 ? '20' + m[3] : m[3]}${m[4].trim() ? ' ' + m[4].trim() : ''}`;
+            if (/^\d{4}-\d\d-\d\dT.*Z$/.test(s) || /^[A-Z][a-z]{2},? .*\d{4}/.test(s)) {
+                const d = new Date(s);
+                if (!isNaN(d)) return `${two(d.getDate())}-${two(d.getMonth() + 1)}-${d.getFullYear()}${d.getHours() || d.getMinutes() ? ' ' + photoTime(d) : ''}`;
+            }
+            return formatStandardDateDisplay(s, ref || '');
+        }
+
+        function photoTime(d) {
+            return `${String(d.getHours() % 12 || 12).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() < 12 ? 'AM' : 'PM'}`;
+        }
+
+        /** The date line of a report's photo, from the data itself: { main, more }. */
+        function photoPeriod(areaId) {
+            const now = new Date(), today = `${getTodayDmy()} ${photoTime(now)}`;
+            const src = /-vs-/.test(areaId) ? [liveVisitData, 'FROM DATE', 'TO DATE', 'UPLOAD TIMESTAMP'] : /-sss-/.test(areaId) ? [liveSssData, 'FROM DATE', 'TO DATE', 'UPLOAD TIMESTAMP'] : /-dsp-/.test(areaId) ? [liveDspData, 'fromDate', 'toDate', 'uploadDate'] : null;
+            if (src) {
+                const first = key => { const row = (src[0] || []).find(x => photoDate(x[key])); return row ? row[key] : ''; };
+                const to = photoDate(first(src[2])), from = photoDate(first(src[1]), to), up = photoDate(first(src[3]));
+                const day = t => t.split(' ')[0];
+                const month = /-sss-/.test(areaId) && !/^current/i.test(activeSssMonthLabel) ? activeSssMonthLabel : '';
+                if (from || to) return { main: 'Period: ' + [from, to].filter(Boolean).map(day).join(' to '), more: [month, up ? 'Last Upload: ' + up : ''] };
+                return { main: up ? 'Last Upload: ' + up : 'Date: ' + today, more: [month] };
+            }
+            if (areaId === 'capture-target-area') {
+                const m = photoText(document.getElementById('target-month-display'));
+                return { main: m ? 'Month: ' + m.replace(/\s*-\s*/, ' ') : 'Date: ' + today, more: m ? ['Date: ' + today] : [] };
+            }
+            if (areaId === 'capture-login-report') {
+                const e = document.getElementById('loginRepDateFilter'), d = e && e.value ? isoToDmy(e.value) : '';
+                return d ? { main: 'Date: ' + d, more: [] } : { main: 'Date: ' + today, more: [] };
+            }
+            return { main: 'Date: ' + today, more: [] };
+        }
+
         function photoDraw(info, table, part, parts) {
-            const M = 20, PAD = 9, scale = 2;
+            const M = 20, PAD = 9;
             const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
             const font = (size, bold) => { ctx.font = `${bold ? 700 : 500} ${size}px ${PHOTO_FONT}`; };
             // grid
@@ -19127,7 +19223,7 @@
                 if (need > 0) for (let k = c.c; k < c.c + c.cs; k++) w[k] += need / c.cs;
             });
             let tw = w.reduce((a, b) => a + b, 0);
-            const minW = 680;
+            const minW = info.minW || 680;
             if (tw < minW) { const k = minW / tw; for (let i = 0; i < cols; i++) w[i] *= k; tw = minW; }
             const W = Math.ceil(tw), x0 = [0];
             w.forEach((v, i) => x0.push(x0[i] + v));
@@ -19150,17 +19246,20 @@
             const title = photoWrap(ctx, info.title, W - 36);
             font(14, false);
             const meta = info.meta ? photoWrap(ctx, info.meta, W - 36) : [];
-            const barH = 26 + title.length * 28 + meta.length * 20;
+            const dateH = info.date ? 26 : 0;
+            const barH = info.bare ? 0 : 26 + title.length * 28 + dateH + meta.length * 20;
             const cards = part === 1 ? info.cards : [];
             const perRow = Math.max(1, Math.ceil(cards.length / Math.ceil(cards.length / Math.floor(W / 98))));
             const cardRows = cards.length ? Math.ceil(cards.length / perRow) : 0;
             const cardH = cards.some(c => c.sub) ? 80 : 62;
             const subH = info.section ? 36 : 0;
             const sum = a => a.reduce((x, y) => x + y, 0);
-            const H = M + barH + (cardRows ? cardRows * (cardH + 8) + 4 : 0) + subH + 10 + sum(hh) + sum(bh) + 38 + M - 8;
+            const H = (info.bare ? 8 : M) + barH + (cardRows ? cardRows * (cardH + 8) + 4 : 0) + subH + 10 + sum(hh) + sum(bh) + (info.noFoot ? 0 : 38 + M - 8);
             const cw = W + M * 2;
+            const scale = Math.min(2, Math.sqrt(16e6 / (cw * H)));
             canvas.width = Math.ceil(cw * scale);
             canvas.height = Math.ceil(H * scale);
+            canvas.photoScale = scale;
             ctx.scale(scale, scale);
             ctx.textBaseline = 'middle';
             const box = (x, y, bw, bhh, r, fill) => {
@@ -19171,14 +19270,17 @@
             };
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, cw, H);
-            let y = M;
+            let y = info.bare ? 8 : M;
+            if (!info.bare) {
             box(M, y, W, barH, 12, '#12294f');
             ctx.fillStyle = '#c9982e';
             ctx.fillRect(M + 14, y + barH - 3, W - 28, 3);
             ctx.textAlign = 'center';
             title.forEach((t, i) => { font(22, true); ctx.fillStyle = '#ffffff'; ctx.fillText(t, M + W / 2, y + 26 + i * 28); });
-            meta.forEach((t, i) => { font(14, false); ctx.fillStyle = '#d5dff0'; ctx.fillText(t, M + W / 2, y + 24 + title.length * 28 + i * 20); });
+            if (info.date) { font(17, true); ctx.fillStyle = '#f3cf7a'; ctx.fillText(info.date, M + W / 2, y + 25 + title.length * 28, W - 30); }
+            meta.forEach((t, i) => { font(14, false); ctx.fillStyle = '#d5dff0'; ctx.fillText(t, M + W / 2, y + 24 + title.length * 28 + dateH + i * 20); });
             y += barH + 8;
+            }
             cards.forEach((c, i) => {
                 const r = Math.floor(i / perRow), n = Math.min(perRow, cards.length - r * perRow), gap = 8;
                 const bw = (W - gap * (n - 1)) / n, x = M + (i - r * perRow) * (bw + gap), cy = y + r * (cardH + gap);
@@ -19219,6 +19321,7 @@
             };
             drawRows(head, hh, 13.5, 17, true);
             drawRows(body, bh, 14.5, 18, false);
+            if (info.noFoot) return canvas;
             font(13, false);
             ctx.fillStyle = '#64748b';
             ctx.textAlign = 'left';
@@ -19245,9 +19348,10 @@
             const where = dists.length > 3 ? dists.length + ' Districts' : dists.join(', ');
             const extra = Array.from((area.closest('.view-section') || area).querySelectorAll('select')).filter(s => s.offsetParent && !area.contains(s) && !(rep.dist || []).includes(s.id) && s.options.length && /^all$/i.test(s.options[0].value) && s.value && !/^all$/i.test(s.value))
                 .map(s => s.options[s.selectedIndex].text.trim());
-            const note = rep.meta ? photoText(document.querySelector(rep.meta)).split(/\s*[|•]\s*/).filter(t => t && !/^district( scope)?:|^bank: all|all months$|^click /i.test(t)).join('  |  ') : '';
-            const meta = [note, ...extra].filter(Boolean).join('  |  ');
-            const base = { title: rep.title + (where ? ' - ' + where : ''), meta, cards: photoCards(area) };
+            const note = rep.meta ? photoText(document.querySelector(rep.meta)).split(/\s*[|•]\s*/).filter(t => t && !/^district( scope)?:|^bank: all|all months$|^click |period:|upload:|synced:|new application status/i.test(t)).join('  |  ') : '';
+            const when = photoPeriod(areaId);
+            const meta = [...when.more, areaId === 'capture-target-area' ? '' : note, ...extra].filter(Boolean).join('  |  ');
+            const base = { title: rep.title + (where ? ' - ' + where : ''), date: when.main, meta, cards: photoCards(area) };
             let tables;
             if (areaId === 'capture-rbo-area') {
                 const cell = t => ({ t: String(t || '-').trim() || '-', bg: '', fg: '#14203a', pill: '', al: 'left', cs: 1, rs: 1 });
@@ -19259,6 +19363,33 @@
                     const block = t.closest('.table-container'), h = all.length > 1 && block ? block.previousElementSibling : null;
                     return { section: h ? photoText(h) : '', data: photoTrim(photoCells(t), dists.length === 1) };
                 });
+            }
+            if (rep.single) {
+                // a summary is always one photo: its tables one under the other
+                const draw = () => {
+                    const wide = c => c.width / c.photoScale, high = c => c.height / c.photoScale;
+                    // a long table stands in two halves side by side, so the photo stays readable in WhatsApp
+                    const lines = tables.map(t => {
+                        const rows = t.data.body, half = rows.length > 44 ? Math.ceil(rows.length / 2) : rows.length;
+                        const parts = half < rows.length ? [rows.slice(0, half), rows.slice(half)] : [rows];
+                        return parts.map((body, i) => minW => photoDraw({ title: '', cards: [], bare: true, noFoot: true, section: t.section && (i ? ' ' : t.section), allRows: rows, minW }, { head: t.data.head, body }, 1, 1));
+                    });
+                    const need = Math.max(720, ...lines.map(l => l.reduce((a, d) => a + wide(d(l.length > 1 ? 400 : 680)), 0)));
+                    const strips = [[photoDraw({ ...base, noFoot: true, minW: need - 40 }, { head: [], body: [] }, 1, 1)], ...lines.map(l => l.map(d => d(need / l.length - 40)))];
+                    const tall = strips.map(l => Math.max(...l.map(high))), w = Math.max(...strips.map(l => l.reduce((a, c) => a + wide(c), 0))), h = tall.reduce((a, b) => a + b, 0) + 38;
+                    const k = Math.min(2, Math.sqrt(16e6 / (w * h))), all = document.createElement('canvas'), ctx = all.getContext('2d');
+                    all.width = Math.ceil(w * k); all.height = Math.ceil(h * k);
+                    ctx.scale(k, k);
+                    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+                    let y = 0;
+                    strips.forEach((l, i) => { let x = 0; l.forEach(c => { ctx.drawImage(c, x, y, wide(c), high(c)); x += wide(c); }); y += tall[i]; });
+                    ctx.font = `500 13px ${PHOTO_FONT}`; ctx.fillStyle = '#64748b'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+                    ctx.fillText('CSC FI Andhra Pradesh  |  Prepared by Bharath Kumar', w - 22, y + 14);
+                    return all;
+                };
+                const list = [{ draw }];
+                list.where = where;
+                return tables.length ? list : [];
             }
             const pages = [];
             tables.forEach((t, ti) => {
@@ -19294,6 +19425,55 @@
                 showToast("Failed to generate image.", "error");
             }
         }
+
+        // ===== Visit summary: every district in one screen =====
+        function fitVisitTable() {
+            const table = document.getElementById('vsSummaryTable'), head = document.getElementById('vsSummaryHead'), body = document.getElementById('vsSummaryBody');
+            if (!table || !head || !body || !head.rows.length) return;
+            head.querySelectorAll('.vs2').forEach(r => r.remove());
+            const n = body.rows.length, two = n > 18, half = Math.ceil(n / 2);
+            if (two) { const again = head.rows[0].cloneNode(true); again.className = 'vs2'; head.appendChild(again); }
+            table.classList.toggle('vs-two', two);
+            table.style.setProperty('--half', half);
+            table.style.setProperty('--n', two ? half : n);
+        }
+
+        // ===== BC Onboarding Summary: totals and banks on top, one clean table below =====
+        function dressTargetSummary() {
+            const box = document.getElementById('obx-t'), head = document.getElementById('targetSummaryHead'), body = document.getElementById('targetSummaryBody');
+            if (!box || !head || !head.rows.length || !body.rows.length) return;
+            const names = Array.from(head.rows[0].cells).map(c => c.textContent.trim());
+            const banks = getOnboardingBanks(), total = body.querySelector('.total-row');
+            let strip = box.querySelector('.tb-banks');
+            if (!strip) { strip = document.createElement('div'); strip.className = 'tb-banks'; box.insertBefore(strip, box.querySelector('.obx-tm')); }
+            strip.replaceChildren(...banks.map(b => {
+                const card = document.createElement('div'), pic = document.createElement('span'), name = document.createElement('small'), sum = document.createElement('b');
+                const at = names.indexOf(b), src = (getBankBrandIconSvg(b).match(/src="([^"]+)/) || [])[1];
+                if (src) { const img = document.createElement('img'); img.src = src; img.alt = ''; pic.appendChild(img); }
+                name.textContent = b;
+                sum.textContent = total && at > -1 ? total.cells[at].textContent : '0';
+                card.append(pic, sum, name);
+                return card;
+            }));
+            const at = names.findIndex(t => /%/.test(t));
+            if (at > -1) Array.from(body.rows).forEach(r => {
+                const c = r.cells[at];
+                if (!c || c.querySelector('.tp')) return;
+                const v = parseInt(c.textContent) || 0, bar = document.createElement('em'), fill = document.createElement('i'), num = document.createElement('span');
+                bar.className = 'tp' + (v >= 100 ? ' done' : v < 50 ? ' low' : '');
+                fill.style.width = Math.min(100, v) + '%';
+                bar.appendChild(fill);
+                num.textContent = v + '%';
+                c.replaceChildren(bar, num);
+            });
+        }
+
+        (function () {
+            const visit = renderVisitSummary, target = renderTargetSummary;
+            renderVisitSummary = function () { const r = visit.apply(this, arguments); fitVisitTable(); return r; };
+            // the page's own dressing of this view runs right after this function returns
+            renderTargetSummary = function () { const r = target.apply(this, arguments); setTimeout(dressTargetSummary, 0); return r; };
+        })();
 
         async function executeNormalCapture(areaId, fileName) {
             const setupData = preCaptureSetup(areaId); if(!setupData) { showToast("Download error!", "error"); return; }

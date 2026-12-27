@@ -496,6 +496,8 @@ $('lf').addEventListener('submit',ev=>{ev.preventDefault();$('err').textContent=
   .catch(e=>{$('err').textContent=e.message;if(e.choose){$('lnf').hidden=false;$('ln').focus()}}).finally(()=>{$('lb').textContent='Log in';$('lb').disabled=false})});
 function logout(){T='';try{sessionStorage.removeItem('bct');sessionStorage.removeItem('bcd')}catch(e){}$('app').style.display='none';$('login').style.display=''}
 $('out').onclick=()=>{logout();location.reload()};       // nothing of this login stays for the next one
+// inside bccloud.in's State Admin: logging out there ends this login too
+addEventListener('message',e=>{if(e.origin==='https://www.bccloud.in'&&e.data==='bccloud-logout')logout()});
 ['u','p'].forEach(i=>$(i).addEventListener('input',()=>{$('lnf').hidden=true;$('ln').value=''}));
 function start(d){$('login').style.display='none';$('app').style.display='grid';
   if(d){keep(d);take(d);loadLatest();return}

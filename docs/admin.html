@@ -249,6 +249,9 @@ main #send{min-width:180px;padding:12px 24px}
 nav button,nav button:hover{border-left:0;border-bottom:3px solid transparent;padding:10px 14px}nav button.on,nav button.on:hover{border-bottom-color:#fff}
 main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-height:0}.card{padding:16px}.preview{position:static;padding:16px}.seg{width:100%}.seg button{flex:1 1 auto}main #send{width:100%}input,textarea,select{font-size:16px}
 #rtb td:nth-child(3)::before{content:"PC: ";color:var(--muted)}#rtb td:nth-child(4)::before{content:"Opened: ";color:var(--muted)}#rtb td:nth-child(5)::before{content:"Installed: ";color:var(--muted)}#rtb td:nth-child(6)::before{content:"Failed: ";color:var(--muted)}#rtb td:nth-child(7)::before{content:"Uninstalled: ";color:var(--muted)}#rtb td:nth-child(9)::before{content:"Last used: ";color:var(--muted)}}
+/* shown inside bccloud.in */
+.emb aside,.emb [data-go=add],.emb section[data-p=home] .two{display:none!important}
+.emb #app{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important}
 </style>
 </head>
 <body>
@@ -497,9 +500,14 @@ $('lf').addEventListener('submit',ev=>{ev.preventDefault();$('err').textContent=
 function logout(){T='';try{sessionStorage.removeItem('bct');sessionStorage.removeItem('bcd')}catch(e){}$('app').style.display='none';$('login').style.display=''}
 $('out').onclick=()=>{logout();location.reload()};       // nothing of this login stays for the next one
 // inside bccloud.in's State Admin: logging out there ends this login too
-addEventListener('message',e=>{if(e.origin==='https://www.bccloud.in'&&e.data==='bccloud-logout')logout()});
+addEventListener('message',e=>{if(e.origin!=='https://www.bccloud.in')return;if(e.data==='bccloud-logout')return logout();
+  if(EMB&&e.data&&e.data.type==='bccloud-page'){PAGE=e.data.page;if(T)openPage()}});
+// inside bccloud.in (State Admin) that site is the menu: it says which page to show, and this page hides its own menu
+const EMB=window.parent!==window&&location.hash==='#embed';let PAGE='';
+if(EMB)document.documentElement.classList.add('emb');
+function openPage(){const b=['home','notify','agents','report','soft'].includes(PAGE)&&document.querySelector(`nav button[data-v="${PAGE}"]`);if(b&&!b.hidden&&b.style.display!=='none')b.click()}
 ['u','p'].forEach(i=>$(i).addEventListener('input',()=>{$('lnf').hidden=true;$('ln').value=''}));
-function start(d){$('login').style.display='none';$('app').style.display='grid';
+function start(d){$('login').style.display='none';$('app').style.display='grid';if(PAGE)setTimeout(openPage);
   if(d){keep(d);take(d);loadLatest();return}
   // the page was reloaded: show what this tab had, at once, and read the new numbers behind it
   try{const o=JSON.parse(sessionStorage.getItem('bcd')||'null');if(o&&o.t===T){take(o.d);$('today').textContent='Updating…'}}catch(e){}load()}

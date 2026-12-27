@@ -14243,6 +14243,7 @@
             const dupBadgeEl = document.getElementById('ob-dup-total-badge');
             if (dupBadgeEl) dupBadgeEl.innerText = totalGlobalDups;
             const uniqueActivePool = myData.filter(i => i.bcStatus !== "Duplicate" && i.stateFiStatus !== "Duplicate" && !i.isAutoDuplicate);
+            window.onbRows = uniqueActivePool;
             const totAll = uniqueActivePool.length;
             const koGenAll = uniqueActivePool.filter(i => i.bcStatus === "KO Code Generated").length;
             const docsUploadAll = uniqueActivePool.filter(i => i.bcStatus === "Application Upload Done" || i.bcStatus === "Upload Done" || i.bcStatus === "Physical Documents Received" || i.stateFiStatus === "Document Received").length;
@@ -19555,7 +19556,7 @@
             if (menu && label(menu) === 'Menu' && !same(tab, [...low, 'Menu'])) tab.replaceChildren(...low.map(n => copy(n, true)), menu);
             all.forEach(b => b.classList.toggle('tile-only', TILE_ONLY.includes(label(b))));
         }
-        const SHORT_MENU = false;
+        const SHORT_MENU = true;
         window.addEventListener('load', () => {
             if (!SHORT_MENU) return;
             const watch = new MutationObserver(shortenTopMenu);

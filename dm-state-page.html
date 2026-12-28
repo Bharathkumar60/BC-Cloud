@@ -5034,6 +5034,9 @@
                     <div class="menu-item" id="menu-ko-generation" onclick="switchView('ko-generation')" style="display: none;">
                         <div class="menu-item-left"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> KO Generation Format</div>
                     </div>
+                    <div class="menu-item" id="menu-dm-mapping" onclick="switchView('dm-mapping')" style="display: none;">
+                        <div class="menu-item-left"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> DM Mapping</div>
+                    </div>
                     <div class="menu-item" id="menu-app-home" onclick="openAppAdmin('home')" style="display: none;">
                         <div class="menu-item-left"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg> App Dashboard</div>
                     </div>
@@ -5188,6 +5191,7 @@
                         <div class="summary-grid" id="summaryContainer"></div>
                         <div class="controls-panel single-line-bar" style="flex-wrap:wrap; row-gap:10px;">
                             <div class="filters-left" style="flex-wrap:wrap; row-gap:8px;">
+                                <div class="filter-group" id="dmAreaBox" style="display: none;"><div id="dmAreaMode"><button type="button" data-m="old" onclick="setDmAreaMode('old')">Old District</button><button type="button" data-m="new" onclick="setDmAreaMode('new')">New District</button><button type="button" data-m="reg" onclick="setDmAreaMode('reg')">Bank Region</button></div></div>
                                 <div class="filter-group" id="district-filter-group" style="display: none;"><label>District:</label><select id="districtSelect" onchange="onNetworkDistrictChange()"></select></div>
                                 <div class="filter-group" id="new-district-filter-group"><label>New District:</label><select id="newDistrictSelect" onchange="filterTableData()"><option value="ALL">All New Districts</option></select></div>
                                 <div class="filter-group" id="region-filter-group"><label>Region:</label><select id="regionSelect" onchange="filterTableData()"><option value="ALL">All Regions</option></select></div>
@@ -5211,7 +5215,7 @@
                                 <button type="button" onclick="setNetworkMasterFilter('REMAINING')" style="padding:4px 10px; border-radius:99px; border:1px solid #fde68a; background:#fffbeb; color:#b45309; font-size:11.5px; font-weight:700; cursor:pointer;">&#9203; Remaining: <span id="netMdRemainCnt">0</span></button>
                             </div>
                         </div>
-                        <div class="table-wrapper"><div class="table-container"><table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div></div>
+                        <p id="dmAreaNote" role="status"></p><div class="table-wrapper"><div class="table-container"><table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div></div>
                     </div>
 
 
@@ -6584,6 +6588,7 @@
                         #onb{--b:#e1e7f1;color:#12294f;font-size:14px}#onb *{box-sizing:border-box}
                         #onb :is([data-bank],[data-dist]){cursor:pointer}#onb :focus-visible{outline:3px solid #c9982e;outline-offset:-3px}
                         #onb .on-logo{display:inline-grid;place-items:center;width:40px;height:26px;margin-right:10px;vertical-align:middle;flex:none}#onb .on-logo :is(svg,img){max-width:40px!important;max-height:26px!important;object-fit:contain}
+                        @media(min-width:701px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .step2-chips-row{flex-wrap:wrap!important;overflow:visible!important;gap:4px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .step2-chips-row button{flex:1 0 auto!important;padding:5px 7px!important;gap:3px!important;justify-content:center!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .step2-chips-row button span{font-size:12px!important;letter-spacing:-.1px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .step2-chips-row button span+span{padding:1px 5px!important}}@media(min-width:701px) and (max-width:1500px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .step2-chips-row button{flex:0 0 auto!important}}
                         #onb .on-bx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}#onb .on-b{background:#fff;border:1px solid #dbe3ef;border-radius:14px;padding:10px 12px;cursor:pointer;box-shadow:0 1px 6px rgba(18,41,79,.07)}#onb .on-b:hover,#onb .on-b:focus-visible{border-color:#12294f;box-shadow:0 5px 16px rgba(18,41,79,.14);outline:0}
                         #onb .on-h{display:flex;align-items:baseline;gap:6px;margin-bottom:8px;color:#12294f}#onb .on-h .on-logo{align-self:center;margin-right:2px;width:30px}#onb .on-q{display:flex;align-items:baseline;gap:5px}#onb .on-b strong{flex:1;font-size:15px;font-weight:700;white-space:nowrap}#onb .on-q>b{font-size:22px;line-height:1.1}#onb .on-b small{font-size:11.5px;font-weight:600;color:#46536c}
                         #onb .on-n{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#onb .on-n span{border-radius:9px;padding:5px 2px;text-align:center;background:#eef2f9}#onb .on-n b{display:block;font-size:16px;line-height:1.2}#onb .on-b .g{background:#effbf4;color:#0b7a4b}#onb .on-b .u{background:#e8f0fc;color:#1f55b0}#onb .on-b .p{background:#fdf3e2;color:#8f4d05}#onb .on-b .x{background:#fff1f0;color:#b42318}
@@ -7207,6 +7212,52 @@
                     <!-- =========================================================
                          POINT 6: KO GENERATION FORMAT (DYNAMIC SCREEN-FIT PAGINATION)
                          ========================================================= -->
+                    <div class="view-section" id="view-dm-mapping">
+                        <style>
+                        #view-dm-mapping .dmm{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+                        #view-dm-mapping .dmb{background:#fff;border:1px solid #d5dcea;border-radius:16px;padding:16px;color:#14213a}
+                        #view-dm-mapping h2{font-size:18px;margin:0;color:#12284c}
+                        #view-dm-mapping .dmr{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+                        #view-dm-mapping .dmi{display:block;width:100%;text-align:left;background:#fff;border:1px solid #d5dcea;border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer;font:inherit;color:inherit}
+                        #view-dm-mapping .dmi[aria-pressed=true]{border-color:#12284c;box-shadow:inset 0 0 0 1px #12284c;background:#edf1f9}
+                        #view-dm-mapping .dmi b{font-size:16px}#view-dm-mapping .dmi small{color:#566179;font-size:13.5px}#view-dm-mapping .dmi span{display:block;font-size:14px}
+                        #view-dm-mapping .dmi i{color:#a34700;font-weight:600;font-style:normal;font-size:13.5px}
+                        #view-dm-mapping .dmf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+                        #view-dm-mapping label{font-size:13.5px;font-weight:600;display:block;color:#14213a}
+                        #view-dm-mapping .dmf input,#dmmFind{width:100%;min-height:42px;border:1px solid #aab5cb;border-radius:10px;padding:0 12px;font-size:15px;box-sizing:border-box;background:#fff}
+                        #view-dm-mapping h3{font-size:15px;margin:14px 0 8px;color:#12284c}
+                        #view-dm-mapping .dmc{display:flex;flex-wrap:wrap;gap:7px}
+                        #view-dm-mapping .dmc button{border:1px solid #aab5cb;background:#fff;color:#14213a;border-radius:20px;min-height:40px;padding:0 13px;font:inherit;font-size:14px;cursor:pointer}
+                        #view-dm-mapping .dmc button[aria-pressed=true]{background:#12284c;border-color:#12284c;color:#fff;font-weight:600}
+                        #view-dm-mapping .dms{background:#fff6df;border-radius:12px;padding:10px 12px;margin:14px 0;font-size:14.5px}
+                        #view-dm-mapping .dma{border:0;border-radius:20px;min-height:42px;padding:0 18px;font:inherit;font-weight:600;cursor:pointer;background:#12284c;color:#fff}
+                        #view-dm-mapping .dma.g{background:#c8962c;color:#14213a}#view-dm-mapping .dma.l{background:#edf1f9;color:#12284c}#view-dm-mapping .dma:disabled{opacity:.55}
+                        #view-dm-mapping .gap{color:#a34700;font-size:14px;margin:10px 0}
+                        #dmmMsg{min-height:22px;margin:10px 0 0;font-weight:600;font-size:14.5px;color:#0b7a52}#dmmMsg.bad{color:#b42318}
+                        #dmAreaMode{display:inline-flex;gap:4px;background:#edf1f9;border-radius:20px;padding:3px}
+                        #dmAreaMode button{border:0;background:none;border-radius:18px;min-height:36px;padding:0 13px;font:inherit;font-size:14px;font-weight:600;color:#12284c;cursor:pointer}
+                        #dmAreaMode button[aria-pressed=true]{background:#12284c;color:#fff}
+                        #view-network tr.dm-other td{background:#fff6df!important}
+                        #dmAreaNote{font-size:14px;color:#a34700;margin:0 0 8px}
+                        @media(max-width:900px){#view-dm-mapping .dmm{grid-template-columns:minmax(0,1fr)}}
+                        @media(max-width:560px){#view-dm-mapping .dmf{grid-template-columns:minmax(0,1fr)}#dmAreaMode{flex-wrap:wrap}}
+                        </style>
+                        <div class="page-header">
+                            <div><div class="breadcrumb">State Admin</div><h1>DM District Mapping</h1></div>
+                            <button class="btn-back-reports" onclick="goBackInApp('home')">Back</button>
+                        </div>
+                        <div class="dmm">
+                            <div class="dmb"><div class="dmr"><h2>DMs</h2><button type="button" class="dma g" onclick="dmmOpen(-1)">+ New DM</button></div>
+                                <p class="gap" id="dmmGap"></p><input id="dmmFind" type="search" placeholder="Search name, user ID or district" aria-label="Search DMs" oninput="dmmList()"><div id="dmmList"></div></div>
+                            <div class="dmb"><h2 id="dmmTitle"></h2>
+                                <div class="dmf"><label>DM name<input id="dmmName" autocomplete="off"></label><label>User ID<input id="dmmId" autocomplete="off"></label><label>Mobile<input id="dmmMob" inputmode="numeric" maxlength="10" autocomplete="off"></label><label>Email<input id="dmmMail" type="email" autocomplete="off"></label><label><span id="dmmPwL"></span><input id="dmmPw" type="password" autocomplete="new-password" placeholder="DM changes it at first login"></label></div>
+                                <h3>Old districts</h3><div class="dmc" id="dmmOld"></div>
+                                <h3>New districts</h3><div class="dmc" id="dmmNew"></div>
+                                <div class="dms" id="dmmSum" aria-live="polite"></div>
+                                <div class="dmr" style="justify-content:flex-start"><button type="button" class="dma" id="dmmSave" onclick="dmmSave()">Save</button><button type="button" class="dma l" id="dmmBlock" onclick="dmmBlock()"></button></div>
+                                <p id="dmmMsg" role="status"></p></div>
+                        </div>
+                    </div>
                     <div class="view-section" id="view-ko-generation" style="overflow: hidden; height: 100%;">
                         <!-- KO GENERATION 2-BOX HUB (SBI + BOB) -->
                         <div id="ko-gen-hub" style="display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; gap: 12px;">
@@ -8954,9 +9005,9 @@
         }
 
         function switchView(viewName) {
-            if (viewName === 'admin' && !isSuperAdmin) viewName = 'home';
+            if ((viewName === 'admin' || viewName === 'dm-mapping') && !isSuperAdmin) viewName = 'home';
             if (viewName === 'visit-upload') showUploadTitle(document.getElementById('uploadTypeSelect')?.value || 'VISIT');
-            let views = ['admin', 'home', 'network', 'bank-ko-summary', 'master-status-report', 'login-report', 'bc-onboarding', 'target', 'visit-upload', 'visit-report', 'sss-report', 'dsp-report', 'ko-generation', 'whatsapp-msg', 'reports-menu', 'new-code-activation', 'rbo-contacts', 'capture-approval'];
+            let views = ['admin', 'home', 'network', 'bank-ko-summary', 'master-status-report', 'login-report', 'bc-onboarding', 'target', 'visit-upload', 'visit-report', 'sss-report', 'dsp-report', 'ko-generation', 'dm-mapping', 'whatsapp-msg', 'reports-menu', 'new-code-activation', 'rbo-contacts', 'capture-approval'];
             document.querySelectorAll('.view-section.active, [id^="menu-app-"].active').forEach(el => el.classList.remove('active'));
             views.forEach(v => {
                 const vEl = document.getElementById('view-' + v);
@@ -8992,6 +9043,7 @@
 
             if(viewName === 'home') renderHomeDashboard();
             if(viewName === 'admin') openAppAdminFrame();
+            if(viewName === 'dm-mapping') dmmLoad();
             if(viewName === 'network') filterTableData();
             if (viewName === "master-status-report") {
                 populateMasterStatusDistricts();
@@ -9142,7 +9194,7 @@
             const digitsOnly = q.replace(/\D/g, "");
             const pool = isSuperAdmin
                 ? [...liveOnboardingData]
-                : liveOnboardingData.filter(i => getStandardDistrict(i.dist) === loggedInDistrict);
+                : liveOnboardingData.filter(i => isMyDist(getStandardDistrict(i.dist)));
 
             let matches = [];
             if (!q) {
@@ -9287,7 +9339,7 @@
                 } else {
                     liveBcData.push(updatedRec);
                 }
-                districtFilteredData = isSuperAdmin ? [...liveBcData] : liveBcData.filter(item => getStandardDistrict(item["DISTRICT"]) === loggedInDistrict);
+                districtFilteredData = isSuperAdmin ? [...liveBcData] : liveBcData.filter(item => isMyDist(getStandardDistrict(item["DISTRICT"])));
                 syncAllReportsWithMainData(liveVisitData, liveSssData);
                 liveDspData = buildMasterMatchedDspList(liveDspData, liveBcData);
                 populateDistrictDropdown();
@@ -10121,7 +10173,7 @@
             const savedDsp = safeGetStorage('bcCloudDspPortalData_v26', []);
             let candidateDsp = (Array.isArray(src.dspData) && src.dspData.length > 0)
                 ? src.dspData
-                : ((Array.isArray(savedDsp) && savedDsp.length > 0) ? savedDsp : DEFAULT_CLOUD_PAYLOAD.dspData);
+                : ((!src.area && Array.isArray(savedDsp) && savedDsp.length > 0) ? savedDsp : DEFAULT_CLOUD_PAYLOAD.dspData);
 
             liveDspData = buildMasterMatchedDspList(candidateDsp, liveBcData);
             if (Array.isArray(src.dspData) && src.dspData.length > 0) {
@@ -10169,6 +10221,7 @@
             if (Array.isArray(src.loginHistory)) {
                 liveLoginHistory = src.loginHistory;
             }
+            readMyArea(src);
             isDataLoadedOnce = true;
         }
 
@@ -10660,6 +10713,143 @@
             }
         }
 
+        // ---- DM district mapping ----
+        // myArea is the area the server gave this DM: { old: [...], new: [...] }. The server has then already left out
+        // everything else, so the page's own one-district checks step aside. An older server sends no area, and they work as before.
+        let myArea = null, regionExtra = [], dmAreaMode = 'reg';
+        const isMyDist = dist => myArea ? true : dist === loggedInDistrict;
+        const areaKey = v => normalizeNewDistrictName(v).toUpperCase();
+        function areaLabel() {
+            if (!myArea) return loggedInDistrict;
+            return [...new Set([...myArea.old, ...myArea.new].map(d => String(d).toUpperCase()))].join(', ');
+        }
+        // Rows from another server (documents) come for the whole state, so they are checked here.
+        function isMyCaptureRow(item) {
+            const std = getStandardDistrict(item.district);
+            if (!myArea) return std === loggedInDistrict;
+            if (myArea.old.some(d => getStandardDistrict(d) === std)) return true;
+            const code = String(item.koCode || item.koId || item.cspCode || item.code || '').trim().toUpperCase();
+            return !!code && liveBcData.some(b => String(b["BC_CODE"] || b["CSP CODE"] || "").trim().toUpperCase() === code);
+        }
+        function readMyArea(src) {
+            const a = src && src.area;
+            myArea = a && Array.isArray(a.old) && Array.isArray(a.new) && (a.old.length || a.new.length) ? a : null;
+            regionExtra = !myArea || !Array.isArray(src.regionExtra) ? [] : src.regionExtra.map(r => ({ ...r, DISTRICT: getStandardDistrict(r["DISTRICT"]), bankShort: getShortBankName(r["BANK"] || ""), otherDistrict: true }));
+        }
+        function setupDmAreaFilter() {
+            const box = document.getElementById('dmAreaBox');
+            if (!box) return;
+            const on = !!myArea && !isSuperAdmin;
+            box.style.display = on ? 'flex' : 'none';
+            const show = (id, yes) => { const e = document.getElementById(id); if (e) e.style.display = yes ? 'flex' : 'none'; };
+            if (!on) { show('new-district-filter-group', true); show('region-filter-group', true); return; }
+            box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === dmAreaMode));
+            show('district-filter-group', dmAreaMode === 'old');
+            show('new-district-filter-group', dmAreaMode === 'new');
+            show('region-filter-group', dmAreaMode === 'reg');
+        }
+        function setDmAreaMode(m) {
+            dmAreaMode = m;
+            const ds = document.getElementById('districtSelect');
+            if (ds) { if (typeof setSelectMultiValue === 'function') setSelectMultiValue(ds, 'ALL'); else ds.value = 'ALL'; }
+            ['newDistrictSelect', 'regionSelect'].forEach(id => { const e = document.getElementById(id); if (e) e.value = 'ALL'; });
+            populateRegionDropdown();
+            setupDmAreaFilter();
+            filterTableData();
+        }
+        // A DM's lists offer only the districts that are in the DM's own data.
+        function fillMyAreaLists() {
+            if (!myArea || isSuperAdmin) return;
+            populateDistrictDropdown();
+            const mine = [...new Set(liveBcData.map(getKoNewDistrict).filter(Boolean))].sort();
+            ["newDistrictSelect", "netSumNewDistSelect", "netDetNewDistSelect", "vrNewDistrictSelect", "sssNewDistrictSelect", "dspNewDistrictSelect"].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const prev = el.value;
+                el.innerHTML = '<option value="ALL">All New Districts</option>' + mine.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+                el.value = mine.includes(prev) ? prev : 'ALL';
+            });
+            ['display-district', 'sidebar-display-role'].forEach(id => { const e = document.getElementById(id); if (e) e.innerText = areaLabel(); });
+            setupDmAreaFilter();
+        }
+        function regionExtraRows(region) {
+            return myArea && !isSuperAdmin && dmAreaMode === 'reg' && region !== 'ALL' ? regionExtra.filter(r => getItemRegionName(r).toUpperCase() === region.toUpperCase()) : [];
+        }
+
+        let dmms = [], dmmAt = -2, dmmNow = null, dmmBusy = false;
+        const $d = id => document.getElementById(id);
+        async function dmmCall(action, more) {
+            const res = await fetch(scriptUrl, { method: 'POST', redirect: 'follow', body: new URLSearchParams({ action, ...more }) });
+            const r = await res.json();
+            if (!r || !r.success) throw new Error((r && r.error) || 'The server did not answer. Please try again.');
+            return r;
+        }
+        function dmmSay(text, bad) { $d('dmmMsg').textContent = text; $d('dmmMsg').className = bad ? 'bad' : ''; }
+        async function dmmLoad(openId) {
+            if (!isSuperAdmin) return;
+            if (dmmAt === -2) { dmmOpen(-1); $d('dmmList').textContent = 'Loading...'; }
+            try {
+                dmms = (await dmmCall('dmLoginList')).dms;
+                const i = dmms.findIndex(d => d.id === openId);
+                if (openId && i >= 0) dmmOpen(i); else dmmList();
+            } catch (e) { $d('dmmList').textContent = e.message; }
+        }
+        const dmmHas = (d, b) => d.old.some(o => getStandardDistrict(o) === getStandardDistrict(b["DISTRICT"])) || d.new.some(n => areaKey(n) === getKoNewDistrict(b).toUpperCase());
+        function dmmList() {
+            const q = $d('dmmFind').value.trim().toLowerCase();
+            $d('dmmList').innerHTML = dmms.map((d, i) => [d, i]).filter(([d]) => !q || [d.name, d.id, ...d.old, ...d.new].join(' ').toLowerCase().includes(q)).map(([d, i]) =>
+                `<button type="button" class="dmi" aria-pressed="${i === dmmAt}" onclick="dmmOpen(${i})"><b>${escapeHtml(d.name)}</b> <small>${escapeHtml(d.id)}</small> ${d.blocked ? '<i>Blocked</i>' : ''}${d.old.length ? `<span>Old: ${escapeHtml(d.old.join(', '))}</span>` : ''}${d.new.length ? `<span>New: ${escapeHtml(d.new.join(', '))}</span>` : ''}</button>`).join('') || 'No DM found.';
+            const on = dmms.filter(d => !d.blocked), left = {};
+            liveBcData.forEach(b => { if (!on.some(d => dmmHas(d, b))) { const n = getKoNewDistrict(b) || getStandardDistrict(b["DISTRICT"]) || 'No district'; left[n] = (left[n] || 0) + 1; } });
+            const names = Object.keys(left).sort();
+            $d('dmmGap').textContent = !dmms.length ? '' : names.length ? 'CSPs with no DM: ' + names.map(n => `${n} (${left[n]})`).join(', ') : 'Every CSP has a DM.';
+        }
+        function dmmOpen(i) {
+            dmmAt = i;
+            const d = dmms[i];
+            dmmNow = d ? { old: [...d.old], new: [...d.new] } : { old: [], new: [] };
+            $d('dmmTitle').textContent = d ? 'Edit ' + d.name : 'New DM';
+            $d('dmmName').value = d ? d.name : ''; $d('dmmId').value = d ? d.id : ''; $d('dmmId').readOnly = !!d;
+            $d('dmmMob').value = d ? d.mobile : ''; $d('dmmMail').value = d ? d.email : ''; $d('dmmPw').value = '';
+            $d('dmmPwL').textContent = d ? 'New password (only to reset)' : 'Temporary password';
+            $d('dmmBlock').style.display = d ? '' : 'none'; $d('dmmBlock').textContent = d && d.blocked ? 'Unblock login' : 'Block login';
+            const chips = (box, all, key, same) => {
+                $d(box).innerHTML = all.map(x => `<button type="button" data-v="${escapeHtml(x)}" aria-pressed="${dmmNow[key].some(y => same(y) === same(x))}">${escapeHtml(x)}</button>`).join('');
+                $d(box).onclick = e => {
+                    const b = e.target.closest('button');
+                    if (!b) return;
+                    const at = dmmNow[key].findIndex(y => same(y) === same(b.dataset.v));
+                    if (at < 0) dmmNow[key].push(b.dataset.v); else dmmNow[key].splice(at, 1);
+                    b.setAttribute('aria-pressed', at < 0); dmmSay(''); dmmSum();
+                };
+            };
+            chips('dmmOld', OLD_13_DISTRICTS, 'old', getStandardDistrict);
+            chips('dmmNew', NEW_27_DISTRICTS, 'new', areaKey);
+            dmmSay(''); dmmSum(); dmmList();
+        }
+        function dmmSum() {
+            const mine = liveBcData.filter(b => dmmHas(dmmNow, b)), regs = [...new Set(mine.map(getItemRegionName).filter(r => r && r !== '-'))].sort();
+            $d('dmmSum').innerHTML = `<b>${mine.length}</b> CSPs for this DM.<br>Regions, added by themselves: ${regs.length ? escapeHtml(regs.join(', ')) : 'none yet'}`;
+        }
+        async function dmmSave() {
+            if (dmmBusy) return;
+            const d = dmms[dmmAt], id = $d('dmmId').value.trim(), name = $d('dmmName').value.trim(), pw = $d('dmmPw').value.trim(), mobile = $d('dmmMob').value.trim();
+            const wrong = !name || !id ? 'Enter the name and the user ID.' : !d && !pw ? 'Enter a temporary password.' : pw && pw.length < 8 ? 'The password needs at least 8 characters.' : mobile && !(d && d.mobile === mobile) && !/^[6-9]\d{9}$/.test(mobile) ? 'The mobile number needs 10 digits.' : !dmmNow.old.length && !dmmNow.new.length ? 'Choose at least one district.' : '';
+            if (wrong) return dmmSay(wrong, true);
+            await dmmSend('dmLoginSave', { isNew: d ? '' : '1', id, name, mobile, email: $d('dmmMail').value.trim(), newPassword: pw, old: JSON.stringify(dmmNow.old), new: JSON.stringify(dmmNow.new) }, id, 'Saved.');
+        }
+        async function dmmBlock() {
+            const d = dmms[dmmAt];
+            if (d && !dmmBusy) await dmmSend('dmLoginBlock', { id: d.id, blocked: d.blocked ? '' : '1' }, d.id, d.blocked ? 'Login unblocked.' : 'Login blocked.');
+        }
+        async function dmmSend(action, more, id, done) {
+            dmmBusy = true; $d('dmmSave').disabled = $d('dmmBlock').disabled = true; dmmSay('Saving...');
+            try { await dmmCall(action, more); await dmmLoad(id); dmmSay(done); }
+            catch (e) { dmmSay(e.message, true); }
+            finally { dmmBusy = false; $d('dmmSave').disabled = $d('dmmBlock').disabled = false; }
+        }
+        // ---- end of DM district mapping ----
+
         async function attemptLogin(byFinger = false) {
             const idInput = document.getElementById("userid").value.trim();
             const passInput = document.getElementById("password").value.trim();
@@ -10857,13 +11047,14 @@
 
         // The person opened the portal before the data was in: draw it when it comes.
         function showLateData() {
-            districtFilteredData = isSuperAdmin ? [...liveBcData] : liveBcData.filter(item => getStandardDistrict(item["DISTRICT"]) === loggedInDistrict);
+            districtFilteredData = isSuperAdmin ? [...liveBcData] : liveBcData.filter(item => isMyDist(getStandardDistrict(item["DISTRICT"])));
             tableDisplayData = [...districtFilteredData];
             if (isSuperAdmin) { populateDistrictDropdown(); populateKoDistricts(); }
             populateVisitDistricts();
             populateBcDistrictDropdown();
             populateWaDistricts();
             populateActDistricts();
+            fillMyAreaLists();
             updateSidebarBadges();
             updateSummaryBoxes();
             renderTable(tableDisplayData);
@@ -11257,6 +11448,7 @@
                         if (document.getElementById("bc-onboarding-subtabs")) document.getElementById("bc-onboarding-subtabs").style.display = "inline-flex";
                         if (document.getElementById("menu-visit-upload")) document.getElementById("menu-visit-upload").style.display = "flex";
                         if (document.getElementById("menu-ko-generation")) document.getElementById("menu-ko-generation").style.display = "flex";
+                        if (document.getElementById("menu-dm-mapping")) document.getElementById("menu-dm-mapping").style.display = "flex";
                         document.querySelectorAll('[id^="menu-app-"], #report-card-app').forEach(el => el.style.display = "flex");
                         if (document.getElementById("btnAddCSP")) document.getElementById("btnAddCSP").style.display = "inline-flex";
                         if (document.getElementById("btnBulkAddCSP")) document.getElementById("btnBulkAddCSP").style.display = "inline-flex";
@@ -11266,20 +11458,21 @@
                         districtFilteredData = [...liveBcData];
                     } else {
                         isSuperAdmin = false;
-                        if (document.getElementById("display-district")) document.getElementById("display-district").innerText = loggedInDistrict;
+                        if (document.getElementById("display-district")) document.getElementById("display-district").innerText = areaLabel();
                         if (document.getElementById("bc-onboarding-subtabs")) document.getElementById("bc-onboarding-subtabs").style.display = "none";
                         if (document.getElementById("menu-visit-upload")) document.getElementById("menu-visit-upload").style.display = "none";
                         if (document.getElementById("menu-ko-generation")) document.getElementById("menu-ko-generation").style.display = "none";
+                        if (document.getElementById("menu-dm-mapping")) document.getElementById("menu-dm-mapping").style.display = "none";
                         document.querySelectorAll('[id^="menu-app-"], #report-card-app').forEach(el => el.style.display = "none");
                         closeAppAdminFrame();
                         if (document.getElementById("btnAddCSP")) document.getElementById("btnAddCSP").style.display = "none";
                         if (document.getElementById("btnBulkAddCSP")) document.getElementById("btnBulkAddCSP").style.display = "none";
                         if (document.getElementById("report-card-login-history")) document.getElementById("report-card-login-history").style.display = "none";
-                        districtFilteredData = liveBcData.filter(item => getStandardDistrict(item["DISTRICT"]) === loggedInDistrict);
+                        districtFilteredData = liveBcData.filter(item => isMyDist(getStandardDistrict(item["DISTRICT"])));
                     }
 
                     if (document.getElementById("sidebar-display-name")) document.getElementById("sidebar-display-name").innerText = user.name;
-                    if (document.getElementById("sidebar-display-role")) document.getElementById("sidebar-display-role").innerText = isAdminUser ? "ANDHRA PRADESH" : loggedInDistrict;
+                    if (document.getElementById("sidebar-display-role")) document.getElementById("sidebar-display-role").innerText = isAdminUser ? "ANDHRA PRADESH" : areaLabel();
                     loadSavedProfilePicture(user.id || "DEFAULT");
                     tableDisplayData = [...districtFilteredData];
 
@@ -11287,6 +11480,7 @@
                     populateBcDistrictDropdown();
                     populateWaDistricts();
                     populateActDistricts();
+                    if (isAdminUser) setupDmAreaFilter(); else fillMyAreaLists();
                     updateSidebarBadges();
 
                     switchView('home');
@@ -11312,10 +11506,11 @@
                     districtFilteredData = [...liveBcData]; 
                     populateKoDistricts();
                 } else {
-                    districtFilteredData = liveBcData.filter(item => getStandardDistrict(item["DISTRICT"]) === loggedInDistrict);
+                    districtFilteredData = liveBcData.filter(item => isMyDist(getStandardDistrict(item["DISTRICT"])));
                 }
                 tableDisplayData = [...districtFilteredData];
                 populateActDistricts();
+                fillMyAreaLists();
                 updateSidebarBadges();
 
                 let activeViewElement = document.querySelector('.view-section.active');
@@ -11328,13 +11523,13 @@
         }
 
         function updateSidebarBadges() {
-            const myOnboarding = (isSuperAdmin ? liveOnboardingData : liveOnboardingData.filter(i => i.dist === loggedInDistrict)).filter(i => i.bcStatus !== "Duplicate" && !i.isAutoDuplicate);
+            const myOnboarding = (isSuperAdmin ? liveOnboardingData : liveOnboardingData.filter(i => isMyDist(i.dist))).filter(i => i.bcStatus !== "Duplicate" && !i.isAutoDuplicate);
             const myWaPending = myOnboarding.filter(i => {
                 let s = (i.bcStatus || "").trim();
                 let f = (i.stateFiStatus || "").trim();
                 return s !== "Rejected" && f !== "Rejected" && s !== "KO Code Generated" && !waSentLogs[i.ref];
             });
-            const myAct = isSuperAdmin ? liveActivationData : liveActivationData.filter(i => getStandardDistrict(i.district) === loggedInDistrict);
+            const myAct = isSuperAdmin ? liveActivationData : liveActivationData.filter(i => isMyDist(getStandardDistrict(i.district)));
 
             if (document.getElementById('badge-onboarding')) document.getElementById('badge-onboarding').innerText = myOnboarding.length;
             if (document.getElementById('badge-wa-pending')) document.getElementById('badge-wa-pending').innerText = myWaPending.length;
@@ -11463,14 +11658,14 @@
             const nameEl = document.getElementById('home-welcome-name');
             const roleEl = document.getElementById('home-welcome-role');
             if (nameEl) nameEl.innerText = document.getElementById('display-name').innerText || 'User';
-            if (roleEl) roleEl.innerText = isSuperAdmin ? 'State Admin Portal - Select any service below' : `${loggedInDistrict} District Portal - Select any service below`;
+            if (roleEl) roleEl.innerText = isSuperAdmin ? 'State Admin Portal - Select any service below' : `${areaLabel()} District Portal - Select any service below`;
 
-            const myCsp = isSuperAdmin ? liveBcData : liveBcData.filter(i => getStandardDistrict(i["DISTRICT"]) === loggedInDistrict);
-            const myOnboarding = isSuperAdmin ? liveOnboardingData : liveOnboardingData.filter(i => i.dist === loggedInDistrict);
-            const myAct = isSuperAdmin ? liveActivationData : liveActivationData.filter(i => getStandardDistrict(i.district) === loggedInDistrict);
-            const myVisits = isSuperAdmin ? liveVisitData : liveVisitData.filter(i => getStandardDistrict(i["DISTRICT"]) === loggedInDistrict);
+            const myCsp = isSuperAdmin ? liveBcData : liveBcData.filter(i => isMyDist(getStandardDistrict(i["DISTRICT"])));
+            const myOnboarding = isSuperAdmin ? liveOnboardingData : liveOnboardingData.filter(i => isMyDist(i.dist));
+            const myAct = isSuperAdmin ? liveActivationData : liveActivationData.filter(i => isMyDist(getStandardDistrict(i.district)));
+            const myVisits = isSuperAdmin ? liveVisitData : liveVisitData.filter(i => isMyDist(getStandardDistrict(i["DISTRICT"])));
             const visitsDone = myVisits.filter(i => (i["STATUS"] || "").toUpperCase() === "VISIT DONE").length;
-            const myDsp = isSuperAdmin ? liveDspData : liveDspData.filter(i => getStandardDistrict(i.dist) === loggedInDistrict);
+            const myDsp = isSuperAdmin ? liveDspData : liveDspData.filter(i => isMyDist(getStandardDistrict(i.dist)));
             const dspActiveCount = myDsp.filter(i => (i.status || "").toUpperCase() === "ACTIVE").length;
             const dspInactiveCount = Math.max(0, myDsp.length - dspActiveCount);
 
@@ -11530,6 +11725,7 @@
                 { id: 'reports-menu', action: "switchView('reports-menu')", svg: svgIcons.reports, title: 'Reports & Analytics', sub: isSuperAdmin ? 'All 8 Reports Hub' : 'All 5 Reports Hub', count: isSuperAdmin ? '8' : '5', show: true },
                 { id: 'visit-upload', action: "switchView('visit-upload')", svg: svgIcons.upload, title: 'Upload Portal Data', sub: 'Excel / CSV / ZIP Sync', count: '', show: isSuperAdmin },
                 { id: 'ko-generation', action: "switchView('ko-generation')", svg: svgIcons.ko, title: 'KO Generation Format', sub: 'Export KO Data', count: koGenerationData.length || '', show: isSuperAdmin },
+                { id: 'dm-mapping', action: "switchView('dm-mapping')", svg: svgIcons.target, title: 'DM Mapping', sub: 'Assign districts, add a DM', count: '', show: isSuperAdmin },
                 ...bankModules
             ];
 
@@ -11571,7 +11767,7 @@
             if (!regSelect) return;
             const prevReg = regSelect.value || "ALL";
             const distSelect = document.getElementById("districtSelect");
-            const selectedDistrict = (isSuperAdmin && distSelect) ? (distSelect.value || "ALL") : (loggedInDistrict || "ALL");
+            const selectedDistrict = ((isSuperAdmin || myArea) && distSelect) ? (distSelect.value || "ALL") : (loggedInDistrict || "ALL");
             const sourceList = (Array.isArray(districtFilteredData) && districtFilteredData.length > 0) ? districtFilteredData : liveBcData;
             const filteredByDist = sourceList.filter(item => {
                 return isMultiDistMatch(item["DISTRICT"], selectedDistrict);
@@ -11603,7 +11799,7 @@
             if (netSumDistSelect) {
                 netSumDistSelect.innerHTML = '<option value="ALL">All Districts</option>';
                 uniqueDistricts.forEach(dist => netSumDistSelect.innerHTML += `<option value="${dist}">${dist}</option>`);
-                if (!isSuperAdmin && loggedInDistrict) {
+                if (!isSuperAdmin && loggedInDistrict && !myArea) {
                     netSumDistSelect.value = loggedInDistrict;
                     netSumDistSelect.disabled = true;
                 } else {
@@ -11614,7 +11810,7 @@
             if (netDetDistSelect) {
                 netDetDistSelect.innerHTML = '<option value="ALL">All Districts</option>';
                 uniqueDistricts.forEach(dist => netDetDistSelect.innerHTML += `<option value="${dist}">${dist}</option>`);
-                if (!isSuperAdmin && loggedInDistrict) {
+                if (!isSuperAdmin && loggedInDistrict && !myArea) {
                     netDetDistSelect.value = loggedInDistrict;
                     netDetDistSelect.disabled = true;
                 } else {
@@ -11690,7 +11886,7 @@
             const metaEl = document.getElementById('bank-ko-summary-meta');
             if (!dmHead || !dmBody) return;
 
-            const selDist = (!isSuperAdmin && loggedInDistrict)
+            const selDist = (!isSuperAdmin && loggedInDistrict && !myArea)
                 ? loggedInDistrict
                 : (document.getElementById('netSumDistrictSelect') ? document.getElementById('netSumDistrictSelect').value : 'ALL');
             const selBank = document.getElementById('netSumBankSelect') ? document.getElementById('netSumBankSelect').value : 'ALL';
@@ -11856,7 +12052,7 @@
             const cardsEl = document.getElementById('bankKoDetailedTopCards');
             if (!thead || !tbody) return;
 
-            const selDist = (!isSuperAdmin && loggedInDistrict)
+            const selDist = (!isSuperAdmin && loggedInDistrict && !myArea)
                 ? loggedInDistrict
                 : (document.getElementById('netDetDistrictSelect') ? document.getElementById('netDetDistrictSelect').value : 'ALL');
             const selBank = document.getElementById('netDetBankSelect') ? document.getElementById('netDetBankSelect').value : 'ALL';
@@ -12071,7 +12267,7 @@
                 }
             } else {
                 const savedKoRemarks = safeGetStorage("bcCloudKoRemarks_v1", {}) || {};
-                const sourceList = (isSuperAdmin ? liveBcData : liveBcData.filter(item => getStandardDistrict(item["DISTRICT"]) === loggedInDistrict));
+                const sourceList = (isSuperAdmin ? liveBcData : liveBcData.filter(item => isMyDist(getStandardDistrict(item["DISTRICT"]))));
                 sourceList.forEach((item, idx) => {
                     const bShort = item.bankShort || getShortBankName(item["BANK"] || "SBI");
                     const isAct = String(item["STATUS"] || "Active").trim().toUpperCase() === "ACTIVE";
@@ -12105,7 +12301,7 @@
                 const d = getStandardDistrict(item["DISTRICT"]);
                 if (d && d !== "N/A" && d !== "ALL" && d !== "STATE") set.add(d);
             });
-            if (!isSuperAdmin && loggedInDistrict && loggedInDistrict !== "ALL" && loggedInDistrict !== "STATE") {
+            if (!isSuperAdmin && loggedInDistrict && !myArea && loggedInDistrict !== "ALL" && loggedInDistrict !== "STATE") {
                 set.add(loggedInDistrict);
             }
             return [...set].sort();
@@ -12127,7 +12323,7 @@
                 if (!distSelect) return;
                 const prevVal = distSelect.value || "ALL";
                 distSelect.innerHTML = '<option value="ALL">All Districts</option>' + uniqueDistricts.map(d => `<option value="${d}">${d}</option>`).join('');
-                if (!isSuperAdmin && loggedInDistrict) {
+                if (!isSuperAdmin && loggedInDistrict && !myArea) {
                     distSelect.value = loggedInDistrict;
                     distSelect.disabled = true;
                 } else {
@@ -12163,7 +12359,7 @@
             if (!distSelect) return;
             const prevVal = distSelect.value || "ALL";
             distSelect.innerHTML = '<option value="ALL">All Districts</option>' + uniqueDistricts.map(d => `<option value="${d}">${d}</option>`).join('');
-            if (!isSuperAdmin && loggedInDistrict) {
+            if (!isSuperAdmin && loggedInDistrict && !myArea) {
                 distSelect.value = loggedInDistrict;
                 distSelect.disabled = true;
             } else {
@@ -12301,7 +12497,7 @@
                 if (!distSelect) return;
                 const prev = distSelect.value || "ALL";
                 distSelect.innerHTML = '<option value="ALL">All Districts</option>' + sortedDists.map(d => `<option value="${d}">${d}</option>`).join('');
-                if (!isSuperAdmin && loggedInDistrict) {
+                if (!isSuperAdmin && loggedInDistrict && !myArea) {
                     distSelect.value = loggedInDistrict;
                     distSelect.disabled = true;
                 } else {
@@ -12473,8 +12669,8 @@
 
             let list = [...liveActivationData];
 
-            if (!isSuperAdmin && loggedInDistrict) {
-                list = list.filter(i => getStandardDistrict(i.district) === loggedInDistrict);
+            if (!isSuperAdmin && loggedInDistrict && !myArea) {
+                list = list.filter(i => isMyDist(getStandardDistrict(i.district)));
             } else if (selDist !== "ALL") {
                 list = list.filter(i => isMultiDistMatch(i.district, selDist));
             }
@@ -12606,7 +12802,7 @@
             populateActDistricts();
 
             const sumMode = document.getElementById("actSummaryModeSelect") ? document.getElementById("actSummaryModeSelect").value : "BOTH";
-            const selDist = (!isSuperAdmin && loggedInDistrict)
+            const selDist = (!isSuperAdmin && loggedInDistrict && !myArea)
                 ? loggedInDistrict
                 : (document.getElementById("actSumDistSelect") ? document.getElementById("actSumDistSelect").value : "ALL");
             const selMonth = document.getElementById("actSumMonthSelect") ? document.getElementById("actSumMonthSelect").value : "ALL";
@@ -12736,7 +12932,7 @@
             if (!modal) return;
             const myList = isSuperAdmin
                 ? [...liveActivationData]
-                : liveActivationData.filter(i => getStandardDistrict(i.district) === loggedInDistrict);
+                : liveActivationData.filter(i => isMyDist(getStandardDistrict(i.district)));
 
             const nonDeleted = myList.filter(i => (i.koStatus || "").toUpperCase() !== "DELETED");
             const totalNewCodes = nonDeleted.length;
@@ -13304,7 +13500,7 @@
                 document.getElementById("act-fm-orig-kocode").value = "";
                 document.getElementById("act-fm-kocode").value = "";
                 document.getElementById("act-fm-name").value = "";
-                document.getElementById("act-fm-dist").value = (!isSuperAdmin && loggedInDistrict) ? getStandardDistrict(loggedInDistrict) : "";
+                document.getElementById("act-fm-dist").value = (!isSuperAdmin && loggedInDistrict && !myArea) ? getStandardDistrict(loggedInDistrict) : "";
                 document.getElementById("act-fm-mob").value = "";
                 document.getElementById("act-fm-kostatus").value = "KO Code Generated";
                 document.getElementById("act-fm-doj").value = "";
@@ -13480,7 +13676,7 @@
 
             districtFilteredData = isSuperAdmin
                 ? [...liveBcData]
-                : liveBcData.filter(item => getStandardDistrict(item["DISTRICT"]) === loggedInDistrict);
+                : liveBcData.filter(item => isMyDist(getStandardDistrict(item["DISTRICT"])));
             syncAllReportsWithMainData(liveVisitData, liveSssData);
             liveDspData = buildMasterMatchedDspList(liveDspData, liveBcData);
             persistCurrentStateToLocalCache();
@@ -13531,7 +13727,7 @@
                 showToast(`Activation Code ${code} deleted!`, "success");
             } else if (type === "BC") {
                 liveBcData = liveBcData.filter(b => String(b["BC_CODE"] || b["CSP CODE"] || "").trim().toUpperCase() !== code.toUpperCase());
-                districtFilteredData = isSuperAdmin ? [...liveBcData] : liveBcData.filter(item => getStandardDistrict(item["DISTRICT"]) === loggedInDistrict);
+                districtFilteredData = isSuperAdmin ? [...liveBcData] : liveBcData.filter(item => isMyDist(getStandardDistrict(item["DISTRICT"])));
                 syncAllReportsWithMainData(liveVisitData, liveSssData);
                 liveDspData = buildMasterMatchedDspList(liveDspData, liveBcData);
                 persistCurrentStateToLocalCache();
@@ -13750,7 +13946,7 @@
         }
 
         function clearNetworkFilters() {
-            if (isSuperAdmin && document.getElementById("districtSelect")) {
+            if ((isSuperAdmin || myArea) && document.getElementById("districtSelect")) {
                 if (typeof setSelectMultiValue === "function") setSelectMultiValue(document.getElementById("districtSelect"), "ALL");
                 else document.getElementById("districtSelect").value = "ALL";
             }
@@ -14021,14 +14217,14 @@
                 populateRegionDropdown();
             }
             const selectedBank = document.getElementById("bankSelect") ? document.getElementById("bankSelect").value : "ALL";
-            const selectedDistrict = (isSuperAdmin && document.getElementById("districtSelect")) ? document.getElementById("districtSelect").value : "ALL";
+            const selectedDistrict = ((isSuperAdmin || myArea) && document.getElementById("districtSelect")) ? document.getElementById("districtSelect").value : "ALL";
             const selectedNewDistrict = document.getElementById("newDistrictSelect") ? document.getElementById("newDistrictSelect").value : "ALL";
             const selectedRegion = regSelectEl ? regSelectEl.value : "ALL";
             const selectedStatus = document.getElementById("statusSelect") ? document.getElementById("statusSelect").value : "ALL";
             const selectedMasterData = document.getElementById("masterDataFilterSelect") ? document.getElementById("masterDataFilterSelect").value : "ALL";
             const q = document.getElementById("networkSearchInput") ? document.getElementById("networkSearchInput").value.toLowerCase().trim() : "";
 
-            const baseFiltered = districtFilteredData.filter(item => {
+            const baseFiltered = [...districtFilteredData, ...regionExtraRows(selectedRegion)].filter(item => {
                 const matchBank = (selectedBank === "ALL") || (item.bankShort === selectedBank);
                 const matchDist = isMultiDistMatch(item["DISTRICT"], selectedDistrict);
                 const itemRegion = getItemRegionName(item);
@@ -14050,6 +14246,8 @@
                 const st = String(item["MASTER_DATA_STATUS"] || "REMAINING").toUpperCase();
                 return st === selectedMasterData;
             });
+            const others = tableDisplayData.filter(i => i.otherDistrict).length, note = document.getElementById("dmAreaNote");
+            if (note) note.textContent = others ? `${others} of these ${tableDisplayData.length} CSPs are in another district, in the same region. You can only view them, and they are not in your reports.` : "";
             updateSummaryBoxes();
             renderTable(tableDisplayData);
         }
@@ -14107,7 +14305,7 @@
             let trHtml = "";
             let codeKey = liveHeaders.find(h => h.toUpperCase().includes("CODE")) || "BC_CODE";
             dataArray.forEach(item => {
-                trHtml += "<tr>";
+                trHtml += item.otherDistrict ? '<tr class="dm-other">' : "<tr>";
                 let uniqueCode = item[codeKey] || item["BC_CODE"] || item["CSP CODE"] || "";
                 liveHeaders.forEach(header => {
                     let cellValue = item[header] || "";
@@ -14123,7 +14321,9 @@
                 
                 const mdSt = String(item["MASTER_DATA_STATUS"] || "REMAINING").toUpperCase();
                 const safeCodeEsc = String(uniqueCode || "").replace(/'/g, "\'");
-                if (mdSt === "UPDATED") {
+                if (item.otherDistrict) {
+                    trHtml += "<td>Other district, view only</td>";
+                } else if (mdSt === "UPDATED") {
                     trHtml += `<td style="white-space:nowrap;"><span style="display:inline-block;padding:3px 8px;border-radius:99px;font-size:11px;font-weight:700;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;margin-right:6px;" title="${item["MASTER_UPDATED_AT"] || ''}">Updated</span><button type="button" onclick="openNetworkMasterDataModal('${safeCodeEsc}')" style="padding:3px 9px;border-radius:6px;border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;font-size:11px;font-weight:700;cursor:pointer;">View</button></td>`;
                 } else {
                     trHtml += `<td style="white-space:nowrap;"><span style="display:inline-block;padding:3px 8px;border-radius:99px;font-size:11px;font-weight:700;background:#fffbeb;color:#b45309;border:1px solid #fde68a;margin-right:6px;">Remaining</span><button type="button" onclick="openNetworkMasterDataModal('${safeCodeEsc}')" style="padding:3px 9px;border-radius:6px;border:1px solid #cbd5e1;background:#f8fafc;color:#475569;font-size:11px;font-weight:700;cursor:pointer;">View</button></td>`;
@@ -14184,7 +14384,7 @@
                 document.getElementById('fm-code').readOnly = false;
                 document.getElementById('fm-name').value = "";
                 document.getElementById('fm-mob').value = "";
-                document.getElementById('fm-dist').value = (!isSuperAdmin && loggedInDistrict) ? getStandardDistrict(loggedInDistrict) : "";
+                document.getElementById('fm-dist').value = (!isSuperAdmin && loggedInDistrict && !myArea) ? getStandardDistrict(loggedInDistrict) : "";
                 if (newDistSel) newDistSel.value = "";
                 document.getElementById('fm-bank').value = "SBI";
                 document.getElementById('fm-csc').value = "";
@@ -14222,7 +14422,7 @@
             } else {
                 liveBcData.push(updatedRec);
             }
-            districtFilteredData = isSuperAdmin ? [...liveBcData] : liveBcData.filter(item => getStandardDistrict(item["DISTRICT"]) === loggedInDistrict);
+            districtFilteredData = isSuperAdmin ? [...liveBcData] : liveBcData.filter(item => isMyDist(getStandardDistrict(item["DISTRICT"])));
             syncAllReportsWithMainData(liveVisitData, liveSssData);
             liveDspData = buildMasterMatchedDspList(liveDspData, liveBcData);
             persistCurrentStateToLocalCache();
@@ -14279,7 +14479,7 @@
             const selBank = (document.getElementById('bcStep1BankSelect') && document.getElementById('bcStep1BankSelect').value) || "ALL";
             const step1Search = document.getElementById('bcStep1Search') ? document.getElementById('bcStep1Search').value.toLowerCase().trim() : "";
 
-            let myData = isSuperAdmin ? [...liveOnboardingData] : liveOnboardingData.filter(item => item.dist === loggedInDistrict);
+            let myData = isSuperAdmin ? [...liveOnboardingData] : liveOnboardingData.filter(item => isMyDist(item.dist));
 
             if (selDist && selDist !== "ALL") myData = myData.filter(item => isMultiDistMatch(item.dist, selDist));
             if (selBank && selBank !== "ALL") myData = myData.filter(item => item.bank === selBank);
@@ -15475,7 +15675,7 @@
             const q = document.getElementById('bobNewSearchInput') ? document.getElementById('bobNewSearchInput').value.trim().toLowerCase() : "";
 
             let baseList = allRows.map((row, origIdx) => ({ row, origIdx }));
-            if (!isSuperAdmin && loggedInDistrict) {
+            if (!isSuperAdmin && loggedInDistrict && !myArea) {
                 baseList = baseList.filter(({ row }) => isMultiDistMatch(row._district || row["District"] || "", loggedInDistrict));
             } else if (distVal && distVal !== "ALL") {
                 baseList = baseList.filter(({ row }) => String(row._district || row["District"] || "").trim().toUpperCase() === distVal.toUpperCase());
@@ -16091,7 +16291,7 @@
             if (selectedDist && selectedDist !== "ALL") { 
                 filteredData = filteredData.filter(item => isMultiDistMatch(item.dist, selectedDist)); 
             } else if (!isSuperAdmin) {
-                filteredData = filteredData.filter(item => item.dist === loggedInDistrict);
+                filteredData = filteredData.filter(item => isMyDist(item.dist));
             }
             
             if(monthVal) { 
@@ -17093,7 +17293,7 @@
                     ...liveOnboardingData.map(i => i.dist).filter(Boolean)
                 ].filter(d => d && d !== "UNKNOWN"))].sort();
                 waDistSel.innerHTML = '<option value="ALL">All Districts</option>' + allDists.map(d => `<option value="${d}">${d}</option>`).join('');
-                if (!isSuperAdmin && loggedInDistrict) {
+                if (!isSuperAdmin && loggedInDistrict && !myArea) {
                     waDistSel.value = loggedInDistrict;
                     waDistSel.disabled = true;
                 }
@@ -17117,8 +17317,8 @@
                 }
                 if (selectedDist && selectedDist !== "ALL") {
                     dspList = dspList.filter(i => isMultiDistMatch(i.dist, selectedDist));
-                } else if (!isSuperAdmin && loggedInDistrict) {
-                    dspList = dspList.filter(i => getStandardDistrict(i.dist) === loggedInDistrict);
+                } else if (!isSuperAdmin && loggedInDistrict && !myArea) {
+                    dspList = dspList.filter(i => isMyDist(getStandardDistrict(i.dist)));
                 }
                 if (selectedBank && selectedBank !== "ALL") {
                     dspList = dspList.filter(i => String(i.bank || "SBI").toUpperCase() === selectedBank.toUpperCase());
@@ -17206,8 +17406,8 @@
                 }
                 if (selectedDist && selectedDist !== "ALL") {
                     cspList = cspList.filter(i => isMultiDistMatch(i["DISTRICT"], selectedDist));
-                } else if (!isSuperAdmin && loggedInDistrict) {
-                    cspList = cspList.filter(i => getStandardDistrict(i["DISTRICT"]) === loggedInDistrict);
+                } else if (!isSuperAdmin && loggedInDistrict && !myArea) {
+                    cspList = cspList.filter(i => isMyDist(getStandardDistrict(i["DISTRICT"])));
                 }
                 if (selectedBank && selectedBank !== "ALL") {
                     cspList = cspList.filter(i => (i.bankShort || getShortBankName(i["BANK"])) === selectedBank);
@@ -17306,8 +17506,8 @@
 
             if (selectedDist && selectedDist !== "ALL") { 
                 filteredData = filteredData.filter(item => isMultiDistMatch(item.dist, selectedDist)); 
-            } else if (!isSuperAdmin && loggedInDistrict) {
-                filteredData = filteredData.filter(item => item.dist === loggedInDistrict);
+            } else if (!isSuperAdmin && loggedInDistrict && !myArea) {
+                filteredData = filteredData.filter(item => isMyDist(item.dist));
             }
 
             if (selectedBank && selectedBank !== "ALL") { 
@@ -17630,8 +17830,8 @@
 
             if (selectedDist && selectedDist !== "ALL") {
                 exportData = exportData.filter(item => isMultiDistMatch(item.dist, selectedDist));
-            } else if (!isSuperAdmin && loggedInDistrict && loggedInDistrict !== "ALL" && loggedInDistrict !== "STATE") {
-                exportData = exportData.filter(item => item.dist === loggedInDistrict);
+            } else if (!isSuperAdmin && loggedInDistrict && !myArea && loggedInDistrict !== "ALL" && loggedInDistrict !== "STATE") {
+                exportData = exportData.filter(item => isMyDist(item.dist));
             }
 
             if (monthVal) {
@@ -18407,7 +18607,7 @@
             const tbody = document.getElementById("dspSummaryBody");
             const thead = document.getElementById("dspSummaryHead");
             const cards = document.getElementById("dspSummaryTopCards");
-            const selDist = (!isSuperAdmin && loggedInDistrict)
+            const selDist = (!isSuperAdmin && loggedInDistrict && !myArea)
                 ? loggedInDistrict
                 : (document.getElementById("dspSumDistrictSelect") ? document.getElementById("dspSumDistrictSelect").value : "ALL");
             const selBank = document.getElementById("dspSumBankSelect") ? document.getElementById("dspSumBankSelect").value : "ALL";
@@ -18523,7 +18723,7 @@
             const metaDisplay = document.getElementById("dsp-meta-display");
             if (!tbody || !thead) return;
 
-            const selDist = (!isSuperAdmin && loggedInDistrict)
+            const selDist = (!isSuperAdmin && loggedInDistrict && !myArea)
                 ? loggedInDistrict
                 : (document.getElementById("dspDistrictSelect") ? document.getElementById("dspDistrictSelect").value : "ALL");
             const selBank = document.getElementById("dspBankSelect") ? document.getElementById("dspBankSelect").value : "ALL";
@@ -19439,7 +19639,7 @@
             const area = document.getElementById(areaId), rep = PHOTO_REPORTS[areaId];
             if (!area || !rep) return [];
             const vals = (rep.dist || []).map(id => document.getElementById(id)).filter(e => e && e.value && !/^all$/i.test(e.value)).map(e => e.value.split('|').map(s => s.trim()).filter(Boolean));
-            const dists = vals.length ? vals[vals.length - 1] : (!isSuperAdmin && loggedInDistrict ? [getStandardDistrict(loggedInDistrict)] : []);
+            const dists = vals.length ? vals[vals.length - 1] : (!isSuperAdmin && loggedInDistrict && !myArea ? [getStandardDistrict(loggedInDistrict)] : []);
             const where = dists.length > 3 ? dists.length + ' Districts' : dists.join(', ');
             const extra = Array.from((area.closest('.view-section') || area).querySelectorAll('select')).filter(s => s.offsetParent && !area.contains(s) && !(rep.dist || []).includes(s.id) && s.options.length && /^all$/i.test(s.options[0].value) && s.value && !/^all$/i.test(s.value))
                 .map(s => s.options[s.selectedIndex].text.trim());
@@ -19943,7 +20143,7 @@
             }
 
             let reportData = liveVisitData;
-            if(!isSuperAdmin) { reportData = liveVisitData.filter(item => getStandardDistrict(item["DISTRICT"]) === loggedInDistrict); }
+            if(!isSuperAdmin) { reportData = liveVisitData.filter(item => isMyDist(getStandardDistrict(item["DISTRICT"]))); }
 
             let stateTot = reportData.length; let stateDone = reportData.filter(i => (i["STATUS"] || "").toUpperCase() === "VISIT DONE").length; let statePend = stateTot - stateDone; if(statePend < 0) statePend = 0;
             let visitPendPct = stateTot > 0 ? Math.round((statePend / stateTot) * 100) : 0; let visitAchPct = stateTot > 0 ? Math.round((stateDone / stateTot) * 100) : 0;
@@ -19984,7 +20184,7 @@
                 headHtml = `<tr><th style="text-align:left; padding-left:10px;">${isNewDistMode ? "New District Name" : "District Name"}</th><th style="text-align:center;">Total BC</th><th style="text-align:center;">Visits Done</th><th class="vs-sortable-th" onclick="toggleVisitPendingSort()" title="Click to sort Pending (High to Low / Low to High / Normal)" style="text-align:center;">Visits Pending${sortIcon}</th><th style="text-align:center;">%</th></tr>`;
                 let dists = isNewDistMode
                     ? [...new Set(reportData.map(i => getKoNewDistrict(i)).filter(Boolean))].sort()
-                    : (isSuperAdmin ? [...new Set(liveVisitData.map(i => getStandardDistrict(i["DISTRICT"])).filter(d=>d!=="" && d!=="UNKNOWN"))].sort() : [loggedInDistrict]);
+                    : (isSuperAdmin ? [...new Set(liveVisitData.map(i => getStandardDistrict(i["DISTRICT"])).filter(d=>d!=="" && d!=="UNKNOWN"))].sort() : (myArea ? [...new Set(reportData.map(i => getStandardDistrict(i["DISTRICT"])).filter(Boolean))].sort() : [loggedInDistrict]));
                 let distRows = dists.map((d, idx) => {
                     let dData = isNewDistMode
                         ? reportData.filter(i => getKoNewDistrict(i).toUpperCase() === String(d).toUpperCase())
@@ -20026,7 +20226,7 @@
                     return (ud === "ALL" || ud === "STATE") && String(u.id || "").trim().toUpperCase() !== "1A6813";
                 });
                 if (!isSuperAdmin) {
-                    distDMs = distDMs.filter(u => getStandardDistrict(u.district) === loggedInDistrict);
+                    distDMs = distDMs.filter(u => isMyDist(getStandardDistrict(u.district)));
                     stateEmployees = [];
                 }
                 distDMs.sort((a,b) => getStandardDistrict(a.district).localeCompare(getStandardDistrict(b.district)));
@@ -20138,7 +20338,7 @@
             const thead = document.getElementById("sssSummaryHead");
             const cards = document.getElementById("sssSummaryTopCards");
             const selRegion = document.getElementById('vsRegionSelect') ? document.getElementById('vsRegionSelect').value : "ALL";
-            const selDist = (!isSuperAdmin && loggedInDistrict)
+            const selDist = (!isSuperAdmin && loggedInDistrict && !myArea)
                 ? loggedInDistrict
                 : (document.getElementById('sssSumDistrictSelect') ? document.getElementById('sssSumDistrictSelect').value : "ALL");
             const modeEl = document.getElementById("sssSummaryModeSelect");
@@ -20299,7 +20499,7 @@
                 distSelect.innerHTML = '<option value="ALL">All Districts</option><option value="ANDHRA PRADESH">ANDHRA PRADESH</option>';
                 const uniqueDistricts = [...new Set(liveVisitData.map(item => getStandardDistrict(item["DISTRICT"])).filter(d => d !== "" && d !== "UNKNOWN"))].sort();
                 uniqueDistricts.forEach(dist => distSelect.innerHTML += `<option value="${dist}">${dist}</option>`);
-                if(!isSuperAdmin) { distSelect.value = loggedInDistrict; distSelect.disabled = true; }
+                if(!isSuperAdmin && !myArea) { distSelect.value = loggedInDistrict; distSelect.disabled = true; }
             }
 
             const uniqueSssDistricts = [...new Set(liveBcData.map(item => getStandardDistrict(item["DISTRICT"])).filter(d => d !== "" && d !== "UNKNOWN"))].sort();
@@ -20308,7 +20508,7 @@
                 if (sssDistSelect) {
                     sssDistSelect.innerHTML = '<option value="ALL">All Districts</option>';
                     uniqueSssDistricts.forEach(dist => sssDistSelect.innerHTML += `<option value="${dist}">${dist}</option>`);
-                    if(!isSuperAdmin) { sssDistSelect.value = loggedInDistrict; sssDistSelect.disabled = true; }
+                    if(!isSuperAdmin && !myArea) { sssDistSelect.value = loggedInDistrict; sssDistSelect.disabled = true; }
                 }
             });
 
@@ -20328,14 +20528,14 @@
             if(dspDistSelect) {
                 dspDistSelect.innerHTML = '<option value="ALL">All Districts</option>';
                 uniqueDspDists.forEach(dist => dspDistSelect.innerHTML += `<option value="${dist}">${dist}</option>`);
-                if(!isSuperAdmin && loggedInDistrict) { dspDistSelect.value = loggedInDistrict; dspDistSelect.disabled = true; }
+                if(!isSuperAdmin && loggedInDistrict && !myArea) { dspDistSelect.value = loggedInDistrict; dspDistSelect.disabled = true; }
                 else { dspDistSelect.disabled = false; }
             }
             const dspSumDistSelect = document.getElementById("dspSumDistrictSelect");
             if(dspSumDistSelect) {
                 dspSumDistSelect.innerHTML = '<option value="ALL">All Districts</option>';
                 uniqueDspDists.forEach(dist => dspSumDistSelect.innerHTML += `<option value="${dist}">${dist}</option>`);
-                if(!isSuperAdmin && loggedInDistrict) { dspSumDistSelect.value = loggedInDistrict; dspSumDistSelect.disabled = true; }
+                if(!isSuperAdmin && loggedInDistrict && !myArea) { dspSumDistSelect.value = loggedInDistrict; dspSumDistSelect.disabled = true; }
                 else { dspSumDistSelect.disabled = false; }
             }
         }
@@ -20521,8 +20721,8 @@
 
             let sbiCspList = liveBcData.filter(bc => getShortBankName(bc["BANK"] || "") === "SBI");
 
-            if (!isSuperAdmin) { 
-                sbiCspList = sbiCspList.filter(item => getStandardDistrict(item["DISTRICT"]) === loggedInDistrict); 
+            if (!isSuperAdmin && !myArea) { 
+                sbiCspList = sbiCspList.filter(item => isMyDist(getStandardDistrict(item["DISTRICT"]))); 
             } else if (selDist !== "ALL") {
                 sbiCspList = sbiCspList.filter(item => isMultiDistMatch(item["DISTRICT"], selDist));
             }
@@ -20961,7 +21161,7 @@
             let results = [];
 
             // 1. Main Data / Bank Wise CSP Data
-            const myCspList = isSuperAdmin ? liveBcData : liveBcData.filter(i => getStandardDistrict(i["DISTRICT"]) === loggedInDistrict);
+            const myCspList = isSuperAdmin ? liveBcData : liveBcData.filter(i => isMyDist(getStandardDistrict(i["DISTRICT"])));
             myCspList.forEach(item => {
                 const code = String(item["BC_CODE"] || item["CSP CODE"] || "").trim();
                 const name = String(item["BC NAME"] || "").trim();
@@ -20983,7 +21183,7 @@
             });
 
             // 2. BC Onboarding Applications
-            const myOnbList = isSuperAdmin ? liveOnboardingData : liveOnboardingData.filter(i => i.dist === loggedInDistrict);
+            const myOnbList = isSuperAdmin ? liveOnboardingData : liveOnboardingData.filter(i => isMyDist(i.dist));
             myOnbList.forEach(item => {
                 if ((item.ref||'').toLowerCase().includes(q) || (item.name||'').toLowerCase().includes(q) || String(item.mob||'').toLowerCase().includes(q) || (item.code||'').toLowerCase().includes(q) || (item.dist||'').toLowerCase().includes(q)) {
                     results.push({
@@ -20999,7 +21199,7 @@
             });
 
             // 3. New Code Activation Process
-            const myActList = isSuperAdmin ? liveActivationData : liveActivationData.filter(i => getStandardDistrict(i.district) === loggedInDistrict);
+            const myActList = isSuperAdmin ? liveActivationData : liveActivationData.filter(i => isMyDist(getStandardDistrict(i.district)));
             myActList.forEach(item => {
                 if ((item.koCode||'').toLowerCase().includes(q) || (item.cspName||'').toLowerCase().includes(q) || (item.mobileNo||'').toLowerCase().includes(q) || (item.district||'').toLowerCase().includes(q)) {
                     results.push({
@@ -21015,7 +21215,7 @@
             });
 
             // 4. DSP Active / Inactive Report
-            const myDspList = isSuperAdmin ? liveDspData : liveDspData.filter(i => getStandardDistrict(i.dist) === loggedInDistrict);
+            const myDspList = isSuperAdmin ? liveDspData : liveDspData.filter(i => isMyDist(getStandardDistrict(i.dist)));
             myDspList.forEach(item => {
                 if ((item.koId||'').toLowerCase().includes(q) || (item.cscId||'').toLowerCase().includes(q) || (item.name||'').toLowerCase().includes(q)) {
                     results.push({
@@ -21252,7 +21452,7 @@
                 const el = document.getElementById(id);
                 if (el) el.setAttribute('max', today);
             });
-            if (!isSuperAdmin && loggedInDistrict) {
+            if (!isSuperAdmin && loggedInDistrict && !myArea) {
                 const distSel = document.getElementById('capAdminDistrictFilter');
                 if (distSel) {
                     for (let i = 0; i < distSel.options.length; i++) {
@@ -21366,7 +21566,7 @@
         function updateCapturePendingBadge() {
             const pendingCount = masterCaptureData.filter(item => {
                 if (!isSuperAdmin && loggedInDistrict) {
-                    if (getStandardDistrict(item.district) !== loggedInDistrict) return false;
+                    if (!isMyCaptureRow(item)) return false;
                 }
                 return (item.status || 'Pending') === 'Pending';
             }).length;
@@ -21385,7 +21585,7 @@
         function resetCaptureAdminFilters() {
             const distSel = document.getElementById('capAdminDistrictFilter');
             if (distSel) {
-                const targetVal = (!isSuperAdmin && loggedInDistrict) ? distSel.value : 'All';
+                const targetVal = (!isSuperAdmin && loggedInDistrict && !myArea) ? distSel.value : 'All';
                 if (typeof setSelectMultiValue === 'function') setSelectMultiValue(distSel, targetVal);
                 else distSel.value = targetVal;
             }
@@ -21408,7 +21608,7 @@
 
             let distScoped = masterCaptureData.filter(item => {
                 if (!isSuperAdmin && loggedInDistrict) {
-                    if (getStandardDistrict(item.district) !== loggedInDistrict && String(item.district || '').toUpperCase() !== loggedInDistrict.toUpperCase()) {
+                    if (!isMyCaptureRow(item)) {
                         return false;
                     }
                 }
@@ -22350,7 +22550,7 @@
                 const detVal = document.getElementById('sssDistrictSelect') ? document.getElementById('sssDistrictSelect').value : 'ALL';
                 const sumVal = document.getElementById('sssSumDistrictSelect') ? document.getElementById('sssSumDistrictSelect').value : 'ALL';
                 const initVal = (detVal && detVal !== 'ALL') ? detVal : ((sumVal && sumVal !== 'ALL') ? sumVal : 'ALL');
-                if (!isSuperAdmin && loggedInDistrict) {
+                if (!isSuperAdmin && loggedInDistrict && !myArea) {
                     vcSelectedDistricts = [loggedInDistrict];
                 } else if (initVal && initVal !== 'ALL') {
                     vcSelectedDistricts = String(initVal).split('|').map(s => s.trim()).filter(Boolean);
@@ -22439,7 +22639,7 @@
         }
 
         function toggleVcDistrictChip(distName) {
-            if (!isSuperAdmin && loggedInDistrict) return;
+            if (!isSuperAdmin && loggedInDistrict && !myArea) return;
             if (!distName || distName === 'ALL') {
                 vcSelectedDistricts = [];
             } else {
@@ -22483,7 +22683,7 @@
 
         function resetVcStudioFilters() {
             if (isSuperAdmin) vcSelectedDistricts = [];
-            else if (loggedInDistrict) vcSelectedDistricts = [loggedInDistrict];
+            else if (loggedInDistrict) vcSelectedDistricts = myArea ? [] : [loggedInDistrict];
             if (document.getElementById('vcRegionSelect')) document.getElementById('vcRegionSelect').value = 'ALL';
             if (document.getElementById('vcSchemeSelect')) document.getElementById('vcSchemeSelect').value = 'ALL';
             if (document.getElementById('vcStatusSelect')) {
@@ -22715,14 +22915,14 @@
                     chipsHtml += `<button type="button" class="vc-dist-chip ${isAllActive ? 'active' : ''}" onclick="toggleVcDistrictChip('ALL')">${isAllActive ? '&#10003; ' : ''}All AP (${allDistricts.length})</button>`;
                 }
                 allDistricts.forEach(d => {
-                    if (!isSuperAdmin && loggedInDistrict && d !== loggedInDistrict) return;
+                    if (!isSuperAdmin && loggedInDistrict && !myArea && d !== loggedInDistrict) return;
                     const isSel = vcSelectedDistricts.includes(d);
                     chipsHtml += `<button type="button" class="vc-dist-chip ${isSel ? 'active' : ''}" onclick="toggleVcDistrictChip('${d}')">${isSel ? '&#10003; ' : ''}${d}</button>`;
                 });
                 chipsContainer.innerHTML = chipsHtml;
             }
 
-            const distFilterStr = (!isSuperAdmin && loggedInDistrict)
+            const distFilterStr = (!isSuperAdmin && loggedInDistrict && !myArea)
                 ? loggedInDistrict
                 : (vcSelectedDistricts.length === 0 ? 'ALL' : vcSelectedDistricts.join('|'));
             const selRegion = document.getElementById('vcRegionSelect') ? document.getElementById('vcRegionSelect').value : 'ALL';
@@ -23318,7 +23518,7 @@
                     }
                     if (bcOrMetaChanged) {
                         liveBcData = nextBc;
-                        districtFilteredData = isSuperAdmin ? [...liveBcData] : liveBcData.filter(item => getStandardDistrict(item["DISTRICT"]) === loggedInDistrict);
+                        districtFilteredData = isSuperAdmin ? [...liveBcData] : liveBcData.filter(item => isMyDist(getStandardDistrict(item["DISTRICT"])));
                     }
                 }
                 if (Array.isArray(data.dspData) && data.dspData.length > 0 && data.dspData.length !== liveDspData.length) {
@@ -23351,7 +23551,7 @@
             const prev = sel.value || "ALL";
             const dists = [...new Set((liveBcData || []).map(i => getStandardDistrict(i["DISTRICT"])).filter(d => d && d !== "UNKNOWN"))].sort();
             sel.innerHTML = '<option value="ALL">All Districts</option>' + dists.map(d => `<option value="${d}">${d}</option>`).join("");
-            if (!isSuperAdmin && loggedInDistrict) {
+            if (!isSuperAdmin && loggedInDistrict && !myArea) {
                 sel.value = loggedInDistrict;
                 sel.disabled = true;
             } else if (dists.includes(prev)) {
@@ -23368,7 +23568,7 @@
         }
 
         function buildMasterStatusRows() {
-            const selDist = (!isSuperAdmin && loggedInDistrict)
+            const selDist = (!isSuperAdmin && loggedInDistrict && !myArea)
                 ? loggedInDistrict
                 : (document.getElementById("msDistrictSelect") ? document.getElementById("msDistrictSelect").value : "ALL");
             const selBank = document.getElementById("msBankSelect") ? document.getElementById("msBankSelect").value : "ALL";

@@ -728,6 +728,21 @@
         }
 
         /* Point 6: Sidebar Copyright Footer in 2 clean lines */
+        /* ANDROID APP: a one-time message after login, and a symbol that is always there */
+        .aapp-bot { display: block; width: 24px; height: 24px; flex-shrink: 0; }
+        .aapp-link { display: none; text-decoration: none; background: #1f8a4c; color: #ffffff; }
+        .aapp-link:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+        #aapp-pop { display: none; position: fixed; inset: 0; z-index: 100000; background: rgba(10,22,46,.55); align-items: center; justify-content: center; padding: 24px; }
+        #aapp-pop .aapp-box { background: #ffffff; border-radius: 22px; padding: 24px; width: 100%; max-width: 320px; text-align: center; color: #14203a; }
+        #aapp-pop .aapp-face { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 18px; background: #1f8a4c; color: #ffffff; display: flex; align-items: center; justify-content: center; }
+        #aapp-pop .aapp-face .aapp-bot { width: 42px; height: 42px; }
+        #aapp-pop .aapp-get { display: block; margin-top: 16px; padding: 12px; border-radius: 12px; background: #1f8a4c; color: #ffffff; font-size: 15px; font-weight: 700; text-decoration: none; }
+        #aapp-pop .aapp-no { width: 100%; margin-top: 8px; padding: 11px; border: 0; border-radius: 12px; background: #e8eef8; color: #12294f; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; }
+        .aapp-on .aapp-float { display: flex; align-items: center; justify-content: center; position: fixed; right: 14px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: 46px; height: 46px; border-radius: 50%; z-index: 20; box-shadow: 0 3px 10px rgba(15,23,42,.35); }
+        .aapp-float:hover { background: #18713d; color: #ffffff; }
+        .aapp-float .aapp-bot { width: 28px; height: 28px; }
+        #aapp-pop .aapp-get:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+        .aapp-on .view-section.active::after { content: ""; display: block; height: 56px; flex-shrink: 0; }   /* the last row can be scrolled clear of the symbol */
         .sidebar-footer-copy {
             padding: 10px 8px;
             border-top: 1px solid rgba(255,255,255,0.1);
@@ -4965,8 +4980,21 @@
         </div>
     </div>
 
+    <!-- ANDROID APP: message after the first login on a phone or computer -->
+    <div id="aapp-pop" role="dialog" aria-modal="true" aria-labelledby="aapp-title" onclick="if (event.target === this) closeAndroidApp()">
+        <div class="aapp-box">
+            <div class="aapp-face"><svg class="aapp-bot" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 18a10 10 0 0 1 5.1-8.1L5.4 7a.6.6 0 0 1 1-.6L8.200 9.400a10.300 10.300 0 0 1 7.600 0L17.600 6.400a.6.6 0 0 1 1 .6L16.900 9.900A10 10 0 0 1 22 18z"/><circle cx="7.600" cy="14.200" r="1.050" fill="#1f8a4c"/><circle cx="16.400" cy="14.200" r="1.050" fill="#1f8a4c"/></svg></div>
+            <div id="aapp-title" style="font-size:19px; font-weight:700;">Download Android mobile app</div>
+            <div id="aapp-text" style="font-size:14px; color:#4c5870; line-height:1.55; margin-top:8px;"></div>
+            <a class="aapp-get" data-aapp target="_blank" rel="noopener" onclick="closeAndroidApp()">Download app</a>
+            <button type="button" class="aapp-no" onclick="closeAndroidApp()">Not now</button>
+            <div style="font-size:12.5px; color:#4c5870; margin-top:12px;">You can also download it later from the Android symbol at the bottom.</div>
+        </div>
+    </div>
+
     <!-- MAIN APPLICATION WRAPPER -->
     <div id="app-wrapper">
+        <a class="aapp-link aapp-float" data-aapp target="_blank" rel="noopener" title="Download Android App" aria-label="Download Android App"><svg class="aapp-bot" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 18a10 10 0 0 1 5.1-8.1L5.4 7a.6.6 0 0 1 1-.6L8.200 9.400a10.300 10.300 0 0 1 7.600 0L17.600 6.400a.6.6 0 0 1 1 .6L16.900 9.900A10 10 0 0 1 22 18z"/><circle cx="7.600" cy="14.200" r="1.050" fill="#1f8a4c"/><circle cx="16.400" cy="14.200" r="1.050" fill="#1f8a4c"/></svg></a>
         <div class="mobile-header">
             <div class="mobile-brand-wrap" onclick="switchView('home')">
                 <img src="https://i.postimg.cc/HsdxX7gr/BC-Cloud-Logo-on-Blue-Background-removebg-preview.png" alt="BC Cloud Logo">
@@ -10719,6 +10747,32 @@
             attemptLogin(true);
         };
         // After a login with the password, the app offers to use the fingerprint next time.
+        // ===== Android app: the released version comes from version.json, the file the app itself updates from =====
+        const AAPP_DIR = 'https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/main/docs/admin-app/';
+        // Nothing to offer inside the app itself, or on an iPhone or iPad
+        const aappWanted = !window.AppInfo && !window.Saver && !/iPhone|iPad|iPod/i.test(navigator.userAgent);
+        function setAndroidLinks(url) { document.querySelectorAll('[data-aapp]').forEach(a => { a.href = url; }); }
+        function closeAndroidApp() { document.getElementById('aapp-pop').style.display = 'none'; }
+        function offerAndroidApp() {
+            if (!aappWanted || !isUserLoggedIn) return;
+            try {
+                if (localStorage.getItem('bcAndroidAppOffered')) return;
+                localStorage.setItem('bcAndroidAppOffered', '1');
+            } catch (e) { return; }   // cannot remember that it was shown, so do not show it at every login
+            document.getElementById('aapp-text').textContent = 'Use BC Cloud on your phone with the same User ID and password.'
+                + (/Android/i.test(navigator.userAgent) ? '' : ' Open this page on your Android phone to install it there, or download the file here and send it to the phone.');
+            document.getElementById('aapp-pop').style.display = 'flex';
+            document.querySelector('#aapp-pop .aapp-get').focus();
+        }
+        if (aappWanted) {
+            setAndroidLinks(AAPP_DIR + 'BC-Cloud-Admin-1.4.0.apk');
+            document.documentElement.classList.add('aapp-on');
+            document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAndroidApp(); });
+            fetch(AAPP_DIR + 'version.json').then(r => r.json()).then(v => {
+                if (String(v.apk).startsWith(AAPP_DIR) && /^[\w.-]+\.apk$/.test(v.apk.slice(AAPP_DIR.length))) setAndroidLinks(v.apk);
+            }).catch(() => {});
+        }
+
         function offerFinger() {
             const l = lastLogin;
             lastLogin = null;
@@ -11534,6 +11588,7 @@
         function completeLoginSession(user, userDist, isAdminUser, isRestored = false) {
             isUserLoggedIn = true;
             setTimeout(offerFinger, 2500);
+            setTimeout(offerAndroidApp, 2500);
             if (!isRestored) {
                 recordUserLoginToCloud(user, userDist, isAdminUser);
             }

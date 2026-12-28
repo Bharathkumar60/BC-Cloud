@@ -165,9 +165,9 @@ function foot(msg){
 function mark(rev){
   S.rev=rev;lastLocalMutationTs=Date.now();
   var k=function(x){return String(x||'').toUpperCase().replace(/\s/g,'')},it=(liveOnboardingData||[]).filter(function(x){return k(x.ref)==k(S.ref)})[0],day=String(rev.updatedAt||'').split(' ')[0];
-  if(it){it.bcStatus=rev.status;it.obRemarks=rev.remark;it.approval=rev.approval;it.sentAt=rev.sentAt;if(rev.stateFi)it.stateFiStatus=rev.stateFi}
+  if(it){it.bcStatus=rev.status;it.obRemarks=rev.remark;it.approval=rev.approval;it.sentAt=rev.sentAt;if(rev.stateFi)it.stateFiStatus=rev.stateFi;if(day){it.updatedDate=day;it.updatedAt=rev.updatedAt;it.updatedBy=rev.updatedBy}}
   var bo=((liveBobOnboardingObj||{}).rows||[]).filter(function(x){return k(x._ref)==k(S.ref)})[0];
-  if(bo){bo._status=rev.status;bo._remarks=rev.remark;bo._approval=rev.approval}
+  if(bo){bo._status=rev.status;bo._remarks=rev.remark;bo._approval=rev.approval;if(day){bo._updatedDate=bo['UPDATED DATE']=day;bo._updatedAt=rev.updatedAt;bo._updatedBy=rev.updatedBy}}
   try{renderBcOnboardingTable()}catch(e){}try{renderBobNewOnboardingTable()}catch(e){}
 }
 function saveBlob(d){
@@ -265,7 +265,7 @@ function quick(ref,sfi,bcs,rem,btn,was,item,done){
   var txt=btn?btn.innerHTML:'';if(btn){btn.innerHTML='Wait...';btn.disabled=true}lastLocalMutationTs=Date.now();
   fetch(scriptUrl,{method:'POST',cache:'no-store',body:new URLSearchParams({action:'updateOnboarding',ref:ref,stateFiStatus:sfi,bcStatus:bcs,remark:rem})}).then(function(r){return r.json()}).then(function(d){
     if(!d||d.success===false||d.error)throw new Error(d&&d.unauthorized?'Login time అయిపోయింది. మళ్ళీ login అవ్వండి.':(d&&d.error)||'Server error');
-    var t=new Date(),p=function(n){return ('0'+n).slice(-2)};done(p(t.getDate())+'-'+p(t.getMonth()+1)+'-'+t.getFullYear());lastLocalMutationTs=Date.now();
+    var t=new Date(),p=function(n){return ('0'+n).slice(-2)};var day=p(t.getDate())+'-'+p(t.getMonth()+1)+'-'+t.getFullYear();done(day,day+' '+p(t.getHours())+':'+p(t.getMinutes()),window.loggedInUserName||'');lastLocalMutationTs=Date.now();
     try{persistCurrentStateToLocalCache();updateSidebarBadges()}catch(e){}
     if(btn){btn.innerHTML='\u2714 Saved';btn.style.background='#059669'}showToast('Saved: '+ref,'success');
     setTimeout(function(){if(btn){btn.innerHTML=txt;btn.style.background='';btn.disabled=false}refreshBcOnboardingInPlace()},1000);
@@ -273,10 +273,10 @@ function quick(ref,sfi,bcs,rem,btn,was,item,done){
 var val=function(i){var e=document.getElementById(i);return e?e.value:''};
 window.saveInlineBcUpdate=function(ref,btn){
   var it=(liveOnboardingData||[]).filter(function(x){return x.ref===ref})[0]||{},sfi=val('sfi-'+ref),bcs=val('bcs-'+ref),rem=val('rem-'+ref);
-  quick(ref,sfi,bcs,rem,btn,it.bcStatus,{ref:ref,mob:it.mob,name:it.name,bank:it.bank},function(day){var dup=bcs=='Duplicate'||sfi=='Duplicate';it.stateFiStatus=sfi;it.bcStatus=dup?'Duplicate':bcs;it.isAutoDuplicate=dup;it.obRemarks=rem;it.updatedDate=day})};
+  quick(ref,sfi,bcs,rem,btn,it.bcStatus,{ref:ref,mob:it.mob,name:it.name,bank:it.bank},function(day,at,by){var dup=bcs=='Duplicate'||sfi=='Duplicate';it.stateFiStatus=sfi;it.bcStatus=dup?'Duplicate':bcs;it.isAutoDuplicate=dup;it.obRemarks=rem;it.updatedDate=day;it.updatedAt=at;it.updatedBy=by})};
 window.saveInlineBobNewUpdate=function(i,ref,btn){
   var x=((liveBobOnboardingObj||{}).rows||[])[i]||{},sfi=val('bobnew-sfi-'+i)||'Pending',bcs=val('bobnew-bcs-'+i),rem=val('bobnew-rem-'+i).trim();
-  quick(ref,sfi,bcs,rem,btn,x._status,{ref:ref,mob:x._mobile,name:x._fullName,bank:'BOB'},function(day){x._stateFiStatus=x['STATE FI STATUS']=sfi;x._status=x.Status=bcs;x._remarks=x.REMARKS=rem;x._updatedDate=x['UPDATED DATE']=day;var u=document.getElementById('bobnew-up-'+i);if(u)u.textContent='Updated: '+day})};
+  quick(ref,sfi,bcs,rem,btn,x._status,{ref:ref,mob:x._mobile,name:x._fullName,bank:'BOB'},function(day,at,by){x._stateFiStatus=x['STATE FI STATUS']=sfi;x._status=x.Status=bcs;x._remarks=x.REMARKS=rem;x._updatedDate=x['UPDATED DATE']=day;x._updatedAt=at;x._updatedBy=by;var u=document.getElementById('bobnew-up-'+i);if(u)u.innerHTML=window.onboardingStampHtml?onboardingStampHtml(day,at,by):'Updated: '+day})};
 wrap('getOnboardingProgressScore',function(o,a){var s=o.apply(this,a),t=String((a[0]||{}).bcStatus||'').trim();return t=='Documents Pending with CSP'?s+55:t=='KO Code Under Process'?s+90:s});
 wrap('renderBcOnboardingTable',function(o,a){
   var r=o.apply(this,a);if(!isSuperAdmin)return r;

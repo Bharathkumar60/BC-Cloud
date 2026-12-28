@@ -5160,6 +5160,13 @@
                                 <p style="margin: 0; font-size: 11px; color: var(--text-muted); line-height: 1.45;">Track daily Admin &amp; DM portal logins across all systems with date, time, district &amp; device.</p>
                             </div>
 
+                            <!-- CSP edits and deletions (State Admin only) -->
+                            <div class="report-menu-card card-primary" id="report-card-csp-activity" onclick="switchView('csp-activity')" style="display: none; border-top-color: #9a3412;">
+                                <div class="rp-ic" style="--a:#9a3412;--b:#ea580c"><svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="#fff" stroke="none" d="M7 3h12l7 7v19H7z"/><path stroke="#9a3412" stroke-width="2.4" d="M11.5 23.5l1-4 7-7 3 3-7 7zM11.5 8.5h5"/></svg></div>
+                                <h3 style="margin: 0 0 6px 0; color: var(--text-main); font-weight: 700; font-size: 14px;">CSP Edits &amp; Deletions</h3>
+                                <p style="margin: 0; font-size: 11px; color: var(--text-muted); line-height: 1.45;">Which application was edited or deleted, by whom, on what date and time.</p>
+                            </div>
+
                             <!-- BC Cloud app reports (State Admin only) -->
                             <div class="report-menu-card card-primary" id="report-card-app" onclick="openAppAdmin('report')" style="display: none; border-top-color: #1d4ed8;">
                                 <div class="rp-ic" style="--a:#0369a1;--b:#0ea5e9"><svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7.5" y="2.5" width="17" height="27" rx="3.5" fill="#fff" stroke="none"/><path stroke="#0369a1" stroke-width="2.6" d="M12 21v-4M16 21V10M20 21v-7"/><path stroke="#0369a1" stroke-width="1.8" d="M14.5 25.5h3"/></svg></div>
@@ -7212,6 +7219,33 @@
                     <!-- =========================================================
                          POINT 6: KO GENERATION FORMAT (DYNAMIC SCREEN-FIT PAGINATION)
                          ========================================================= -->
+                    <div class="view-section" id="view-csp-activity">
+                        <style>
+                        #view-csp-activity .cab{background:#fff;border:1px solid #d5dcea;border-radius:16px;padding:16px;color:#14213a}
+                        #view-csp-activity .caf{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+                        #view-csp-activity .caf select,#view-csp-activity .caf input{min-height:42px;border:1px solid #aab5cb;border-radius:10px;padding:0 12px;font:inherit;font-size:15px;background:#fff;color:#14213a;box-sizing:border-box}
+                        #view-csp-activity .caf input{flex:1 1 220px;min-width:0}
+                        #view-csp-activity .caf button,#caMore{border:0;border-radius:20px;min-height:42px;padding:0 18px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;background:#edf1f9;color:#12284c}
+                        #caMore{display:block;margin:14px auto 0}
+                        #caNote{font-size:14px;color:#46536c;margin:0 0 6px}#caNote.bad{color:#b42318;font-weight:600}
+                        #view-csp-activity .car{display:grid;grid-template-columns:128px minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.3fr);gap:4px 18px;padding:12px 4px;border-top:1px solid #e3e9f3;font-size:14.5px;line-height:1.45}
+                        #view-csp-activity .car>*{min-width:0;overflow-wrap:anywhere}
+                        #view-csp-activity .car b{font-weight:700;color:#12294f}
+                        #view-csp-activity .car small{display:block;font-size:13.5px;color:#46536c}
+                        #view-csp-activity .cat{display:inline-block;border-radius:6px;padding:1px 9px;font-size:13px;font-weight:700;background:#e4ecfa;color:#12284c}
+                        #view-csp-activity .cat.x{background:#fbe4e1;color:#9b1c12}
+                        #view-csp-activity .car ul{margin:0;padding:0;list-style:none}
+                        @media(max-width:900px){#view-csp-activity .car{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#view-csp-activity .car>:nth-child(n+3){grid-column:1/-1}}
+                        </style>
+                        <div class="page-header">
+                            <div><div class="breadcrumb">Dashboard / Reports &amp; Summary</div><h1>CSP Edits &amp; Deletions</h1></div>
+                            <button type="button" class="btn-back-reports" onclick="goBackInApp('reports-menu')">Back</button>
+                        </div>
+                        <div class="cab">
+                            <div class="caf"><select id="caWhat" aria-label="Show" onchange="caDraw()"><option value="">Edited and deleted</option><option>Deleted</option><option>Edited</option></select><input id="caFind" type="search" placeholder="Search name, reference, bank or who did it" aria-label="Search" oninput="caDraw()"><button type="button" onclick="caLoad()">Refresh</button></div>
+                            <p id="caNote" role="status"></p><div id="caList"></div><button type="button" id="caMore" onclick="caShow += 100; caDraw(true)" hidden>Show more</button>
+                        </div>
+                    </div>
                     <div class="view-section" id="view-dm-mapping">
                         <style>
                         #view-dm-mapping .dmm{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
@@ -9015,9 +9049,9 @@
         }
 
         function switchView(viewName) {
-            if ((viewName === 'admin' || viewName === 'dm-mapping') && !isSuperAdmin) viewName = 'home';
+            if ((viewName === 'admin' || viewName === 'dm-mapping' || viewName === 'csp-activity') && !isSuperAdmin) viewName = 'home';
             if (viewName === 'visit-upload') showUploadTitle(document.getElementById('uploadTypeSelect')?.value || 'VISIT');
-            let views = ['admin', 'home', 'network', 'bank-ko-summary', 'master-status-report', 'login-report', 'bc-onboarding', 'target', 'visit-upload', 'visit-report', 'sss-report', 'dsp-report', 'ko-generation', 'dm-mapping', 'whatsapp-msg', 'reports-menu', 'new-code-activation', 'rbo-contacts', 'capture-approval'];
+            let views = ['admin', 'home', 'network', 'bank-ko-summary', 'master-status-report', 'login-report', 'bc-onboarding', 'target', 'visit-upload', 'visit-report', 'sss-report', 'dsp-report', 'ko-generation', 'dm-mapping', 'csp-activity', 'whatsapp-msg', 'reports-menu', 'new-code-activation', 'rbo-contacts', 'capture-approval'];
             document.querySelectorAll('.view-section.active, [id^="menu-app-"].active').forEach(el => el.classList.remove('active'));
             views.forEach(v => {
                 const vEl = document.getElementById('view-' + v);
@@ -9034,7 +9068,7 @@
             } else if (viewName === 'target') {
                 const bcMenu = document.getElementById('menu-bc-onboarding');
                 if (bcMenu) bcMenu.classList.add('active');
-            } else if (['network', 'bank-ko-summary', 'master-status-report', 'login-report', 'visit-report', 'sss-report', 'dsp-report'].includes(viewName)) {
+            } else if (['network', 'bank-ko-summary', 'master-status-report', 'login-report', 'csp-activity', 'visit-report', 'sss-report', 'dsp-report'].includes(viewName)) {
                 const repMenu = document.getElementById('menu-reports-menu');
                 if (repMenu) repMenu.classList.add('active');
             }
@@ -9054,6 +9088,7 @@
             if(viewName === 'home') renderHomeDashboard();
             if(viewName === 'admin') openAppAdminFrame();
             if(viewName === 'dm-mapping') dmmLoad();
+            if(viewName === 'csp-activity') caLoad();
             if(viewName === 'network') filterTableData();
             if (viewName === "master-status-report") {
                 populateMasterStatusDistricts();
@@ -9321,6 +9356,8 @@
                 targetOb.bcStatus = "KO Code Generated";
                 targetOb.isAutoDuplicate = false;
                 targetOb.updatedDate = todayStr;
+                targetOb.updatedAt = onboardingStampNow();
+                targetOb.updatedBy = window.loggedInUserName || "";
                 targetOb.obRemarks = `KO Code: ${koCode}`;
                 const obFd1 = new URLSearchParams({ action: 'updateOnboarding', ref: targetOb.ref, stateFiStatus: 'Approved', bcStatus: 'KO Code Generated', remark: targetOb.obRemarks });
                 fetch(scriptUrl, { method: 'POST', mode: 'no-cors', cache: 'no-store', body: obFd1 }).catch(() => {});
@@ -9918,6 +9955,21 @@
             });
         }
 
+        // The small line under a remark: day, time and the person who made the last change (the server sends the name to State logins only).
+        function onboardingStampHtml(day, at, by) {
+            const esc = v => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+            const d = String(day || "").trim(), a = String(at || "").trim();
+            if (!d && !a) return "";
+            const same = !d || a.split(" ")[0] === d;
+            const m = same ? a.match(/^(\S+) (\d{1,2}):(\d{2})/) : null;
+            const when = m ? `${m[1]}, ${(m[2] % 12) || 12}:${m[3]} ${m[2] < 12 ? "AM" : "PM"}` : (d || a);
+            return `Updated: ${esc(when)}` + (same && by ? `<b style="display:block!important;color:#334155;">${esc(by)}</b>` : "");
+        }
+        function onboardingStampNow() {
+            const t = new Date(), p = n => String(n).padStart(2, "0");
+            return `${p(t.getDate())}-${p(t.getMonth() + 1)}-${t.getFullYear()} ${p(t.getHours())}:${p(t.getMinutes())}`;
+        }
+
         function normalizeOnboardingDate(rawVal) {
             if (!rawVal && rawVal !== 0) return "N/A";
             let s = String(rawVal).trim();
@@ -9968,6 +10020,8 @@
                 stateFiStatus: String(rawStateFiStatus !== undefined && rawStateFiStatus !== null && String(rawStateFiStatus).trim() !== "" ? rawStateFiStatus : "Pending").trim(),
                 bcStatus: String(rawStatus !== undefined && rawStatus !== null ? rawStatus : "").trim(),
                 updatedDate: cleanUpDate,
+                updatedAt: String(uItem["UPDATED AT"] || "").trim(),
+                updatedBy: String(uItem["UPDATED BY"] || "").trim(),
                 obRemarks: String(rawObRemarks !== undefined && rawObRemarks !== null ? rawObRemarks : "").trim(),
                 cscId: String(uItem["CSC ID"] || uItem["CSC_ID"] || "").trim(),
                 sourceSheet: String((item && item.sourceSheet) || "").trim(),
@@ -10259,6 +10313,8 @@
                         "STATE FI STATUS": item.stateFiStatus,
                         "STATUS": item.bcStatus,
                         "UPDATED DATE": item.updatedDate,
+                        "UPDATED AT": item.updatedAt || "",
+                        "UPDATED BY": item.updatedBy || "",
                         "REMARKS": item.obRemarks,
                         "CSC ID": item.cscId || "",
                         "sourceSheet": item.sourceSheet || "",
@@ -10784,6 +10840,32 @@
         }
         function regionExtraRows(region) {
             return myArea && !isSuperAdmin && dmAreaMode === 'reg' && region !== 'ALL' ? regionExtra.filter(r => getItemRegionName(r).toUpperCase() === region.toUpperCase()) : [];
+        }
+
+        // State Admin report: who edited or deleted an application, and when.
+        let caRows = [], caShow = 100, caAsk = 0;
+        async function caLoad() {
+            if (!isSuperAdmin) return;
+            const mine = ++caAsk, note = (t, bad) => { $d('caNote').textContent = t; $d('caNote').className = bad ? 'bad' : ''; };
+            note('Loading...');
+            try {
+                const r = await dmmCall('cspActivity');
+                if (mine !== caAsk || !isSuperAdmin) return;
+                caRows = r.rows; caDraw();
+            } catch (e) { if (mine === caAsk) note(e.message, true); }
+        }
+        function caDraw(more) {
+            if (!more) caShow = 100;
+            const what = $d('caWhat').value, q = $d('caFind').value.trim().toLowerCase(), e = v => escapeHtml(String(v ?? ''));
+            const list = caRows.filter(r => (!what || r.what === what) && (!q || [r.ref, r.name, r.bank, r.by, r.how, r.at, r.now].join(' ').toLowerCase().includes(q)));
+            const day = at => { const m = /^(\S+) (\d\d):(\d\d)/.exec(at); return m ? `<b>${e(m[1])}</b><small>${(m[2] % 12) || 12}:${m[3]} ${m[2] < 12 ? 'AM' : 'PM'}</small>` : `<b>${e(at)}</b>`; };
+            const gone = list.filter(r => r.what === 'Deleted').length;
+            $d('caNote').className = ''; $d('caNote').textContent = list.length ? `${list.length} entries: ${gone} deleted, ${list.length - gone} edited` : 'Nothing found.';
+            $d('caList').innerHTML = list.slice(0, caShow).map(r => `<div class="car"><div>${day(r.at)}</div>
+                <div><b>${e(r.name || '-')}</b><small>${e(r.ref)}</small><small>${e(r.bank)}</small></div>
+                <div><span class="cat${r.what === 'Deleted' ? ' x' : ''}">${e(r.what)}</span> by <b>${e(r.by || '-')}</b><small>${e(r.how)}${r.otp ? ', OTP confirmed' : ''}</small></div>
+                <div>${r.list ? `<ul>${r.list.map(c => `<li><b>${e(c[0])}:</b> ${c[1] === c[2] ? 'changed (' + e(c[2]) + ')' : `${e(c[1] || 'empty')} &rarr; ${e(c[2] || 'empty')}`}</li>`).join('')}</ul>` : ''}${r.now ? `<small>Application kept: ${e(r.now)}</small>` : ''}${r.mail ? `<small>Mail to applicant: ${e(r.mail)}</small>` : ''}</div></div>`).join('');
+            $d('caMore').hidden = list.length <= caShow;
         }
 
         let dmms = [], dmmAt = -2, dmmNow = null, dmmBusy = false;
@@ -11482,7 +11564,7 @@
                         document.querySelectorAll('[id^="menu-app-"], #report-card-app').forEach(el => el.style.display = "flex");
                         if (document.getElementById("btnAddCSP")) document.getElementById("btnAddCSP").style.display = "inline-flex";
                         if (document.getElementById("btnBulkAddCSP")) document.getElementById("btnBulkAddCSP").style.display = "inline-flex";
-                        if (document.getElementById("report-card-login-history")) document.getElementById("report-card-login-history").style.display = "block";
+                        ["report-card-login-history", "report-card-csp-activity"].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = "block"; });
                         populateDistrictDropdown();
                         populateKoDistricts();
                         districtFilteredData = [...liveBcData];
@@ -11497,7 +11579,8 @@
                         closeAppAdminFrame();
                         if (document.getElementById("btnAddCSP")) document.getElementById("btnAddCSP").style.display = "none";
                         if (document.getElementById("btnBulkAddCSP")) document.getElementById("btnBulkAddCSP").style.display = "none";
-                        if (document.getElementById("report-card-login-history")) document.getElementById("report-card-login-history").style.display = "none";
+                        ["report-card-login-history", "report-card-csp-activity"].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = "none"; });
+                        caRows = []; $d('caList').textContent = '';
                         districtFilteredData = liveBcData.filter(item => isMyDist(getStandardDistrict(item["DISTRICT"])));
                     }
 
@@ -15772,7 +15855,7 @@
                 const selStateFI = getFi(row) || "Pending";
                 const selStatus = getSt(row);
                 const rem = String(row._remarks || row["REMARKS"] || "").trim();
-                const upDate = String(row._updatedDate || row["UPDATED DATE"] || "").trim();
+                const upDate = onboardingStampHtml(row._updatedDate || row["UPDATED DATE"], row._updatedAt, row._updatedBy);
 
                 let statusCells = "";
                 if (isSuperAdmin) {
@@ -15788,7 +15871,7 @@
                         <td><select id="bobnew-bcs-${origIdx}" onclick="event.stopPropagation()" style="width:100%; box-sizing:border-box; padding:4px 4px; font-size:10.5px; border-radius:5px; border:1px solid #cbd5e1; background:#ffffff; color:#0f172a;">${bcOptions}</select></td>
                         <td>
                             <input type="text" id="bobnew-rem-${origIdx}" value="${escH(rem)}" placeholder="+ Remark" onclick="event.stopPropagation()" style="width:100%; box-sizing:border-box; padding:4px 6px; font-size:10.5px; border-radius:5px; border:1px solid #cbd5e1; background:#ffffff; color:#0f172a; outline:none;" />
-                            <div id="bobnew-up-${origIdx}" style="font-size:9px; color:#94a3b8; margin-top:2px;">${upDate ? 'Updated: ' + escH(upDate) : ''}</div>
+                            <div id="bobnew-up-${origIdx}" style="font-size:10px; color:#64748b; line-height:1.35; margin-top:2px;">${upDate}</div>
                         </td>
                         <td style="text-align:center; padding:5px 3px !important;" onclick="event.stopPropagation()">
                             <div style="display:flex; gap:3px; justify-content:center; align-items:center; flex-wrap:nowrap;">
@@ -15804,7 +15887,7 @@
                     statusCells = `
                         <td><span style="color:#334155; font-size:11px; font-weight:700;">${escH(selStateFI)}</span></td>
                         <td style="font-size:11px; color:#475569;">${escH(selStatus || '-')}</td>
-                        <td><span style="font-size:11px; color:#475569;">${escH(rem || '-')}</span>${upDate ? `<div style="font-size:9px; color:#94a3b8; margin-top:2px;">Updated: ${escH(upDate)}</div>` : ''}</td>
+                        <td><span style="font-size:11px; color:#475569;">${escH(rem || '-')}</span>${upDate ? `<div style="font-size:10px; color:#64748b; line-height:1.35; margin-top:2px;">${upDate}</div>` : ''}</td>
                         <td style="text-align:center;" onclick="event.stopPropagation()">
                             <button type="button" onclick="openBobNewViewModal(${origIdx})" style="background-color:#ea580c; color:#ffffff; border:none; padding:4px 8px; border-radius:5px; font-size:10.5px; cursor:pointer; font-weight:700;">\ud83d\udc41 View</button>
                         </td>
@@ -15849,7 +15932,7 @@
                     target["Status"] = bcStatus;
                     target._remarks = remarkVal;
                     target["REMARKS"] = remarkVal;
-                    target._updatedDate = upDateStr;
+                    target._updatedDate = upDateStr; target._updatedAt = onboardingStampNow(); target._updatedBy = window.loggedInUserName || "";
                     target["UPDATED DATE"] = upDateStr;
                 }
                 const upDiv = document.getElementById(`bobnew-up-${origIdx}`);
@@ -16431,7 +16514,7 @@
                 let selStateFI = item.stateFiStatus || "Pending"; 
                 let selStatus = item.bcStatus || ""; 
                 let rem = item.obRemarks || ""; 
-                let upDate = item.updatedDate || ""; 
+                let upDate = onboardingStampHtml(item.updatedDate, item.updatedAt, item.updatedBy); 
                 let statusCells = "";
                 let safeRef = String(item.ref || "").replace(/'/g, "\\'");
                 
@@ -16449,7 +16532,7 @@
                         <td>
                             <button id="btn-rem-${item.ref}" onclick="openRemarkModal('${safeRef}')" style="${remBtnStyle} padding:4px 7px; border-radius:5px; font-size:10px; cursor:pointer; width:120px; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${rem}">${shortRem}</button>
                             <input type="hidden" id="rem-${item.ref}" value="${rem}">
-                            ${upDate ? `<div style="font-size:9px; color:#94a3b8; margin-top:3px;">Updated: ${upDate}</div>` : ''}
+                            ${upDate ? `<div style="font-size:10px; color:#64748b; line-height:1.35; margin-top:3px;">${upDate}</div>` : ''}
                         </td>
                         <td style="text-align:center; padding:8px 5px; display:flex; gap:5px; justify-content:center; align-items:center;">
                             ${(item.bank === "INDIAN BK" || item.indianBankDetails) ? `<button type="button" onclick="openIndianBankViewModal('${safeRef}')" style="background-color:#004C97; color:#ffffff; border:1px solid #F5A623; padding:5px 9px; border-radius:5px; font-size:11px; cursor:pointer; font-weight:700; white-space:nowrap;" title="View Indian Bank Application Form">\ud83d\udc41 View</button>` : ''}
@@ -16460,7 +16543,7 @@
                             <button type="button" onclick="deleteBcOnboardingRow('${safeRef}')" title="Move to Duplicates Box (Ref-safe \u2014 keeps Ref No intact)" style="background:#fef3c7; color:#b45309; border:1px solid #fde68a; padding:4px 7px; border-radius:5px; font-size:11px; cursor:pointer; font-weight:800; margin-left:4px;">&#128257;</button>
                         </td>`;
                 } else {
-                    statusCells = `<td><span style="color:#334155; font-size:11px; font-weight:700;">${selStateFI}</span></td><td style="font-size:11px; color:#475569;">${selStatus || '-'}</td><td><span style="font-size:11px; color:#475569;">${rem || '-'}</span>${upDate ? `<div style="font-size:9px; color:#94a3b8; margin-top:3px;">Updated: ${upDate}</div>` : ''}</td>${hasIbRows ? `<td style="text-align:center;">${(item.bank === "INDIAN BK" || item.indianBankDetails) ? `<button type="button" onclick="openIndianBankViewModal('${safeRef}')" style="background-color:#004C97; color:#ffffff; border:1px solid #F5A623; padding:4px 9px; border-radius:5px; font-size:11px; cursor:pointer; font-weight:700;">\ud83d\udc41 View</button>` : '-'}</td>` : ''}`;
+                    statusCells = `<td><span style="color:#334155; font-size:11px; font-weight:700;">${selStateFI}</span></td><td style="font-size:11px; color:#475569;">${selStatus || '-'}</td><td><span style="font-size:11px; color:#475569;">${rem || '-'}</span>${upDate ? `<div style="font-size:10px; color:#64748b; line-height:1.35; margin-top:3px;">${upDate}</div>` : ''}</td>${hasIbRows ? `<td style="text-align:center;">${(item.bank === "INDIAN BK" || item.indianBankDetails) ? `<button type="button" onclick="openIndianBankViewModal('${safeRef}')" style="background-color:#004C97; color:#ffffff; border:1px solid #F5A623; padding:4px 9px; border-radius:5px; font-size:11px; cursor:pointer; font-weight:700;">\ud83d\udc41 View</button>` : '-'}</td>` : ''}`;
                 }
 
                 const isIbRow = (item.bank === "INDIAN BK" || !!item.indianBankDetails);

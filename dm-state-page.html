@@ -738,7 +738,7 @@
         #aapp-pop .aapp-face .aapp-bot { width: 42px; height: 42px; }
         #aapp-pop .aapp-get { display: block; margin-top: 16px; padding: 12px; border-radius: 12px; background: #1f8a4c; color: #ffffff; font-size: 15px; font-weight: 700; text-decoration: none; }
         #aapp-pop .aapp-no { width: 100%; margin-top: 8px; padding: 11px; border: 0; border-radius: 12px; background: #e8eef8; color: #12294f; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; }
-        .aapp-on .aapp-float { display: flex; align-items: center; justify-content: center; position: fixed; right: 14px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: 46px; height: 46px; border-radius: 50%; z-index: 20; box-shadow: 0 3px 10px rgba(15,23,42,.35); }
+        .aapp-on .aapp-float { display: flex; align-items: center; justify-content: center; position: fixed; right: 14px; bottom: calc(12px + var(--aapp-up, env(safe-area-inset-bottom, 0px))); width: 46px; height: 46px; border-radius: 50%; z-index: 20; box-shadow: 0 3px 10px rgba(15,23,42,.35); }
         .aapp-float:hover { background: #18713d; color: #ffffff; }
         .aapp-float .aapp-bot { width: 28px; height: 28px; }
         #aapp-pop .aapp-get:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
@@ -10753,6 +10753,13 @@
         const aappWanted = !window.AppInfo && !window.Saver && !/iPhone|iPad|iPod/i.test(navigator.userAgent);
         function setAndroidLinks(url) { document.querySelectorAll('[data-aapp]').forEach(a => { a.href = url; }); }
         function closeAndroidApp() { document.getElementById('aapp-pop').style.display = 'none'; }
+        // On phones and tablets the theme puts a menu bar at the bottom: the symbol sits above it
+        function placeAndroidLink() {
+            const bar = document.getElementById('bcx-tab'), top = bar ? bar.getBoundingClientRect() : null;
+            const root = document.documentElement.style;
+            if (top && top.height) root.setProperty('--aapp-up', Math.max(0, window.innerHeight - top.top) + 'px');
+            else root.removeProperty('--aapp-up');
+        }
         function offerAndroidApp() {
             if (!aappWanted || !isUserLoggedIn) return;
             try {
@@ -10768,6 +10775,7 @@
             setAndroidLinks(AAPP_DIR + 'BC-Cloud-Admin-1.4.0.apk');
             document.documentElement.classList.add('aapp-on');
             document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAndroidApp(); });
+            window.addEventListener('resize', placeAndroidLink);
             fetch(AAPP_DIR + 'version.json').then(r => r.json()).then(v => {
                 if (String(v.apk).startsWith(AAPP_DIR) && /^[\w.-]+\.apk$/.test(v.apk.slice(AAPP_DIR.length))) setAndroidLinks(v.apk);
             }).catch(() => {});
@@ -11588,6 +11596,7 @@
         function completeLoginSession(user, userDist, isAdminUser, isRestored = false) {
             isUserLoggedIn = true;
             setTimeout(offerFinger, 2500);
+            [600, 2500].forEach(ms => setTimeout(placeAndroidLink, ms));
             setTimeout(offerAndroidApp, 2500);
             if (!isRestored) {
                 recordUserLoginToCloud(user, userDist, isAdminUser);

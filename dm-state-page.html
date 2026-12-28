@@ -7226,9 +7226,20 @@
                         #view-dm-mapping label{font-size:13.5px;font-weight:600;display:block;color:#14213a}
                         #view-dm-mapping .dmf input,#dmmFind{width:100%;min-height:42px;border:1px solid #aab5cb;border-radius:10px;padding:0 12px;font-size:15px;box-sizing:border-box;background:#fff}
                         #view-dm-mapping h3{font-size:15px;margin:14px 0 8px;color:#12284c}
-                        #view-dm-mapping .dmc{display:flex;flex-wrap:wrap;gap:7px}
-                        #view-dm-mapping .dmc button{border:1px solid #aab5cb;background:#fff;color:#14213a;border-radius:20px;min-height:40px;padding:0 13px;font:inherit;font-size:14px;cursor:pointer}
-                        #view-dm-mapping .dmc button[aria-pressed=true]{background:#12284c;border-color:#12284c;color:#fff;font-weight:600}
+                        #view-dm-mapping .dmc{position:relative}
+                        #view-dm-mapping .dmc summary{display:flex;align-items:center;gap:10px;justify-content:space-between;min-height:42px;box-sizing:border-box;border:1px solid #aab5cb;border-radius:10px;background:#fff;padding:8px 12px;font-size:15px;cursor:pointer;list-style:none;color:#566179}
+                        #view-dm-mapping .dmc summary::-webkit-details-marker{display:none}
+                        #view-dm-mapping .dmc summary::after{content:"";flex:none;width:7px;height:7px;border:solid #12284c;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+                        #view-dm-mapping .dmc summary.on{color:#14213a;font-weight:600}
+                        #view-dm-mapping .dmc details>div{position:absolute;z-index:30;left:0;right:0;top:100%;margin-top:4px;max-height:290px;overflow:auto;background:#fff;border:1px solid #aab5cb;border-radius:10px;padding:6px;box-shadow:0 10px 26px rgba(18,40,76,.2)}
+                        #view-dm-mapping .dmc details label{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 8px;border-radius:8px;font-size:15px;font-weight:500;cursor:pointer}
+                        #view-dm-mapping .dmc details label:hover{background:#edf1f9}
+                        #view-dm-mapping .dmc label input{width:18px;height:18px;min-height:0;margin:0;flex:none;accent-color:#12284c}
+                        @media(min-width:901px){html.bcx-in body #app-wrapper#app-wrapper#app-wrapper #view-home:has([data-k=t3]) .g-t{grid-column:span 4!important}}
+                        #view-dm-mapping #dmmPick details>div{max-height:min(440px,60vh)}
+                        #view-dm-mapping #dmmFind{position:sticky;top:0;z-index:1}
+                        #view-dm-mapping #dmmPick .dmi{border:0;border-radius:8px!important;margin-top:4px;padding:8px 10px}
+                        #view-dm-mapping #dmmPick .dmi:hover{background:#edf1f9}
                         #view-dm-mapping .dms{background:#fff6df;border-radius:12px;padding:10px 12px;margin:14px 0;font-size:14.5px}
                         #view-dm-mapping .dma{border:0;border-radius:20px;min-height:42px;padding:0 18px;font:inherit;font-weight:600;cursor:pointer;background:#12284c;color:#fff}
                         #view-dm-mapping .dma.g{background:#c8962c;color:#14213a}#view-dm-mapping .dma.l{background:#edf1f9;color:#12284c}#view-dm-mapping .dma:disabled{opacity:.55}
@@ -7248,11 +7259,10 @@
                         </div>
                         <div class="dmm">
                             <div class="dmb"><div class="dmr"><h2>DMs</h2><button type="button" class="dma g" onclick="dmmOpen(-1)">+ New DM</button></div>
-                                <p class="gap" id="dmmGap"></p><input id="dmmFind" type="search" placeholder="Search name, user ID or district" aria-label="Search DMs" oninput="dmmList()"><div id="dmmList"></div></div>
+                                <p class="gap" id="dmmGap"></p><div class="dmc" id="dmmPick"><details ontoggle="if (this.open && matchMedia('(hover:hover)').matches) $d('dmmFind').focus()"><summary>Choose a DM</summary><div><input id="dmmFind" type="search" placeholder="Search name, user ID or district" aria-label="Search DMs" oninput="dmmList()"><div id="dmmList"></div></div></details></div></div>
                             <div class="dmb"><h2 id="dmmTitle"></h2>
                                 <div class="dmf"><label>DM name<input id="dmmName" autocomplete="off"></label><label>User ID<input id="dmmId" autocomplete="off"></label><label>Mobile<input id="dmmMob" inputmode="numeric" maxlength="10" autocomplete="off"></label><label>Email<input id="dmmMail" type="email" autocomplete="off"></label><label><span id="dmmPwL"></span><input id="dmmPw" type="password" autocomplete="new-password" placeholder="DM changes it at first login"></label></div>
-                                <h3>Old districts</h3><div class="dmc" id="dmmOld"></div>
-                                <h3>New districts</h3><div class="dmc" id="dmmNew"></div>
+                                <div class="dmf"><div><h3>Old districts</h3><div class="dmc" id="dmmOld"></div></div><div><h3>New districts</h3><div class="dmc" id="dmmNew"></div></div></div>
                                 <div class="dms" id="dmmSum" aria-live="polite"></div>
                                 <div class="dmr" style="justify-content:flex-start"><button type="button" class="dma" id="dmmSave" onclick="dmmSave()">Save</button><button type="button" class="dma l" id="dmmBlock" onclick="dmmBlock()"></button></div>
                                 <p id="dmmMsg" role="status"></p></div>
@@ -10778,6 +10788,10 @@
 
         let dmms = [], dmmAt = -2, dmmNow = null, dmmBusy = false;
         const $d = id => document.getElementById(id);
+        // A district dropdown closes when the person clicks somewhere else or presses Escape.
+        const dmmShut = keep => document.querySelectorAll('#view-dm-mapping .dmc details[open]').forEach(d => { if (d !== keep) d.open = false; });
+        document.addEventListener('click', e => dmmShut(e.target.closest && e.target.closest('.dmc details')));
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') dmmShut(); });
         async function dmmCall(action, more) {
             const res = await fetch(scriptUrl, { method: 'POST', redirect: 'follow', body: new URLSearchParams({ action, ...more }) });
             const r = await res.json();
@@ -10787,25 +10801,38 @@
         function dmmSay(text, bad) { $d('dmmMsg').textContent = text; $d('dmmMsg').className = bad ? 'bad' : ''; }
         async function dmmLoad(openId) {
             if (!isSuperAdmin) return;
-            if (dmmAt === -2) { dmmOpen(-1); $d('dmmList').textContent = 'Loading...'; }
+            if (dmmAt === -2) { dmmOpen(-1); $d('dmmList').textContent = 'Loading...'; dmmHead('Loading...'); }
             try {
                 dmms = (await dmmCall('dmLoginList')).dms;
                 const i = dmms.findIndex(d => d.id === openId);
                 if (openId && i >= 0) dmmOpen(i); else dmmList();
-            } catch (e) { $d('dmmList').textContent = e.message; }
+            } catch (e) { $d('dmmList').textContent = $d('dmmGap').textContent = e.message; dmmHead(); }
         }
         const dmmHas = (d, b) => d.old.some(o => getStandardDistrict(o) === getStandardDistrict(b["DISTRICT"])) || d.new.some(n => areaKey(n) === getKoNewDistrict(b).toUpperCase());
+        function dmmHead(text) {
+            const d = dmms[dmmAt], head = $d('dmmPick').querySelector('summary');
+            head.textContent = text || (d ? `${d.name} (${d.id})${d.blocked ? ', blocked' : ''}` : 'Choose a DM');
+            head.className = d ? 'on' : '';
+        }
         function dmmList() {
+            dmmHead();
             const q = $d('dmmFind').value.trim().toLowerCase();
             $d('dmmList').innerHTML = dmms.map((d, i) => [d, i]).filter(([d]) => !q || [d.name, d.id, ...d.old, ...d.new].join(' ').toLowerCase().includes(q)).map(([d, i]) =>
                 `<button type="button" class="dmi" aria-pressed="${i === dmmAt}" onclick="dmmOpen(${i})"><b>${escapeHtml(d.name)}</b> <small>${escapeHtml(d.id)}</small> ${d.blocked ? '<i>Blocked</i>' : ''}${d.old.length ? `<span>Old: ${escapeHtml(d.old.join(', '))}</span>` : ''}${d.new.length ? `<span>New: ${escapeHtml(d.new.join(', '))}</span>` : ''}</button>`).join('') || 'No DM found.';
+            // The same name can be an old and a new district, so the line says which is which.
             const on = dmms.filter(d => !d.blocked), left = {};
-            liveBcData.forEach(b => { if (!on.some(d => dmmHas(d, b))) { const n = getKoNewDistrict(b) || getStandardDistrict(b["DISTRICT"]) || 'No district'; left[n] = (left[n] || 0) + 1; } });
-            const names = Object.keys(left).sort();
-            $d('dmmGap').textContent = !dmms.length ? '' : names.length ? 'CSPs with no DM: ' + names.map(n => `${n} (${left[n]})`).join(', ') : 'Every CSP has a DM.';
+            let total = 0;
+            liveBcData.forEach(b => {
+                if (on.some(d => dmmHas(d, b))) return;
+                const o = getStandardDistrict(b["DISTRICT"]) || 'not filled in', n = getKoNewDistrict(b) || 'not filled in';
+                total++; left[o] = left[o] || {}; left[o][n] = (left[o][n] || 0) + 1;
+            });
+            $d('dmmGap').innerHTML = !dmms.length ? '' : !total ? 'Every CSP has a DM.' : `<b>${total} ${total === 1 ? "CSP has" : "CSPs have"} no DM</b>` + Object.keys(left).sort().map(o =>
+                `<br>Old district ${escapeHtml(o)}. New districts: ${Object.keys(left[o]).sort().map(n => `${escapeHtml(n)} (${left[o][n]})`).join(', ')}`).join('');
         }
         function dmmOpen(i) {
             dmmAt = i;
+            dmmShut(); $d('dmmFind').value = '';
             const d = dmms[i];
             dmmNow = d ? { old: [...d.old], new: [...d.new] } : { old: [], new: [] };
             $d('dmmTitle').textContent = d ? 'Edit ' + d.name : 'New DM';
@@ -10813,18 +10840,21 @@
             $d('dmmMob').value = d ? d.mobile : ''; $d('dmmMail').value = d ? d.email : ''; $d('dmmPw').value = '';
             $d('dmmPwL').textContent = d ? 'New password (only to reset)' : 'Temporary password';
             $d('dmmBlock').style.display = d ? '' : 'none'; $d('dmmBlock').textContent = d && d.blocked ? 'Unblock login' : 'Block login';
-            const chips = (box, all, key, same) => {
-                $d(box).innerHTML = all.map(x => `<button type="button" data-v="${escapeHtml(x)}" aria-pressed="${dmmNow[key].some(y => same(y) === same(x))}">${escapeHtml(x)}</button>`).join('');
-                $d(box).onclick = e => {
-                    const b = e.target.closest('button');
-                    if (!b) return;
-                    const at = dmmNow[key].findIndex(y => same(y) === same(b.dataset.v));
-                    if (at < 0) dmmNow[key].push(b.dataset.v); else dmmNow[key].splice(at, 1);
-                    b.setAttribute('aria-pressed', at < 0); dmmSay(''); dmmSum();
+            const pick = (box, all, key, same) => {
+                const has = x => dmmNow[key].some(y => same(y) === same(x));
+                $d(box).innerHTML = `<details><summary></summary><div>${all.map(x => `<label><input type="checkbox" value="${escapeHtml(x)}"${has(x) ? ' checked' : ''}>${escapeHtml(x)}</label>`).join('')}</div></details>`;
+                const head = $d(box).querySelector('summary');
+                const say = () => { const on = all.filter(has); head.textContent = on.join(', ') || 'Choose districts'; head.className = on.length ? 'on' : ''; };
+                $d(box).onchange = e => {
+                    const v = e.target.value;
+                    dmmNow[key] = dmmNow[key].filter(y => same(y) !== same(v));
+                    if (e.target.checked) dmmNow[key].push(v);
+                    say(); dmmSay(''); dmmSum();
                 };
+                say();
             };
-            chips('dmmOld', OLD_13_DISTRICTS, 'old', getStandardDistrict);
-            chips('dmmNew', NEW_27_DISTRICTS, 'new', areaKey);
+            pick('dmmOld', OLD_13_DISTRICTS, 'old', getStandardDistrict);
+            pick('dmmNew', NEW_27_DISTRICTS, 'new', areaKey);
             dmmSay(''); dmmSum(); dmmList();
         }
         function dmmSum() {
@@ -11747,7 +11777,7 @@
             const grid = document.getElementById('home-modules-grid');
             if (grid) {
                 grid.innerHTML = appTiles + modules.filter(m => m.show).map(m => `
-                    <div class="home-app-tile" onclick="${m.action}" ${m.firstBankInRow ? 'style="grid-column-start: 1;"' : ''}>
+                    <div class="home-app-tile${m.id === 'dm-mapping' ? ' g-t" data-k="t3' : ''}" onclick="${m.action}" ${m.firstBankInRow ? 'style="grid-column-start: 1;"' : ''}>
                         ${m.count !== '' ? `<span class="home-tile-count">${m.count}</span>` : ''}
                         <div class="${m.isBankLogo ? 'home-bank-logo-wrap' : 'home-tile-svg-wrap'}">${m.svg}</div>
                         <h3>${m.title}</h3>

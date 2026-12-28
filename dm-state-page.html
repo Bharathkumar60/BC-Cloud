@@ -8344,12 +8344,17 @@
         // BUILD 7.0 SECURITY LAYER: Session Token Manager, XSS Helper & Fetch Guard
         // =========================================================================
         let currentAuthToken = "";
+        // A new login or a logout must not keep the last login's documents.
+        function forgetCapture() {
+            try { capPass = ''; capPassUntil = 0; masterCaptureData = []; hasLoadedCaptureDataOnce = false; } catch (e) { /* page still loading */ }
+        }
         function getAuthToken() {
             if (currentAuthToken) return currentAuthToken;
             try { currentAuthToken = sessionStorage.getItem('bcCloudAuthToken') || ""; } catch (e) {}
             return currentAuthToken;
         }
         function setAuthToken(tok) {
+            forgetCapture();
             currentAuthToken = String(tok || "").trim();
             try {
                 if (currentAuthToken) sessionStorage.setItem('bcCloudAuthToken', currentAuthToken);
@@ -8357,6 +8362,7 @@
             } catch (e) {}
         }
         function clearAuthToken() {
+            forgetCapture();
             currentAuthToken = "";
             try {
                 sessionStorage.removeItem('bcCloudAuthToken');
@@ -15773,6 +15779,14 @@
         }
 
         let activeBobNewChip = "ALL";
+        // No decision yet: nothing chosen, or one of the two "pending" statuses.
+        const isPendingStatus = st => /^((verification )?pending)?$/i.test(String(st || '').trim());
+        // Statuses that have applications but no button get one, so that the buttons add up to the total.
+        function addOtherStatuses(counts, statuses, withButton) {
+            const other = {};
+            statuses.forEach(st => { if (!isPendingStatus(st) && !(st in counts) && !withButton.includes(st)) other[st] = (other[st] || 0) + 1; });
+            return Object.assign(counts, other);
+        }
 
         function filterBobNewByChip(chipName) {
             if (activeBobNewChip === chipName || chipName === "Total Applications") activeBobNewChip = "ALL";
@@ -15809,9 +15823,10 @@
                 "KO Code Generated": baseList.filter(({ row }) => getSt(row) === "KO Code Generated").length,
                 "Rejected": baseList.filter(({ row }) => getSt(row) === "Rejected" || getFi(row) === "Rejected").length,
                 "Duplicate": baseList.filter(({ row }) => getSt(row) === "Duplicate").length,
-                "Pending / Blank": baseList.filter(({ row }) => !getSt(row) && getFi(row) !== "Rejected").length
+                "Pending / Blank": baseList.filter(({ row }) => isPendingStatus(getSt(row)) && getFi(row) !== "Rejected").length
             };
 
+            addOtherStatuses(chipsCounts, baseList.filter(({ row }) => getFi(row) !== "Rejected").map(({ row }) => getSt(row)), ['Physical Documents Received']);
             const chipsEl = document.getElementById('bobNewStatusChips');
             if (chipsEl) {
                 chipsEl.innerHTML = Object.entries(chipsCounts).map(([label, cnt]) => {
@@ -15829,7 +15844,8 @@
             else if (activeBobNewChip === "KO Code Generated") list = baseList.filter(({ row }) => getSt(row) === "KO Code Generated");
             else if (activeBobNewChip === "Rejected") list = baseList.filter(({ row }) => getSt(row) === "Rejected" || getFi(row) === "Rejected");
             else if (activeBobNewChip === "Duplicate") list = baseList.filter(({ row }) => getSt(row) === "Duplicate");
-            else if (activeBobNewChip === "Pending / Blank") list = baseList.filter(({ row }) => !getSt(row) && getFi(row) !== "Rejected");
+            else if (activeBobNewChip === "Pending / Blank") list = baseList.filter(({ row }) => isPendingStatus(getSt(row)) && getFi(row) !== "Rejected");
+            else if (activeBobNewChip !== "ALL") list = baseList.filter(({ row }) => getSt(row) === activeBobNewChip);
 
             const totBadge = document.getElementById('bob-new-total-badge');
             const metaEl = document.getElementById('bob-new-shown-meta');
@@ -16439,9 +16455,11 @@
                 "Application Upload Done": nonDupList.filter(i => i.bcStatus === "Application Upload Done").length,
                 "KO Code Generated": nonDupList.filter(i => i.bcStatus === "KO Code Generated").length,
                 "Rejected": nonDupList.filter(i => i.bcStatus === "Rejected" || i.stateFiStatus === "Rejected").length,
-                "Pending / Blank": nonDupList.filter(i => (!i.bcStatus || i.bcStatus.trim() === "") && i.stateFiStatus !== "Rejected").length
+                "Pending / Blank": nonDupList.filter(i => isPendingStatus(i.bcStatus) && i.stateFiStatus !== "Rejected").length
             };
 
+            addOtherStatuses(statusCounts, nonDupList.filter(i => i.stateFiStatus !== "Rejected").map(i => String(i.bcStatus || '').trim()),
+                ['Physical Documents Received', 'Application PDF Mailed', 'Documents Pending with CSP', 'KO Code Under Process']); // review.js adds these three
             let statusHtml = ``;
             for (const [sName, count] of Object.entries(statusCounts)) {
                 let isActive = activeStatusChip === sName || (activeStatusChip === "ALL" && sName === "Total Applications");
@@ -16464,7 +16482,7 @@
             } else if (activeStatusChip === "Duplicate") {
                 filteredData = dupList;
             } else if (activeStatusChip === "Pending / Blank") {
-                filteredData = nonDupList.filter(i => (!i.bcStatus || i.bcStatus.trim() === "") && i.stateFiStatus !== "Rejected");
+                filteredData = nonDupList.filter(i => isPendingStatus(i.bcStatus) && i.stateFiStatus !== "Rejected");
             } else if (activeStatusChip === "Rejected") {
                 filteredData = nonDupList.filter(item => item.bcStatus === "Rejected" || item.stateFiStatus === "Rejected");
             } else if (activeStatusChip === "Physical Docs Received") {
@@ -17974,7 +17992,7 @@
             } else if (activeStatusChip === "Duplicate") {
                 exportData = exportData.filter(i => i.bcStatus === "Duplicate" || i.isAutoDuplicate);
             } else if (activeStatusChip === "Pending / Blank") {
-                exportData = exportData.filter(i => !i.isAutoDuplicate && i.bcStatus !== "Duplicate" && (!i.bcStatus || i.bcStatus.trim() === "") && i.stateFiStatus !== "Rejected");
+                exportData = exportData.filter(i => !i.isAutoDuplicate && i.bcStatus !== "Duplicate" && isPendingStatus(i.bcStatus) && i.stateFiStatus !== "Rejected");
             } else if (activeStatusChip === "Rejected") {
                 exportData = exportData.filter(item => !item.isAutoDuplicate && item.bcStatus !== "Duplicate" && (item.bcStatus === "Rejected" || item.stateFiStatus === "Rejected"));
             } else if (activeStatusChip === "Physical Docs Received") {
@@ -21551,7 +21569,28 @@
         // =========================================================
         // CAPTURE PVR DRA IIBF AMFI AND AGREEMENT DETAILS MODULE
         // =========================================================
-        const CAPTURE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyIvlIQxmJbDPeaVFQlI26MqGolcjebud3RJ3QD39DYHKWxSosgTidPw9AyAIi6b7Nc/exec";
+        const CAPTURE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzgWDABc31ffpCVvgrt7zwIQ7vZJRrHN_jN0bvM7BXH0yGkB64ohwmWCQ2lGizNt9hY/exec";
+        // The documents are kept by the CSP Login server. It answers only with a short pass, which our own server gives to a signed-in State or DM.
+        let capPass = '', capPassUntil = 0, capPassAsk = null;
+        function getCapturePass() {
+            if (capPass && Date.now() < capPassUntil) return Promise.resolve(capPass);
+            if (!capPassAsk) capPassAsk = (async () => {
+                const r = await (await fetch(scriptUrl, { method: 'POST', body: new URLSearchParams({ action: 'capturePass' }) })).json();
+                if (!r || !r.success) throw new Error((r && r.error) || 'Please log in again.');
+                capPass = r.pass; capPassUntil = Date.now() + r.validMs - 5 * 60000;
+                return capPass;
+            })().finally(() => { capPassAsk = null; });
+            return capPassAsk;
+        }
+        async function captureCall(body) {
+            for (let again = 0; ; again++) {
+                body.set('pass', await getCapturePass());
+                const res = await (await fetch(CAPTURE_SCRIPT_URL, { method: 'POST', body })).json();
+                if (res && res.unauthorized && !again) { capPass = ''; continue; }
+                if (res && !res.message) res.message = res.msg;
+                return res;
+            }
+        }
         let masterCaptureData = [];
         let filteredCaptureData = [];
         let currentCapReviewRecord = null;
@@ -21656,11 +21695,7 @@
                 tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:30px; color:#1e3a8a; font-weight:700;">\ud83d\udd04 Loading Capture PVR, DRA, IIBF, AMFI &amp; Agreement records from server...</td></tr>';
             }
             try {
-                const response = await fetch(CAPTURE_SCRIPT_URL, {
-                    method: 'POST',
-                    body: new URLSearchParams({ 'action': 'getCaptureData', 'uid': '1A6813' })
-                });
-                const res = await response.json();
+                const res = await captureCall(new URLSearchParams({ 'action': 'getCaptureData' }));
                 if (res.status === 'success') {
                     masterCaptureData = Array.isArray(res.data) ? res.data : [];
                     hasLoadedCaptureDataOnce = true;
@@ -21959,7 +21994,8 @@
                         'amfiMem': document.getElementById('capEdit_amfiMem') ? document.getElementById('capEdit_amfiMem').value : (d.amfi?.memNo || ''),
                         'amfiDate': document.getElementById('capEdit_amfiDate') ? document.getElementById('capEdit_amfiDate').value : formatCapDateForInput(d.amfi?.issueDate)
                     });
-                    await fetch(CAPTURE_SCRIPT_URL, { method: 'POST', body: editPayload });
+                    const saved = await captureCall(editPayload);
+                    if (!saved || saved.status !== 'success') { showToast('Error: ' + ((saved && saved.message) || 'The changes were not saved'), 'error'); return; }
                 }
 
                 const payload = new URLSearchParams({
@@ -21970,8 +22006,7 @@
                     'waNumber': currentCapReviewRecord.waNumber || ''
                 });
 
-                const response = await fetch(CAPTURE_SCRIPT_URL, { method: 'POST', body: payload });
-                const result = await response.json();
+                const result = await captureCall(payload);
 
                 if (result.status === 'success') {
                     showToast(`Submission ${actionStatus} successfully!`, 'success');
@@ -22264,8 +22299,7 @@
                     'amfiFileBase64': amfiFile.base64, 'amfiFileName': amfiFile.name, 'amfiMimeType': amfiFile.type
                 });
 
-                const response = await fetch(CAPTURE_SCRIPT_URL, { method: 'POST', body: payload });
-                const result = await response.json();
+                const result = await captureCall(payload);
 
                 if (result.status === 'success') {
                     showToast(`Capture details saved for ${koCode}!`, 'success');

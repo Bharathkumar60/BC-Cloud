@@ -6584,6 +6584,13 @@
                         #onb{--b:#e1e7f1;color:#12294f;font-size:14px}#onb *{box-sizing:border-box}
                         #onb :is([data-bank],[data-dist]){cursor:pointer}#onb :focus-visible{outline:3px solid #c9982e;outline-offset:-3px}
                         #onb .on-logo{display:inline-grid;place-items:center;width:40px;height:26px;margin-right:10px;vertical-align:middle;flex:none}#onb .on-logo :is(svg,img){max-width:40px!important;max-height:26px!important;object-fit:contain}
+                        #onb .on-bx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}#onb .on-b{background:#fff;border:1px solid #dbe3ef;border-radius:14px;padding:10px 12px;cursor:pointer;box-shadow:0 1px 6px rgba(18,41,79,.07)}#onb .on-b:hover,#onb .on-b:focus-visible{border-color:#12294f;box-shadow:0 5px 16px rgba(18,41,79,.14);outline:0}
+                        #onb .on-h{display:flex;align-items:baseline;gap:6px;margin-bottom:8px;color:#12294f}#onb .on-h .on-logo{align-self:center;margin-right:2px;width:30px}#onb .on-q{display:flex;align-items:baseline;gap:5px}#onb .on-b strong{flex:1;font-size:15px;font-weight:700;white-space:nowrap}#onb .on-q>b{font-size:22px;line-height:1.1}#onb .on-b small{font-size:11.5px;font-weight:600;color:#46536c}
+                        #onb .on-n{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#onb .on-n span{border-radius:9px;padding:5px 2px;text-align:center;background:#eef2f9}#onb .on-n b{display:block;font-size:16px;line-height:1.2}#onb .on-b .g{background:#effbf4;color:#0b7a4b}#onb .on-b .u{background:#e8f0fc;color:#1f55b0}#onb .on-b .p{background:#fdf3e2;color:#8f4d05}#onb .on-b .x{background:#fff1f0;color:#b42318}
+                        #onb .on-f{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;font-weight:700;color:#12294f}#onb .on-f .on-bar{flex:1;margin:0}
+                        @media(max-width:1000px){#onb .on-bx{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){#onb .on-q{margin-left:auto}#onb .on-bx{gap:8px}#onb .on-b{padding:9px}#onb .on-n{grid-template-columns:repeat(2,minmax(0,1fr))}#onb .on-b strong{font-size:13px}#onb .on-h{gap:4px}#onb .on-h .on-logo{width:24px}#onb .on-q small{display:none}#onb .on-q>b{font-size:19px}}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bcOnboardingTable .ob-br{max-width:230px!important;white-space:normal!important;overflow-wrap:anywhere}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bcOnboardingTable .ob-br>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bcOnboardingTable .ob-br b{white-space:nowrap}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bcOnboardingTable td select{height:27px!important;min-height:0!important;padding:0 2px 0 6px!important;font-size:12px!important;border-radius:7px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bcOnboardingTable td select[id^="sfi-"]{width:92px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bcOnboardingTable td select[id^="bcs-"]{width:166px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bcOnboardingTable td button[id^="btn-rem-"]{height:26px!important;min-height:0!important;padding:0 7px!important;width:100px!important;font-size:12px!important}
                         #onb .on-kpi{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:8px}#onb .on-kpi div{background:#fff;border-top:6px solid var(--c);border-radius:14px;padding:5px 8px 8px;text-align:center;box-shadow:0 1px 6px rgba(18,41,79,.09)}#onb .on-kpi span{display:block;font-size:13px;font-weight:600;color:#46536c}#onb .on-kpi b{font-size:20px;line-height:1.2}
                         #onb .on-sss{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px;height:calc(100dvh - 176px);min-height:470px}
                         #onb .on-l{background:#fff;border:1px solid var(--b);border-radius:16px;padding:10px;display:flex;flex-direction:column;min-height:0}
@@ -16241,7 +16248,7 @@
                         return cnt > 1 ? `<button type="button" class="ob-multi-badge" onclick="event.stopPropagation(); openObDupManager('${nm}')" title="Click to view all ${cnt} bank applications &amp; select to delete">&#128257; ${cnt} Apps</button>` : '';
                     })()}</td>
                     <td style="color:#334155;">${item.dist}</td>
-                    <td style="color:#475569; font-size:11px;">${item.branchName} <br><span style="color:${dynColor}; font-weight:600;">(${item.code})</span></td>
+                    <td class="ob-br" title="${String(item.branchName || '').replace(/"/g, '&quot;')}" style="color:#475569; font-size:11px;"><span>${item.branchName}</span>${item.code ? ` <b style="color:${dynColor}; font-weight:600;">(${item.code})</b>` : ''}</td>
                     ${statusCells}
                 </tr>`;
             });
@@ -19585,7 +19592,7 @@
         const TILE_ONLY = ['Notifications', 'App Agents', 'Upload Software'];   // these open from the Home tiles
         function shortenTopMenu() {
             const nav = document.querySelector('#bcx-ph nav'), tab = document.getElementById('bcx-tab');
-            const grid = document.querySelector('#bcx-sheet .gr'), sheet = document.getElementById('bcx-sheet');
+            const grid = document.querySelector('#bcx-sheet .gr');
             if (!nav || !tab || !grid) return;
             const label = b => (b.querySelector('span')?.textContent || '').trim();
             const all = [...grid.children];
@@ -19604,14 +19611,7 @@
             };
             const same = (box, names) => [...box.children].map(label).join('|') === names.join('|');
             const top = TOP_MENU.filter(n => all.some(b => label(b) === n));
-            if (!same(nav, [...top, 'More'])) {
-                const more = document.createElement('button');
-                more.type = 'button';
-                more.className = 'mo';
-                more.innerHTML = '<span>More</span> &#9662;';
-                more.onclick = () => sheet.classList.add('on');
-                nav.replaceChildren(...top.map(n => copy(n)), more);
-            }
+            if (!same(nav, top)) nav.replaceChildren(...top.map(n => copy(n)));
             const low = top.filter(n => n !== 'App Dashboard'), menu = tab.lastElementChild;
             if (menu && label(menu) === 'Menu' && !same(tab, [...low, 'Menu'])) tab.replaceChildren(...low.map(n => copy(n, true)), menu);
             all.forEach(b => b.classList.toggle('tile-only', TILE_ONLY.includes(label(b))));
@@ -19677,7 +19677,8 @@
                 const by = {};
                 list.forEach(i => { const s = status(i); by[s] = (by[s] || 0) + 1; });
                 const n = list.length, ko = by['KO done'] || 0, rej = by['Rejected'] || 0;
-                return { name, n, ko, up: by['Upload done'] || 0, rej, pend: n - ko - rej, pct: n ? Math.round(ko / n * 100) : 0 };
+                const up = by['Upload done'] || 0;
+                return { name, n, ko, up, rej, pend: n - ko - rej - up, pct: n ? Math.round(ko / n * 100) : 0 };
             };
             const rows = window.onbRows, dist = i => getStandardDistrict(i.dist) || String(i.dist || '').trim() || 'Not given';
             const pick = document.getElementById('bcStep1BankSelect'), one = pick && pick.value !== 'ALL' ? pick.value : '';
@@ -19709,6 +19710,24 @@
                 });
                 return t;
             };
+            const boxes = list => {
+                const g = el('div', 'on-bx');
+                list.forEach(x => {
+                    const c = el('div', 'on-b'), top = el('div', 'on-h'), logo = el('span', 'on-logo'), nums = el('div', 'on-n'), bar = el('i', 'on-bar'), fill = el('i'), foot = el('div', 'on-f');
+                    logo.innerHTML = getBankBrandIconSvg(x.name, 24);
+                    const n = el('b', '', x.n), a = el('small', '', 'Applied'), q = el('span', 'on-q');
+                    q.append(n, a);
+                    top.append(logo, el('strong', '', x.name), q);
+                    [['KO done', x.ko, 'g'], ['Upload', x.up, 'u'], ['Pending', x.pend, 'p'], ['Rejected', x.rej, 'x']].forEach(([t, v, k]) => { const s = el('span', k); s.append(el('b', '', v), el('small', '', t)); nums.appendChild(s); });
+                    fill.style.width = x.pct + '%';
+                    bar.appendChild(fill);
+                    foot.append(bar, el('span', '', 'KO ' + x.pct + '%'));
+                    c.append(top, nums, foot);
+                    press(c, () => openBcBankView(x.name));
+                    g.appendChild(c);
+                });
+                return g;
+            };
             const latest = () => {
                 const day = i => { const p = String(i.date || '').split(/[\/.-]/); return p.length < 3 ? '' : (p[0].length === 4 ? p : p.reverse()).map(v => v.padStart(2, '0')).join(''); };
                 const t = el('table', 'on-t on-last'), head = t.createTHead().insertRow(), body = t.createTBody();
@@ -19730,7 +19749,7 @@
                 if (!n) press(d, () => openBcBankView(one || 'ALL'));
                 cards.appendChild(d);
             });
-            scroll.append(table('Bank', banks, true), dists.length > 1 ? table('District', dists, false) : latest());
+            scroll.append(boxes(banks), dists.length > 1 ? table('District', dists, false) : latest());
             left.append(cards, scroll);
 
             const sorted = [...dists].sort((a, b) => b.n - a.n), most = sorted[0] ? sorted[0].n : 1;

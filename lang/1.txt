@@ -1,0 +1,420 @@
+1|మెనూ
+3|హోమ్
+4|సాఫ్ట్‌వేర్లు
+5|ప్రొడక్ట్స్
+6|ముఖ్యమైన లింకులు
+7|ట్రైనింగ్ వీడియోలు
+8|పోస్టర్ డిజైన్
+9|BC పాయింట్లు
+10|స్టేట్ బ్యాంక్ ఆఫ్ ఇండియా
+11|బ్యాంక్ ఆఫ్ బరోడా
+12|పంజాబ్ నేషనల్ బ్యాంక్
+13|ఇండియన్ బ్యాంక్
+14|బ్యాంక్ ఆఫ్ ఇండియా
+15|IDBI బ్యాంక్
+16|సంప్రదించండి
+17|CSP లాగిన్
+18|DM లాగిన్
+19|అప్లికేషన్ ట్రాక్ చేయండి
+20|అప్లై చేయండి
+21|SBI CSP & CCP portal good news: Re-KYC is now easier, no Maker/Checker needed!
+22|Big SBI CSP & AePS update: double verification is a must for transactions above ₹4,000 (from November 26, 2026)
+23|SBI CSP kiosk portal: SSS (Social Security Scheme) errors and full solutions (AC Locked, LO Not Working, Payment Pending)
+24|Important update for CSPs: how to find the account number of a Wrong Deposit / Withdrawal
+25|SBI CSP update: Minor to Major account conversion
+26|సమాచారం
+27|మా గురించి
+28|మమ్మల్ని సంప్రదించండి
+29|ప్రైవసీ పాలసీ
+30|నియమ నిబంధనలు
+31|డిస్‌క్లెయిమర్
+32|ఫాలో అవ్వండి
+33|యూట్యూబ్
+34|© 2026 BC Cloud. రూపొందించినది భరత్ కుమార్.
+35|SBI బ్యానర్లు
+36|SBI CSP పుస్తకాలు
+37|SBI CSP స్టాంపులు
+38|BOB బ్యానర్లు
+39|PNB బ్యానర్లు
+40|BOI బ్యానర్లు
+41|IDBI బ్యానర్లు
+42|ఇండియన్ బ్యాంక్ బ్యానర్లు
+71|పోస్టర్ డిజైనర్ తెరవలేకపోయాం. ఇంటర్నెట్ చూసి పేజీని రిఫ్రెష్ చేయండి.
+77|బయోమెట్రిక్ & RD సర్వీసులు
+78|SBI మార్ఫో 2.0.1.60
+79|విండోస్ L1 RD సర్వీస్ (HTTPs-127.0.0.1)
+80|మార్ఫో నాన్ ఆధార్ డ్రైవర్
+81|మంత్ర ఐరిస్ సాఫ్ట్‌వేర్
+82|మైక్రో ATM & POS సాఫ్ట్‌వేర్
+83|మైక్రో ATM సాఫ్ట్‌వేర్లు (Ingenico)
+85|ATM కీ సాఫ్ట్‌వేర్
+87|ప్రింటర్లు & సిస్టమ్ యుటిలిటీలు
+88|EPSON ప్రింటర్ డ్రైవర్ PLQ 22
+89|EPSON ప్రింటర్ డ్రైవర్ PLQ 50
+91|GPS డ్రైవర్
+92|SBI కియోస్క్ లాగిన్ పోర్టల్
+93|మార్ఫో డివైజ్ వాలిడిటీ చెక్
+94|SBI కియోస్క్ కోసం GPS సెట్టింగ్
+95|మార్ఫో అధికారిక పేజీ
+96|బయోమెట్రిక్ & యుటిలిటీలు
+97|మార్ఫో E3 RD L1 సర్వీస్ డ్రైవర్
+100|GPS డ్రైవర్ జనవరి 2026
+101|పిన్‌ప్యాడ్ & ప్రింటర్లు
+102|వెరిఫోన్ సెటప్ డౌన్‌లోడ్ (డిసెంబర్ 2020)
+106|BOB కియోస్క్ లాగిన్ పోర్టల్
+107|డివైజ్ పోర్ట్ చెక్
+108|లోకల్ సర్వీస్ రన్
+109|యూనిక్ ID రిజిస్ట్రేషన్
+110|సాఫ్ట్‌వేర్
+111|iwinnac v0.0.4.5 డౌన్‌లోడ్
+112|i-locator యాప్ (పాతది తీసేయండి)
+113|IDBI DOST యాప్
+114|IDBI లాగిన్
+115|How to apply for a Bank of Baroda (BOB) kiosk (BC Point) through CSC
+117|With a Bank of Baroda (BOB) BC Point, CSC VLEs can offer banking services (account opening, cash deposit, withdrawal, money transfer) in their village or town and earn good commission. Everything you need to apply for a BOB kiosk is given below.
+118|1. Eligibility
+119|You must be a VLE with an active CSC ID.
+120|You must be at least 18 years old.
+121|You must have passed at least 10th class.
+122|You need basic knowledge of computers and the internet.
+123|2. Required documents
+124|Scan and keep these documents ready before you apply:
+125|Aadhaar card
+126|PAN card
+127|IIBF certificate:
+128|(the Indian Institute of Banking & Finance certificate is a must)
+129|Police Verification Report (PVR):
+130|(it must not be older than 3 months)
+131|Passport size photo
+132|Education certificate (10th/Inter/Degree)
+133|Photos taken inside and outside your centre (geo-tagged).
+134|3. Online application, step by step
+135|Portal login:
+136|First open the official CSC Bank Mitra portal (
+138|) and log in as a VLE with your CSC ID and password.
+139|VLE registration:
+140|If you have not registered on the Bank Mitra portal before, first complete the registration with your basic details.
+141|Choose the bank:
+142|After registration, where the application asks for bank details, choose
+144|as the preferred bank.
+145|Branch details:
+146|Enter the name of your nearest BOB branch and its IFSC code correctly.
+147|Upload documents:
+148|Upload the IIBF, PVR, PAN and Aadhaar documents you kept ready, in the right size.
+149|Submit:
+150|Check all details twice and submit the application.
+151|4. Next steps after applying
+152|After you apply online, note down the application number.
+153|Contact your district CSC District Manager (DM) or FIO at once and ask them to forward your application for approval.
+154|After approval from the State Office and the bank branch manager, BOB opens an OD account for you and generates your BC code.
+155|5. Technical support
+156|After BOB approval, if you need software installation, device drivers (Morpho/Mantra) or have any technical problem, open our
+157|portal's
+158|section and download the tools you need.
+159|How to apply for a Bank of India (BOI) kiosk (BC Point) through CSC
+161|In today's digital age, banking should reach every ordinary person. With this aim, through Common Service Centres (CSC),
+162|Bank of India
+163|is expanding its Banking Correspondent (BC) points. If you are a VLE, you can use this chance to offer banking services in your area and earn a steady income.
+164|Why take a BOI BC Point?
+165|With a Bank of India BC Point you can offer these services at your centre:
+166|Savings accounts:
+167|Open zero balance accounts easily under the Jan Dhan (PMJDY) scheme.
+168|Cash transactions:
+169|Cash deposit and withdrawal through the Aadhaar Enabled Payment System (AePS).
+170|Money transfer:
+171|Safe money transfer through IMPS and NEFT.
+172|Scheme enrolment:
+173|Government social security schemes such as Atal Pension Yojana and insurance (PMSBY, PMJJBY).
+174|Loan services:
+175|Tell local people about loans and generate leads.
+176|Eligibility to apply
+177|The applicant must have an active
+179|.
+180|You must be at least 18 years old.
+181|Minimum qualification: 10th class (SSC) pass.
+182|You need basic knowledge of computers and the internet.
+183|Documents to keep ready (checklist)
+184|Keep these documents ready before the online application:
+185|Identity cards:
+186|Aadhaar card and PAN card.
+187|Banking certificate:
+188|Certificate of passing the IIBF (Indian Institute of Banking and Finance) exam.
+189|Police verification:
+190|Police Verification Report (PVR) taken within the last 3 months.
+191|Education:
+192|Certificates of 10th class or higher.
+193|Centre photos:
+194|Geo-tagged photos taken inside and outside your centre.
+195|How to apply (step by step)
+196|First go to the official CSC
+198|.
+199|Log in with your CSC details and complete the VLE registration.
+200|In the bank choice, select
+202|.
+203|Enter the details and IFSC code of the branch nearest to you.
+204|Upload your documents and submit the form.
+205|Tips for approval
+206|As soon as you submit the application, inform your
+207|CSC District Manager (DM)
+208|.
+209|The bank branch manager has to approve your application. Visit the branch in person and explain your purpose, and the approval will be faster.
+210|Technical support
+211|Once your BC code is generated, for device configuration or software problems, our
+212|'Softwares' section on the BC Cloud portal
+213|will help you fully.
+214|How to apply for an IDBI kiosk (BC Point) through CSC
+215|Want to open an IDBI Bank CSP (kiosk)? A good business idea for CSC VLEs!
+216|Offering banking services in rural and semi-urban areas is now a good way to earn. If you run a Common Service Centre (CSC), an IDBI Bank Customer Service Point (CSP) or BC Point can raise your daily income a lot. In this post, let us see how to apply and which documents you need.
+217|Who can apply? (Eligibility)
+218|To apply for an IDBI kiosk, every VLE needs these basic qualifications:
+219|Active status:
+220|Your CSC ID must be active, with transactions on the Digital Seva portal.
+221|Education:
+222|The applicant must have completed at least 10th class or Intermediate.
+223|Distance rule:
+224|The distance between your shop and the main IDBI branch must be within
+225|10 km to 15 km
+226|only.
+227|Competition:
+228|If another IDBI kiosk already runs in the location you choose, you will not get a new permission.
+229|Check first if there is a vacancy
+230|Before you apply, do one small thing. Visit the
+232|portal, and use the
+234|option to see if there are any IDBI points in your district and PIN code area. If there is none in your village, you can go ahead with confidence.
+235|Which services can you offer through this kiosk?
+236|After you become an IDBI Bank Mitra, you can offer many services to people who visit your centre. Mainly:
+237|Opening Pradhan Mantri Jan Dhan accounts (zero balance accounts).
+238|Cash withdrawals and deposits from any account through the Aadhaar Enabled Payment System (AEPS) and mini ATM (mATM).
+239|Activating insurance (PMJJBY, PMSBY) and pension (APY) schemes for customers.
+240|For work such as money transfer, you get good commission from the bank on every transaction.
+241|Important papers to keep ready
+242|Before you start applying, keep these papers ready in one file:
+243|Self-attested photocopies of Aadhaar and PAN cards.
+244|Marks memos of your education.
+245|Certificate of passing the exam held by the Indian Institute of Banking and Finance. (It is a must to enter banking.)
+246|Police verification (PVC):
+247|Character or police clearance certificate issued by your local police station within the last six months.
+248|Good CIBIL score:
+249|Your CIBIL score must be above 650, so that your application is not rejected.
+250|Aadhaar cards of two other persons (references) are also needed.
+251|Full process to apply for an IDBI CSP
+252|Many people just apply online and leave it. To get approval quickly, follow this secret:
+253|Step 1 (meet the branch manager):
+254|The first thing to do is meet the manager (BM) of the nearest IDBI branch. Tell them about your centre and the customers who come there. If the branch manager supports you, half the work is done!
+255|Step 2 (online registration):
+256|Then go to the CSC website
+258|, fill in the form with your details and submit it. In the bank choice, be sure to select
+260|.
+261|Step 3 (submit documents):
+262|Take a printout of the application form generated online, attach all the documents above and give them to your district CSC manager (DM). They will talk to the bank's regional office and get your OD account and BC code generated.
+263|Last word:
+264|Running a kiosk is fully a service business. The more polite you are with customers, the more your business grows. If all your documents are correct, approval is very easy. If you like this information, share it with your fellow VLEs!
+265|How to apply for an Indian Bank kiosk (BC Point) through CSC
+266|Indian Bank has brought a golden chance for VLEs (Village Level Entrepreneurs) who want to offer banking services through a Common Service Centre (CSC). By setting up a mini bank in your own village, you can serve local people and earn very good commissions and incentives.
+267|Device and starting cost
+268|To start an Indian Bank kiosk, the device and other basic costs need an investment of about
+269|Rs. 27,104/-
+270|. With this you can offer full banking services to customers.
+271|Attractive commissions and incentives
+272|Besides the commission on transactions, Indian Bank also has 'Fixed Payout' schemes that give extra income
+273|1. First 6 months of operation (fixed payout of Rs. 5000/- a month):
+274|Non-hill area (plains):
+275|At least 250 transactions, or 25 SSS & accounts, a month.
+276|Hill area:
+277|At least 125 transactions, or 15 SSS & accounts, a month.
+278|2. After 6 months (fixed payout of Rs. 2500/- a month):
+279|Non-hill area:
+280|At least 500 transactions, or 50 SSS & accounts, a month.
+281|Hill area:
+282|3. Annual Incentive (0.50%):
+283|On the average balance of the active savings (SB) and recurring deposit (RD) accounts you opened in the last 5 years, at the rate of
+284|, you get a large incentive.
+285|Conditions:
+286|The total balance of those accounts must be above 25 lakhs. The monthly average balance in any one account must not be more than Rs. 2.50 lakhs.
+287|4. Income from other services:
+288|For each KCC (Kisan Credit Card) renewal, per account you get
+290|.
+291|Eligibility for a BC Point
+292|A VLE needs these qualifications to get an Indian Bank kiosk:
+294|The applicant must have an active CSC ID.
+295|You must have passed at least Intermediate (10+2).
+296|Distance:
+297|The Indian Bank branch must be within 15 kilometres of your CSC centre (or village).
+298|Rule:
+299|There must be no other bank BC Point in the village you apply for, or in your name (you can check this in the BC Registry).
+300|Main banking services you can offer
+301|Account opening:
+302|Open zero balance savings accounts under Pradhan Mantri Jan Dhan Yojana (PMJDY).
+303|Aadhaar based cash withdrawal and deposit through AEPS.
+304|Easy money transfer through IMPS.
+305|Insurance & pension services:
+306|Enrolment in Atal Pension Yojana (APY), Jeevan Jyoti Bima (PMJJBY) and Suraksha Bima (PMSBY).
+307|Other services:
+308|Opening RD (recurring deposit) and STDR accounts, passbook printing and loan lead generation.
+309|Documents to attach to the application
+310|Applicant's Aadhaar card (self-attested).
+311|Applicant's PAN card.
+312|Aadhaar cards of two reference persons (with their signatures).
+313|Education certificates (Inter or Degree).
+314|Police verification certificate (issued within the last 6 months).
+315|IIBF (Indian Institute of Banking and Finance) pass certificate.
+316|CIBIL report (better with the branch manager's signature).
+317|How to apply, and a pro tip 💡
+318|Scan all the documents above clearly and make them into one PDF file. Before you apply online, politely meet the nearest
+319|Indian Bank branch manager (BM)
+320|and tell them about your centre. With the branch manager's support, your application is approved very quickly!
+321|Eligible VLEs can apply on the CSC banking portal with the '
+323|option.
+324|How to apply for a Punjab National Bank (PNB) kiosk (BC Point) through CSC
+325|A golden chance for CSC VLEs: how to get a PNB Bank BC Point
+326|Hello friends! Do you want to bring banking services to the people of your village and earn well through your centre? Then, through your Common Service Centre (CSC), taking a Punjab National Bank (PNB)
+327|BC Point (kiosk / CSP)
+328|is a wonderful chance.
+329|Today let us see in detail how to become a PNB Bank Mitra through CSC, the eligibility and the application process.
+330|Main eligibility for a PNB BC Point
+331|To apply for a PNB BC Point you must have these qualifications:
+332|You need an active CSC wallet and ID.
+333|You must have passed at least 10th class or Intermediate.
+334|Branch distance:
+335|The PNB link branch must be, from your centre (or village), within
+336|10 to 15 kilometres
+337|No competition:
+338|There must be no other PNB BC Point already in the village or ward you apply for.
+339|Which services can you offer customers?
+340|Once your kiosk is approved, you can offer these services at your centre, so customers need not go to the bank:
+341|Zero balance accounts:
+342|Opening accounts under Pradhan Mantri Jan Dhan Yojana (PMJDY).
+343|Cash withdrawal and deposit through Aadhaar (AEPS) and micro ATM (mATM).
+344|Easy money transfer to anywhere in the country through IMPS.
+345|Government schemes such as PMSBY, PMJJBY and Atal Pension Yojana (APY).
+346|Passbook printing, loan lead generation and other banking services customers need.
+347|Important documents for the application
+348|Keep these documents ready before you start the application:
+349|Applicant's Aadhaar card and PAN card (self-attested).
+350|Aadhaar cards of two reference persons.
+351|Education certificates (10th/Inter/Degree).
+352|Police verification certificate (PVC):
+353|Clearance certificate taken from your local police station within the last 6 months.
+354|The Indian Institute of Banking and Finance certificate is a must to offer banking services.
+355|CIBIL report:
+356|The score must be above 650, so that the application is not rejected.
+357|How to check online if there is a vacancy
+358|To know if there is another PNB BC Point in your village, first go to the
+360|(bcregistry.org.in) website. There, in the "BUSINESS CORRESPONDENT TRACKER" option, choose your state, district and 'Punjab National Bank' and check.
+361|Application process
+362|The branch manager's part is very important when you apply to PNB. Follow these steps:
+363|Meet the branch manager:
+364|First politely meet the manager of your nearest PNB branch, explain your purpose and ask for their support.
+365|Bank Mitra registration:
+366|Enter your details on the official CSC Bank Mitra portal (bankmitra.csccloud.in) and upload the documents. In the bank choice, select PNB.
+367|Inform the DM:
+368|After the online registration, give hard copies of the form and documents to your district CSC manager (District Manager).
+369|Approval:
+370|Your file goes to the PNB regional office. After the branch manager's approval, your OD account and BC code are generated.
+371|To finish:
+372|A PNB Bank BC Point through CSC is a respected and profitable job in rural areas. Keep your documents in order and good relations with bank officers, and the kiosk is approved quickly.
+373|If you still have doubts about this process, ask in the comments below! If you think this helps other VLEs, please share it.
+374|How to apply for an SBI kiosk (BC Point) through CSC
+376|State Bank of India (SBI) is giving a wonderful chance to Common Service Centre (CSC) operators (VLEs). To bring banking closer to people in rural and urban areas, SBI kiosks (BC Points) are being approved through CSC. With this, VLEs can offer banking services directly to the people of their village and earn a good income.
+377|Eligibility for an SBI BC Point
+378|A VLE must have these qualifications to get an SBI kiosk:
+379|You must have passed at least Intermediate.
+380|The SBI branch must be within 15 kilometres of your CSC centre (or village).
+381|Other BC Points:
+382|There must be no other SBI BC Point already in the village you apply for.
+383|How to check online if a BC Point exists (by village & applicant name)
+384|Before you apply for a new SBI BC Point, find out two important things:
+385|Has anyone in your village (or ward) already got a BC Point?
+386|Have you, the applicant, already taken any bank's BC Point in your name? (One person can have only one BC Point.)
+387|To check both online, the Indian Banks' Association (IBA) has a special 'BC Registry' portal. Follow these steps:
+388|First, the
+389|official website, open it:
+391|On the home page, on the left side, click the
+393|option.
+394|On the next page, you can search in 4 easy ways:
+396|Enter your village PIN code or the applicant's mobile number and search.
+398|Enter your mandal name to see who has a BC in that mandal.
+400|Choose your state (Andhra Pradesh), district and bank name (State Bank of India) to see the full list.
+402|Turn on the location of your mobile or computer to track BCs around you.
+403|Enter the details and click the
+405|button, and the names of the BCs already in that area are shown. If you search by mobile number, you will also know if there is any point in your name. If there is no other BC in your village and no point in your name, you can apply for a new kiosk without worry!
+406|Banking services you can offer customers
+407|Once you get an SBI BC Point, you can offer these services at your centre, so people need not go to the bank:
+408|Open zero balance savings accounts under Pradhan Mantri Jan Dhan Yojana (PMJDY).
+409|Cash withdrawal and deposit through AEPS (Aadhaar Enabled Payment System).
+410|Easy money transfer to anywhere through IMPS.
+411|Deposit schemes:
+412|Open RD (recurring deposit) and STDR (fixed deposit) accounts for customers.
+413|Insurance & pension services (SSS):
+414|Offer government schemes such as Pradhan Mantri Suraksha Bima Yojana (PMSBY), Jeevan Jyoti Bima Yojana (PMJJBY) and Atal Pension Yojana (APY).
+415|Loan services:
+416|Bank loan recovery, and lead generation for new loans.
+417|Passbook printing, and cash withdrawal with a debit card through micro ATM (mATM).
+418|Working hours
+419|A BC Point is more convenient for customers than a normal bank:
+420|Every day you can run your BC Point
+421|from 8:00 in the morning to 8:00 at night
+422|.
+423|You can keep the point open on bank holidays and Sundays too, and serve customers.
+424|Application process: documents to submit
+425|After you apply online, the "SBI BC Point Application" form is sent to your registered email. To complete it, you must follow these instructions:
+426|First, of the application form that came by mail, take a
+427|colour print
+428|.
+429|The form must have the signatures of the branch manager (BM), the applicant, a gazetted officer and two reference persons.
+430|List of documents to attach:
+432|Applicant's Aadhaar card (self-attested).
+435|Applicant's PAN card (self-attested).
+437|Your Inter or Degree certificates.
+439|Clearance certificate from your local police station (taken within the last 6 months).
+441|Indian Institute of Banking and Finance certificate.
+443|CIBIL report (must have the branch manager's signature).
+445|Before you apply online, politely meet the manager (BM) of your nearest SBI branch and explain your centre and the services you offer. With the branch manager's support, your application is approved very quickly!
+446|Frequently asked questions (FAQs)
+447|Q: Is the IIBF certificate a must?
+448|A: Yes. Under RBI rules, the IIBF (Indian Institute of Banking and Finance) certificate is a must to offer banking services.
+449|Q: What CIBIL score is needed?
+450|A: It is good to have a CIBIL score above 650, so that your application is not rejected. A BC Point is not given to defaulters.
+451|Q: What if the application is rejected?
+452|A: An application can be rejected if there are mistakes in the documents. Then contact your district CSC manager (District Manager), find out the reason and apply again with the correct documents.
+453|Important note:
+454|Scan all the documents above clearly, make one PDF file and send it to the Email ID given by the CSC team. Applications without the needed signatures are not processed, so please take care.
+455|To apply for an SBI BC Point, please go to the home page of our website. There, under SBI, click the
+457|button and complete your application.
+459|Hello CSP friends!
+460|While you do transactions at your CSP centre, sometimes by mistake a
+462|or
+464|happens. Until now, to find the account number of that customer, we had to contact the BC (Business Correspondent). It took some time.
+465|But now that trouble is gone! There is a new, easy way to find the customer's account number.
+466|How to use the new facility
+467|You no longer need to contact anyone. Go to the branch and find the customer details easily at the KIOSK. Follow these steps:
+468|Go to the branch, and on the KIOSK system open the
+470|option.
+471|There, for the transaction done by mistake, enter the
+474|.
+475|As soon as you submit, the
+477|is shown clearly on the screen. ✅
+478|Benefits of this update:
+479|Saves time:
+480|No need to mail or phone the BC for the account number and wait.
+481|Quick solution:
+482|You can find the account number yourself at once and take the next steps quickly.
+483|It is now easier to get the details of a Wrong Transaction, so all CSPs should use this facility. When needed, use the 'Transaction Enquiry' option at the branch KIOSK.
+484|Keep visiting our website for more updates and information.
+486|Important and happy news for all SBI CSP (Customer Service Point) operators! As per the latest update from the bank, the long awaited
+487|Minor to Major Account Conversion
+488|facility will be available in our CSP portal today by EOD (End of Day).
+489|What are the main benefits?
+490|Until now, to change a minor account to a major account, you had to take a form from the customer, print it and submit it at the branch. This took a lot of time and was a burden on branches.
+491|But with this new update all those troubles are going away:
+492|No More Branch Visits:
+493|You no longer need to give the minor to major form at the branch.
+494|Time saving:
+495|The process is fully online, so it saves your valuable time and you can serve customers faster.
+496|Easy process:
+497|The option is in the portal itself, so the work is easier.
+498|Important note:
+499|This menu will be available after EOD today. We request all CSPs to use this chance and complete the updates of minor account holders in time.
+500|For more updates:
+501|Follow the BC Cloud blog regularly for the latest banking updates, portal technical support and other important information.
+289|Rs. 250/-

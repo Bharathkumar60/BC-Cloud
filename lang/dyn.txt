@@ -1,0 +1,147 @@
+Step {} of {}|స్టెప్ {} / {}
+1 Year|1 సంవత్సరం
+{} Years|{} సంవత్సరాలు
+1 Month|1 నెల
+{} Months|{} నెలలు
+Saving application details... ({}s)|అప్లికేషన్ వివరాలు సేవ్ అవుతున్నాయి... ({}s)
+Saving application details...|అప్లికేషన్ వివరాలు సేవ్ అవుతున్నాయి...
+POINT {} OF {} (ప్రశ్న {} / {})|POINT {} OF {}||ప్రశ్న {} / {}
+⚠️ దయచేసి {}వ ప్రశ్నకు సమాధానం ఇవ్వండి!|⚠️ Please answer question {}!
+⚠️ దయచేసి మొదట {}వ ప్రశ్నకు సమాధానం ఇవ్వండి!|⚠️ Please answer question {} first!
+దయచేసి అన్ని 7 ప్రశ్నలకు సమాధానం ఇవ్వండి!|Please answer all 7 questions!
+అన్ని వివరాలు నింపిన తర్వాతే అర్హత స్కోర్ చెక్ అవుతుంది.|Eligibility is checked only after all details are filled.
+OK / సరే|OK||సరే
+1. Link Branch Distance (≤ 15 KM)|1. లింక్ బ్రాంచ్ దూరం (≤ 15 KM)
+{} KM (అర్హత ఉంది)|{} KM (Eligible)
+{} KM — 15 KM దాటితే అర్హత లేదు|{} KM: not eligible above 15 KM
+2. Branch Manager (BM) Willingness|2. బ్రాంచ్ మేనేజర్ (BM) ఆమోదం
+Yes — BM సుముఖంగా ఉన్నారు|Yes: the BM is willing||అవును, BM సుముఖంగా ఉన్నారు
+No — BM ఆమోదం తప్పనిసరి|No: BM approval is a must||లేదు, BM ఆమోదం తప్పనిసరి
+3. Educational Qualification|3. విద్యార్హత
+{} (అర్హత ఉంది)|{} (Eligible)
+10th / SSC కు అర్హత లేదు (కనీసం Inter ఉండాలి)|10th / SSC is not eligible (at least Inter is needed)
+4. CIBIL Score (≥ 650)|4. CIBIL స్కోర్ (≥ 650)
+Score: {} (అర్హత ఉంది)|Score: {} (Eligible)||స్కోర్: {} (అర్హత ఉంది)
+Score: {} — కనీసం 650 ఉండాలి|Score: {}: at least 650 is needed||స్కోర్: {}, కనీసం 650 ఉండాలి
+5. Latest Police Verification (PVC)|5. తాజా పోలీస్ వెరిఫికేషన్ (PVC)
+Yes — Latest PVC ఉంది|Yes: latest PVC available||అవును, తాజా PVC ఉంది
+No — Latest PVC తప్పనిసరి|No: the latest PVC is a must||లేదు, తాజా PVC తప్పనిసరి
+6. Other Bank BC Point|6. వేరే బ్యాంక్ BC పాయింట్
+No — వేరే బ్యాంక్ BC లేదు|No: no other bank BC||లేదు, వేరే బ్యాంక్ BC లేదు
+Yes — వేరే బ్యాంక్ BC ఉంటే అర్హత లేదు|Yes: not eligible with another bank BC||అవును, వేరే బ్యాంక్ BC ఉంటే అర్హత లేదు
+7. Active CSC ID|7. యాక్టివ్ CSC ID
+Yes — Active CSC ID ఉంది|Yes: active CSC ID available||అవును, యాక్టివ్ CSC ID ఉంది
+No — Active CSC ID తప్పనిసరి|No: an active CSC ID is a must||లేదు, యాక్టివ్ CSC ID తప్పనిసరి
+Waiting...|ఆగండి...
+🔍 Checking Eligibility...|🔍 అర్హతలు చూస్తున్నాం...
+మీ 7 అర్హతలు ఒక్కొక్కటిగా చెక్ చేయబడుతున్నాయి...|Your 7 points are being checked one by one...
+Checking... / పరిశీలిస్తోంది...|Checking...||పరిశీలిస్తోంది...
+🎉 Eligible for SBI BC Point!|🎉 SBI BC పాయింట్‌కి మీకు అర్హత ఉంది!
+అభినందనలు! మీరు 7/7 అర్హతలు సాధించారు. ఫారమ్ ఓపెన్ అవుతోంది...|Congratulations! You passed 7/7 points. The form is opening...
+✅ Opening Main Application Form...|✅ అప్లికేషన్ ఫారం తెరుస్తున్నాం...
+❌ Not Eligible (అర్హత లేదు)|❌ Not Eligible||❌ అర్హత లేదు
+7 లో {} మాత్రమే పాస్ అయ్యాయి. అన్ని 7 అర్హతలు ఉన్నప్పుడే అప్లై చేయగలరు.|Only {} of 7 passed. You can apply only when all 7 are met.
+✖ Close / క్లోజ్ చేయండి|✖ Close||✖ క్లోజ్ చేయండి
+Son {} Details|కొడుకు {} వివరాలు
+Son Name|కొడుకు పేరు
+Son Aadhaar|కొడుకు ఆధార్
+Son Mobile|కొడుకు మొబైల్
+Son Occupation|కొడుకు వృత్తి
+Son Annual Income|కొడుకు వార్షిక ఆదాయం
+Son Age|కొడుకు వయస్సు
+Daughter {} Details|కూతురు {} వివరాలు
+Daughter Name|కూతురు పేరు
+Daughter Aadhaar|కూతురు ఆధార్
+Daughter Mobile|కూతురు మొబైల్
+Daughter Occupation|కూతురు వృత్తి
+Daughter Annual Income|కూతురు వార్షిక ఆదాయం
+Daughter Age|కూతురు వయస్సు
+⚠️ Alert: Branch IFSC Code తప్పనిసరిగా "SBIN" తోనే ప్రారంభం కావాలి మరియు 11 అక్షరాలు ఉండాలి!|⚠️ The Branch IFSC Code must start with "SBIN" and have 11 characters!||⚠️ బ్రాంచ్ IFSC కోడ్ తప్పనిసరిగా "SBIN" తో మొదలై 11 అక్షరాలు ఉండాలి!
+⚠️ దయచేసి మీకు తెలిసిన కనీసం ఒక భాషను (Languages Known) సెలెక్ట్ చేయండి.|⚠️ Please select at least one language you know.
+✅ మీ మెయిల్ చెక్ చేసుకోండి!|✅ Please check your mail!
+⚠️ పాత అప్లికేషన్ వివరాలు లోడ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.|⚠️ The old application did not load. Please try again.
+⚠️ నెట్వర్క్ ఎర్రర్! దయచేసి మళ్ళీ ప్రయత్నించండి.|⚠️ Network error! Please try again.
+📝 మీరు పాత అప్లికేషన్ ({}) ఎడిట్ చేస్తున్నారు|📝 You are editing your old application ({})
+Update Application|అప్లికేషన్ అప్‌డేట్ చేయండి
+✅ {} వివరాలు లోడ్ అయ్యాయి. మార్పులు చేసి చివరి స్టెప్లో Update నొక్కండి.|✅ {} is loaded. Make your changes and press Update in the last step.
+Please try again.|మళ్ళీ ప్రయత్నించండి.
+Application Updated Successfully|అప్లికేషన్ విజయవంతంగా అప్‌డేట్ అయింది
+⚠️ Error! Please try again.|⚠️ తప్పు జరిగింది! మళ్ళీ ప్రయత్నించండి.
+Error! Please try again.|తప్పు జరిగింది! మళ్ళీ ప్రయత్నించండి.
+Location is not supported on this device.|ఈ ఫోన్/కంప్యూటర్‌లో లొకేషన్ పనిచేయదు.
+Allow location access and try again.|లొకేషన్‌కి అనుమతి ఇచ్చి మళ్ళీ ప్రయత్నించండి.
+Filling BOB BC PDF template...|BOB BC PDF నింపుతున్నాం...
+Generating PDF & sending email...|PDF తయారు చేసి ఈమెయిల్ పంపుతున్నాం...
+Almost done, preparing download...|దాదాపు అయిపోయింది, డౌన్‌లోడ్ సిద్ధం అవుతోంది...
+Almost done...|దాదాపు అయిపోయింది...
+Document ready! Opening download...|డాక్యుమెంట్ సిద్ధం! డౌన్‌లోడ్ తెరుస్తున్నాం...
+Your download started automatically. Click the button anytime to download again.|డౌన్‌లోడ్ మొదలైంది. మళ్ళీ కావాలంటే బటన్ నొక్కండి.
+Tap the button above anytime to download your PDF.|PDF కోసం పైన బటన్ ఎప్పుడైనా నొక్కండి.
+PDF could not be opened here. Please check your email.|PDF ఇక్కడ తెరవలేకపోయాం. మీ ఈమెయిల్ చూడండి.
+Your PDF will arrive by email shortly.|మీ PDF త్వరలో ఈమెయిల్‌కి వస్తుంది.
+Please note your reference number. You can follow the status on the Track Application page.|మీ రిఫరెన్స్ నంబర్ రాసుకోండి. అప్లికేషన్ ట్రాక్ పేజీలో స్టేటస్ చూడవచ్చు.
+1. Take a printout of the application.|1. అప్లికేషన్ ప్రింట్ తీసుకోండి.
+Please select at least one language you know.|మీకు తెలిసిన కనీసం ఒక భాష ఎంచుకోండి.
+Submitting Please Wait...|సబ్మిట్ అవుతోంది, ఆగండి...
+Data Loading...|డేటా లోడ్ అవుతోంది...
+Please Wait ⏳|దయచేసి ఆగండి ⏳
+Network error|నెట్‌వర్క్ సమస్య
+❌ My District not here|❌ నా జిల్లా ఇక్కడ లేదు
+❌ My Branch not here|❌ నా బ్రాంచ్ ఇక్కడ లేదు
+❌ My Location not here|❌ నా లొకేషన్ ఇక్కడ లేదు
+Select Branch|బ్రాంచ్ ఎంచుకోండి
+Select Location|లొకేషన్ ఎంచుకోండి
+Enter Spouse's Name|భర్త / భార్య పేరు ఇవ్వండి
+Please enter a valid 12-digit Aadhaar number|సరైన 12 అంకెల ఆధార్ నంబర్ ఇవ్వండి
+Please enter a valid 10-digit mobile number|సరైన 10 అంకెల మొబైల్ నంబర్ ఇవ్వండి
+Please enter a valid 10-digit WhatsApp number|సరైన 10 అంకెల WhatsApp నంబర్ ఇవ్వండి
+Please enter a valid 6-digit Pincode|సరైన 6 అంకెల పిన్‌కోడ్ ఇవ్వండి
+Please enter a valid 10-character PAN (e.g., ABCDE1234F)|సరైన 10 అక్షరాల పాన్ ఇవ్వండి (ఉదా: ABCDE1234F)
+Please select a valid date in DD-MM-YYYY format|తేదీని DD-MM-YYYY లా సరిగ్గా ఇవ్వండి
+❌ Only JPG format is allowed for Photo.|❌ ఫోటో JPG మాత్రమే ఉండాలి.
+❌ Only PDF format is allowed.|❌ PDF మాత్రమే ఉండాలి.
+❌ File exceeds 300 KB limit. Please choose a smaller file.|❌ ఫైల్ 300 KB దాటింది. చిన్న ఫైల్ ఎంచుకోండి.
+❌ Please fill all required fields in Step {} before submitting.|❌ సబ్మిట్ చేసే ముందు స్టెప్ {} లో తప్పనిసరి వివరాలన్నీ నింపండి.
+Preparing form details...|ఫారం వివరాలు సిద్ధం చేస్తున్నాం...
+Uploading files to Google Drive & saving application...|ఫైళ్లు అప్‌లోడ్ చేసి అప్లికేషన్ సేవ్ చేస్తున్నాం...
+Saving documents & generating Reference Number...|డాక్యుమెంట్లు సేవ్ చేసి రిఫరెన్స్ నంబర్ ఇస్తున్నాం...
+Server error while saving application.|సేవ్ చేసేటప్పుడు సర్వర్ సమస్య వచ్చింది.
+✓ Upload Done!|✓ అప్‌లోడ్ అయింది!
+Application submitted successfully!|అప్లికేషన్ విజయవంతంగా సబ్మిట్ అయింది!
+✓ Link Copied!|✓ లింక్ కాపీ అయింది!
+Must be 12 digits|12 అంకెలు ఉండాలి
+Submitting...|సబ్మిట్ అవుతోంది...
+Next|తర్వాత
+Searching…|వెతుకుతున్నాం…
+Application received|అప్లికేషన్ అందింది
+Verification|వెరిఫికేషన్
+PDF mailed|PDF మెయిల్ చేశాం
+Documents received|డాక్యుమెంట్లు అందాయి
+Upload done|అప్‌లోడ్ అయింది
+Sent to Zonal Office|జోనల్ ఆఫీస్‌కి పంపాం
+KO Code|KO కోడ్
+Welcome to|స్వాగతం:
+Error! నెట్‌వర్క్ సమస్య వల్ల డేటా సేవ్ అవ్వలేదు: {}|Error! The data was not saved because of a network problem: {}||నెట్‌వర్క్ సమస్య వల్ల డేటా సేవ్ అవ్వలేదు: {}
+January {}, {}|జనవరి {}, {}
+February {}, {}|ఫిబ్రవరి {}, {}
+March {}, {}|మార్చి {}, {}
+April {}, {}|ఏప్రిల్ {}, {}
+May {}, {}|మే {}, {}
+June {}, {}|జూన్ {}, {}
+July {}, {}|జూలై {}, {}
+August {}, {}|ఆగస్టు {}, {}
+September {}, {}|సెప్టెంబర్ {}, {}
+October {}, {}|అక్టోబర్ {}, {}
+November {}, {}|నవంబర్ {}, {}
+December {}, {}|డిసెంబర్ {}, {}
+SBI Micro ATM|SBI మైక్రో ATM
+SBI TVS Passbook Printer|SBI TVS పాస్‌బుక్ ప్రింటర్
+Morpho L1 Device|మార్ఫో L1 డివైజ్
+UV Fake Note Detector|UV నకిలీ నోట్ల డిటెక్టర్
+SBI GPS Tracking Device|SBI GPS ట్రాకింగ్ డివైజ్
+Counting Machine|నోట్లు లెక్కించే మెషీన్
+SBI Evolute Device|SBI Evolute డివైజ్
+CCTV Security Camera|CCTV సెక్యూరిటీ కెమెరా
+Aadhaar|ఆధార్
+{} KMs|{} కి.మీ
+1 KM|1 కి.మీ

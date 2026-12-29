@@ -5226,6 +5226,14 @@
                                 <div class="breadcrumb">Dashboard / Reports &amp; Analytics</div>
                                 <h1 id="header-district-name"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Bank Wise CSP Data</h1>
                             </div>
+                            <div id="networkMasterDataBar" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px; padding:8px 14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; font-size:12px;">
+                            <div style="font-weight:700; color:#1e3a8a;">SBI Master Data:</div>
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <button type="button" onclick="setNetworkMasterFilter('ALL')" style="padding:4px 10px; border-radius:99px; border:1px solid #cbd5e1; background:#ffffff; color:#334155; font-size:11.5px; font-weight:700; cursor:pointer;">All: <span id="netMdAllCnt">0</span></button>
+                                <button type="button" onclick="setNetworkMasterFilter('UPDATED')" style="padding:4px 10px; border-radius:99px; border:1px solid #a7f3d0; background:#ecfdf5; color:#047857; font-size:11.5px; font-weight:700; cursor:pointer;">&#9989; Updated: <span id="netMdUpdatedCnt">0</span></button>
+                                <button type="button" onclick="setNetworkMasterFilter('REMAINING')" style="padding:4px 10px; border-radius:99px; border:1px solid #fde68a; background:#fffbeb; color:#b45309; font-size:11.5px; font-weight:700; cursor:pointer;">&#9203; Remaining: <span id="netMdRemainCnt">0</span></button>
+                            </div>
+                        </div>
                             <button class="btn-back-reports" onclick="goBackInApp('reports-menu')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
                         </div>
                         <div class="summary-grid" id="summaryContainer"></div>
@@ -5247,14 +5255,6 @@
                                 <button class="btn-excel" onclick="downloadExcel()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export Excel</button>
                             </div>
                         </div>
-                        <div id="networkMasterDataBar" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px; padding:8px 14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; font-size:12px;">
-                            <div style="font-weight:700; color:#1e3a8a;">SBI CSP Master Data Sync Status:</div>
-                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                                <button type="button" onclick="setNetworkMasterFilter('ALL')" style="padding:4px 10px; border-radius:99px; border:1px solid #cbd5e1; background:#ffffff; color:#334155; font-size:11.5px; font-weight:700; cursor:pointer;">All: <span id="netMdAllCnt">0</span></button>
-                                <button type="button" onclick="setNetworkMasterFilter('UPDATED')" style="padding:4px 10px; border-radius:99px; border:1px solid #a7f3d0; background:#ecfdf5; color:#047857; font-size:11.5px; font-weight:700; cursor:pointer;">&#9989; Updated: <span id="netMdUpdatedCnt">0</span></button>
-                                <button type="button" onclick="setNetworkMasterFilter('REMAINING')" style="padding:4px 10px; border-radius:99px; border:1px solid #fde68a; background:#fffbeb; color:#b45309; font-size:11.5px; font-weight:700; cursor:pointer;">&#9203; Remaining: <span id="netMdRemainCnt">0</span></button>
-                            </div>
-                        </div>
                         <p id="dmAreaNote" role="status"></p><div class="table-wrapper"><div class="table-container"><table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div></div>
                     </div>
 
@@ -5266,12 +5266,9 @@
                         <div class="page-header">
                             <div>
                                 <div class="breadcrumb">Dashboard / Reports &amp; Analytics</div>
-                                <h1>All-in-One Active / Inactive Report (KO + SSS + DSP)</h1>
+                                <h1>All-in-One Report</h1>
                             </div>
-                            <button class="btn-back-reports" onclick="goBackInApp('reports-menu')">&larr; Back</button>
-                        </div>
-
-                        <div class="controls-panel single-line-bar">
+                            <div class="controls-panel hf hf single-line-bar">
                             <div class="filters-left">
                                 <div class="filter-group">
                                     <label>District:</label>
@@ -5310,9 +5307,11 @@
                                 <button type="button" class="btn-reset" onclick="clearMasterStatusFilters()">Clear</button>
                             </div>
                             <div style="display: flex; gap: 6px; align-items: center;">
-                                <button class="btn-excel" onclick="downloadTargetJPG('capture-master-status-area', 'All_In_One_Active_Inactive_Report')" style="background-color: #d97706;">Download Photo</button>
-                                <button class="btn-excel" onclick="exportMasterStatusExcel()">Export Excel</button>
+                                <button class="btn-excel" onclick="downloadTargetJPG('capture-master-status-area', 'All_In_One_Active_Inactive_Report')" style="background-color: #d97706;">Photo</button>
+                                <button class="btn-excel" onclick="exportMasterStatusExcel()">Excel</button>
                             </div>
+                        </div>
+                            <button class="btn-back-reports" onclick="goBackInApp('reports-menu')">&larr; Back</button>
                         </div>
 
                         <div id="capture-master-status-area" style="background: #ffffff; border-radius: 8px; padding: 14px; border: 1px solid var(--border-soft); display: flex; flex-direction: column; flex: 1; overflow: auto; gap: 12px;">
@@ -5335,17 +5334,9 @@
                         <div class="page-header">
                             <div>
                                 <div class="breadcrumb">Dashboard / Reports &amp; Analytics</div>
-                                <h1>🔐 Daily Login History Report (DM &amp; Admin)</h1>
+                                <h1>Login Report</h1>
                             </div>
-                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                <button type="button" class="btn-excel" onclick="refreshLoginHistoryFromCloud(this)" style="background-color: #4f46e5;">Refresh</button>
-                                <button type="button" class="btn-excel" onclick="downloadTargetJPG('capture-login-report', 'Daily_Login_History_Report')" style="background-color: #d97706;">Download Photo</button>
-                                <button type="button" class="btn-excel" onclick="exportLoginHistoryExcel()">Export Excel</button>
-                                <button type="button" class="btn-back-reports" onclick="goBackInApp('reports-menu')">⬅ Back</button>
-                            </div>
-                        </div>
-
-                        <div class="controls-panel single-line-bar">
+                            <div class="controls-panel hf hf single-line-bar">
                             <div class="filters-left">
                                 <div class="filter-group">
                                     <label>Date:</label>
@@ -5386,9 +5377,15 @@
                                 <button type="button" class="btn-reset" onclick="clearLoginHistoryFilters()">Clear</button>
                             </div>
                         </div>
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <button type="button" class="btn-excel" onclick="refreshLoginHistoryFromCloud(this)" style="background-color: #4f46e5;">Refresh</button>
+                                <button type="button" class="btn-excel" onclick="downloadTargetJPG('capture-login-report', 'Daily_Login_History_Report')" style="background-color: #d97706;">Photo</button>
+                                <button type="button" class="btn-excel" onclick="exportLoginHistoryExcel()">Excel</button>
+                                <button type="button" class="btn-back-reports" onclick="goBackInApp('reports-menu')">⬅ Back</button>
+                            </div>
+                        </div>
 
                         <div id="capture-login-report" style="background-color: white; border-radius: 8px; padding: 14px; border: 1px solid var(--border-soft); display: flex; flex-direction: column; flex: 1; overflow: hidden; gap: 12px;">
-                            <div class="summary-grid" id="loginHistoryTopCards" style="margin-bottom: 0;"></div>
                             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
                                 <h3 style="margin: 0; font-size: 13px; font-weight: 800; color: #312e81; text-transform: uppercase;">All-System Login Activity Log</h3>
                                 <span id="login-history-meta" style="font-size: 11.5px; color: #64748b; font-weight: 600;"></span>
@@ -5421,20 +5418,9 @@
                         <div class="page-header">
                             <div>
                                 <div class="breadcrumb">Dashboard / Reports &amp; Analytics</div>
-                                <h1><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M3 21h18"/><path d="M3 10h18"/><polygon points="12 3 2 10 22 10 12 3"/><line x1="6" y1="10" x2="6" y2="21"/><line x1="10" y1="10" x2="10" y2="21"/><line x1="14" y1="10" x2="14" y2="21"/><line x1="18" y1="10" x2="18" y2="21"/></svg> Bank Wise Active / Inactive KO</h1>
+                                <h1><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M3 21h18"/><path d="M3 10h18"/><polygon points="12 3 2 10 22 10 12 3"/><line x1="6" y1="10" x2="6" y2="21"/><line x1="10" y1="10" x2="10" y2="21"/><line x1="14" y1="10" x2="14" y2="21"/><line x1="18" y1="10" x2="18" y2="21"/></svg> Active / Inactive KO</h1>
                             </div>
-                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                <div class="module-subtabs">
-                                    <button class="module-subtab active" id="tab-btn-bko-summary" onclick="switchBankKoSubTab('SUMMARY')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> KO Summary</button>
-                                    <button class="module-subtab" id="tab-btn-bko-detailed" onclick="switchBankKoSubTab('DETAILED')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> Detailed KO List</button>
-                                </div>
-                                <button class="btn-back-reports" onclick="goBackInApp('reports-menu')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
-                            </div>
-                        </div>
-
-                        <!-- SUBPANE 1: DISTRICT & BANK-WISE KO SUMMARY -->
-                        <div id="bank-ko-subpane-summary" style="display: flex; flex-direction: column; flex: 1; overflow: hidden;">
-                            <div class="controls-panel single-line-bar">
+                            <div class="controls-panel hf hf-s single-line-bar">
                                 <div class="filters-left">
                                     <div class="filter-group" id="net-sum-dist-group">
                                         <label>District:</label>
@@ -5469,32 +5455,11 @@
                                     <button class="btn-reset" onclick="clearBankWiseSummaryFilters()">Clear</button>
                                 </div>
                                 <div style="display: flex; gap: 6px; align-items: center;">
-                                    <button class="btn-excel" onclick="downloadTargetJPG('capture-bank-ko-summary', 'District_Bank_Wise_KO_Summary')" style="background-color: #d97706;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Download Photo</button>
-                                    <button class="btn-excel" onclick="downloadBankWiseSummaryExcel()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export Excel</button>
+                                    <button class="btn-excel" onclick="downloadTargetJPG('capture-bank-ko-summary', 'District_Bank_Wise_KO_Summary')" style="background-color: #d97706;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Photo</button>
+                                    <button class="btn-excel" onclick="downloadBankWiseSummaryExcel()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Excel</button>
                                 </div>
                             </div>
-
-                            <div id="capture-bank-ko-summary" style="background-color: white; border-radius: 8px; padding: 14px; border: 1px solid var(--border-soft); display: flex; flex-direction: column; flex: 1; overflow: auto; gap: 14px;">
-                                <div class="summary-grid" id="bankKoSummaryTopCards" style="margin-bottom: 0;"></div>
-
-                                <div>
-                                    <div style="margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;">
-                                        <h3 style="margin: 0; font-size: 13.5px; font-weight: 800; color: #0f766e; text-transform: uppercase;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M3 21h18"/><path d="M3 10h18"/><polygon points="12 3 2 10 22 10 12 3"/><line x1="6" y1="10" x2="6" y2="21"/><line x1="10" y1="10" x2="10" y2="21"/><line x1="14" y1="10" x2="14" y2="21"/><line x1="18" y1="10" x2="18" y2="21"/></svg> District-Wise &amp; Bank-Wise Active / Inactive KO Summary</h3>
-                                        <span id="bank-ko-summary-meta" style="font-size: 11px; color: #64748b; font-weight: 600;"></span>
-                                    </div>
-                                    <div class="table-container" style="max-height: none; overflow: auto;">
-                                        <table class="target-excel-table" id="distBankMatrixTable" style="min-width: 100%; width: max-content;">
-                                            <thead id="distBankMatrixHead"></thead>
-                                            <tbody id="distBankMatrixBody"></tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- SUBPANE 2: DETAILED KO DATA LIST -->
-                        <div id="bank-ko-subpane-detailed" style="display: none; flex-direction: column; flex: 1; overflow: hidden;">
-                            <div class="controls-panel single-line-bar">
+                            <div class="controls-panel hf hf-d single-line-bar">
                                 <div class="filters-left">
                                     <div class="filter-group">
                                         <label>District:</label>
@@ -5532,11 +5497,41 @@
                                     <button class="btn-reset" onclick="clearBankWiseDetailedFilters()">Clear</button>
                                 </div>
                                 <div style="display: flex; gap: 6px; align-items: center;">
-                                    <button class="btn-excel" onclick="downloadTargetJPG('capture-bank-ko-detailed', 'Bank_Wise_Detailed_KO_List')" style="background-color: #d97706;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Download Photo</button>
-                                    <button class="btn-excel" onclick="downloadBankWiseDetailedExcel()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export Detailed Excel</button>
+                                    <button class="btn-excel" onclick="downloadTargetJPG('capture-bank-ko-detailed', 'Bank_Wise_Detailed_KO_List')" style="background-color: #d97706;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Photo</button>
+                                    <button class="btn-excel" onclick="downloadBankWiseDetailedExcel()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Excel</button>
                                 </div>
                             </div>
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <div class="module-subtabs">
+                                    <button class="module-subtab active" id="tab-btn-bko-summary" onclick="switchBankKoSubTab('SUMMARY')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Summary</button>
+                                    <button class="module-subtab" id="tab-btn-bko-detailed" onclick="switchBankKoSubTab('DETAILED')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> List</button>
+                                </div>
+                                <button class="btn-back-reports" onclick="goBackInApp('reports-menu')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
+                            </div>
+                        </div>
 
+                        <!-- SUBPANE 1: DISTRICT & BANK-WISE KO SUMMARY -->
+                        <div id="bank-ko-subpane-summary" style="display: flex; flex-direction: column; flex: 1; overflow: hidden;">
+                            <div id="capture-bank-ko-summary" style="background-color: white; border-radius: 8px; padding: 14px; border: 1px solid var(--border-soft); display: flex; flex-direction: column; flex: 1; overflow: auto; gap: 14px;">
+                                <div class="summary-grid" id="bankKoSummaryTopCards" style="margin-bottom: 0;"></div>
+
+                                <div>
+                                    <div style="margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;">
+                                        <h3 style="margin: 0; font-size: 13.5px; font-weight: 800; color: #0f766e; text-transform: uppercase;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M3 21h18"/><path d="M3 10h18"/><polygon points="12 3 2 10 22 10 12 3"/><line x1="6" y1="10" x2="6" y2="21"/><line x1="10" y1="10" x2="10" y2="21"/><line x1="14" y1="10" x2="14" y2="21"/><line x1="18" y1="10" x2="18" y2="21"/></svg> District-Wise &amp; Bank-Wise Active / Inactive KO Summary</h3>
+                                        <span id="bank-ko-summary-meta" style="font-size: 11px; color: #64748b; font-weight: 600;"></span>
+                                    </div>
+                                    <div class="table-container" style="max-height: none; overflow: auto;">
+                                        <table class="target-excel-table" id="distBankMatrixTable" style="min-width: 100%; width: max-content;">
+                                            <thead id="distBankMatrixHead"></thead>
+                                            <tbody id="distBankMatrixBody"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SUBPANE 2: DETAILED KO DATA LIST -->
+                        <div id="bank-ko-subpane-detailed" style="display: none; flex-direction: column; flex: 1; overflow: hidden;">
                             <div id="capture-bank-ko-detailed" style="background-color: white; border-radius: 8px; padding: 14px; border: 1px solid var(--border-soft); display: flex; flex-direction: column; flex: 1; overflow: hidden; gap: 10px;">
                                 <div class="summary-grid" id="bankKoDetailedTopCards" style="margin-bottom: 0;"></div>
                                 <div class="table-container" style="flex: 1; overflow: auto;">
@@ -6677,6 +6672,20 @@
                         html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .cap-summary-grid .cap-stat-card,html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .rbo-kpi-strip .rbo-kpi-box{padding:8px 4px!important;min-width:0!important;justify-content:center!important;text-align:center!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper :is(.cap-stat-icon,.rbo-kpi-icon){display:none!important}
                         html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper :is(.cap-stat-label,.rbo-kpi-label){font-size:11px!important;line-height:1.2!important;white-space:normal!important;text-align:center!important;letter-spacing:0!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper :is(.cap-stat-num,.rbo-kpi-val){font-size:17px!important;text-align:center!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .rbo-kpi-meta{align-items:center!important}
                         html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #onb .on-kpi div{padding:5px 2px 6px;border-radius:10px;display:flex;flex-direction:column;justify-content:space-between;align-items:center}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #onb .on-kpi span{white-space:normal!important;font-size:10px!important;line-height:1.15!important}}
+                        /* reports: the filters sit in the blue line, so the table starts higher */
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .view-section:has(.module-subtab:nth-child(1).active) .hf-d,html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .view-section:has(.module-subtab:nth-child(2).active) .hf-s{display:none!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .hf{background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:0!important;margin:0!important;order:3;flex:1 1 100%!important;min-width:0!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-header>.hf .btn-excel:not([style*="d97706"]),html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-header>.hf .btn-icon-top{background:rgba(255,255,255,.18)!important;color:#fff!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #sssBar{border-radius:14px!important;padding:5px 8px!important;margin-bottom:6px!important;gap:6px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #sssBar [hidden]{display:none!important}
+                        @media(min-width:1301px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-header:has(>.hf){flex-wrap:nowrap!important;gap:8px!important;padding:4px 8px 5px 18px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-header:has(>.hf)>div:not(.hf){flex:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-header:has(>.hf) h1{font-size:18px!important;white-space:nowrap}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-header:has(>.hf) h1 svg{width:20px!important;height:20px!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-header>.hf{order:0;flex:1 1 0!important;flex-wrap:nowrap!important;gap:6px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #sssBar>.hf{order:0;flex:1 1 1000px!important;flex-wrap:nowrap!important;gap:6px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #sssBar>div:first-child>span:first-child{display:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #sssBar>div:first-child{flex:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #sssBar #sssMonthRangeMode{width:166px!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .hf .filters-left{gap:6px!important;flex:1 1 0!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .hf .filters-left>.filter-group.filter-group:not([style*="display: none"],.geo-hidden){flex:1 1 0!important;min-width:0!important;max-width:170px!important;gap:4px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .hf .filters-left>.filter-group>:is(select,input,.multi-dist-wrap),html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .hf .filters-left .multi-dist-btn{width:100%!important;min-width:0!important;max-width:none!important;padding-left:6px!important;padding-right:4px!important;box-sizing:border-box}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .hf button:not(.multi-dist-btn,.multi-dist-clear-link){padding:0 9px!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-header:has(>.hf) .module-subtab{padding:5px 9px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-header:has(>.hf) .module-subtab svg{display:none}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-header:has(>.hf) .btn-back-reports{padding:6px 12px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-header:has(>.hf)>div:last-child>.btn-excel{padding:6px 9px!important;font-size:13px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-header:has(>.hf)>div:last-child{gap:6px!important}}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-header #networkMasterDataBar{background:none!important;padding:0!important;margin:0 0 0 auto!important;flex:0 1 auto!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-header #networkMasterDataBar>div:first-child{color:#fff!important}
+                        @media(min-width:1001px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-network#view-network #summaryContainer#summaryContainer .stat-card{padding:10px 12px 5px!important;row-gap:0!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-network#view-network #summaryContainer#summaryContainer{margin-bottom:6px!important}}
+                        @media(min-width:1001px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper :is(#view-network,#view-bank-ko-summary,#view-visit-report,#view-sss-report,#view-dsp-report,#view-login-report,#view-master-status-report).active::after{display:none!important}html:has(:is(#view-network,#view-bank-ko-summary,#view-visit-report,#view-sss-report,#view-dsp-report,#view-login-report,#view-master-status-report).active) .aapp-float.aapp-float{display:none!important}}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #vsSummaryTable .vs-at{margin-left:8px;font-size:11.5px;font-weight:500;color:#566178}@media(min-width:1101px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-visit-report#view-visit-report#view-visit-report #vsSummaryTable#vsSummaryTable td{--rh:clamp(23px,calc((100vh - var(--top,290px))/var(--n,14)),32px)}}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .hf .geo-hidden.geo-hidden{display:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .hf .multi-dist-menu{width:235px!important;min-width:235px!important;max-width:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .hf .multi-dist-menu input[type=checkbox]{width:15px!important;min-width:0!important;flex:none!important;margin:0 4px 0 0!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .hf .multi-dist-clear-link{color:#dc2626!important;background:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .hf .filter-group>label{display:none!important}@media(min-width:701px) and (max-width:1000px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-header:has(>.hf)>div:last-child{padding-right:104px!important}}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .hf .multi-dist-btn{background:#f7f9fc!important;color:#14203a!important}
                         /* phones: page header, tabs and filters fill their rows; nothing overlaps, nothing is cut off, no half-empty rows */
                         @media(max-width:700px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-header:has(.btn-back-reports)>div:first-child{min-height:44px;display:flex;align-items:center}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-header:has(.btn-back-reports) h1{padding-right:100px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-capture-approval .page-header h1{padding-right:136px!important}
                         html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-header>div:not(:first-child):not(.module-subtabs){display:flex!important;flex-wrap:wrap!important;width:100%!important;overflow:visible!important;gap:8px!important}
@@ -6913,29 +6922,19 @@
                         <div class="page-header">
                             <div>
                                 <div class="breadcrumb">Dashboard / Reports &amp; Analytics</div>
-                                <h1><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> SBI BC Visit Report &amp; Summary</h1>
+                                <h1><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> BC Visit Report</h1>
                             </div>
-                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                <div class="module-subtabs">
-                                    <button class="module-subtab active" id="tab-btn-visit-summary" onclick="switchVisitSubTab('SUMMARY')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Visit Summary</button>
-                                    <button class="module-subtab" id="tab-btn-visit-detailed" onclick="switchVisitSubTab('DETAILED')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> Detailed Visit List</button>
-                                </div>
-                                <button class="btn-back-reports" onclick="goBackInApp('reports-menu')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
-                            </div>
-                        </div>
-
-                        <!-- SUB-PANE 1: VISIT SUMMARY -->
-                        <div id="visit-subpane-summary" style="display: flex; flex-direction: column; flex: 1;">
-                            <div class="controls-panel">
+                            <div class="controls-panel hf hf-s">
                                 <div class="filters-left">
                                     <div class="filter-group">
                                         <label>View Summary By:</label>
                                         <select id="visitSummaryModeSelect" onchange="renderVisitSummary()">
+                                            <option value="DISTRICT">Old District-Wise</option>
+                                            <option value="NEW_DISTRICT">New District-Wise</option>
                                             <option value="DM">DM-Wise</option>
-                                            <option value="DISTRICT">Old District-Wise (13)</option>
-                                            <option value="NEW_DISTRICT">New District-Wise (28)</option>
                                         </select>
                                     </div>
+                                    <div class="filter-group"><label>Show:</label><select id="vsPickSelect" onchange="renderVisitSummary()"><option value="ALL">All Districts</option></select></div>
                                     <div class="filter-group">
                                         <label>Pending Order:</label>
                                         <select id="visitSummarySortSelect" onchange="renderVisitSummary()">
@@ -6946,11 +6945,36 @@
                                     </div>
                                 </div>
                                 <div style="display: flex; gap: 6px;">
-                                    <button class="btn-icon-top" onclick="toggleChartPanel('visit-chart-box', 'visitChartCanvas', 'VISIT')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Toggle Graph</button>
-                                    <button class="btn-excel" onclick="downloadTargetJPG('capture-vs-area', 'SBI_BC_Visit_Summary')" style="background-color: #d97706;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Download Photo</button>
+                                    <button class="btn-icon-top" onclick="toggleChartPanel('visit-chart-box', 'visitChartCanvas', 'VISIT')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Graph</button>
+                                    <button class="btn-excel" onclick="downloadTargetJPG('capture-vs-area', 'SBI_BC_Visit_Summary')" style="background-color: #d97706;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Photo</button>
                                 </div>
                             </div>
+                            <div class="controls-panel hf hf-d">
+                                <div class="filters-left">
+                                    <div class="filter-group"><label>District Filter:</label><select id="vrDistrictSelect" onchange="renderVisitDetailedReport()"></select></div>
+                                    <div class="filter-group"><label>New District:</label><select id="vrNewDistrictSelect" onchange="renderVisitDetailedReport()"><option value="ALL">All New Districts</option></select></div>
+                                    <div class="filter-group"><label>Status:</label>
+                                        <select id="vrStatusSelect" onchange="renderVisitDetailedReport()">
+                                            <option value="ALL">All Targets</option>
+                                            <option value="DONE">Visit Done</option>
+                                            <option value="PENDING">Pending</option>
+                                        </select>
+                                    </div>
+                                    <button class="btn-reset" onclick="clearVisitFilters()">Clear</button>
+                                </div>
+                                <button class="btn-excel" onclick="downloadVisitReport()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Excel</button>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <div class="module-subtabs">
+                                    <button class="module-subtab active" id="tab-btn-visit-summary" onclick="switchVisitSubTab('SUMMARY')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Summary</button>
+                                    <button class="module-subtab" id="tab-btn-visit-detailed" onclick="switchVisitSubTab('DETAILED')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> List</button>
+                                </div>
+                                <button class="btn-back-reports" onclick="goBackInApp('reports-menu')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
+                            </div>
+                        </div>
 
+                        <!-- SUB-PANE 1: VISIT SUMMARY -->
+                        <div id="visit-subpane-summary" style="display: flex; flex-direction: column; flex: 1;">
                             <div class="chart-panel-box" id="visit-chart-box">
                                 <canvas id="visitChartCanvas"></canvas>
                             </div>
@@ -6972,21 +6996,6 @@
 
                         <!-- SUB-PANE 2: VISIT DETAILED LIST -->
                         <div id="visit-subpane-detailed" style="display: none; flex-direction: column; flex: 1;">
-                            <div class="controls-panel">
-                                <div class="filters-left">
-                                    <div class="filter-group"><label>District Filter:</label><select id="vrDistrictSelect" onchange="renderVisitDetailedReport()"></select></div>
-                                    <div class="filter-group"><label>New District:</label><select id="vrNewDistrictSelect" onchange="renderVisitDetailedReport()"><option value="ALL">All New Districts</option></select></div>
-                                    <div class="filter-group"><label>Status:</label>
-                                        <select id="vrStatusSelect" onchange="renderVisitDetailedReport()">
-                                            <option value="ALL">All Targets</option>
-                                            <option value="DONE">Visit Done</option>
-                                            <option value="PENDING">Pending</option>
-                                        </select>
-                                    </div>
-                                    <button class="btn-reset" onclick="clearVisitFilters()">Clear</button>
-                                </div>
-                                <button class="btn-excel" onclick="downloadVisitReport()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export Detailed List</button>
-                            </div>
                             <div class="summary-grid" id="vrTopCards"></div>
                             <div class="table-wrapper">
                                 <div class="table-container">
@@ -7041,11 +7050,11 @@
                         </div>
 
                         <!-- SSS FAST-LOGIN MONTH-WISE & CUSTOM RANGE LOADER BAR -->
-                        <div style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;">
+                        <div id="sssBar" style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;">
                             <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
                                 <span style="font-size: 11.5px; font-weight: 800; color: #312e81;">📅 SSS Month:</span>
                                 <select id="sssMonthRangeMode" onchange="onSssMonthModeChange()" style="padding: 4px 8px; border: 1px solid #a5b4fc; border-radius: 6px; font-size: 11.5px; font-weight: 700; background: #ffffff; color: #1e293b;">
-                                    <option value="LATEST">Current / Latest Month (Fast)</option>
+                                    <option value="LATEST">Latest Month (Fast)</option>
                                     <option value="SINGLE">Single Saved Month</option>
                                     <option value="RANGE">From Month → To Month</option>
                                     <option value="ALL">All Saved Months (Total)</option>
@@ -7058,28 +7067,24 @@
                                 </span>
                                 <button type="button" id="sssLoadMonthsBtn" onclick="loadSelectedSssMonths()" style="display: none; background: #312e81; color: #ffffff; border: none; border-radius: 6px; padding: 5px 12px; font-size: 11.5px; font-weight: 700; cursor: pointer;">🔄 Load Month Data</button>
                             </div>
-                            <span id="sss-active-month-badge" style="font-size: 11px; font-weight: 800; color: #312e81; background: #ffffff; border: 1px solid #c7d2fe; padding: 3px 10px; border-radius: 999px;">Active: Current Month (Latest)</span>
-                        </div>
-
-                        <!-- SUB-PANE 1: SSS SUMMARY -->
-                        <div id="sss-subpane-summary" style="display: flex; flex-direction: column; flex: 1;">
-                            <div class="controls-panel">
+                            <div class="controls-panel hf hf-s">
                                 <div class="filters-left">
                                     <div class="filter-group">
                                         <label>View SSS Summary By:</label>
-                                        <select id="sssSummaryModeSelect" onchange="renderSssSummary()">
+                                        <select id="sssSummaryModeSelect" onchange="onSssSumModeChange()">
+                                            <option value="DISTRICT">Old District-Wise</option>
+                                            <option value="NEW_DISTRICT">New District-Wise</option>
                                             <option value="REGION">Region-Wise</option>
-                                            <option value="DISTRICT">Old District-Wise (13)</option>
-                                            <option value="NEW_DISTRICT">New District-Wise (28)</option>
                                         </select>
                                     </div>
-                                    <div class="filter-group">
+                                    <div class="filter-group" id="sssSumOldWrap">
                                         <label>District:</label>
                                         <select id="sssSumDistrictSelect" onchange="onSssSumDistrictChange()">
                                             <option value="ALL">Select District</option>
                                         </select>
                                     </div>
-                                    <div class="filter-group">
+                                    <div class="filter-group geo-hidden" id="sssSumNewWrap"><label>New District:</label><select id="sssSumNewDistrictSelect" onchange="renderSssSummary()"><option value="ALL">All New Districts</option></select></div>
+                                    <div class="filter-group geo-hidden" id="sssSumRegWrap">
                                         <label>Region Filter:</label>
                                         <select id="vsRegionSelect" onchange="renderSssSummary()">
                                             <option value="ALL">All Regions</option>
@@ -7088,11 +7093,39 @@
                                     <button class="btn-reset" onclick="clearSssSummaryFilters()" style="flex-shrink: 0;">Clear</button>
                                 </div>
                                 <div style="display: flex; gap: 6px;">
-                                    <button class="btn-icon-top" onclick="toggleChartPanel('sss-chart-box', 'sssChartCanvas', 'SSS')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Toggle Graph</button>
-                                    <button class="btn-excel" onclick="downloadTargetJPG('capture-sss-summary-area', 'SSS_Performance_Summary')" style="background-color: #d97706;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Download Photo</button>
+                                    <button class="btn-icon-top" onclick="toggleChartPanel('sss-chart-box', 'sssChartCanvas', 'SSS')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Graph</button>
+                                    <button class="btn-excel" onclick="downloadTargetJPG('capture-sss-summary-area', 'SSS_Performance_Summary')" style="background-color: #d97706;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Photo</button>
                                 </div>
                             </div>
+                            <div class="controls-panel hf hf-d sss-single-line-bar">
+                                <div class="filters-left" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; flex:1 1 auto;">
+                                    <div class="filter-group" style="display:inline-flex; align-items:center; gap:5px;">
+                                        <label style="white-space:nowrap;">Select:</label>
+                                        <select id="sssGeoModeSelect" onchange="onSssGeoModeChange()" style="font-weight:700; color:#1e3a8a;">
+                                            <option value="OLD">Old District</option>
+                                            <option value="NEW">New District</option>
+                                            <option value="REGION">Region Wise</option>
+                                        </select>
+                                    </div>
+                                    <div class="filter-group" id="sss-geo-old-wrap" style="display:inline-flex; align-items:center;"><select id="sssDistrictSelect" onchange="renderSssDetailedReport()"></select></div>
+                                    <div class="filter-group geo-hidden" id="sss-geo-new-wrap"><select id="sssNewDistrictSelect" onchange="renderSssDetailedReport()"><option value="ALL">All New Districts</option></select></div>
+                                    <div class="filter-group geo-hidden" id="sss-geo-reg-wrap"><select id="sssRegionSelect" onchange="renderSssDetailedReport()"><option value="ALL">All Regions</option></select></div>
+                                    <div class="filter-group"><label>BC Status:</label><select id="sssStatusSelect" onchange="renderSssDetailedReport()"><option value="ALL">All BC Status</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option></select></div>
+                                    <div class="filter-group"><label>Scheme:</label><select id="sssSchemeType" onchange="renderSssDetailedReport()"><option value="ALL">All Schemes</option><option value="APY">APY</option><option value="PMJJBY">PMJJBY</option><option value="PMSBY">PMSBY</option></select></div>
+                                    <div class="filter-group"><label>Status:</label><select id="sssSchemeStatus" onchange="renderSssDetailedReport()"><option value="ALL">Active &amp; Inactive</option><option value="ACTIVE">Active (&gt;0)</option><option value="INACTIVE">Inactive (0)</option></select></div>
+                                    <div class="filter-group"><label>Rank:</label><select id="sssLimitSelect" onchange="renderSssDetailedReport()"><option value="ALL">All Records</option><option value="TOP5">Top 5</option></select></div>
+                                    <button class="btn-reset" onclick="clearSssFilters()" style="flex-shrink: 0;">Clear</button>
+                                </div>
+                                <div style="display: flex; gap: 6px; flex-shrink: 0;">
+                                    <button class="btn-excel" onclick="downloadTargetJPG('capture-sss-area', 'SSS_Detailed_Report')" style="background-color: #d97706;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Photo</button>
+                                    <button class="btn-excel" onclick="downloadSssReport()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Excel</button>
+                                </div>
+                            </div>
+                            <span id="sss-active-month-badge" hidden style="font-size: 11px; font-weight: 800; color: #312e81; background: #ffffff; border: 1px solid #c7d2fe; padding: 3px 10px; border-radius: 999px;">Active: Current Month (Latest)</span>
+                        </div>
 
+                        <!-- SUB-PANE 1: SSS SUMMARY -->
+                        <div id="sss-subpane-summary" style="display: flex; flex-direction: column; flex: 1;">
                             <div class="chart-panel-box" id="sss-chart-box">
                                 <canvas id="sssChartCanvas"></canvas>
                             </div>
@@ -7114,30 +7147,6 @@
 
                         <!-- SUB-PANE 2: SSS DETAILED LIST -->
                         <div id="sss-subpane-detailed" style="display: none; flex-direction: column; flex: 1;">
-                            <div class="controls-panel sss-single-line-bar">
-                                <div class="filters-left" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; flex:1 1 auto;">
-                                    <div class="filter-group" style="display:inline-flex; align-items:center; gap:5px;">
-                                        <label style="white-space:nowrap;">Select:</label>
-                                        <select id="sssGeoModeSelect" onchange="onSssGeoModeChange()" style="font-weight:700; color:#1e3a8a;">
-                                            <option value="OLD">Old District</option>
-                                            <option value="NEW">New District</option>
-                                            <option value="REGION">Region Wise</option>
-                                        </select>
-                                    </div>
-                                    <div class="filter-group" id="sss-geo-old-wrap" style="display:inline-flex; align-items:center;"><select id="sssDistrictSelect" onchange="renderSssDetailedReport()"></select></div>
-                                    <div class="filter-group geo-hidden" id="sss-geo-new-wrap"><select id="sssNewDistrictSelect" onchange="renderSssDetailedReport()"><option value="ALL">All New Districts</option></select></div>
-                                    <div class="filter-group geo-hidden" id="sss-geo-reg-wrap"><select id="sssRegionSelect" onchange="renderSssDetailedReport()"><option value="ALL">All Regions</option></select></div>
-                                    <div class="filter-group"><label>BC Status:</label><select id="sssStatusSelect" onchange="renderSssDetailedReport()"><option value="ALL">All BC Status</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option></select></div>
-                                    <div class="filter-group"><label>Scheme:</label><select id="sssSchemeType" onchange="renderSssDetailedReport()"><option value="ALL">All Schemes</option><option value="APY">APY</option><option value="PMJJBY">PMJJBY</option><option value="PMSBY">PMSBY</option></select></div>
-                                    <div class="filter-group"><label>Status:</label><select id="sssSchemeStatus" onchange="renderSssDetailedReport()"><option value="ALL">Active &amp; Inactive</option><option value="ACTIVE">Active (&gt;0)</option><option value="INACTIVE">Inactive (0)</option></select></div>
-                                    <div class="filter-group"><label>Rank:</label><select id="sssLimitSelect" onchange="renderSssDetailedReport()"><option value="ALL">All Records</option><option value="TOP5">Top 5</option></select></div>
-                                    <button class="btn-reset" onclick="clearSssFilters()" style="flex-shrink: 0;">Clear</button>
-                                </div>
-                                <div style="display: flex; gap: 6px; flex-shrink: 0;">
-                                    <button class="btn-excel" onclick="downloadTargetJPG('capture-sss-area', 'SSS_Detailed_Report')" style="background-color: #d97706;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Download Photo</button>
-                                    <button class="btn-excel" onclick="downloadSssReport()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export Excel</button>
-                                </div>
-                            </div>
                             
                             <div id="capture-sss-area" style="background-color: white; border-radius: 8px; padding: 12px; border: 1px solid var(--border-soft); display: flex; flex-direction: column; flex: 1; overflow: hidden;">
                                 <div style="background: #1e3a8a; border-radius: 6px; color: white; margin-bottom: 10px; padding: 8px; text-align: center; flex-shrink: 0;">
@@ -7166,20 +7175,9 @@
                         <div class="page-header">
                             <div>
                                 <div class="breadcrumb">Dashboard / Reports &amp; Analytics</div>
-                                <h1><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg> DSP Active/Inactive Report (Digital Seva Portal)</h1>
+                                <h1><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg> DSP Report</h1>
                             </div>
-                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                <div class="module-subtabs">
-                                    <button class="module-subtab active" id="tab-btn-dsp-summary" onclick="switchDspSubTab('SUMMARY')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> DSP Summary</button>
-                                    <button class="module-subtab" id="tab-btn-dsp-detailed" onclick="switchDspSubTab('DETAILED')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> DSP Detailed List</button>
-                                </div>
-                                <button class="btn-back-reports" onclick="goBackInApp('reports-menu')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
-                            </div>
-                        </div>
-
-                        <!-- SUB-PANE 1: DSP SUMMARY (ONLY DISTRICT, BANK, AND ACTIVE/INACTIVE FILTERS) -->
-                        <div id="dsp-subpane-summary" style="display: flex; flex-direction: column; flex: 1;">
-                            <div class="controls-panel single-line-bar">
+                            <div class="controls-panel hf hf-s single-line-bar">
                                 <div class="filters-left">
                                     <div class="filter-group">
                                         <label>District:</label>
@@ -7210,11 +7208,34 @@
                                     <button class="btn-reset" onclick="clearDspSummaryFilters()" style="flex-shrink: 0;">Clear</button>
                                 </div>
                                 <div style="display: flex; gap: 6px; flex-shrink: 0;">
-                                    <button class="btn-excel" onclick="downloadTargetJPG('capture-dsp-summary-area', 'DSP_Active_Inactive_Summary')" style="background-color: #d97706;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Download Photo</button>
-                                    <button class="btn-excel" onclick="downloadDspSummaryExcel()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export Excel</button>
+                                    <button class="btn-excel" onclick="downloadTargetJPG('capture-dsp-summary-area', 'DSP_Active_Inactive_Summary')" style="background-color: #d97706;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Photo</button>
+                                    <button class="btn-excel" onclick="downloadDspSummaryExcel()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Excel</button>
                                 </div>
                             </div>
+                            <div class="controls-panel hf hf-d single-line-bar">
+                                <div class="filters-left">
+                                    <div class="filter-group"><label>District:</label><select id="dspDistrictSelect" onchange="renderDspDetailedReport()"><option value="ALL">All Districts</option></select></div>
+                                    <div class="filter-group"><label>New District:</label><select id="dspNewDistrictSelect" onchange="renderDspDetailedReport()"><option value="ALL">All New Districts</option></select></div>
+                                    <div class="filter-group"><label>Bank:</label><select id="dspBankSelect" onchange="renderDspDetailedReport()"><option value="ALL">All Banks</option><option value="SBI">SBI</option><option value="BOB">BOB</option><option value="BOI">BOI</option><option value="PNB">PNB</option><option value="IDBI">IDBI</option><option value="INDIAN BK">INDIAN BK</option></select></div>
+                                    <div class="filter-group"><label>Status:</label><select id="dspStatusSelect" onchange="renderDspDetailedReport()"><option value="ALL">All Status</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option></select></div>
+                                    <button class="btn-reset" onclick="clearDspFilters()" style="flex-shrink: 0;">Clear</button>
+                                </div>
+                                <div style="display: flex; gap: 6px; flex-shrink: 0;">
+                                    <button class="btn-excel" onclick="downloadTargetJPG('capture-dsp-area', 'DSP_Active_Inactive_Report')" style="background-color: #d97706;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Photo</button>
+                                    <button class="btn-excel" onclick="downloadDspReport()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Excel</button>
+                                </div>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <div class="module-subtabs">
+                                    <button class="module-subtab active" id="tab-btn-dsp-summary" onclick="switchDspSubTab('SUMMARY')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Summary</button>
+                                    <button class="module-subtab" id="tab-btn-dsp-detailed" onclick="switchDspSubTab('DETAILED')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> List</button>
+                                </div>
+                                <button class="btn-back-reports" onclick="goBackInApp('reports-menu')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
+                            </div>
+                        </div>
 
+                        <!-- SUB-PANE 1: DSP SUMMARY (ONLY DISTRICT, BANK, AND ACTIVE/INACTIVE FILTERS) -->
+                        <div id="dsp-subpane-summary" style="display: flex; flex-direction: column; flex: 1;">
                             <div id="capture-dsp-summary-area" style="background-color: white; border-radius: 8px; padding: 14px; border: 1px solid var(--border-soft); display: flex; flex-direction: column; flex: 1; overflow: hidden;">
                                 <div style="margin-bottom: 10px; text-align: center; flex-shrink: 0;">
                                     <h2 style="color: var(--primary); font-weight: 800; margin: 0; text-transform: uppercase; font-size: 16px;">DSP Portal Active / Inactive Summary</h2>
@@ -7232,20 +7253,6 @@
 
                         <!-- SUB-PANE 2: DSP DETAILED LIST (ONLY DISTRICT, BANK, AND ACTIVE/INACTIVE FILTERS) -->
                         <div id="dsp-subpane-detailed" style="display: none; flex-direction: column; flex: 1;">
-                            <div class="controls-panel single-line-bar">
-                                <div class="filters-left">
-                                    <div class="filter-group"><label>District:</label><select id="dspDistrictSelect" onchange="renderDspDetailedReport()"><option value="ALL">All Districts</option></select></div>
-                                    <div class="filter-group"><label>New District:</label><select id="dspNewDistrictSelect" onchange="renderDspDetailedReport()"><option value="ALL">All New Districts</option></select></div>
-                                    <div class="filter-group"><label>Bank:</label><select id="dspBankSelect" onchange="renderDspDetailedReport()"><option value="ALL">All Banks</option><option value="SBI">SBI</option><option value="BOB">BOB</option><option value="BOI">BOI</option><option value="PNB">PNB</option><option value="IDBI">IDBI</option><option value="INDIAN BK">INDIAN BK</option></select></div>
-                                    <div class="filter-group"><label>Status:</label><select id="dspStatusSelect" onchange="renderDspDetailedReport()"><option value="ALL">All Status</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option></select></div>
-                                    <button class="btn-reset" onclick="clearDspFilters()" style="flex-shrink: 0;">Clear</button>
-                                </div>
-                                <div style="display: flex; gap: 6px; flex-shrink: 0;">
-                                    <button class="btn-excel" onclick="downloadTargetJPG('capture-dsp-area', 'DSP_Active_Inactive_Report')" style="background-color: #d97706;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Download Photo</button>
-                                    <button class="btn-excel" onclick="downloadDspReport()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export Excel</button>
-                                </div>
-                            </div>
-
                             <div id="capture-dsp-area" style="background-color: white; border-radius: 8px; padding: 12px; border: 1px solid var(--border-soft); display: flex; flex-direction: column; flex: 1; overflow: hidden;">
                                 <div style="background: #0f766e; border-radius: 6px; color: white; margin-bottom: 10px; padding: 8px; text-align: center; flex-shrink: 0;">
                                     <h2 style="color: white; font-weight: 800; margin: 0; text-transform: uppercase; font-size: 15px;">DIGITAL SEVA PORTAL (DSP) ACTIVE / INACTIVE DETAILED REPORT</h2>
@@ -8725,7 +8732,7 @@
             rebuildNewDistrictLookupMap();
             const list = getAllNewDistrictList();
             const optsHtml = '<option value="ALL">All New Districts</option>' + list.map(d => `<option value="${d.replace(/"/g, '&quot;')}">${d}</option>`).join('');
-            ["newDistrictSelect", "netSumNewDistSelect", "netDetNewDistSelect", "vrNewDistrictSelect", "sssNewDistrictSelect", "dspNewDistrictSelect"].forEach(id => {
+            ["newDistrictSelect", "netSumNewDistSelect", "netDetNewDistSelect", "vrNewDistrictSelect", "sssNewDistrictSelect", "sssSumNewDistrictSelect", "dspNewDistrictSelect"].forEach(id => {
                 const el = document.getElementById(id);
                 if (!el) return;
                 const prev = el.value || "ALL";
@@ -10954,7 +10961,7 @@
             if (!myArea || isSuperAdmin) return;
             populateDistrictDropdown();
             const mine = [...new Set(liveBcData.map(getKoNewDistrict).filter(Boolean))].sort();
-            ["newDistrictSelect", "netSumNewDistSelect", "netDetNewDistSelect", "vrNewDistrictSelect", "sssNewDistrictSelect", "dspNewDistrictSelect"].forEach(id => {
+            ["newDistrictSelect", "netSumNewDistSelect", "netDetNewDistSelect", "vrNewDistrictSelect", "sssNewDistrictSelect", "sssSumNewDistrictSelect", "dspNewDistrictSelect"].forEach(id => {
                 const el = document.getElementById(id);
                 if (!el) return;
                 const prev = el.value;
@@ -16360,6 +16367,7 @@
             const loadBtn = document.getElementById("sssLoadMonthsBtn");
             if (singleEl) singleEl.style.display = (mode === "SINGLE") ? "inline-block" : "none";
             if (rangeWrap) rangeWrap.style.display = (mode === "RANGE") ? "inline-flex" : "none";
+            document.getElementById("sss-active-month-badge").hidden = mode === "LATEST";
             if (loadBtn) loadBtn.style.display = (mode === "LATEST") ? "none" : "inline-block";
 
             if (mode === "LATEST") {
@@ -19506,8 +19514,8 @@
             'capture-rbo-area': { title: 'SBI RBO Contact Details' },
             'capture-target-area': { title: 'BC Onboarding Summary', single: true, meta: '#target-month-display' },
             'capture-vs-area': { title: 'SBI BC Visit Progress Summary', single: true, meta: '#vs-date-display' },
-            'capture-sss-summary-area': { title: 'Social Schemes (SSS) Summary', single: true, dist: ['sssSumDistrictSelect'], meta: '#sss-summary-date-display' },
-            'capture-sss-area': { title: 'SSS Detailed Report (SBI)', dist: ['sssDistrictSelect', 'sssNewDistrictSelect'], meta: '#sss-meta-display' },
+            'capture-sss-summary-area': { title: 'Social Schemes (SSS) Summary', single: true, dist: ['sssSumDistrictSelect', 'sssSumNewDistrictSelect', 'vsRegionSelect'], meta: '#sss-summary-date-display' },
+            'capture-sss-area': { title: 'SSS Detailed Report (SBI)', dist: ['sssDistrictSelect', 'sssNewDistrictSelect', 'sssRegionSelect'], meta: '#sss-meta-display' },
             'capture-dsp-summary-area': { title: 'DSP Active / Inactive Summary', single: true, dist: ['dspSumDistrictSelect'], meta: '#dsp-summary-date-display' },
             'capture-dsp-area': { title: 'DSP Active / Inactive Report', dist: ['dspDistrictSelect', 'dspNewDistrictSelect'], meta: '#dsp-meta-display' }
         };
@@ -19797,7 +19805,7 @@
         function photoPages(areaId) {
             const area = document.getElementById(areaId), rep = PHOTO_REPORTS[areaId];
             if (!area || !rep) return [];
-            const vals = (rep.dist || []).map(id => document.getElementById(id)).filter(e => e && e.value && !/^all$/i.test(e.value)).map(e => e.value.split('|').map(s => s.trim()).filter(Boolean));
+            const vals = (rep.dist || []).map(id => document.getElementById(id)).filter(e => e && e.value && !/^all$/i.test(e.value) && !e.closest('.geo-hidden')).map(e => e.value.split('|').map(s => s.trim()).filter(Boolean));
             const dists = vals.length ? vals[vals.length - 1] : (!isSuperAdmin && loggedInDistrict && !myArea ? [getStandardDistrict(loggedInDistrict)] : []);
             const where = dists.length > 3 ? dists.length + ' Districts' : dists.join(', ');
             const extra = Array.from((area.closest('.view-section') || area).querySelectorAll('select')).filter(s => s.offsetParent && !area.contains(s) && !(rep.dist || []).includes(s.id) && s.options.length && /^all$/i.test(s.options[0].value) && s.value && !/^all$/i.test(s.value))
@@ -19885,7 +19893,7 @@
             const table = document.getElementById('vsSummaryTable'), head = document.getElementById('vsSummaryHead'), body = document.getElementById('vsSummaryBody');
             if (!table || !head || !body || !head.rows.length) return;
             head.querySelectorAll('.vs2').forEach(r => r.remove());
-            const n = body.rows.length, two = n > 18, half = Math.ceil(n / 2);
+            const n = body.rows.length, two = false, half = Math.ceil(n / 2);
             if (two) { const again = head.rows[0].cloneNode(true); again.className = 'vs2'; head.appendChild(again); }
             table.classList.toggle('vs-two', two);
             table.classList.toggle('vs-six', two && head.rows[0].cells.length === 6);
@@ -20314,9 +20322,22 @@
             downloadCsvBlob(csvContent, "BC_Onboarding_Summary.csv");
         }
 
+        // The list beside "view by": old districts, new districts or DMs, whichever the table shows.
+        function fillVisitPick(mode, rows) {
+            const e = document.getElementById("vsPickSelect");
+            const list = mode === "DM"
+                ? liveUsers.filter(u => !/^(ALL|STATE)$/.test(getStandardDistrict(u.district)) && (isSuperAdmin || isMyDist(getStandardDistrict(u.district)))).map(u => [String(u.id), u.name]).sort((a, b) => a[1].localeCompare(b[1]))
+                : [...new Set(rows.map(i => mode === "NEW_DISTRICT" ? newDistrictLabel(i) : getStandardDistrict(i["DISTRICT"])).filter(d => d && d !== "UNKNOWN"))].sort().map(d => [d, d]);
+            const had = e.dataset.mode === mode ? e.value : "ALL";
+            e.dataset.mode = mode;
+            e.replaceChildren(new Option(mode === "DM" ? "All DMs" : mode === "NEW_DISTRICT" ? "All New Districts" : "All Old Districts", "ALL"), ...list.map(([v, t]) => new Option(t, v)));
+            e.value = list.some(x => x[0] === had) ? had : "ALL";
+            return e.value;
+        }
+
         function renderVisitSummary() {
             const modeEl = document.getElementById("visitSummaryModeSelect");
-            const mode = modeEl ? modeEl.value : "DM";
+            const mode = modeEl ? modeEl.value : "DISTRICT";
             const tbody = document.getElementById("vsSummaryBody"); 
             const thead = document.getElementById("vsSummaryHead"); 
             const cards = document.getElementById("vsTopCards");
@@ -20351,6 +20372,8 @@
 
             let reportData = liveVisitData;
             if(!isSuperAdmin) { reportData = liveVisitData.filter(item => isMyDist(getStandardDistrict(item["DISTRICT"]))); }
+            const pick = fillVisitPick(mode, reportData), pickDm = mode === "DM" && pick !== "ALL" ? liveUsers.find(u => String(u.id) === pick) : null;
+            if (pick !== "ALL") reportData = reportData.filter(i => mode === "NEW_DISTRICT" ? newDistrictLabel(i) === pick : getStandardDistrict(i["DISTRICT"]) === (pickDm ? getStandardDistrict(pickDm.district) : pick));
 
             let stateTot = reportData.length; let stateDone = reportData.filter(i => (i["STATUS"] || "").toUpperCase() === "VISIT DONE").length; let statePend = stateTot - stateDone; if(statePend < 0) statePend = 0;
             let visitPendPct = stateTot > 0 ? Math.round((statePend / stateTot) * 100) : 0; let visitAchPct = stateTot > 0 ? Math.round((stateDone / stateTot) * 100) : 0;
@@ -20388,10 +20411,10 @@
             let html = ""; let headHtml = "";
             if(mode === "DISTRICT" || mode === "NEW_DISTRICT") {
                 const isNewDistMode = (mode === "NEW_DISTRICT");
-                headHtml = `<tr><th style="text-align:left; padding-left:10px;">${isNewDistMode ? "New District Name" : "District Name"}</th><th style="text-align:center;">Total BC</th><th style="text-align:center;">Visits Done</th><th class="vs-sortable-th" onclick="toggleVisitPendingSort()" title="Click to sort Pending (High to Low / Low to High / Normal)" style="text-align:center;">Visits Pending${sortIcon}</th><th style="text-align:center;">%</th></tr>`;
+                headHtml = `<tr><th style="text-align:left; padding-left:10px;">${isNewDistMode ? "New District" : "Old District"}</th><th style="text-align:center;">Total BC</th><th style="text-align:center;">Visits Done</th><th class="vs-sortable-th" onclick="toggleVisitPendingSort()" title="Click to sort Pending (High to Low / Low to High / Normal)" style="text-align:center;">Visits Pending${sortIcon}</th><th style="text-align:center;">%</th></tr>`;
                 let dists = isNewDistMode
                     ? [...new Set(reportData.map(i => getKoNewDistrict(i)).filter(Boolean))].sort().concat(reportData.some(i => !getKoNewDistrict(i)) ? ['Not Mapped'] : [])
-                    : (isSuperAdmin ? [...new Set(liveVisitData.map(i => getStandardDistrict(i["DISTRICT"])).filter(d=>d!=="" && d!=="UNKNOWN"))].sort() : (myArea ? [...new Set(reportData.map(i => getStandardDistrict(i["DISTRICT"])).filter(Boolean))].sort() : [loggedInDistrict]));
+                    : (isSuperAdmin ? [...new Set(reportData.map(i => getStandardDistrict(i["DISTRICT"])).filter(d=>d!=="" && d!=="UNKNOWN"))].sort() : (myArea ? [...new Set(reportData.map(i => getStandardDistrict(i["DISTRICT"])).filter(Boolean))].sort() : [loggedInDistrict]));
                 let distRows = dists.map((d, idx) => {
                     let dData = isNewDistMode
                         ? reportData.filter(i => newDistrictLabel(i).toUpperCase() === String(d).toUpperCase())
@@ -20423,7 +20446,7 @@
                     html += `<tr><td style="text-align:left; padding-left:10px; font-weight:600; background-color:#ffffff; color:#0f172a;">${r.d}</td><td style="text-align:center; font-weight:600; background-color:#ffffff; color:#0f172a;">${r.dTarget}</td><td style="text-align:center; font-weight:700; background-color:${bgDone}; color:#0f172a;">${r.dDone}</td><td style="text-align:center; font-weight:700; background-color:${bgPend}; color:#0f172a;">${r.dPend}</td><td style="text-align:center; font-weight:700; background-color:${bgPct}; color:#0f172a;">${r.dPct}%</td></tr>`;
                 });
             } else {
-                headHtml = `<tr><th style="text-align:left; padding-left:10px;">DM / Employee Name</th><th style="text-align:center;">District</th><th style="text-align:center;">Total BC</th><th style="text-align:center;">Visits Done</th><th class="vs-sortable-th" onclick="toggleVisitPendingSort()" title="Click to sort District Pending (High to Low / Low to High / Normal)" style="text-align:center;">Visits Pending${sortIcon}</th><th style="text-align:center;">%</th></tr>`;
+                headHtml = `<tr><th style="text-align:left; padding-left:10px;">DM / Employee</th><th style="text-align:center;">Total BC</th><th style="text-align:center;">Visits Done</th><th class="vs-sortable-th" onclick="toggleVisitPendingSort()" title="Click to sort District Pending (High to Low / Low to High / Normal)" style="text-align:center;">Visits Pending${sortIcon}</th><th style="text-align:center;">%</th></tr>`;
                 let distDMs = liveUsers.filter(u => {
                     let ud = getStandardDistrict(u.district);
                     return ud !== "ALL" && ud !== "STATE";
@@ -20437,7 +20460,7 @@
                     stateEmployees = [];
                 }
                 distDMs.sort((a,b) => getStandardDistrict(a.district).localeCompare(getStandardDistrict(b.district)));
-                const combinedList = [...distDMs, ...stateEmployees];
+                const combinedList = pickDm ? [pickDm] : [...distDMs, ...stateEmployees];
 
                 // Without the visitor in the file, a DM's row shows the district's visits, as Pending and % already do.
                 const visitorKnown = reportData.some(i => (i["STATUS"] || "").toUpperCase() === "VISIT DONE" && !/^(N\/A|-)?$/i.test(String(i.USERNAME || "").trim()));
@@ -20475,7 +20498,7 @@
                             isStateEmp: true,
                             pendCount: -1,
                             origIdx: r.origIdx,
-                            rowHtml: `<tr><td style="text-align:left; padding-left:10px; font-weight:600; background-color:#ffffff;">${r.name}</td><td style="font-weight:700; color:#1d4ed8; text-align:center; background-color:#eff6ff;">ANDHRA PRADESH</td><td style="text-align:center; font-weight:600; background-color:#ffffff;">0</td><td style="text-align:center; font-weight:700; background-color:#dcfce7; font-size:13px;">${r.doneCount}</td><td style="text-align:center; color:#64748b; font-weight:600; background-color:#f8fafc;">-</td><td style="text-align:center; font-weight:700; background-color:#f8fafc;">-</td></tr>`
+                            rowHtml: `<tr><td style="text-align:left; padding-left:10px; font-weight:600; background-color:#ffffff;">${r.name} <small class="vs-at">ANDHRA PRADESH</small></td><td style="text-align:center; font-weight:600; background-color:#ffffff;">-</td><td style="text-align:center; font-weight:700; background-color:#dcfce7; font-size:13px;">${r.doneCount}</td><td style="text-align:center; color:#64748b; font-weight:600; background-color:#f8fafc;">-</td><td style="text-align:center; font-weight:700; background-color:#f8fafc;">-</td></tr>`
                         };
                     } else {
                         const bgDone = heatColor(r.doneCount, minDone, maxDone, false);
@@ -20485,7 +20508,7 @@
                             isStateEmp: false,
                             pendCount: r.pendCount,
                             origIdx: r.origIdx,
-                            rowHtml: `<tr><td style="text-align:left; padding-left:10px; font-weight:600; background-color:#ffffff; color:#0f172a;">${r.name}</td><td style="font-weight:600; text-align:center; background-color:#ffffff; color:#0f172a;">${r.distDisplay}</td><td style="text-align:center; font-weight:600; background-color:#ffffff; color:#0f172a;">${r.distTarget}</td><td style="text-align:center; font-weight:700; background-color:${bgDone}; color:#0f172a; font-size:13px;">${r.doneCount}</td><td style="text-align:center; font-weight:700; background-color:${bgPend}; color:#0f172a;">${r.pendCount}</td><td style="text-align:center; font-weight:700; background-color:${bgPct}; color:#0f172a;">${r.achPct}%</td></tr>`
+                            rowHtml: `<tr><td style="text-align:left; padding-left:10px; font-weight:600; background-color:#ffffff; color:#0f172a;">${r.name} <small class="vs-at">${r.distDisplay}</small></td><td style="text-align:center; font-weight:600; background-color:#ffffff; color:#0f172a;">${r.distTarget}</td><td style="text-align:center; font-weight:700; background-color:${bgDone}; color:#0f172a; font-size:13px;">${r.doneCount}</td><td style="text-align:center; font-weight:700; background-color:${bgPend}; color:#0f172a;">${r.pendCount}</td><td style="text-align:center; font-weight:700; background-color:${bgPct}; color:#0f172a;">${r.achPct}%</td></tr>`
                         };
                     }
                 });
@@ -20507,18 +20530,15 @@
 
             if (isSuperAdmin) {
                 let statePct = stateTot > 0 ? Math.round((stateDone / stateTot) * 100) : 0;
-                html += `<tr class="vs-total-row"><td colspan="${mode==='DM'?2:1}" style="text-align:left; padding-left:10px; background-color:#ddebf7 !important; color:#0f172a !important; font-weight:800 !important;">TOTAL</td><td style="text-align:center; background-color:#fff2cc !important; color:#0f172a !important;">${stateTot}</td><td style="text-align:center; background-color:#f4b084 !important; color:#0f172a !important;">${stateDone}</td><td style="text-align:center; background-color:#d9e2a4 !important; color:#0f172a !important;">${statePend}</td><td style="text-align:center; background-color:#63be7b !important; color:#0f172a !important;">${statePct}%</td></tr>`;
+                html += `<tr class="vs-total-row"><td style="text-align:left; padding-left:10px; background-color:#ddebf7 !important; color:#0f172a !important; font-weight:800 !important;">TOTAL</td><td style="text-align:center; background-color:#fff2cc !important; color:#0f172a !important;">${stateTot}</td><td style="text-align:center; background-color:#f4b084 !important; color:#0f172a !important;">${stateDone}</td><td style="text-align:center; background-color:#d9e2a4 !important; color:#0f172a !important;">${statePend}</td><td style="text-align:center; background-color:#63be7b !important; color:#0f172a !important;">${statePct}%</td></tr>`;
             }
-            thead.innerHTML = headHtml; tbody.innerHTML = html || `<tr><td colspan="6" style="text-align:center;">No data found</td></tr>`;
+            thead.innerHTML = headHtml; tbody.innerHTML = html || `<tr><td colspan="5" style="text-align:center;">No data found</td></tr>`;
         }
 
         function onSssSumDistrictChange() {
             const sumSel = document.getElementById("sssSumDistrictSelect");
             const detSel = document.getElementById("sssDistrictSelect");
             const modeEl = document.getElementById("sssSummaryModeSelect");
-            if (sumSel && sumSel.value && sumSel.value !== "ALL" && modeEl && modeEl.value === "REGION") {
-                modeEl.value = "DISTRICT";
-            }
             const geoEl = document.getElementById("sssGeoModeSelect");
             if (sumSel && sumSel.value !== "ALL" && geoEl && geoEl.value !== "OLD") {
                 geoEl.value = "OLD";
@@ -20531,14 +20551,23 @@
             renderSssSummary();
         }
 
+        // Only the filter for the chosen kind of area is shown, and only that one counts.
+        function onSssSumModeChange() {
+            const mode = document.getElementById("sssSummaryModeSelect").value;
+            [["sssSumOldWrap", "DISTRICT"], ["sssSumNewWrap", "NEW_DISTRICT"], ["sssSumRegWrap", "REGION"]].forEach(([id, m]) => document.getElementById(id).classList.toggle("geo-hidden", m !== mode));
+            renderSssSummary();
+        }
+
         function clearSssSummaryFilters() {
+            document.getElementById("sssSummaryModeSelect").value = "DISTRICT";
+            document.getElementById("sssSumNewDistrictSelect").value = "ALL";
             if (isSuperAdmin && document.getElementById("sssSumDistrictSelect")) {
                 setSelectMultiValue(document.getElementById("sssSumDistrictSelect"), "ALL");
             }
             if (document.getElementById("vsRegionSelect")) {
                 document.getElementById("vsRegionSelect").value = "ALL";
             }
-            renderSssSummary();
+            onSssSumModeChange();
         }
 
         function noRegion(bc) {
@@ -20549,12 +20578,13 @@
             const tbody = document.getElementById("sssSummaryBody");
             const thead = document.getElementById("sssSummaryHead");
             const cards = document.getElementById("sssSummaryTopCards");
-            const selRegion = document.getElementById('vsRegionSelect') ? document.getElementById('vsRegionSelect').value : "ALL";
+            const modeEl = document.getElementById("sssSummaryModeSelect");
+            const mode = modeEl ? modeEl.value : "DISTRICT";
+            const selRegion = mode === "REGION" && document.getElementById('vsRegionSelect') ? document.getElementById('vsRegionSelect').value : "ALL";
             const selDist = (!isSuperAdmin && loggedInDistrict && !myArea)
                 ? loggedInDistrict
-                : (document.getElementById('sssSumDistrictSelect') ? document.getElementById('sssSumDistrictSelect').value : "ALL");
-            const modeEl = document.getElementById("sssSummaryModeSelect");
-            const mode = modeEl ? modeEl.value : "REGION";
+                : (mode === "DISTRICT" && document.getElementById('sssSumDistrictSelect') ? document.getElementById('sssSumDistrictSelect').value : "ALL");
+            const selNew = mode === "NEW_DISTRICT" ? pickedNewDistrict("sssSumNewDistrictSelect") : "ALL";
             if(!tbody || !thead) return;
 
             let sssFromDate = "N/A"; let sssToDate = "N/A"; let sssUploadDate = "N/A";
@@ -20564,10 +20594,10 @@
                 sssUploadDate = formatStandardDateDisplay(liveSssData[0]["UPLOAD TIMESTAMP"] || "N/A");
             }
             if(document.getElementById('sss-summary-date-display')) {
-                document.getElementById('sss-summary-date-display').innerHTML = `\ud83d\udcc5 SSS Period: <strong style="color:var(--primary);">${sssFromDate} to ${sssToDate}</strong> &nbsp;|&nbsp; \u23f3 Last Upload: <strong style="color:var(--primary);">${sssUploadDate}</strong> &nbsp;|&nbsp; \ud83c\udfe2 District: <strong style="color:var(--primary);">${formatDistLabel(selDist, 'All Districts')}</strong>`;
+                document.getElementById('sss-summary-date-display').innerHTML = `\ud83d\udcc5 SSS Period: <strong style="color:var(--primary);">${sssFromDate} to ${sssToDate}</strong> &nbsp;|&nbsp; \u23f3 Last Upload: <strong style="color:var(--primary);">${sssUploadDate}</strong> &nbsp;|&nbsp; \ud83c\udfe2 District: <strong style="color:var(--primary);">${formatDistLabel(selDist, 'All Districts')}${selNew === 'ALL' ? '' : ', New District ' + escapeHtml(selNew)}${selRegion === 'ALL' ? '' : ', ' + escapeHtml(selRegion)}</strong>`;
             }
 
-            const scopedBcData = liveBcData.filter(bc => isMultiDistMatch(bc["DISTRICT"], selDist) && (selRegion === "ALL" || getItemRegionName(bc).toUpperCase() === selRegion.trim().toUpperCase()));
+            const scopedBcData = liveBcData.filter(bc => isMultiDistMatch(bc["DISTRICT"], selDist) && inNewDistrict(bc, selNew) && (selRegion === "ALL" || getItemRegionName(bc).toUpperCase() === selRegion.trim().toUpperCase()));
 
             let sssData = liveSssData.filter(item => {
                 if (selDist === "ALL") return true;
@@ -20582,7 +20612,7 @@
                 return match ? isMultiDistMatch(match["DISTRICT"], selDist) : false;
             });
 
-            if (selRegion !== "ALL") {
+            if (selRegion !== "ALL" || selNew !== "ALL") {
                 sssData = sssData.filter(item => {
                     let koId = String(item["KO ID"] || "").trim().toUpperCase();
                     let match = scopedBcData.find(bc => {
@@ -20591,7 +20621,7 @@
                         let code = String(bc["CODE"] || "").trim().toUpperCase();
                         return bCode === koId || cCode === koId || code === koId;
                     });
-                    return match && (String(match["Region"] || match["REGION"] || "").trim().toUpperCase() === selRegion.trim().toUpperCase());
+                    return match && (selRegion === "ALL" || String(match["Region"] || match["REGION"] || "").trim().toUpperCase() === selRegion.trim().toUpperCase());
                 });
             }
 
@@ -20902,12 +20932,12 @@
         }
 
         function downloadSssReport() {
-            let csv = `KO ID,BC Name,${document.querySelector("#sssTableHead th:nth-child(3)").textContent.trim()},Region,APY,PMJJBY,PMSBY,Total SSS\n`;
+            let csv = `KO ID,BC Name,${document.querySelector("#sssTableHead th:nth-child(3)").textContent.trim()},APY,PMJJBY,PMSBY,Total SSS\n`;
             const table = document.getElementById("sssTable");
             for (let i = 1; i < table.rows.length; i++) {
                 let row = table.rows[i];
                 if (row.cells.length > 1) {
-                    let rData = [row.cells[0].innerText, row.cells[1].innerText, row.cells[2].innerText, row.cells[3].innerText, row.cells[4].innerText, row.cells[5].innerText, row.cells[6].innerText, row.cells[7].innerText];
+                    let rData = [row.cells[0].innerText, row.cells[1].innerText, row.cells[2].innerText, row.cells[3].innerText, row.cells[4].innerText, row.cells[5].innerText, row.cells[6].innerText];
                     csv += rData.map(v => `"${String(v || "").replace(/[\r\n]+/g, " ").replace(/"/g, '""').trim()}"`).join(",") + "\n";
                 }
             }
@@ -20963,7 +20993,7 @@
                 let region = bc["Region"] || bc["REGION"] || "-";
                 let status = String(bc["STATUS"] || "").toUpperCase();
                 let name = bc["BC NAME"] || bc["NAME"];
-                let dist = isNew ? newDistrictLabel(bc) : getStandardDistrict(bc["DISTRICT"]);
+                let dist = isNew ? newDistrictLabel(bc) : geoMode === "REGION" ? escapeHtml(region === "-" || !String(region).trim() ? "Not Mapped" : region) : getStandardDistrict(bc["DISTRICT"]);
 
                 return {
                     koId: koId, name: name, dist: dist, region: region, status: status,
@@ -21031,8 +21061,7 @@
             thead.innerHTML = `<tr>
                 <th style="text-align:left;">KO ID</th>
                 <th style="text-align:left;">BC Name</th>
-                <th style="text-align:left;">${isNew ? "New District" : "District"}</th>
-                <th style="text-align:center;">Region</th>
+                <th style="text-align:left;">${isNew ? "New District" : geoMode === "REGION" ? "Region" : "Old District"}</th>
                 <th style="text-align:center; background-color:#fef3c7; color:#b45309;">APY</th>
                 <th style="text-align:center; background-color:#dcfce7; color:#15803d;">PMJJBY</th>
                 <th style="text-align:center; background-color:#e0f2fe; color:#0369a1;">PMSBY</th>
@@ -21053,7 +21082,6 @@
                     <td style="font-weight:600; color:var(--primary);">${item.koId}${awardIcon}</td>
                     <td>${item.name}</td>
                     <td style="color:#475569;">${item.dist}</td>
-                    <td style="text-align:center; font-size:11px; color:#64748b;">${item.region}</td>
                     <td style="text-align:center; font-weight:600; color:#b45309; background-color:#fffbeb;">${item.apy}</td>
                     <td style="text-align:center; font-weight:600; color:#15803d; background-color:#f0fdf4;">${item.pmj}</td>
                     <td style="text-align:center; font-weight:600; color:#0369a1; background-color:#f0f9ff;">${item.pms}</td>
@@ -21061,7 +21089,7 @@
                 </tr>`;
             });
 
-            tbody.innerHTML = trHtml || `<tr><td colspan="8" style="text-align:center; padding: 20px; color:#ef4444;">No data found for the selected filters.</td></tr>`;
+            tbody.innerHTML = trHtml || `<tr><td colspan="7" style="text-align:center; padding: 20px; color:#ef4444;">No data found for the selected filters.</td></tr>`;
         }
 
         function renderKOTable() {

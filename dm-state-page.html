@@ -8688,6 +8688,26 @@
             return (k && koToNewDistrictMap[k]) ? normalizeNewDistrictName(koToNewDistrictMap[k]) : "";
         }
 
+        // With a new district chosen, a report shows new district names. Otherwise it shows the old ones.
+        function pickedNewDistrict(id) {
+            const e = document.getElementById(id);
+            return e && e.value ? e.value : 'ALL';
+        }
+        const inNewDistrict = (item, picked) => picked === 'ALL' || getKoNewDistrict(item).toUpperCase() === picked.toUpperCase();
+        const newDistrictLabel = item => getKoNewDistrict(item) || 'Not Mapped';
+        // Fills lists again without losing what the person had chosen in them.
+        function keepChoices(ids, fill) {
+            const had = ids.map(id => { const e = document.getElementById(id); return e ? e.value : ''; });
+            fill();
+            ids.forEach((id, i) => {
+                const e = document.getElementById(id);
+                if (!e || e.disabled || !had[i] || /^all$/i.test(had[i])) return;
+                const opts = Array.from(e.options).map(o => o.value);
+                const left = opts.includes(had[i]) ? had[i] : had[i].split('|').filter(v => opts.includes(v)).join('|');
+                if (left) setSelectMultiValue(e, left);
+            });
+        }
+
         function getAllNewDistrictList() {
             const map = new Map();
             (NEW_27_DISTRICTS || []).forEach(d => {
@@ -12070,6 +12090,7 @@
         }
 
         function clearBankWiseSummaryFilters() {
+            if (document.getElementById('netSumNewDistSelect')) document.getElementById('netSumNewDistSelect').value = 'ALL';
             if (isSuperAdmin && document.getElementById('netSumDistrictSelect')) {
                 if (typeof setSelectMultiValue === 'function') setSelectMultiValue(document.getElementById('netSumDistrictSelect'), 'ALL');
                 else document.getElementById('netSumDistrictSelect').value = 'ALL';
@@ -12084,6 +12105,7 @@
         }
 
         function clearBankWiseDetailedFilters() {
+            if (document.getElementById('netDetNewDistSelect')) document.getElementById('netDetNewDistSelect').value = 'ALL';
             if (isSuperAdmin && document.getElementById('netDetDistrictSelect')) {
                 if (typeof setSelectMultiValue === 'function') setSelectMultiValue(document.getElementById('netDetDistrictSelect'), 'ALL');
                 else document.getElementById('netDetDistrictSelect').value = 'ALL';
@@ -12112,7 +12134,8 @@
             const selBank = document.getElementById('netSumBankSelect') ? document.getElementById('netSumBankSelect').value : 'ALL';
             const selStatus = document.getElementById('netSumStatusSelect') ? document.getElementById('netSumStatusSelect').value : 'ALL';
 
-            let baseList = [...liveBcData];
+            const selNew = pickedNewDistrict('netSumNewDistSelect'), isNew = selNew !== 'ALL';
+            let baseList = liveBcData.filter(i => inNewDistrict(i, selNew));
             if (selDist !== 'ALL') {
                 baseList = baseList.filter(i => isMultiDistMatch(i["DISTRICT"], selDist));
             }
@@ -12126,7 +12149,7 @@
             const banksToShow = (selBank === 'ALL') ? targetBanks : [selBank];
 
             if (metaEl) {
-                metaEl.innerText = `Scope: ${formatDistLabel(selDist, 'All AP Districts')} | Bank: ${selBank === 'ALL' ? 'All 6 Partner Banks' : selBank} | Total Matching KOs: ${baseList.length}`;
+                metaEl.innerText = `Scope: ${isNew ? 'New District ' + selNew + (selDist === 'ALL' ? '' : ', ' + formatDistLabel(selDist)) : formatDistLabel(selDist, 'All AP Districts')} | Bank: ${selBank === 'ALL' ? 'All 6 Partner Banks' : selBank} | Total Matching KOs: ${baseList.length}`;
             }
 
             // Resolve per-bank last uploaded date from live Sheet STATUS_UPDATED_AT or localStorage
@@ -12187,8 +12210,9 @@
                 "IDBI":      { headBg: "#e0f2fe", subBg: "#edf7ff", colBg: "#f5fbff", footBg: "#bae6fd", border: "#0369a1" }
             };
 
-            const districts = [...new Set(baseList.map(i => getStandardDistrict(i["DISTRICT"])).filter(d => d && d !== "UNKNOWN"))].sort();
-            let dmHeadRow1 = `<tr><th rowspan="2" style="text-align: left; padding: 4px 10px; vertical-align: middle; background: #e2e8f0; color: #111827; border-bottom: 2px solid #94a3b8; border-right: 1px solid #cbd5e1; font-weight: 800; font-size: 10.5px; line-height: 1.1;">DISTRICT</th>`;
+            const rowDistrict = i => isNew ? newDistrictLabel(i) : getStandardDistrict(i["DISTRICT"]);
+            const districts = [...new Set(baseList.map(rowDistrict).filter(d => d && d !== "UNKNOWN"))].sort();
+            let dmHeadRow1 = `<tr><th rowspan="2" style="text-align: left; padding: 4px 10px; vertical-align: middle; background: #e2e8f0; color: #111827; border-bottom: 2px solid #94a3b8; border-right: 1px solid #cbd5e1; font-weight: 800; font-size: 10.5px; line-height: 1.1;">${isNew ? "NEW DISTRICT" : "DISTRICT"}</th>`;
             let dmHeadRow2 = `<tr>`;
             banksToShow.forEach(b => {
                 const theme = bankSoftTheme[b] || { headBg: "#e2e8f0", subBg: "#f1f5f9", colBg: "#f8fafc", border: "#334155" };
@@ -12219,7 +12243,7 @@
             banksToShow.forEach(b => { bankColTotals[b] = { act: 0, inact: 0 }; });
 
             districts.forEach((d, rIdx) => {
-                const dRows = baseList.filter(i => getStandardDistrict(i["DISTRICT"]) === d);
+                const dRows = baseList.filter(i => rowDistrict(i) === d);
                 let dAct = 0, dInact = 0;
                 let cellsHtml = "";
                 banksToShow.forEach(b => {
@@ -12327,7 +12351,7 @@
                 <th style="width: 14%;">BC NAME</th>
                 <th style="width: 9.5%;">MOBILE NO</th>
                 <th style="width: 6%; text-align: center;">BANK</th>
-                <th style="width: 10.5%;">DISTRICT</th>
+                <th style="width: 10.5%;">${selNewDistDet === 'ALL' ? 'DISTRICT' : 'NEW DISTRICT'}</th>
                 <th style="width: 11%;">CSC ID</th>
                 <th style="width: 12%;">REGION</th>
                 <th style="width: 6.5%; text-align: center;">STATUS</th>
@@ -12354,7 +12378,7 @@
                     <td style="font-weight: 600;">${item["BC NAME"] || "-"}</td>
                     <td>${item["MOB_NUMBER"] || "-"}</td>
                     <td style="text-align: center;"><span class="bank-badge" style="background: ${bColor};">${bShort}</span></td>
-                    <td>${getStandardDistrict(item["DISTRICT"])}</td>
+                    <td>${selNewDistDet === 'ALL' ? getStandardDistrict(item["DISTRICT"]) : escapeHtml(newDistrictLabel(item))}</td>
                     <td style="font-family: monospace; color: #0f766e; font-weight: 600;">${item["CSC ID"] || "-"}</td>
                     <td>${item["Region"] || "-"}</td>
                     <td style="text-align: center;">${statusBadge}</td>
@@ -12471,7 +12495,7 @@
         }
 
         function downloadBankWiseDetailedExcel() {
-            let csv = "S.NO,KO CODE,BC NAME,MOBILE NO,BANK,DISTRICT,CSC ID,REGION,STATUS,REMARK\n";
+            let csv = `S.NO,KO CODE,BC NAME,MOBILE NO,BANK,${pickedNewDistrict("netDetNewDistSelect") === "ALL" ? "DISTRICT" : "NEW DISTRICT"},CSC ID,REGION,STATUS,REMARK\n`;
             const tbl = document.getElementById("bankKoDetailedTable");
             if (tbl && tbl.rows.length > 1) {
                 for (let i = 1; i < tbl.rows.length; i++) {
@@ -18850,10 +18874,6 @@
             if (selDist !== "ALL") {
                 list = list.filter(i => isMultiDistMatch(i.dist, selDist));
             }
-            const selDspNewDist = document.getElementById("dspNewDistrictSelect") ? document.getElementById("dspNewDistrictSelect").value : "ALL";
-            if (selDspNewDist && selDspNewDist !== "ALL") {
-                list = list.filter(i => getKoNewDistrict(i).toUpperCase() === selDspNewDist.toUpperCase());
-            }
             if (selBank !== "ALL") {
                 list = list.filter(i => (i.bank || "SBI").toUpperCase() === selBank.toUpperCase());
             }
@@ -18939,6 +18959,7 @@
         }
 
         function clearDspFilters() {
+            if (document.getElementById('dspNewDistrictSelect')) document.getElementById('dspNewDistrictSelect').value = 'ALL';
             if (isSuperAdmin && document.getElementById('dspDistrictSelect')) {
                 if (typeof setSelectMultiValue === 'function') setSelectMultiValue(document.getElementById('dspDistrictSelect'), "ALL");
                 else document.getElementById('dspDistrictSelect').value = "ALL";
@@ -18961,7 +18982,8 @@
             const selBank = document.getElementById("dspBankSelect") ? document.getElementById("dspBankSelect").value : "ALL";
             const selStatus = document.getElementById("dspStatusSelect") ? document.getElementById("dspStatusSelect").value : "ALL";
 
-            let list = [...liveDspData];
+            const selNew = pickedNewDistrict("dspNewDistrictSelect"), isNew = selNew !== "ALL";
+            let list = liveDspData.filter(i => inNewDistrict(i, selNew));
             if (selDist !== "ALL") {
                 list = list.filter(i => isMultiDistMatch(i.dist, selDist));
             }
@@ -19000,7 +19022,7 @@
                 <th>CSC ID (DSP)</th>
                 <th>BC NAME</th>
                 <th style="text-align: center;">BANK</th>
-                <th>DISTRICT</th>
+                <th>${isNew ? "NEW DISTRICT" : "DISTRICT"}</th>
                 <th style="text-align: center;">DSP STATUS</th>
             </tr>`;
 
@@ -19018,7 +19040,7 @@
                     <td style="font-weight: 600; color: #0f766e; font-family: monospace;">${item.cscId || '-'}</td>
                     <td style="font-weight: 600;">${item.name}</td>
                     <td style="text-align: center;">${bankBadge}</td>
-                    <td>${item.dist}</td>
+                    <td>${isNew ? escapeHtml(newDistrictLabel(item)) : item.dist}</td>
                     <td style="text-align: center;">${badge}</td>
                 </tr>`;
             });
@@ -19027,7 +19049,7 @@
         }
 
         function downloadDspReport() {
-            let csv = "S.NO,KO ID,CSC ID,BC Name,Bank,District,DSP Status\n";
+            let csv = `S.NO,KO ID,CSC ID,BC Name,Bank,${pickedNewDistrict("dspNewDistrictSelect") === "ALL" ? "District" : "New District"},DSP Status\n`;
             const table = document.getElementById("dspTable");
             for (let i = 1; i < table.rows.length; i++) {
                 let row = table.rows[i];
@@ -20463,11 +20485,11 @@
                 const isNewDistMode = (mode === "NEW_DISTRICT");
                 headHtml = `<tr><th style="text-align:left; padding-left:10px;">${isNewDistMode ? "New District Name" : "District Name"}</th><th style="text-align:center;">Total BC</th><th style="text-align:center;">Visits Done</th><th class="vs-sortable-th" onclick="toggleVisitPendingSort()" title="Click to sort Pending (High to Low / Low to High / Normal)" style="text-align:center;">Visits Pending${sortIcon}</th><th style="text-align:center;">%</th></tr>`;
                 let dists = isNewDistMode
-                    ? [...new Set(reportData.map(i => getKoNewDistrict(i)).filter(Boolean))].sort()
+                    ? [...new Set(reportData.map(i => getKoNewDistrict(i)).filter(Boolean))].sort().concat(reportData.some(i => !getKoNewDistrict(i)) ? ['Not Mapped'] : [])
                     : (isSuperAdmin ? [...new Set(liveVisitData.map(i => getStandardDistrict(i["DISTRICT"])).filter(d=>d!=="" && d!=="UNKNOWN"))].sort() : (myArea ? [...new Set(reportData.map(i => getStandardDistrict(i["DISTRICT"])).filter(Boolean))].sort() : [loggedInDistrict]));
                 let distRows = dists.map((d, idx) => {
                     let dData = isNewDistMode
-                        ? reportData.filter(i => getKoNewDistrict(i).toUpperCase() === String(d).toUpperCase())
+                        ? reportData.filter(i => newDistrictLabel(i).toUpperCase() === String(d).toUpperCase())
                         : reportData.filter(i => getStandardDistrict(i["DISTRICT"]) === d);
                     let dTarget = dData.length;
                     let dDone = dData.filter(i => (i["STATUS"]||"").toUpperCase() === "VISIT DONE").length;
@@ -20592,6 +20614,11 @@
             if (sumSel && sumSel.value && sumSel.value !== "ALL" && modeEl && modeEl.value === "REGION") {
                 modeEl.value = "DISTRICT";
             }
+            const geoEl = document.getElementById("sssGeoModeSelect");
+            if (sumSel && sumSel.value !== "ALL" && geoEl && geoEl.value !== "OLD") {
+                geoEl.value = "OLD";
+                onSssGeoModeChange(true);
+            }
             if (sumSel && detSel && detSel.value !== sumSel.value) {
                 setSelectMultiValue(detSel, sumSel.value);
                 renderSssDetailedReport();
@@ -20635,7 +20662,7 @@
                 document.getElementById('sss-summary-date-display').innerHTML = `\ud83d\udcc5 SSS Period: <strong style="color:var(--primary);">${sssFromDate} to ${sssToDate}</strong> &nbsp;|&nbsp; \u23f3 Last Upload: <strong style="color:var(--primary);">${sssUploadDate}</strong> &nbsp;|&nbsp; \ud83c\udfe2 District: <strong style="color:var(--primary);">${formatDistLabel(selDist, 'All Districts')}</strong>`;
             }
 
-            const scopedBcData = liveBcData.filter(bc => isMultiDistMatch(bc["DISTRICT"], selDist));
+            const scopedBcData = liveBcData.filter(bc => isMultiDistMatch(bc["DISTRICT"], selDist) && (selRegion === "ALL" || getItemRegionName(bc).toUpperCase() === selRegion.trim().toUpperCase()));
 
             let sssData = liveSssData.filter(item => {
                 if (selDist === "ALL") return true;
@@ -20659,7 +20686,7 @@
                         let code = String(bc["CODE"] || "").trim().toUpperCase();
                         return bCode === koId || cCode === koId || code === koId;
                     });
-                    return match && (String(match["Region"] || match["REGION"] || "").trim().toUpperCase() === selRegion.toUpperCase());
+                    return match && (String(match["Region"] || match["REGION"] || "").trim().toUpperCase() === selRegion.trim().toUpperCase());
                 });
             }
 
@@ -20671,6 +20698,7 @@
             } else if (mode === "NEW_DISTRICT") {
                 thead.innerHTML = `<tr><th style="text-align:left; padding-left:10px;">NEW DISTRICT</th><th style="text-align:center; background-color:#e0e7ff; color:#1e3a8a;">SBI TOTAL CSP</th><th style="text-align:center; background-color:#dcfce7; color:#15803d;">ACTIVE CSP</th><th style="text-align:center; background-color:#fef2f2; color:#b91c1c;">INACTIVE CSP</th><th style="text-align:center; background-color:#fef3c7; color:#b45309;">APY COUNT</th><th style="text-align:center; background-color:#dcfce7; color:#15803d;">PMJJBY COUNT</th><th style="text-align:center; background-color:#e0f2fe; color:#0369a1;">PMSBY COUNT</th><th style="text-align:center; background-color:#e0e7ff; color:#1e3a8a;">GRAND TOTAL</th></tr>`;
                 groups = [...new Set(scopedBcData.map(i => getKoNewDistrict(i)).filter(Boolean))].sort();
+                if (scopedBcData.some(i => !getKoNewDistrict(i) && getShortBankName(i["BANK"] || "") === "SBI")) groups.push("Not Mapped");
             } else {
                 thead.innerHTML = `<tr><th style="text-align:left; padding-left:10px;">OLD DISTRICT</th><th style="text-align:center; background-color:#e0e7ff; color:#1e3a8a;">SBI TOTAL CSP</th><th style="text-align:center; background-color:#dcfce7; color:#15803d;">ACTIVE CSP</th><th style="text-align:center; background-color:#fef2f2; color:#b91c1c;">INACTIVE CSP</th><th style="text-align:center; background-color:#fef3c7; color:#b45309;">APY COUNT</th><th style="text-align:center; background-color:#dcfce7; color:#15803d;">PMJJBY COUNT</th><th style="text-align:center; background-color:#e0f2fe; color:#0369a1;">PMSBY COUNT</th><th style="text-align:center; background-color:#e0e7ff; color:#1e3a8a;">GRAND TOTAL</th></tr>`;
                 groups = [...new Set(scopedBcData.map(i => getStandardDistrict(i["DISTRICT"])).filter(d => d !== "" && d !== "UNKNOWN"))].sort();
@@ -20708,8 +20736,8 @@
                     });
                     groupSbiCsps = scopedBcData.filter(i => g === "Not Mapped" ? noRegion(i) && getShortBankName(i["BANK"] || "") === "SBI" : String(i["Region"] || i["REGION"] || "").trim().toUpperCase() === String(g).trim().toUpperCase() && getShortBankName(i["BANK"]||"") === "SBI");
                 } else if (mode === "NEW_DISTRICT") {
-                    dData = sssData.filter(i => getKoNewDistrict(i).toUpperCase() === String(g).trim().toUpperCase());
-                    groupSbiCsps = scopedBcData.filter(i => getKoNewDistrict(i).toUpperCase() === String(g).trim().toUpperCase() && getShortBankName(i["BANK"]||"") === "SBI");
+                    dData = sssData.filter(i => newDistrictLabel(i).toUpperCase() === String(g).trim().toUpperCase());
+                    groupSbiCsps = scopedBcData.filter(i => newDistrictLabel(i).toUpperCase() === String(g).trim().toUpperCase() && getShortBankName(i["BANK"]||"") === "SBI");
                 } else {
                     dData = sssData.filter(i => {
                         let koId = String(i["KO ID"] || "").trim().toUpperCase();
@@ -20774,6 +20802,10 @@
         }
 
         function populateVisitDistricts() {
+            keepChoices(['vrDistrictSelect', 'sssDistrictSelect', 'sssSumDistrictSelect', 'sssRegionSelect', 'vsRegionSelect', 'dspDistrictSelect', 'dspSumDistrictSelect'], fillVisitDistricts);
+        }
+
+        function fillVisitDistricts() {
             const distSelect = document.getElementById("vrDistrictSelect");
             if (distSelect) {
                 distSelect.innerHTML = '<option value="ALL">All Districts</option><option value="ANDHRA PRADESH">ANDHRA PRADESH</option>';
@@ -20821,6 +20853,7 @@
         }
         
         function clearVisitFilters() {
+            if (document.getElementById('vrNewDistrictSelect')) document.getElementById('vrNewDistrictSelect').value = 'ALL';
             if (isSuperAdmin && document.getElementById('vrDistrictSelect')) {
                 if (typeof setSelectMultiValue === 'function') setSelectMultiValue(document.getElementById('vrDistrictSelect'), "ALL");
                 else document.getElementById('vrDistrictSelect').value = "ALL";
@@ -20919,6 +20952,8 @@
 
             if (selStatus === "DONE") reportData = visitDoneList; else if (selStatus === "PENDING") reportData = reportData.filter(item => (item["STATUS"] || "").toUpperCase() !== "VISIT DONE");
 
+            const isNew = selNewDist !== "ALL", distHead = document.querySelector("#vrTable thead th:nth-child(4)");
+            if (distHead) distHead.textContent = isNew ? "New District" : "District";
             let trHtml = "";
             reportData.forEach(item => {
                 let isDone = (item["STATUS"] || "").toUpperCase() === "VISIT DONE"; let statusBadge = isDone ? `<span class="bank-badge" style="background-color:#059669;">Visit Done</span>` : `<span class="bank-badge" style="background-color:#dc2626;">Pending</span>`; let bName = item["BANK"] ? getShortBankName(item["BANK"]) : "SBI";
@@ -20936,7 +20971,7 @@
                 }
 
                 let bcDisplay = item["BC NAME"] === "Unknown" ? `<span style="color:#94a3b8; font-style:italic;">Not in DB</span>` : item["BC NAME"];
-                let distDisplay = stateEmpVisitor
+                let distDisplay = isNew ? escapeHtml(newDistrictLabel(item)) : stateEmpVisitor
                     ? `<span style="color:#1d4ed8; font-weight:700;">ANDHRA PRADESH</span>`
                     : (item["DISTRICT"] === "Unknown" ? `<span style="color:#94a3b8; font-style:italic;">-</span>` : item["DISTRICT"]);
                 let vDateDisplay = isDone ? item["VISIT DATE"] : `<span style="color:#cbd5e1;">-</span>`; let vScoreDisplay = isDone ? item["VISIT SCORE"] : `<span style="color:#cbd5e1;">-</span>`;
@@ -20949,8 +20984,8 @@
         }
 
         function downloadVisitReport() {
-            let csv = "Visit Date,CSP Code,BC Name,District,DM Name,Bank,Score,Status\n";
             const table = document.getElementById("vrTable");
+            let csv = `Visit Date,CSP Code,BC Name,${table.rows[0].cells[3].textContent.trim()},DM Name,Bank,Score,Status\n`;
             for (let i = 1; i < table.rows.length; i++) {
                 let row = table.rows[i];
                 if (row.cells.length > 1) {
@@ -20962,7 +20997,7 @@
         }
 
         function downloadSssReport() {
-            let csv = "KO ID,BC Name,District,Region,APY,PMJJBY,PMSBY,Total SSS\n";
+            let csv = `KO ID,BC Name,${document.querySelector("#sssTableHead th:nth-child(3)").textContent.trim()},Region,APY,PMJJBY,PMSBY,Total SSS\n`;
             const table = document.getElementById("sssTable");
             for (let i = 1; i < table.rows.length; i++) {
                 let row = table.rows[i];
@@ -20980,6 +21015,8 @@
             const cards = document.getElementById("sssTopCards");
             const metaDisplay = document.getElementById("sss-meta-display");
             
+            const geoMode = document.getElementById("sssGeoModeSelect") ? document.getElementById("sssGeoModeSelect").value : "OLD";
+            const isNew = geoMode === "NEW", selNew = isNew ? pickedNewDistrict("sssNewDistrictSelect") : "ALL";
             const selDist = document.getElementById("sssDistrictSelect") ? document.getElementById("sssDistrictSelect").value : "ALL";
             const selRegion = document.getElementById("sssRegionSelect") ? document.getElementById("sssRegionSelect").value : "ALL";
             const selStatus = document.getElementById("sssStatusSelect") ? document.getElementById("sssStatusSelect").value : "ALL";
@@ -21007,6 +21044,8 @@
                 sbiCspList = sbiCspList.filter(item => isMultiDistMatch(item["DISTRICT"], selDist));
             }
 
+            sbiCspList = sbiCspList.filter(bc => inNewDistrict(bc, selNew));
+
             let mappedData = sbiCspList.map(bc => {
                 let koId = String(bc["BC_CODE"] || bc["CSP CODE"] || bc["CODE"] || "").trim().toUpperCase();
                 let sssMatch = liveSssData.find(s => String(s["KO ID"] || "").trim().toUpperCase() === koId);
@@ -21019,7 +21058,7 @@
                 let region = bc["Region"] || bc["REGION"] || "-";
                 let status = String(bc["STATUS"] || "").toUpperCase();
                 let name = bc["BC NAME"] || bc["NAME"];
-                let dist = getStandardDistrict(bc["DISTRICT"]);
+                let dist = isNew ? newDistrictLabel(bc) : getStandardDistrict(bc["DISTRICT"]);
 
                 return {
                     koId: koId, name: name, dist: dist, region: region, status: status,
@@ -21032,7 +21071,7 @@
                 if (typeof setSelectMultiValue === "function") setSelectMultiValue(sumDistSel, selDist);
             }
 
-            if (selRegion !== "ALL") { mappedData = mappedData.filter(item => item.region === selRegion); }
+            if (selRegion !== "ALL") { mappedData = mappedData.filter(item => String(item.region).trim().toUpperCase() === selRegion.trim().toUpperCase()); }
             if (selStatus === "ACTIVE") { 
                 mappedData = mappedData.filter(item => item.status === "ACTIVE" || item.tot > 0); 
             } else if (selStatus === "INACTIVE") { 
@@ -21087,7 +21126,7 @@
             thead.innerHTML = `<tr>
                 <th style="text-align:left;">KO ID</th>
                 <th style="text-align:left;">BC Name</th>
-                <th style="text-align:left;">District</th>
+                <th style="text-align:left;">${isNew ? "New District" : "District"}</th>
                 <th style="text-align:center;">Region</th>
                 <th style="text-align:center; background-color:#fef3c7; color:#b45309;">APY</th>
                 <th style="text-align:center; background-color:#dcfce7; color:#15803d;">PMJJBY</th>

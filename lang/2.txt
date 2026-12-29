@@ -1,0 +1,597 @@
+503|Hello CSP and BC friends! The National Payments Corporation of India (NPCI) and State Bank of India (SBI) have together released a new guideline to make the Aadhaar Enabled Payment System (AePS) safer.
+504|The old
+505|value limit of ₹5,000 is now reduced to ₹4,000
+506|, an important decision. This new rule came into force from
+507|26 November 2026
+508|.
+509|How will transactions at CSP counters change? What care should customers and operators take? Let us see in detail in this article.
+510|What is the change?
+511|To stop fraud through AePS and protect customers' money, 'double verification' (Two-Factor/Step-up Authentication) is now a must for large transactions.
+512|Transactions up to ₹4,000:
+513|No change. As always, transactions can be done with only the customer's
+514|biometric (fingerprint/iris)
+515|.
+516|Transactions above ₹4,000:
+517|This is the big change. If a customer wants to withdraw or pay more than ₹4,000, a fingerprint alone is not enough. You must also enter the
+519|sent to the mobile number linked to their Aadhaar.
+520|Simple rule:
+521|Above ₹4,000 = Biometric + Aadhaar OTP
+522|How will transactions work after this change?
+523|Transaction Amount
+524|Authentication Required
+525|Status
+526|Up to ₹4,000
+527|Biometric only
+528|No change
+529|Above ₹4,000
+530|Biometric + Aadhaar OTP
+531|New rule applies
+532|5 important rules for CSP operators (BC Partners)
+533|For smooth transactions at the counter, every Bank Mitra/CSP operator must follow these:
+534|Ask for the linked mobile phone:
+535|Tell customers in advance that, to withdraw a large amount (above ₹4,000), they must bring the phone with the mobile number linked to their Aadhaar card.
+536|Explain gently to customers:
+537|When you ask for the OTP, tell customers that the government brought this for their safety and there is no need to worry.
+538|No transaction splitting:
+539|Do not split one customer's large amount into small parts (for example ₹4,000 once and ₹1,000 again) to avoid the OTP. It is against the rules, and IDs may be blocked.
+540|Do not ask for OTPs by phone:
+541|Never ask for an OTP by phone call or from a distance. Enter only the OTP that comes to the customer's phone while they are at the counter in front of you.
+542|Send them to an Aadhaar centre:
+543|If the customer's mobile number is not linked to Aadhaar, or that number does not work now, advise them to go to the nearest Aadhaar Seva Kendra and update the new mobile number.
+544|1. Does this rule apply to all banks?
+545|Yes. It is an NPCI (National Payments Corporation of India) rule, so it applies to AePS transactions of all banks and to all kiosk/CSP centres.
+546|2. What if the OTP does not come for a transaction above ₹4,000?
+547|Check if the customer's mobile network is fine. Sometimes it is late because UIDAI servers are busy. If the OTP does not come at all, check the customer's Aadhaar seeding, or try a smaller transaction (within ₹4,000).
+548|3. Can the Aadhaar OTP be shared with anyone on the phone?
+549|Customers must not tell OTPs to anyone on phone calls (even if they say they are bank officers). Use the OTP only while you do the transaction in person at the counter.
+550|This double verification fully stops fraud where money is taken from customers' accounts without permission. So, CSP friends, share this at once with other operators and customers in your area.
+551|For more banking software updates and technical support guides, keep visiting our
+553|portal!
+554|(Note: this is only for awareness and technical support. For full official details, contact your bank or the SBI Corporate Centre.)
+555|Hello CSP and BC friends! State Bank of India (SBI) has given very good news to its kiosk banking (CSP / CCP Portal) operators and customers. Until now, after completing a customer's
+557|, you had to wait for days for branch or Maker/Checker approval.
+558|SBI has now updated its kiosk / CCP portal and made the
+559|Re-KYC process fully digital and instant
+560|. In this article, let us see in detail how this helps CSP operators and how the new process works.
+561|3 main changes in the new Re-KYC update
+562|Maker & Checker not required:
+563|Earlier, after taking the customer's biometric and submitting Re-KYC in the kiosk portal, the request had to go to the link branch or for Maker-Checker approval. Now that is not needed at all.
+564|Instant / Direct Successful:
+565|Now, as soon as you complete a customer's Re-KYC (Direct Successful), in the system the
+566|KYC status is updated at once
+567|. The customer's account becomes active immediately.
+568|Saves valuable time:
+569|There is no need to wait for authorisation by branch officers, so customers and CSP operators save a lot of time. Customers need not come to the centre again and again.
+570|Old process vs new process (comparison table)
+571|Feature
+572|Old Re-KYC process
+573|New CCP portal Re-KYC process
+574|Branch / Maker-Checker approval
+575|It was a must
+576|Not required
+577|KYC update time
+578|Took 1 to 3 working days
+579|Updated at once (Instant Successful)
+580|Process
+581|Manual verification
+582|Fully digital (100% Digital)
+583|Customer & CSP time
+584|A lot of time was wasted
+585|Saves a lot of time
+586|Important tips for CSP operators
+587|Complete pending Re-KYCs at once:
+588|If any customer's account in your area is on hold because KYC is pending, use this new digital facility and complete their Re-KYC at once.
+589|Check the customer details:
+590|Before Re-KYC, confirm that the name and date of birth are the same on the customer's Aadhaar card and bank account.
+591|Benefit of government schemes:
+592|Once KYC is updated, customers get their government subsidies and pensions (DBT), and AePS transactions work without trouble.
+593|1. In the new process, do forms have to be sent to the branch after Re-KYC?
+594|No. It is fully digital and biometric based, so the status is updated as soon as you submit. There is no need to wait for branch approval.
+595|2. Is this facility available in all SBI CSP / CCP portals?
+596|Yes. SBI has updated its kiosk / CCP portal, so this direct Re-KYC is available at all SBI CSP centres.
+597|3. Can the customer withdraw money right after Re-KYC?
+598|Yes. As soon as the Re-KYC status shows "Direct Successful", the KYC hold on the account is removed and the customer can do normal transactions.
+599|Complete Re-KYC in time for all customers in your area and give better banking service. For more SBI kiosk updates and technical guides, follow our
+600|portal.
+601|(Note: this information is only for the awareness of CSP operators. For any technical doubts, contact your link branch or district coordinator.)
+602|Hello CSP and BC friends! At Banking Correspondent (BC) points, while enrolling customers in the central government's social security schemes
+603|PMSBY, PMJJBY and APY (Social Security Schemes - SSS)
+604|, some technical errors come up often. Mainly, problems such as
+607|, and
+609|stop the customer's enrolment midway.
+610|In this article, let us see the reasons for these three main SSS problems and how to solve them easily in the kiosk portal, step by step.
+611|1. SSS AC Locked – Solution (what to do when the account is locked)
+612|While enrolling a customer in SSS, if the screen shows
+614|, there is no need to worry. This error usually comes from trying again and again for the same account, or from old browser cache data.
+615|Ways to solve it:
+616|Clear browser history & cookies:
+617|First open the settings of the browser you use (Chrome or Edge), and clear
+619|and
+621|fully. Then close the browser and log in to the kiosk portal again.
+622|Try each option:
+623|When you enter the customer's details on the SSS enrolment page, try the
+624|Aadhaar Number, CIF Number and Account Number (AC)
+625|options one by one. Even if one option shows locked, another may work.
+626|2. SSS LO Not Working – Solution (what if the LO option does not work)
+627|Another main problem many CSP operators face is
+629|. After entering the customer's details, the biometric authentication does not go forward, or an LO error comes.
+630|Choose the CIF option:
+631|First, from the options on the screen (Aadhaar / CIF / AC), directly choose the
+633|option.
+634|Enter the AC number in place of CIF:
+635|Here is an important trick: after you choose the CIF option, in the box below enter the customer's
+637|and submit.
+638|Authentication through the L1 channel:
+639|After this, when you try again, the customer's authentication may be completed through the
+641|successfully.
+642|Important note:
+643|If the customer's bank account does not have
+645|, none of the methods above will work. So, before SSS enrolment, make sure the customer's
+646|e-KYC or Aadhaar Seeding
+647|is complete.
+648|3. SSS Payment Not Done – FI Channel Solution (for pending payments)
+649|Even after the customer's authentication is complete, if the premium is not deducted and it shows
+652|, follow these steps in the FI channel:
+653|Clear browser cookies:
+654|In your browser, delete the
+656|and refresh the portal.
+657|Try again (Retry):
+658|Wait for some time and try the same transaction again.
+659|Try with Aadhaar:
+660|If the payment does not work with the account number, choose the customer's
+662|option and complete the payment.
+663|Common problems & solutions (Quick Reference Table)
+664|Issue
+665|Main cause
+666|Quick solution
+667|Browser cookies / repeated tries
+668|Clear Cookies & History, then try Aadhaar, CIF and AC one by one.
+669|Channel / option error
+670|option: choose it, and in the box enter the
+672|, then try through the L1 channel.
+674|Aadhaar is not linked
+675|First, for the customer's account, complete
+677|.
+679|FI channel session / payment pending
+680|Clear cookies, and again with the
+682|option, make the payment.
+683|1. What if the SSS error remains after all these steps?
+684|If the problem is not solved even after trying all the solutions above, it may be, on the bank or portal side, a
+685|server-side problem
+686|. In that case, wait for some time and follow the official SSS guidelines.
+687|2. Is Aadhaar seeding of the customer's account a must for SSS enrolment?
+688|Yes. If Aadhaar seeding and KYC of the customer's bank account are not complete, SSS enrolment and premium auto-debit will not go forward.
+689|3. Does clearing browser cookies change any kiosk settings?
+690|No, only browser cookies and temporary history are cleared. Your RD service and Java settings are not affected.
+691|Note (Disclaimer):
+692|This article is only for the daily technical awareness of CSC and Banking Correspondent (BC) operators. For any serious server problem, contact your bank link branch or CSC District Manager (DM).
+693|స్వాగతం:
+694|(bccloud.in), ఆంధ్రప్రదేశ్‌లో బ్యాంకింగ్ కరస్పాండెంట్ (BC) సేవల కోసం మీరు నమ్మదగిన వేదిక.
+695|మేము ఎవరు
+696|నమస్కారం, నా పేరు
+697|భరత్ కుమార్
+698|, BC Cloud వ్యవస్థాపకుడిని, డెవలపర్‌ని. ప్రస్తుతం ఆంధ్రప్రదేశ్‌లో CSC e-Governance Services India Limited లో అసిస్టెంట్ మేనేజర్‌గా పనిచేస్తున్నాను. కామన్ సర్వీస్ సెంటర్లు, బ్యాంకింగ్ కరస్పాండెంట్ నెట్‌వర్క్‌ల నిర్వహణలో 8 ఏళ్లకు పైగా అనుభవం ఉంది. క్షేత్రస్థాయిలో VLEలు, BCలు ఎదుర్కొనే సాంకేతిక, రోజువారీ సమస్యలు నాకు బాగా తెలుసు.
+699|మా లక్ష్యం
+700|బ్యాంకింగ్ కరస్పాండెంట్లందరికీ కావాల్సినవన్నీ ఒకే చోట సులభంగా అందించడమే BC Cloud ముఖ్య లక్ష్యం. అవసరమైన బ్యాంకింగ్ సాఫ్ట్‌వేర్లు, డివైజ్ డ్రైవర్లు, టెక్నికల్ సపోర్ట్ గైడ్‌లు, తాజా అప్‌డేట్‌లు అందించి BC ఆపరేటర్లకు తోడ్పడతాం. దీనివల్ల పని ఆగిపోయే సమయం తగ్గి, ప్రజలకు మీరు మరింత బాగా సేవ చేయవచ్చు.
+701|మేము అందించేవి
+702|అవసరమైన సాఫ్ట్‌వేర్లు, టెక్నికల్ టూల్స్ నేరుగా.
+703|బ్యాంకింగ్ సేవలు, CSC నెట్‌వర్క్ గురించి సమయానికి అప్‌డేట్‌లు.
+704|రోజువారీ సాంకేతిక పనులకు నమ్మకమైన సపోర్ట్.
+705|BC Cloud ను సందర్శించినందుకు ధన్యవాదాలు. మీ డిజిటల్, ఆర్థిక సేవల ప్రయాణంలో మీకు తోడుగా ఉంటాం.
+706|బ్యాంక్ ఆఫ్ బరోడా (BOB) BC అప్లికేషన్
+707|వ్యక్తిగత
+708|కుటుంబం
+709|చిరునామా
+710|షాప్ & బ్యాంక్
+711|డాక్యుమెంట్లు
+712|రిఫరెన్స్‌లు
+713|1. వ్యక్తిగత వివరాలు
+714|పేరు ముందు (Prefix)
+715|ఎంచుకోండి
+719|మొదటి పేరు
+720|మధ్య పేరు
+721|చివరి పేరు
+722|పుట్టిన తేదీ
+724|జెండర్
+725|పురుషుడు
+726|స్త్రీ
+727|ట్రాన్స్‌జెండర్
+728|మొబైల్ నంబర్
+729|మరో నంబర్
+730|ఈమెయిల్ అడ్రస్
+731|ఆధార్ (12 అంకెలు)
+732|పాన్ కార్డ్ నంబర్
+733|విద్యార్హత
+734|ఇంటర్మీడియట్
+735|డిప్లొమా
+736|గ్రాడ్యుయేట్
+737|పోస్ట్ గ్రాడ్యుయేట్
+738|2. కుటుంబ వివరాలు
+739|తండ్రి / భర్త లేదా భార్య పేరు
+740|లేట్ (LATE)
+741|తల్లి పుట్టింటి పేరు
+742|శ్రీమతి (SMT)
+743|3. చిరునామా వివరాలు
+744|పూర్తి చిరునామా
+745|గ్రామం / పట్టణం
+746|పిన్ కోడ్
+747|జిల్లా (పాత 13 AP జిల్లాలు)
+748|జిల్లా ఎంచుకోండి
+749|శ్రీకాకుళం
+750|విజయనగరం
+751|విశాఖపట్నం
+752|తూర్పు గోదావరి
+753|పశ్చిమ గోదావరి
+754|కృష్ణా
+755|గుంటూరు
+756|ప్రకాశం
+757|నెల్లూరు
+758|కర్నూలు
+759|కడప (YSR)
+760|అనంతపురం
+761|చిత్తూరు
+762|BC ఉండే ప్రాంతం రకం
+763|మెట్రో
+764|పట్టణం (Urban)
+765|సెమీ-అర్బన్
+766|గ్రామీణం (Rural)
+767|ఇక్కడ ఎన్ని సంవత్సరాలుగా ఉంటున్నారు
+768|సంవత్సరాలు ఎంచుకోండి
+820|ఎన్ని నెలలుగా ఉంటున్నారు
+821|నెలలు ఎంచుకోండి
+834|BC ఉండే చోటు (షాప్ చిరునామా)
+835|BC చిరునామా (షాప్ చిరునామా)
+836|BC పిన్ కోడ్
+837|అక్షాంశం (Latitude)
+838|ఉదా: 17.155348
+839|రేఖాంశం (Longitude)
+840|ఉదా: 81.760150
+841|GPS ఆటోమేటిక్‌గా తీసుకోండి
+842|📍 ఇప్పుడున్న లొకేషన్
+843|క్లియర్
+844|మీ షాప్‌లో ఉన్నప్పుడు "ఇప్పుడున్న లొకేషన్" నొక్కండి, లేదా
+845|Google Maps తెరవండి
+846|అక్కడ Latitude & Longitude కాపీ చేసుకోండి.
+847|4. షాప్ & బ్యాంక్ వివరాలు
+848|BC కేటగిరీ
+849|CSC ID నంబర్
+850|BOB బ్రాంచ్ పేరు
+851|బ్రాంచ్ IFSC కోడ్
+852|బ్రాంచ్ Sol ID
+853|ఉదా: 3291
+857|బ్యాంకుకు దూరం (KM లో)
+858|దూరం ఎంచుకోండి
+874|అక్కడ ఇప్పటికే BOB BC పాయింట్ ఉందా?
+875|ఆప్షన్ ఎంచుకోండి
+876|అవును
+877|లేదు
+878|మీ పేరు మీద ఇంతకుముందు BC ఉందా?
+879|ఇంతకుముందు ఏ బ్యాంక్ BC?
+880|ఉదా: SBI, HDFC మొదలైనవి
+881|BOB అకౌంట్ వివరాలు
+882|అకౌంట్ పేరు (బ్యాంక్ రికార్డులో ఉన్నట్టు)
+883|అకౌంట్ రకం
+884|సేవింగ్స్
+885|కరెంట్
+886|BOB అకౌంట్ నంబర్
+887|5. సర్టిఫికెట్లు & డాక్యుమెంట్లు
+888|IIBF సర్టిఫికెట్ నంబర్
+889|IIBF పాస్ అయిన తేదీ
+890|గుర్తింపు రుజువు (ID)
+891|పాస్‌పోర్ట్
+892|డ్రైవింగ్ లైసెన్స్
+893|ఓటర్ ID కార్డ్
+894|పాన్ కార్డ్
+895|ఆధార్ కార్డ్
+896|NREGA జాబ్ కార్డ్
+897|చిరునామా రుజువు
+898|NPR లెటర్
+899|KYC డాక్యుమెంట్ నంబర్
+900|KYC గడువు తేదీ
+901|అనుభవం & వెరిఫికేషన్
+902|అనుభవం (సంవత్సరాలు)
+903|అనుభవం (నెలలు)
+904|0 నుండి 11
+905|అనుభవం వివరాలు
+906|ఉదా: CSC / బ్యాంకింగ్ సేవలు
+907|DRA సర్టిఫికెట్ ఉందా?
+910|DRA సర్టిఫికెట్ నంబర్
+911|DRA సర్టిఫికెట్ తేదీ
+912|పోలీస్ వెరిఫికేషన్ అయిందా?
+913|PVR సర్టిఫికెట్ నంబర్
+914|PVR సర్టిఫికెట్ తేదీ
+915|6. రిఫరెన్స్‌లు
+916|రిఫరెన్స్ వ్యక్తులకు మీరు ఎన్ని సంవత్సరాలుగా తెలుసు
+917|రిఫరెన్స్ 1
+918|పేరు
+919|అకౌంట్ నంబర్
+920|కాంటాక్ట్ నంబర్
+921|రిఫరెన్స్ 2
+922|వెనక్కి
+923|తర్వాత
+924|అప్లికేషన్ సబ్మిట్ చేయండి
+925|మీ అప్లికేషన్ సిద్ధం చేస్తున్నాం...
+926|మీ BOB BC అప్లికేషన్ సేవ్ అవుతోంది
+928|⚠️ పేజీని క్లోజ్ లేదా రిఫ్రెష్ చేయకండి. 20–30 సెకన్లు పడుతుంది
+929|అప్లికేషన్ విజయవంతంగా సబ్మిట్ అయింది!
+930|మీ అప్లికేషన్ సేవ్ అయింది. చెక్ చేసి అప్రూవ్ చేశాక, నింపిన PDF మీ ఈమెయిల్‌కి వస్తుంది.
+931|రిఫరెన్స్ నంబర్
+932|📥 PDF డౌన్‌లోడ్ / మళ్ళీ డౌన్‌లోడ్
+933|తర్వాత చేయాల్సినవి:
+934|1. PDF మీ ఈమెయిల్‌కి వచ్చాక ప్రింట్ తీసుకోండి.
+935|2. ఫోటో అంటించి, దాని మీదుగా సంతకం చేయండి. సంతకం బాక్సుల్లో కూడా సంతకం చేయండి.
+936|3. స్కాన్ చేసిన కాపీని WhatsApp చేయండి:
+937|భరత్ కుమార్ (9052128239)
+938|BOB BC WhatsApp గ్రూప్‌లో చేరండి
+940|QR కోడ్ స్కాన్ చేయండి లేదా కింద నొక్కి చేరండి
+941|💬 WhatsApp గ్రూప్‌లో చేరండి
+942|క్లోజ్ & కొత్త అప్లికేషన్
+943|జన
+944|ఫిబ్ర
+945|మార్చి
+946|ఏప్రి
+947|మే
+948|జూన్
+949|జూలై
+950|ఆగ
+951|సెప్టెం
+952|అక్టో
+953|నవం
+954|డిసెం
+955|ఆ
+956|సో
+957|మం
+958|బు
+959|గు
+960|శు
+961|శ
+962|ఈ రోజు
+963|బ్యాంక్ ఆఫ్ ఇండియా (BOI) BC అప్లికేషన్
+964|కుటుంబం & నామినీ
+965|బ్యాంక్ & ఇన్సూరెన్స్
+966|బిజినెస్ కరస్పాండెంట్ వ్యక్తిగత వివరాలు
+967|తండ్రి/భర్త పేరు
+968|వయస్సు
+969|ఆటోమేటిక్
+970|జెండర్ ఎంచుకోండి
+971|ఇతర
+972|వివాహ స్థితి
+973|పెళ్లి కాలేదు
+974|పెళ్లయింది
+975|జీవిత భాగస్వామి లేరు (Widowed)
+976|విడాకులు
+977|ఈమెయిల్ ID
+978|విద్యార్హత
+979|విద్యార్హత ఎంచుకోండి
+980|ఇంటర్మీడియట్ (Inter)
+981|డిగ్రీ / గ్రాడ్యుయేషన్
+983|పోస్ట్ గ్రాడ్యుయేషన్ (PG)
+984|మొబైల్ నంబర్
+985|వృత్తి
+986|ఓటర్ ID కార్డ్
+987|ఆధార్ నంబర్ తప్పు
+989|పాన్ ఫార్మాట్ తప్పు
+990|శాశ్వత చిరునామా
+991|ప్రస్తుత చిరునామా (Correspondence)
+992|కుటుంబ వివరాలు
+993|భర్త / భార్య పేరు
+994|తండ్రి పేరు
+995|తల్లి పేరు
+996|నామినీ వివరాలు
+997|నామినీ పేరు
+998|నామినీతో సంబంధం
+999|సంబంధం ఎంచుకోండి
+1000|తండ్రి
+1001|తల్లి
+1002|భర్త / భార్య
+1003|కొడుకు
+1004|కూతురు
+1005|సోదరుడు
+1006|సోదరి
+1007|సంబంధం రాయండి
+1008|ఇక్కడ రాయండి...
+1009|నామినీ పుట్టిన తేదీ
+1010|నామినీ జెండర్
+1011|నామినీ మొబైల్ నంబర్
+1012|నామినీ వృత్తి
+1013|నామినీ ఆధార్
+1014|నామినీ పాన్
+1015|నామినీ ఓటర్ ID
+1016|నామినీ శాశ్వత చిరునామా
+1017|నామినీ ప్రస్తుత చిరునామా
+1018|బ్యాంక్ వివరాలు & లావాదేవీలు
+1019|బ్యాంక్ పేరు
+1020|బ్రాంచ్ పేరు
+1021|సేవింగ్స్ అకౌంట్ నంబర్
+1022|బ్యాంక్ దూరం (KM లో)
+1023|CIBIL స్కోర్
+1024|నెలకు Digipay & DSP (రెండూ కలిపి) లావాదేవీలు
+1025|విద్యార్హతలు
+1026|కాంటాక్ట్ వివరాలు
+1027|జిల్లా (పాత 13)
+1028|ప్రాంతం రకం
+1029|కేటగిరీ ఎంచుకోండి
+1030|పాన్
+1031|వెరిఫికేషన్ వివరాలు
+1032|IIBF సర్టిఫికెట్ ఉందా (Y/N)
+1033|IIBF సర్టిఫికెట్ నంబర్ / తేదీ
+1034|పోలీస్ వెరిఫికేషన్ (Y/N)
+1035|ఉంటే PVC సర్టిఫికెట్ నంబర్ / తేదీ
+1036|లేకపోతే PVC అప్లై చేసిన నంబర్ / తేదీ
+1037|ఇతర వివరాలు ఏవైనా
+1038|ఇన్సూరెన్స్ వివరాలు
+1039|PMSBY (ఉంది/లేదు)
+1040|PMSBY బ్యాంక్ & బ్రాంచ్
+1041|PMSBY అకౌంట్ నంబర్
+1042|PMJJBY (ఉంది/లేదు)
+1043|PMJJBY బ్యాంక్ & బ్రాంచ్
+1044|PMJJBY అకౌంట్ నంబర్
+1045|APY (ఉంది/లేదు)
+1046|ఉంటే PRAN నంబర్
+1047|BOI BC అప్లికేషన్
+1048|రసీదు (Acknowledgement)
+1049|✓ పూర్తయింది!
+1050|అప్లికేషన్ సబ్మిట్ అయింది
+1051|A PDF copy of your application
+1052|will come to your mail within 1 hour
+1053|రిఫరెన్స్ నంబర్:
+1054|📌 What to do next:
+1055|📄 Take a printout of the application.
+1056|✍️ Get the signatures of the Bank Manager, Applicant, Gazetted Officer & References on the form.
+1057|📑 Also attach: Aadhaar, PAN, Education, PVC, IIBF, CIBIL, Reference Aadhaars.
+1058|📂 Scan everything into a
+1060|and send it on WhatsApp to:
+1061|(అసిస్టెంట్ మేనేజర్)
+1062|📥 రసీదు డౌన్‌లోడ్
+1063|✖ క్లోజ్ & హోమ్
+1064|IDBI బ్యాంక్ BC అప్లికేషన్
+1065|2. చిరునామా వివరాలు
+1066|3. షాప్ & బ్యాంక్ వివరాలు
+1067|IDBI బ్రాంచ్ పేరు
+1069|మీ ప్రాంతంలో ఇప్పటికే IDBI BC పాయింట్ ఉందా?
+1070|ఉదా: SBI, BOI మొదలైనవి
+1071|అప్లికేషన్ సబ్మిట్ అయింది!
+1072|మీ అప్లికేషన్ విజయవంతంగా సబ్మిట్ అయింది.
+1073|Our team will contact you shortly.||మా టీమ్ త్వరలో మిమ్మల్ని సంప్రదిస్తుంది.
+1074|~||~
+1075|ఏవైనా సందేహాలా? సంప్రదించండి:
+1076|ఇండియన్ బ్యాంక్ BC అప్లికేషన్
+1077|ఇండియన్ బ్యాంక్ - ఖాళీ ఉందో చూడండి
+1078|ముందుకు వెళ్ళడానికి మీ లొకేషన్ ఎంచుకోండి
+1079|❌ డేటా లోడ్ కాలేదు!
+1080|మీ ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.
+1081|మళ్ళీ లోడ్ చేయండి
+1082|1. జిల్లా ఎంచుకోండి
+1083|2. బ్రాంచ్ ఎంచుకోండి
+1084|ముందు జిల్లా ఎంచుకోండి
+1085|3. లొకేషన్ ఎంచుకోండి
+1086|ముందు బ్రాంచ్ ఎంచుకోండి
+1087|❌ Sorry, there is no vacancy in your location.
+1088|అప్లై చేయడానికి ముందుకు ➔
+1089|వ్యక్తిగత & కుటుంబం
+1090|చిరునామా & IIBF
+1091|డాక్యుమెంట్ల అప్‌లోడ్
+1092|1. వ్యక్తిగత & కుటుంబ వివరాలు
+1093|CSC ID ఇవ్వండి
+1094|పేరు ముందు (Title)
+1095|Title ఎంచుకోండి
+1099|(ఐచ్ఛికం)
+1100|BC జెండర్
+1101|BC పుట్టిన తేదీ
+1102|క్యాలెండర్ తెరవండి
+1103|ఆధార్ నంబర్ (12 అంకెలు)
+1104|12 అంకెల ఆధార్ నంబర్
+1105|BC ఈమెయిల్ ID
+1106|BC ఫోన్ నంబర్
+1107|10 అంకెల మొబైల్ నంబర్
+1108|BC WhatsApp నంబర్
+1109|ఫోన్ నంబరే
+1110|10 అంకెల WhatsApp నంబర్
+1111|తండ్రి పేరు
+1112|తల్లి పేరు
+1113|వివాహ స్థితి ఎంచుకోండి
+1114|భర్త / భార్య పేరు
+1115|పెళ్లయి ఉంటేనే ఇవ్వాలి
+1116|BC సామాజిక వర్గం
+1117|సామాజిక వర్గం ఎంచుకోండి
+1118|జనరల్
+1122|BC విద్యార్హత
+1125|మాస్టర్స్
+1126|BC మతం
+1127|మతం ఎంచుకోండి
+1128|హిందూ
+1129|ముస్లిం
+1130|క్రిస్టియన్
+1131|ఇతరులు
+1132|2. చిరునామా & IIBF సర్టిఫికెట్ వివరాలు
+1133|జిల్లా
+1134|ఇండియన్ బ్యాంక్ బ్రాంచ్
+1135|లొకేషన్
+1136|BC ఇంటి చిరునామా
+1137|BC షాప్ పూర్తి చిరునామా
+1138|ఇంటి చిరునామానే
+1139|పిన్‌కోడ్
+1140|6 అంకెల పిన్‌కోడ్
+1141|📜 IIBF సర్టిఫికెట్ వివరాలు
+1142|IIBF సర్టిఫికెట్ స్థితి
+1143|స్థితి ఎంచుకోండి
+1144|పాస్
+1145|ఫెయిల్
+1146|ఇంకా రాయలేదు
+1147|IIBF సర్టిఫికెట్ తేదీ
+1148|IIBF పాస్ అయితేనే ఇవ్వాలి
+1149|IIBF సర్టిఫికెట్ సీరియల్ నంబర్
+1150|3. డాక్యుమెంట్ల అప్‌లోడ్
+1151|📌 అనుమతించే ఫార్మాట్లు:
+1153|BC ఫోటోకి మాత్రమే, మిగతా అన్నిటికీ
+1155|మాత్రమే. గరిష్ఠ సైజు:
+1156|ఒక్కో ఫైల్ 300 KB
+1157|1. BC ఫోటో
+1158|JPG మాత్రమే (గరిష్ఠంగా 300 KB)
+1159|2. IIBF సర్టిఫికెట్
+1160|IIBF పాస్ అయితేనే కావాలి
+1161|3. KYC - మాస్క్ చేసిన ఆధార్
+1162|PDF మాత్రమే (గరిష్ఠంగా 300 KB)
+1163|4. BC క్రెడిట్ రిపోర్ట్ - బ్యాంక్ నుండి
+1164|5. వయస్సు రుజువు - పాన్
+1165|6. విద్యార్హత రుజువు
+1166|7. ఆధార్ కాకుండా ఇంటి రుజువు (ఓటర్/డ్రైవింగ్ లైసెన్స్/ఇతర)
+1167|8. తాజా పోలీస్ వెరిఫికేషన్ సర్టిఫికెట్
+1168|డాక్యుమెంట్లు అప్‌లోడ్ అవుతున్నాయి...
+1169|మీ అప్లికేషన్ సిద్ధం చేస్తున్నాం...
+1170|⏳ Please wait. Do not reload or close the page.
+1171|మీ అప్లికేషన్, డాక్యుమెంట్లు విజయవంతంగా అప్‌లోడ్ అయ్యాయి.
+1172|కృష్ణ సాగర్ (9912275799)
+1173|అసిస్టెంట్ మేనేజర్, PSU బ్యాంకింగ్
+1174|CSC ఇండియన్ బ్యాంక్ BC ఆన్‌బోర్డింగ్
+1175|📲 Join our WhatsApp group for updates
+1176|మొబైల్ కెమెరాతో స్కాన్ చేయండి
+1177|📋 గ్రూప్ లింక్ కాపీ చేయండి
+1183|PNB బిజినెస్ కరస్పాండెంట్ (BC) అప్లికేషన్
+1184|వ్యక్తిగత & KYC
+1185|చిరునామా & ప్రాంతం
+1186|బ్యాంక్ వివరాలు
+1187|రిఫరెన్స్‌లు
+1188|1. వ్యక్తిగత & KYC వివరాలు
+1192|తండ్రి / భర్త లేదా భార్య పేరు
+1193|ట్రాన్స్‌జెండర్ (ఇతరులు)
+1194|పెళ్లి కాలేదు
+1195|వయస్సు (ఆటోమేటిక్)
+1196|సరైన ఫార్మాట్: ABCDE1234F
+1197|ఓటర్ ID
+1198|డిగ్రీ
+1199|పోలీస్ కేసులు ఏవైనా ఉన్నాయా?
+1200|ఇంతకుముందు అనుభవం, ఉంటే
+1201|తెలిసిన భాషలు
+1202|తెలుగు
+1203|హిందీ
+1204|ఇంగ్లీష్
+1205|2. చిరునామా & ప్రతిపాదిత ప్రాంతం వివరాలు
+1206|ప్రస్తుత ఇంటి చిరునామా
+1207|ఇంటి నంబర్
+1208|వీధి / గ్రామం / పట్టణం
+1209|ప్రాంతం కేటగిరీ
+1210|కడప
+1211|రాష్ట్రం
+1212|ఈ చిరునామాలో ఎన్ని సంవత్సరాలుగా ఉంటున్నారు
+1213|ప్రస్తుత వృత్తి
+1214|మీరు సేవలందించే ప్రాంతం
+1215|బ్లాక్ / వార్డు పేరు
+1216|షాప్ పూర్తి చిరునామా
+1217|3. బ్యాంక్ వివరాలు
+1218|PNB బ్రాంచ్ పేరు
+1219|IFSC ఇవ్వండి
+1220|సర్కిల్ ఆఫీస్
+1221|విజయవాడ
+1222|4. రిఫరెన్స్ వివరాలు
+1223|1వ రిఫరెన్స్ వివరాలు
+1224|రిఫరెన్స్ వ్యక్తి పూర్తి పేరు
+1225|రిఫరెన్స్ వ్యక్తి మొబైల్ నంబర్
+1226|పూర్తి ఇంటి చిరునామా
+1227|2వ రిఫరెన్స్ వివరాలు
+1228|వెనక్కి
+1229|పూర్తి చేసి సబ్మిట్ చేయండి
+1230|PNB BC అప్లికేషన్
+1231|✍️ Get the signatures of the Bank Manager, Applicant & References on the form.
+1232|📑 Also attach: Aadhaar, PAN, Education, IIBF, Police Verification, CIBIL.
+1233|(అసిస్టెంట్ మేనేజర్ FI)

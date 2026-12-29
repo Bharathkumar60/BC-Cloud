@@ -1959,7 +1959,6 @@
         .step2-chips-row { display: flex; flex-wrap: nowrap; gap: 6px; width: 100%; overflow-x: auto; scrollbar-width: none; padding-top: 2px; }
         .step2-chips-row::-webkit-scrollbar { display: none; }
         #bc-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: center; margin-top: 6px; padding: 7px 12px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; flex-shrink: 0; position: relative; z-index: 50; pointer-events: auto !important; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05); }
-        #bc-pagination-top { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
         .page-btn { padding: 5px 12px; font-size: 12px; font-weight: 700; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; border-radius: 7px; cursor: pointer !important; pointer-events: auto !important; transition: all 0.16s ease; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); user-select: none; position: relative; z-index: 55; }
         .page-btn:hover:not(:disabled) { border-color: #312e81; color: #312e81; background: #eef2ff; transform: translateY(-1px); }
         .page-btn.active { background: #312e81 !important; color: #ffffff !important; border-color: #312e81 !important; box-shadow: 0 2px 6px rgba(49, 46, 129, 0.25); }
@@ -5645,7 +5644,6 @@
                                 
                                 <div class="step2-mid-row">
                                     <div style="align-items: center; display: flex; flex-wrap: wrap; gap: 10px;">
-                                        <input id="bcSearchInput" onkeyup="currentBcPage=1; renderBcOnboardingTable()" placeholder="Search Name, Ref, Mobile, Code..." style="background-color: #f8fafc; border-radius: 7px; border: 1px solid #cbd5e1; color: #0f172a; font-size: 12px; outline: none; padding: 6px 11px; width: 210px;" type="text" />
 
                                         <div style="align-items: center; display: flex; gap: 6px;">
                                             <label style="color: #475569; font-size: 11.5px; font-weight: 700;">District:</label>
@@ -5653,12 +5651,13 @@
                                         </div>
                                         <div style="align-items: center; display: flex; gap: 6px;">
                                             <label style="color: #475569; font-size: 11.5px; font-weight: 700;">Month:</label>
-                                            <input id="bcMonth" onchange="currentBcPage=1; renderBcOnboardingTable()" style="background-color: #f8fafc; border-radius: 7px; border: 1px solid #cbd5e1; color: #0f172a; font-size: 12px; outline: none; padding: 5px 9px;" type="month" />
+                                            <input id="bcMonth" title="Month" onchange="currentBcPage=1; renderBcOnboardingTable()" style="background-color: #f8fafc; border-radius: 7px; border: 1px solid #cbd5e1; color: #0f172a; font-size: 12px; outline: none; padding: 5px 9px;" type="month" />
                                         </div>
+                                        <div class="st-pick"><label for="bcStatusSelect">Status:</label><select id="bcStatusSelect" onchange="pickStatusChip(this,'bcStatusSummaryContainer')"></select></div>
                                         <button onclick="clearBcFilters()" class="btn-reset">Clear</button>
                                     </div>
                                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                        <div id="bc-pagination-top"></div>
+                                        <input id="bcSearchInput" onkeyup="currentBcPage=1; renderBcOnboardingTable()" placeholder="Search Name, Ref, Mobile, Code..." style="background-color: #f8fafc; border-radius: 7px; border: 1px solid #cbd5e1; color: #0f172a; font-size: 12px; outline: none; padding: 6px 11px; width: 210px;" type="text" />
                                         <button onclick="downloadOnboardingExcel()" style="background-color: #312e81; border-radius: 7px; border: none; color: white; cursor: pointer; font-size: 11.5px; font-weight: 600; padding: 6px 14px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export List</button>
                                     </div>
                                 </div>
@@ -5735,16 +5734,17 @@
 
                                 <div class="step2-filter-row" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
                                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                        <input type="text" id="bobNewSearchInput" onkeyup="renderBobNewOnboardingTable()" placeholder="Search Name, Ref, Mobile, Village..." style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 10px; font-size: 11.5px; width: 210px; outline: none; background: #fff;" />
                                         <div class="filter-group" style="margin: 0;">
                                             <label style="font-size: 11.5px;">District:</label>
                                             <select id="bobNewDistFilter" onchange="renderBobNewOnboardingTable()" style="padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 11.5px; background: #fff; outline: none;">
                                                 <option value="ALL">All Districts</option>
                                             </select>
                                         </div>
+                                        <div class="st-pick"><label for="bobNewStatusSelect">Status:</label><select id="bobNewStatusSelect" onchange="pickStatusChip(this,'bobNewStatusChips')"></select></div>
                                         <button type="button" onclick="clearBobNewFilters()" class="btn-reset">Clear</button>
                                     </div>
                                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                        <input type="text" id="bobNewSearchInput" onkeyup="renderBobNewOnboardingTable()" placeholder="Search Name, Ref, Mobile, Village..." style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 10px; font-size: 11.5px; width: 210px; outline: none; background: #fff;" />
                                         <span id="bob-new-shown-meta" style="font-size: 11px; font-weight: 700; color: #64748b;"></span>
                                         <button type="button" onclick="exportBobNewOnboardingExcel()" style="background-color: #312e81; border-radius: 7px; border: none; color: #ffffff; cursor: pointer; font-size: 11.5px; font-weight: 600; padding: 6px 14px;">⬇ Export List</button>
                                     </div>
@@ -5832,21 +5832,6 @@
                                 </div>
                             </div>
 
-                            <!-- ADD NEW VACANT LOCATION FORM -->
-                            <div style="background: #ffffff; border: 1.5px solid #bfdbfe; border-radius: 10px; padding: 11px 14px; flex-shrink: 0; box-shadow: 0 2px 8px rgba(0,76,151,0.05);">
-                                <div style="font-size: 11px; font-weight: 800; color: #004C97; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 7px;">+ Add New Indian Bank Vacant Location</div>
-                                <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
-                                    <select id="ibVacAddDistSelect" onchange="onIbVacAddDistChange(this)" style="flex: 1; min-width: 180px; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; font-weight: 600; background: #f8fafc; color: #0f172a; outline: none;">
-                                        <option value="">-- Select District --</option>
-                                        <option value="__NEW__">+ Add New District...</option>
-                                    </select>
-                                    <input type="text" id="ibVacAddDistCustom" placeholder="Enter New District Name" style="display: none; flex: 1; min-width: 170px; padding: 7px 10px; border: 1.5px solid #004C97; border-radius: 6px; font-size: 12px; font-weight: 700; background: #eff6ff; outline: none;" />
-                                    <input type="text" id="ibVacAddLoc" placeholder="Location (e.g. ALLIKHANUDUPALEM)" style="flex: 1.2; min-width: 185px; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; font-weight: 600; outline: none;" />
-                                    <input type="text" id="ibVacAddBranch" placeholder="Branch Name (e.g. ANAKAPALLI)" style="flex: 1.2; min-width: 185px; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; font-weight: 600; outline: none;" onkeydown="if(event.key==='Enter'){addIndianVacantLocation();}" />
-                                    <button type="button" id="ibVacAddBtn" onclick="addIndianVacantLocation()" style="background: #004C97; color: #ffffff; border: 1px solid #F5A623; border-radius: 6px; padding: 7px 16px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;">+ Add Location</button>
-                                </div>
-                            </div>
-
                             <!-- FILTER BAR -->
                             <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;">
                                 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
@@ -5857,7 +5842,21 @@
                                     <input type="text" id="ibVacSearchInput" onkeyup="renderIndianVacantList()" placeholder="Search District, Location, Branch..." style="padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 230px; outline: none;" />
                                     <button type="button" onclick="clearIndianVacantFilters()" class="btn-reset" style="padding: 5px 12px;">Clear</button>
                                 </div>
-                                <span id="ib-vacant-shown-meta" style="font-size: 11.5px; font-weight: 700; color: #004C97;"></span>
+                                <div class="vac-end"><span id="ib-vacant-shown-meta" style="font-size: 11.5px; font-weight: 700; color: #004C97;"></span><button type="button" id="ibVacAddToggle" aria-expanded="false" aria-controls="ibVacAddForm" onclick="toggleIbVacAddForm()">+ Add New Location</button></div>
+                            </div>
+
+                            <!-- ADD NEW VACANT LOCATION FORM -->
+                            <div id="ibVacAddForm" hidden style="background: #ffffff; border: 1.5px solid #bfdbfe; border-radius: 10px; padding: 11px 14px; flex-shrink: 0; box-shadow: 0 2px 8px rgba(0,76,151,0.05);">
+                                <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                                    <select id="ibVacAddDistSelect" onchange="onIbVacAddDistChange(this)" style="flex: 1; min-width: 180px; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; font-weight: 600; background: #f8fafc; color: #0f172a; outline: none;">
+                                        <option value="">-- Select District --</option>
+                                        <option value="__NEW__">+ Add New District...</option>
+                                    </select>
+                                    <input type="text" id="ibVacAddDistCustom" placeholder="Enter New District Name" style="display: none; flex: 1; min-width: 170px; padding: 7px 10px; border: 1.5px solid #004C97; border-radius: 6px; font-size: 12px; font-weight: 700; background: #eff6ff; outline: none;" />
+                                    <input type="text" id="ibVacAddLoc" placeholder="Location (e.g. ALLIKHANUDUPALEM)" style="flex: 1.2; min-width: 185px; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; font-weight: 600; outline: none;" />
+                                    <input type="text" id="ibVacAddBranch" placeholder="Branch Name (e.g. ANAKAPALLI)" style="flex: 1.2; min-width: 185px; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; font-weight: 600; outline: none;" onkeydown="if(event.key==='Enter'){addIndianVacantLocation();}" />
+                                    <button type="button" id="ibVacAddBtn" onclick="addIndianVacantLocation()" style="background: #004C97; color: #ffffff; border: 1px solid #F5A623; border-radius: 6px; padding: 7px 16px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;">+ Add Location</button>
+                                </div>
                             </div>
 
                             <!-- VACANT TABLE -->
@@ -6687,6 +6686,8 @@
                         @media(min-width:1001px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper :is(#view-network,#view-bank-ko-summary,#view-visit-report,#view-sss-report,#view-dsp-report,#view-login-report,#view-master-status-report).active::after{display:none!important}html:has(:is(#view-network,#view-bank-ko-summary,#view-visit-report,#view-sss-report,#view-dsp-report,#view-login-report,#view-master-status-report).active) .aapp-float.aapp-float{display:none!important}}
                         html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #vsSummaryTable .vs-at{margin-left:8px;font-size:11.5px;font-weight:500;color:#566178}@media(min-width:1101px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-visit-report#view-visit-report#view-visit-report #vsSummaryTable#vsSummaryTable td{--rh:clamp(23px,calc((100vh - var(--top,290px))/var(--n,14)),32px)}}
                         html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .hf .geo-hidden.geo-hidden{display:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .hf .multi-dist-menu{width:235px!important;min-width:235px!important;max-width:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .hf .multi-dist-menu input[type=checkbox]{width:15px!important;min-width:0!important;flex:none!important;margin:0 4px 0 0!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .hf .multi-dist-clear-link{color:#dc2626!important;background:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .hf .filter-group>label{display:none!important}@media(min-width:701px) and (max-width:1000px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-header:has(>.hf)>div:last-child{padding-right:104px!important}}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .hf .multi-dist-btn{background:#f7f9fc!important;color:#14203a!important}
+                        /* applications list: status in a dropdown, search at the end of the line, pages below the list */
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #ibVacAddForm[hidden]{display:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bc-step-5-indian-vacant{gap:7px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bc-step-5-indian-vacant #ibVacAddForm{padding:7px 12px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bc-step-5-indian-vacant .vac-end{display:flex;align-items:center;gap:10px;margin-left:auto}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bc-step-5-indian-vacant #ibVacAddToggle{background:#c9982e;color:#1b1405;border:0;border-radius:10px;padding:0 14px;height:34px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bc-step-5-indian-vacant :is(#ibVacDistFilter,#ibVacSearchInput,.btn-reset,#ibVacAddForm select,#ibVacAddForm input,#ibVacAddForm button){height:34px!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important;border-radius:10px!important;box-sizing:border-box!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bc-step-5-indian-vacant .btn-reset{background:#e8eef8!important;color:#12294f!important;border:0!important;font-size:14px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bc-step-5-indian-vacant #ib-vacant-shown-meta{white-space:nowrap}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bc-step-5-indian-vacant .table-wrapper{margin:0!important}@media(max-width:700px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bc-step-5-indian-vacant #ib-vacant-shown-meta{display:none}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bc-step-5-indian-vacant div:has(>#ibVacSearchInput){width:100%}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bc-step-5-indian-vacant :is(#ibVacDistFilter,#ibVacSearchInput){flex:1 1 130px;width:auto!important;min-width:0}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bc-step-5-indian-vacant .vac-end{width:100%}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bc-step-5-indian-vacant #ibVacAddToggle{flex:1}}@media(min-width:1001px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bc-step-5-indian-vacant>div:first-child{padding:9px 28px 10px!important}}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper :is(#bc-step-2-data,#bc-step-bob-new) #bob-new-shown-meta{white-space:nowrap}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .step2-chips-row{display:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper :is(#bc-step-2-data,#bc-step-bob-new) .st-pick{display:flex;align-items:center;gap:6px}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper :is(#bc-step-2-data,#bc-step-bob-new) .st-pick label{color:#475569;font-weight:700;font-size:11.5px}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper :is(#bc-step-2-data,#bc-step-bob-new) .st-pick select{max-width:250px;font-weight:700;color:#12294f;background-color:#fff;border:1px solid #cbd5e1;cursor:pointer}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper :is(#bc-step-2-data,#bc-step-bob-new) :is(.step2-mid-row,.step2-filter-row)>div:last-child{margin-left:auto}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bc-step-2-data #bc-pagination#bc-pagination#bc-pagination{display:flex!important;margin:4px 0 0!important;padding:3px 8px!important;border:0!important;box-shadow:none!important;background:none!important}@media(min-width:1001px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper :is(#bc-step-2-data,#bc-step-bob-new) :is(.step2-mid-row,.step2-filter-row){flex-wrap:nowrap!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper :is(#bc-step-2-data,#bc-step-bob-new) :is(.step2-mid-row,.step2-filter-row)>div{flex-wrap:nowrap!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper :is(#bc-step-2-data,#bc-step-bob-new) :is(.step2-mid-row,.step2-filter-row)>div:last-child{flex:0 1 auto;min-width:0}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper :is(#bc-step-2-data,#bc-step-bob-new) :is(.step2-mid-row,.step2-filter-row) :is(#bcSearchInput,#bobNewSearchInput){min-width:120px;flex:0 1 230px}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper :is(#bc-step-2-data,#bc-step-bob-new) :is(.step2-mid-row,.step2-filter-row) button{white-space:nowrap}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-bc-onboarding.active:has(>:is(#bc-step-2-data,#bc-step-bob-new,#bc-step-5-indian-vacant)[style*="display: flex"])::after{display:none!important}html:has(#view-bc-onboarding.active>:is(#bc-step-2-data,#bc-step-bob-new,#bc-step-5-indian-vacant)[style*="display: flex"]) .aapp-float.aapp-float{display:none!important}}@media(max-width:1000px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper :is(#bc-step-2-data,#bc-step-bob-new) :is(.step2-mid-row,.step2-filter-row)>div{flex:1 1 100%!important;margin:0!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper :is(#bc-step-2-data,#bc-step-bob-new) :is(.step2-mid-row,.step2-filter-row)>div:last-child>input{flex:1 1 160px!important;width:auto!important;min-width:0}}@media(max-width:700px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper :is(#bc-step-2-data,#bc-step-bob-new) .st-pick{flex:1 1 100%}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper :is(#bc-step-2-data,#bc-step-bob-new) .st-pick select{flex:1 1 auto;max-width:none!important;min-width:0}}
                         /* phones: page header, tabs and filters fill their rows; nothing overlaps, nothing is cut off, no half-empty rows */
                         @media(max-width:700px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-header:has(.btn-back-reports)>div:first-child{min-height:44px;display:flex;align-items:center}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-header:has(.btn-back-reports) h1{padding-right:100px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-capture-approval .page-header h1{padding-right:136px!important}
                         html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-header>div:not(:first-child):not(.module-subtabs){display:flex!important;flex-wrap:wrap!important;width:100%!important;overflow:visible!important;gap:8px!important}
@@ -15098,6 +15099,14 @@
             renderIndianVacantList();
         }
 
+        function toggleIbVacAddForm() {
+            const form = document.getElementById('ibVacAddForm'), btn = document.getElementById('ibVacAddToggle');
+            form.hidden = !form.hidden;
+            btn.setAttribute('aria-expanded', String(!form.hidden));
+            btn.textContent = form.hidden ? '+ Add New Location' : 'Close';
+            if (!form.hidden) document.getElementById('ibVacAddDistSelect').focus();
+        }
+
         function onIbVacAddDistChange(selEl) {
             const customInp = document.getElementById('ibVacAddDistCustom');
             if (!customInp || !selEl) return;
@@ -15813,6 +15822,7 @@
         function clearBobNewFilters() {
             if (document.getElementById('bobNewDistFilter')) document.getElementById('bobNewDistFilter').value = "ALL";
             if (document.getElementById('bobNewSearchInput')) document.getElementById('bobNewSearchInput').value = "";
+            activeBobNewChip = "ALL";
             renderBobNewOnboardingTable();
         }
 
@@ -16498,7 +16508,7 @@
             };
 
             addOtherStatuses(statusCounts, nonDupList.filter(i => i.stateFiStatus !== "Rejected").map(i => String(i.bcStatus || '').trim()),
-                ['Physical Documents Received', 'Application PDF Mailed', 'Documents Pending with CSP', 'KO Code Under Process']); // review.js adds these three
+                isSuperAdmin ? ['Physical Documents Received', 'Application PDF Mailed', 'Documents Pending with CSP', 'KO Code Under Process'] : ['Physical Documents Received']); // review.js adds these three for the state login
             let statusHtml = ``;
             for (const [sName, count] of Object.entries(statusCounts)) {
                 let isActive = activeStatusChip === sName || (activeStatusChip === "ALL" && sName === "Total Applications");
@@ -16626,7 +16636,6 @@
             document.getElementById("bcTableBody").innerHTML = trHtml;
 
             let pagHtml = "";
-            let topPagHtml = "";
             if(totalPages > 1) {
                 const prevTarget = Math.max(1, currentBcPage - 1);
                 const nextTarget = Math.min(totalPages, currentBcPage + 1);
@@ -16650,20 +16659,11 @@
                 }
                 pagHtml += `<button type="button" class="page-btn" data-bc-page="${nextTarget}" onclick="changeBcPage(${nextTarget})" ${currentBcPage === totalPages ? 'disabled' : ''}>Next &raquo;</button>`;
                 pagHtml += `<span style="margin-left:8px; font-size:11.5px; font-weight:700; color:#475569;">Page ${currentBcPage} of ${totalPages} (${filteredData.length} records)</span>`;
-
-                topPagHtml = `
-                    <button type="button" class="page-btn" style="padding:4px 9px; font-size:11px;" data-bc-page="${prevTarget}" onclick="changeBcPage(${prevTarget})" ${currentBcPage === 1 ? 'disabled' : ''}>&laquo; Prev</button>
-                    <span style="font-size:11px; font-weight:800; color:#312e81; padding:0 4px;">Page ${currentBcPage}/${totalPages}</span>
-                    <button type="button" class="page-btn" style="padding:4px 9px; font-size:11px;" data-bc-page="${nextTarget}" onclick="changeBcPage(${nextTarget})" ${currentBcPage === totalPages ? 'disabled' : ''}>Next &raquo;</button>
-                `;
             } else if (filteredData.length > 0) {
                 pagHtml = `<span style="font-size:11.5px; font-weight:700; color:#64748b;">Showing all ${filteredData.length} record(s) (Page 1 of 1)</span>`;
-                topPagHtml = `<span style="font-size:11px; font-weight:700; color:#64748b;">${filteredData.length} record(s)</span>`;
             }
             const pagEl = document.getElementById("bc-pagination");
             if (pagEl) pagEl.innerHTML = pagHtml;
-            const topPagEl = document.getElementById("bc-pagination-top");
-            if (topPagEl) topPagEl.innerHTML = topPagHtml;
         }
 
         let pendingSingleDeleteRef = null;
@@ -17368,6 +17368,28 @@
             currentBcPage = 1;
             renderBcOnboardingTable();
         }
+
+        function pickStatusChip(sel, boxId) {
+            const btn = document.getElementById(boxId).querySelectorAll('button')[sel.selectedIndex];
+            if (btn) btn.click();
+        }
+        // The status dropdowns are filled from the (hidden) status buttons, also those that review.js adds.
+        [['bcStatusSummaryContainer', 'bcStatusSelect', () => activeStatusChip], ['bobNewStatusChips', 'bobNewStatusSelect', () => activeBobNewChip]].forEach(([boxId, selId, active]) => {
+            const box = document.getElementById(boxId), sel = document.getElementById(selId);
+            if (!box || !sel) return;
+            new MutationObserver(() => {
+                const now = active() === 'ALL' ? 'Total Applications' : active();
+                const list = [...box.querySelectorAll('button')].map(b => ({
+                    value: (b.getAttribute('onclick').match(/'(.*)'/) || [])[1] || '',
+                    text: `${b.children[0].textContent} (${b.children[1].textContent})`
+                }));
+                if (JSON.stringify(list) !== sel.dataset.list) {
+                    sel.dataset.list = JSON.stringify(list);
+                    sel.replaceChildren(...list.map(o => new Option(o.text, o.value)));
+                }
+                sel.value = now;
+            }).observe(box, { childList: true });
+        });
 
         function filterByChip(statusName) {
             if (activeStatusChip === statusName || statusName === "Total Applications") {

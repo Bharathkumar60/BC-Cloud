@@ -43,8 +43,8 @@ function need(){if(M||tries)return;tries=1;
   var d=new DOMParser().parseFromString(h,'text/html').getElementById('bcx-words'),t=d.textContent,a=JSON.parse(t);load(a);put(CK,V+'|'+JSON.stringify(a));all()
  }).catch(function(){tries=0;M=null})}
 lang=now();need();
-/* Space between letters breaks joined Telugu letters. */
-(function(){var c=document.createElement('style');c.textContent='html.bcx-tel body *{letter-spacing:0!important}';(document.head||H).appendChild(c)})();
+/* Space between letters, and fonts without Telugu, break joined Telugu letters. The poster page keeps its own fonts. */
+if(!/poster-design/.test(location.pathname))(function(){var c=document.createElement('style');c.textContent='html.bcx-tel body *{letter-spacing:0!important}html.bcx-tel body :not(i):not([class*="icon"]):not([class*="fa-"]){font-family:"Anek Telugu","Nirmala UI","Noto Sans Telugu","Segoe UI",sans-serif!important}';(document.head||H).appendChild(c)})();
 new MutationObserver(function(l){
  var t=now();if(t!==lang){if(!M)need();return all()}
  if(!M)return;

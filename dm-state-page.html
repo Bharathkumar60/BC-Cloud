@@ -6661,6 +6661,10 @@
                         #onb :is([role=button]){cursor:pointer}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #onb .on-last th:first-child{width:36%}
                         @media(max-width:700px){#onb .on-sss{min-height:0}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #onb .on-t :is(th,td):first-child{width:112px;position:sticky;left:0;z-index:2}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #onb .on-t td:first-child{background:#fff!important;font-size:13px}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #onb .on-t .on-logo{display:none}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #onb .on-t{min-width:560px!important}#onb .on-l{padding:8px}}
                         html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #onb .on-t td{overflow:hidden!important;text-overflow:ellipsis;white-space:nowrap!important}@media(max-width:700px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #onb .on-last :is(th,td):first-child{width:196px!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #onb .on-kpi span{white-space:nowrap;font-size:12px!important;letter-spacing:-.2px}}
+                        /* onboarding: a heading with its Download photo button above each part */
+                        #onb .on-cap{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 6px;position:sticky;left:0}#onb .on-cap h3{margin:0}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #onb .on-dl{display:inline-flex!important;align-items:center;gap:6px;width:auto!important;height:32px!important;min-height:0!important;margin:0!important;padding:0 12px!important;border:0!important;border-radius:9px!important;background:#e8eef8!important;color:#12294f!important;font:inherit;font-size:13px!important;font-weight:700!important;white-space:nowrap;cursor:pointer;box-shadow:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #onb .on-dl:hover{background:#d8e2f2!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #onb .on-dl svg{width:15px;height:15px;flex:none}@media(max-width:700px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #onb .on-dl{height:40px!important}}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #onb .on-t tfoot td{position:sticky;bottom:0;background:#e6ecf5!important;color:#12294f!important;border-top:2px solid #12294f!important;z-index:1}
                         /* phones: the number boxes above a table always stay in one line, however many there are */
                         @media(max-width:700px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .summary-grid,html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .cap-summary-grid,html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .rbo-kpi-strip,html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #onb .on-kpi{display:grid!important;grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:minmax(0,1fr)!important;gap:4px!important}
                         html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .summary-grid .stat-card{padding:8px 2px 6px!important;border-radius:10px!important;align-items:center!important;justify-content:flex-start!important;text-align:center!important}
@@ -10035,6 +10039,14 @@
             return datePart;
         }
 
+        // The old district (13) of an application. The first 3 digits of the shop's PIN code decide where a new district was made from two old ones.
+        const OLD_BY_PIN = { 515: 'ANANTAPUR', 516: 'YSR KADAPA', 517: 'CHITTOOR', 518: 'KURNOOL', 520: 'KRISHNA', 521: 'KRISHNA', 522: 'GUNTUR', 523: 'PRAKASAM', 524: 'SPSR NELLORE', 530: 'VISAKHAPATNAM', 531: 'VISAKHAPATNAM', 532: 'SRIKAKULAM', 533: 'EAST GODAVARI', 534: 'WEST GODAVARI', 535: 'VIZIANAGARAM' };
+        const OLD_BY_NEW = [[/ALLURI|^ASR$|ANAKAPALL/, 'VISAKHAPATNAM'], [/ANANTHA?PUR|SATH?YA SAI/, 'ANANTAPUR'], [/ANNAMAYYA/, 'YSR KADAPA'], [/BAPATLA|PALNADU/, 'GUNTUR'], [/KONASEEMA|KAKINADA/, 'EAST GODAVARI'], [/ELURU/, 'WEST GODAVARI'], [/MARKAPUR/, 'PRAKASAM'], [/NANDYAL/, 'KURNOOL'], [/^N\.? ?T\.? ?R\b/, 'KRISHNA'], [/MANYAM/, 'VIZIANAGARAM'], [/POLAVARAM/, 'EAST GODAVARI'], [/TIRUPAT/, 'CHITTOOR']];
+        function getOldDistrict(dist, pin) {
+            const d = getStandardDistrict(dist), hit = OLD_13_DISTRICTS.includes(d) ? null : OLD_BY_NEW.find(([name]) => name.test(d));
+            return hit ? OLD_BY_PIN[String(pin || '').replace(/\D/g, '').slice(0, 3)] || hit[1] : d;
+        }
+
         function normalizeOnboardingItem(item) {
             const uItem = {};
             Object.keys(item || {}).forEach(k => {
@@ -10062,7 +10074,7 @@
                 ref: String(rawRef !== undefined && rawRef !== null && String(rawRef).trim() !== "" ? rawRef : "N/A").trim(),
                 name: String(rawName !== undefined && rawName !== null && String(rawName).trim() !== "" ? rawName : "Unknown").trim(),
                 mob: String(rawMob !== undefined && rawMob !== null ? rawMob : "").trim(),
-                dist: getStandardDistrict(rawDist),
+                dist: getOldDistrict(rawDist, uItem["PINCODE"] || uItem["PIN CODE"] || (item && item.indianBankDetails && item.indianBankDetails.pincode)),
                 bank: getShortBankName(rawBank),
                 branchName: String(rawBranchName !== undefined && rawBranchName !== null && String(rawBranchName).trim() !== "" ? rawBranchName : "N/A").trim(),
                 code: String(rawCode !== undefined && rawCode !== null ? rawCode : "").trim(),
@@ -17377,7 +17389,7 @@
             const fullName = [updatedFields.firstName, updatedFields.middleName, updatedFields.lastName].filter(Boolean).join(" ").trim();
             if (fullName) item.name = fullName;
             if (updatedFields.phone !== undefined) item.mob = updatedFields.phone;
-            if (updatedFields.district !== undefined && updatedFields.district) item.dist = getStandardDistrict(updatedFields.district);
+            if (updatedFields.district !== undefined && updatedFields.district) item.dist = getOldDistrict(updatedFields.district, item.indianBankDetails.pincode);
             if (updatedFields.branchName !== undefined) item.branchName = updatedFields.branchName || "N/A";
             if (updatedFields.location !== undefined || updatedFields.cscId !== undefined) {
                 item.code = updatedFields.location || updatedFields.cscId || item.code;
@@ -20104,6 +20116,12 @@
             const banks = getOnboardingBanks().filter(b => !one || b === one).map(b => count(b, rows.filter(i => i.bank === b)));
             const dists = [...new Set(rows.map(dist))].sort().map(d => count(d, rows.filter(i => dist(i) === d)));
 
+            const sumOf = list => {
+                const t = { name: 'Total' };
+                ['n', 'ko', 'up', 'pend', 'rej'].forEach(k => { t[k] = list.reduce((a, x) => a + x[k], 0); });
+                t.pct = t.n ? Math.round(t.ko / t.n * 100) : 0;
+                return t;
+            };
             const press = (e, fn) => { e.tabIndex = 0; e.setAttribute('role', 'button'); e.onclick = fn; e.onkeydown = k => { if (k.key === 'Enter' || k.key === ' ') { k.preventDefault(); fn(); } }; };
             const openDistrict = d => {
                 const sel = document.getElementById('bcStep1DistSelect'), before = sel ? sel.value : 'ALL';
@@ -20126,6 +20144,10 @@
                     last.append(bar, x.pct + '%');
                     press(r, () => isBank ? openBcBankView(x.name) : openDistrict(x.name));
                 });
+                if (list.length > 1) {
+                    const x = sumOf(list), r = t.createTFoot().insertRow();
+                    ['Total', x.n, x.ko, x.up, x.pend, x.rej, x.pct + '%'].forEach(v => r.appendChild(el('td', '', v)));
+                }
                 return t;
             };
             const boxes = list => {
@@ -20167,7 +20189,45 @@
                 if (!n) press(d, () => openBcBankView(one || 'ALL'));
                 cards.appendChild(d);
             });
-            scroll.append(boxes(banks), dists.length > 1 ? table('District', dists, false) : latest());
+            // each part can be saved as one photo: always the whole part, with the filters chosen on the page
+            const savePhoto = async (title, first, list, file) => {
+                try {
+                    if (document.fonts && document.fonts.load) await Promise.race([Promise.all([500, 700].map(w => document.fonts.load(`${w} 15px 'Anek Telugu'`))), new Promise(r => setTimeout(r, 4000))]).catch(() => {});
+                    const val = id => { const e = document.getElementById(id); return e && e.value && !/^all$/i.test(e.value) ? e.value.trim() : ''; };
+                    const picked = val('bcStep1DistSelect').split('|').map(d => d.trim()).filter(Boolean);
+                    const ds = picked.length ? picked : (!isSuperAdmin && loggedInDistrict && !myArea ? [getStandardDistrict(loggedInDistrict)] : []);
+                    const month = val('bcStep1Month'), find = val('bcStep1Search'), [y, m] = month.split('-');
+                    const meta = [ds.length > 3 ? ds.length + ' Districts' : ds.join(', '), month && 'Month: ' + new Date(y, m - 1).toLocaleString('en-IN', { month: 'long' }) + ' ' + y, one && 'Bank: ' + one, find && 'Search: ' + find].filter(Boolean).join('  |  ');
+                    const cell = (t, fg, bg, al) => ({ t: String(t), bg: bg || '', fg: fg || '#14203a', pill: '', al: al || 'center', cs: 1, rs: 1 });
+                    const line = (x, bg) => [cell(x.name, '', bg, 'left'), cell(x.n, '', bg), cell(x.ko, '#0b7a4b', bg || '#effbf4'), cell(x.up, '#1f55b0', bg), cell(x.pend, '#a75a06', bg), cell(x.rej, '#b42318', bg || '#fff1f0'), cell(x.pct + '%', '', bg)];
+                    const body = list.map(x => line(x));
+                    if (list.length > 1) body.push(line(sumOf(list), '#e6ecf5'));
+                    const top = [['Total applications', all.n], ['KO done', all.ko], ['Upload done', all.up], ['Pending', all.pend], ['Rejected', all.rej], ['KO %', all.pct + '%']].map(([label, v]) => ({ label, value: String(v), sub: '' }));
+                    const head = [[first, 'Applied', 'KO done', 'Upload', 'Pending', 'Rejected', 'KO %'].map(t => cell(t))];
+                    const canvas = photoDraw({ title, date: `Date: ${getTodayDmy()} ${photoTime(new Date())}`, meta, cards: top, minW: 760 }, { head, body }, 1, 1);
+                    const link = document.createElement('a');
+                    link.download = `${file}_${getTodayDmy()}.jpg`;
+                    link.href = canvas.toDataURL('image/jpeg', 0.92);
+                    link.click();
+                    showToast('Downloading photo...', 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Failed to generate image.', 'error');
+                }
+            };
+            const caption = (title, first, list, file) => {
+                const c = el('div', 'on-cap'), b = el('button', 'on-dl');
+                b.type = 'button';
+                b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></svg>';
+                b.appendChild(document.createTextNode('Download photo'));
+                b.setAttribute('aria-label', 'Download photo: ' + title);
+                b.onclick = () => savePhoto('BC Onboarding - ' + title, first, list, file);
+                c.append(el('h3', '', title), b);
+                return c;
+            };
+            scroll.append(caption('Bank wise', 'Bank', banks, 'BC_Onboarding_Bank_Wise'), boxes(banks));
+            if (dists.length > 1) scroll.append(caption('District wise', 'District', dists, 'BC_Onboarding_District_Wise'), table('District', dists, false));
+            else scroll.append(latest());
             left.append(cards, scroll);
 
             const sorted = [...dists].sort((a, b) => b.n - a.n), most = sorted[0] ? sorted[0].n : 1;

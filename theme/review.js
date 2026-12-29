@@ -145,8 +145,13 @@ function side(r){
   return '<div class="two"><div><label for="bcx-rm">Remarks</label><textarea id="bcx-rm" maxlength="1000" placeholder="Track Application లో CSP కి కనిపిస్తాయి">'+esc(r.remark)+'</textarea></div>'+
   '<div><label for="bcx-st">Tracking stage</label><select id="bcx-st">'+stageOptions(S.want||(r.status=='Pending'?'':r.status))+'</select></div></div>'+
   '<div class="ko"'+(koNeed(S.want||r.status)?'':' hidden')+'><label for="bcx-ko">KO Code</label><input id="bcx-ko" maxlength="14" autocomplete="off" autocapitalize="characters" placeholder="ఉదా: 1A68XXXX"><p>Save చేయగానే ఈ కోడ్ Main Data లోకి ఒక్కసారే వెళ్తుంది.</p></div>'+
-  (ok||no?'<p class="'+(ok?'ok':'er rj')+'">'+(ok?'Approved: ':'Rejected: ')+esc(r.approvedBy)+', '+esc(r.approvedAt)+'<button data-a="undo">'+(ok?'Cancel approval':'Reject తీసేయండి')+'</button></p>':'')+
-  '<div class="ap">'+(ok?'':'<button class="go" data-a="approve">Approve</button>')+'<button class="sv" data-a="save">'+(ok||no?'Save':'Save only')+'</button>'+(no?'':'<button class="rj" data-a="rask">Reject</button>')+'</div>';
+  (ok||no?'<p class="'+(ok?'ok':'er rj')+'">'+(ok?'Approved: ':'Rejected: ')+esc(r.approvedBy)+', '+esc(r.approvedAt)+'<button data-a="undo">'+(ok?'Cancel approval':'Reject తీసేయండి')+'</button></p>':'');
+}
+/* Approve, Save and Reject sit in the bottom bar. While a reject reason is being written, its own buttons are used. */
+function decide(r){
+  var ok=r.approval=='Approved',no=r.approval=='Rejected',d=S.busy?' disabled':'';
+  if(!S.app||S.rej)return '';
+  return '<div class="dc">'+(no?'':'<button class="rj" data-a="rask"'+d+'>Reject</button>')+'<button class="sv" data-a="save"'+d+'>'+(ok||no?'Save':'Save only')+'</button>'+(ok?'':'<button class="go" data-a="approve"'+d+'>Approve</button>')+'</div>';
 }
 var REASONS=['అప్లికేషన్ సరిగ్గా నింపలేదు','డాక్యుమెంట్స్ సరిగ్గా లేవు','Aadhaar లేదా PAN తప్పుగా ఉంది','CIBIL score తక్కువగా ఉంది','బ్రాంచ్ వివరాలు తప్పుగా ఉన్నాయి','ఇతర కారణం'];
 function foot(msg){
@@ -159,7 +164,7 @@ function foot(msg){
   else if(!ok)m='Approve చేశాకే WhatsApp, Mail పని చేస్తాయి.'+(a.earlierMail&&/sent/i.test(a.earlierMail)?' (ఇంతకు ముందు automatic mail వెళ్ళింది)':'');
   else if(r.sentAt)m='<b>'+esc(r.sentBy)+' లో పంపారు:</b> '+esc(r.sentAt);
   else m='<b>Send to:</b> '+esc(a.email||'మెయిల్ ID లేదు')+', '+esc(a.mobile);
-  q('.ft').innerHTML='<p role="status">'+m+'</p>'+
+  q('.ft').innerHTML='<p role="status">'+m+'</p>'+decide(r)+
   '<button class="wa" data-a="whatsapp"'+(can||no&&!S.busy?'':' disabled')+'>'+(S.pdf&&S.touch?'Open WhatsApp':'WhatsApp')+'</button><button class="ml" data-a="mail"'+(can&&a.email?'':' disabled')+'>'+(S.again?'Send again?':'Mail')+'</button><button class="dl" data-a="download"'+(S.pdfData&&!S.busy?'':' disabled')+'>Download</button>';
 }
 function mark(rev){
@@ -204,8 +209,8 @@ function act(k,b){
       if(d.sendPdf)ticket('mail').then(function(x){if(S!==me)return;mark(Object.assign({},me.rev,{sentAt:x.sentAt,sentBy:'Mail',status:x.stage||me.rev.status}));me.note='<b>మార్పులు Approve చేశారు.</b> కొత్త అప్లికేషన్ '+esc(me.app.email)+' కి మెయిల్ వెళ్ళింది.';left()},function(e){if(S!==me)return;me.note='<b>మార్పులు సేవ్ అయ్యాయి, మెయిల్ వెళ్ళలేదు.</b> కింద Mail నొక్కండి.';left()});
     },function(e){me.busy=0;if(S!==me)return;left();q('.ct').innerHTML=side(me.rev);foot('<b>కాలేదు:</b> '+esc(e.message))});return}
   if(k!='mail')me.again=0;
-  if(k=='rask'){me.keep=q('#bcx-rm').value;me.rej=1;q('.ct').innerHTML=side(me.rev);q('#bcx-rr').focus();return}
-  if(k=='rback'){me.rej=0;q('.ct').innerHTML=side(me.rev);q('#bcx-rm').value=me.keep;return}
+  if(k=='rask'){me.keep=q('#bcx-rm').value;me.rej=1;q('.ct').innerHTML=side(me.rev);foot();q('#bcx-rr').focus();return}
+  if(k=='rback'){me.rej=0;q('.ct').innerHTML=side(me.rev);foot();q('#bcx-rm').value=me.keep;return}
   if(k=='reject'){
     var o=q('#bcx-rr').value,x=q('#bcx-rx').value.trim();if(o=='ఇతర కారణం'){if(!x){q('#bcx-rx').focus();foot('కారణం రాయండి.');return}o=x}else if(x)o+=': '+x;
     run(api('rejectApplication',{reason:o}),'Saving...',function(d){me.rej=0;mark(d.review);q('.ct').innerHTML=side(me.rev);return ''});return}
@@ -284,7 +289,7 @@ wrap('renderBcOnboardingTable',function(o,a){
     var ref=s.id.slice(4),it=liveOnboardingData.filter(function(x){return x.ref==ref})[0],tr=s.closest('tr'),cell=tr.lastElementChild,old=cell.querySelector('button[onclick^="openIndianBankViewModal"]');
     s.innerHTML=stageOptions(it?it.bcStatus:s.value);if(old)old.remove();
     var b=document.createElement('button');b.type='button';b.className='bcx-vw';b.textContent='View';b.title='Full details, remarks, approval';b.onclick=function(e){e.stopPropagation();openReview(it||{ref:ref})};if(innerWidth<900){b.style.marginLeft='8px';tr.children[1].appendChild(b)}else cell.insertBefore(b,cell.firstChild);
-    tr.removeAttribute('onclick');tr.style.cursor='pointer';tr.title='';tr.onclick=function(e){if(!e.target.closest('select,button,input,a'))openReview(it||{ref:ref})};
+    tr.removeAttribute('onclick');tr.style.cursor='default';tr.title='';
     if(it&&it.approval=='Approved'&&it.bcStatus!='Rejected')tr.children[1].insertAdjacentHTML('beforeend','<span class="bcx-ok">Approved</span>');
     if(it&&it.editRequest)tr.children[1].insertAdjacentHTML('beforeend','<span class="bcx-ok bcx-rq">Edit request</span>');
   });
@@ -303,7 +308,7 @@ wrap('renderBobNewOnboardingTable',function(o,a){
   var r=o.apply(this,a);if(!isSuperAdmin)return r;
   Array.prototype.forEach.call(document.querySelectorAll('#bobNewOnboardingBody select[id^="bobnew-bcs-"]'),function(s){
     var row=liveBobOnboardingObj.rows[+s.id.slice(11)]||{},tr=s.closest('tr'),v=tr.querySelector('button[onclick^="openBobNewViewModal"]');
-    s.innerHTML=stageOptions(row._status||'');if(v){v.className='bcx-vw';v.textContent='View'}
+    s.innerHTML=stageOptions(row._status||'');if(v){v.className='bcx-vw';v.textContent='View';tr.removeAttribute('onclick');tr.style.cursor='default'}
     if(row._editRequest)tr.children[2].insertAdjacentHTML('beforeend','<span class="bcx-ok bcx-rq">Edit request</span>');
     if(row._approval=='Approved')tr.children[2].insertAdjacentHTML('beforeend','<span class="bcx-ok">Approved</span>');
   });reqBar();return r});

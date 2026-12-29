@@ -6617,9 +6617,9 @@
                         html body #loader#loader#loader #loader-failed{width:260px;max-width:100%;margin-top:14px;gap:8px}html body #loader#loader#loader #loader-failed button{flex:1;padding:11px 10px;font-size:15px;border-radius:11px}
                         @media(max-height:520px){html body #loader#loader#loader .ld-office{width:min(84vw,30vh)}html body #loader#loader#loader .ld-shadow{display:none}html body #loader#loader#loader #loader-failed{margin-top:8px}}
                         @media(prefers-reduced-motion:reduce){html body #loader#loader#loader .ld-office,html body #loader#loader#loader .ld-shadow{animation:none}html body #loader#loader#loader .ld-fill,html body #loader#loader#loader .ld-edge{transition:none}}
-                        /* app reports: back */
-                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-admin:not(.from-reports) #app-admin-back{display:none!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-admin.from-reports #app-admin-back{margin-bottom:8px!important}
-                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-admin.from-reports iframe{height:calc(100dvh - 146px)!important}@media(max-width:700px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-admin.from-reports iframe{height:calc(100dvh - 208px)!important}}
+                        /* app pages: back */
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-admin #app-admin-back{margin-bottom:8px!important}
+                        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-admin iframe{height:calc(100dvh - 146px)!important}@media(max-width:700px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-admin iframe{height:calc(100dvh - 208px)!important}}
                         /* Bank Wise CSP Data: bank boxes a little taller */
                         @media(min-width:1001px){html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-network#view-network #summaryContainer#summaryContainer .stat-card{padding-top:17px!important;padding-bottom:13px!important;row-gap:4px}}
                         /* mini chart with many bars; tighter lists on short screens */
@@ -6697,7 +6697,7 @@
                         #view-admin iframe{display:block;width:100%;height:calc(100vh - 110px);height:calc(100dvh - 110px);min-height:480px;border:0;border-radius:16px;background:#f3f7fc}
                         @media(max-width:992px){#view-admin iframe{height:calc(100vh - 170px);height:calc(100dvh - 170px);min-height:380px}}
                     </style>
-                    <div class="view-section" id="view-admin"><div class="page-header" id="app-admin-back"><div><h1>BC Cloud App Reports</h1></div><button type="button" class="btn-back-reports" onclick="goBackInApp(&#39;reports-menu&#39;)">&larr; Back</button></div><div id="app-admin-frame-box"></div></div>
+                    <div class="view-section" id="view-admin"><div class="page-header" id="app-admin-back"><div><h1 id="app-admin-title">BC Cloud App</h1></div><button type="button" class="btn-back-reports" onclick="goBackInApp(appAdminPage===&#39;report&#39;?&#39;reports-menu&#39;:&#39;home&#39;)">&larr; Back</button></div><div id="app-admin-frame-box"></div></div>
                     <div class="view-section" id="view-rbo-contacts">
                         <div class="page-header">
                             <div>
@@ -9099,7 +9099,7 @@
             const box = document.getElementById('app-admin-frame-box');
             if (!box || !isSuperAdmin) return;
             document.querySelectorAll('[id^="menu-app-"]').forEach(el => el.classList.toggle('active', el.id === 'menu-app-' + appAdminPage));
-            document.getElementById('view-admin').classList.toggle('from-reports', appAdminPage === 'report');
+            document.getElementById('app-admin-title').textContent = { home: 'App Dashboard', notify: 'Notifications', agents: 'App Agents', soft: 'Upload Software', report: 'BC Cloud App Reports' }[appAdminPage] || 'BC Cloud App';
             if (appAdminPage === 'report') document.getElementById('menu-reports-menu')?.classList.add('active');
             if (box.firstChild) return sendAppAdminPage();
             prepareAppAdmin();

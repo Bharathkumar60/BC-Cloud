@@ -214,6 +214,17 @@ TELUGU = {
     "Connected and set to PR2": "కనెక్ట్ అయింది, PR2 లో ఉంది",
     "The printer is not set to PR2. The passbook page will show PERI_INIT_FAILED.":
         "ప్రింటర్ PR2 లో లేదు. పాస్ బుక్ పేజీలో PERI_INIT_FAILED వస్తుంది.",
+    "Set the passbook printer once": "పాస్ బుక్ ప్రింటర్ సెట్టింగ్ ఒక్కసారి చేయండి",
+    "BC Cloud cannot do this setting. Please do it with the buttons of the Epson PLQ-35 printer. Without it, passbooks do not print.":
+        "ఈ సెట్టింగ్ BC Cloud చేయలేదు. Epson PLQ-35 ప్రింటర్ మీద ఉన్న బటన్లతో మీరే చేయాలి. ఇది లేకపోతే పాస్ బుక్ ప్రింట్ అవ్వదు.",
+    "I did it": "చేశాను",
+    "I need help": "సహాయం కావాలి",
+    "Checking the printer…": "ప్రింటర్ చెక్ చేస్తున్నాం…",
+    "✓ The printer is set correctly. Print one test passbook from BOB Kiosk.":
+        "✓ ప్రింటర్ సెట్టింగ్ కరెక్ట్ గా ఉంది. BOB Kiosk నుండి ఒక పాస్ బుక్ టెస్ట్ ప్రింట్ తీయండి.",
+    "The printer is not on PR2 yet. Do the steps again: Single, USB, PR2. Then switch the printer off and on.":
+        "ప్రింటర్ ఇంకా PR2 లోకి రాలేదు. స్టెప్స్ మళ్ళీ చేయండి: Single, USB, PR2. తర్వాత ప్రింటర్ ఆఫ్ చేసి ఆన్ చేయండి.",
+    "Your request for help is sent to the BC Cloud admin.": "మీ సహాయం రిక్వెస్ట్ BC Cloud అడ్మిన్ కి పంపాం.",
     "Another program is using the printer. Close the bank page and check again.":
         "వేరే ప్రోగ్రామ్ ప్రింటర్ వాడుతోంది. బ్యాంక్ పేజీ మూసి మళ్ళీ చెక్ చేయండి.",
     "Printer is not seen. Switch it on and connect the USB cable.":

@@ -1607,6 +1607,21 @@
         .custom-alert-box h3 { margin: 0 0 8px 0; color: var(--text-main); font-size: 19px; font-weight: 800; }
         .custom-alert-box p { color: var(--text-light); font-size: 13.5px; margin: 0 0 22px 0; line-height: 1.5; }
         .custom-alert-btn { color: white; border: none; padding: 11px 28px; border-radius: 8px; font-size: 14.5px; font-weight: 700; cursor: pointer; transition: 0.2s; width: 100%; }
+        /* Messages in the site's look: navy, gold ring */
+        #customAlertModal .custom-alert-box { box-sizing: border-box; max-height: 90vh; overflow-y: auto; padding: 0 0 22px; border: 0; border-radius: 26px; box-shadow: 0 30px 80px rgba(10, 26, 54, .38); max-width: 400px; }
+        #customAlertModal .custom-alert-box::before { content: ""; display: block; height: 78px; background: radial-gradient(120% 90% at 85% 8%, #2a4f8c, transparent 70%), #12294f; }
+        #customAlertModal .alert-icon-wrapper { position: relative; width: 60px; height: 60px; margin: -34px auto 16px; background: #dcb050; box-shadow: 0 0 0 4px #ffffff, 0 0 0 6px #dcb050; }
+        #customAlertModal .alert-icon-wrapper svg { stroke: #12294f; stroke-width: 2.6; }
+        #customAlertModal .alert-icon-error { background: #b42318; box-shadow: 0 0 0 4px #ffffff, 0 0 0 6px #b42318; }
+        #customAlertModal .alert-icon-error svg { stroke: #ffffff; }
+        #customAlertModal .custom-alert-box h3 { padding: 0 22px; color: #12294f; font-size: 20px; font-weight: 700; }
+        #customAlertModal .custom-alert-box p { padding: 0 24px; margin-bottom: 20px; color: #14203a; font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
+        #customAlertModal .custom-alert-btn { width: calc(100% - 44px); min-height: 48px; border-radius: 99px; background: #12294f !important; color: #ffffff; font-size: 16px; }
+        #customAlertModal .custom-alert-btn:focus-visible { outline: 3px solid #c9982e; outline-offset: 2px; }
+        .pwd-toast-banner#pwdExpiryToast { background: #12294f; border: 1.5px solid #dcb050; color: #ffffff; border-radius: 18px; padding: 14px 18px; font-size: 15px; line-height: 1.4; box-shadow: 0 16px 40px rgba(10, 26, 54, .38); }
+        .pwd-toast-banner#pwdExpiryToast strong { color: #f0c96b; }
+        .pwd-toast-banner#pwdExpiryToast button { color: #ffffff !important; min-width: 32px; min-height: 32px; }
+        @media (max-width: 650px) { .pwd-toast-banner#pwdExpiryToast { left: 12px; right: 12px; max-width: none; } }
         .btn-alert-warning { background-color: var(--warning); }
         .btn-alert-error { background-color: var(--danger); }
         .btn-alert-success { background-color: var(--success); }
@@ -3662,7 +3677,7 @@ html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapp
             if (btn.innerText.includes("Edit")) {
                 spans.forEach(span => { span.innerHTML = `<input type="text" value="${span.innerText}" class="admin-edit-input">`; });
                 btn.innerText = "Save Edits (Local)";
-                btn.style.background = "#059669";
+                btn.style.background = "#12294f";
             } else {
                 spans.forEach(span => { let input = span.querySelector('input'); if (input) span.innerText = input.value; });
                 btn.innerText = "Edit Data";
@@ -4343,7 +4358,7 @@ html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapp
                     progressBar.style.width = "100%";
                     progressBar.innerText = "100%";
                     statusMsg.style.display = "block";
-                    statusMsg.style.color = "#059669";
+                    statusMsg.style.color = "#12294f";
                     statusMsg.innerText = "Application Submitted Successfully!";
                     document.getElementById("cscSubKoForm").reset();
                     if (currentUser && document.getElementById("subkoKoCode")) document.getElementById("subkoKoCode").value = currentUser;

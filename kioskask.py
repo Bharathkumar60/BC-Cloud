@@ -176,4 +176,5 @@ class Ask:
         w.geometry(f"{max(440, w.winfo_reqwidth())}x{w.winfo_reqheight()}+{x}+{y}")
         w.lift()
         w.attributes("-topmost", True)       # the CSP pressed SBI Kiosk a moment ago
-        w.after(1500, lambda: w.winfo_exists() and w.attributes("-topmost", False))
+        # a timer of the window itself would outlive it, and Tk gives its name to the next button: it pressed "Open now"
+        app.after(1500, lambda: w.winfo_exists() and w.attributes("-topmost", False))

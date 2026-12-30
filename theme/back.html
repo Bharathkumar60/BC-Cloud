@@ -1,0 +1,9 @@
+<script>//<![CDATA[
+/* BC Cloud: Back on every public page. Goes to the page the person came from; Home when they came from outside. */
+(function(){var h=document.querySelector('.bc-custom-header.bcx');if(!h||!h.offsetHeight||/^\/(index\.html)?$/.test(location.pathname)&&!location.search.match(/[?&]q=/))return;
+var d=document.createElement('div'),b=document.createElement('button');d.className='bcx-bk';d.setAttribute('translate','no');b.type='button';
+b.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg><span class="bcx-en">Back</span><span class="bcx-te">వెనక్కి</span>';
+b.onclick=function(){if(history.length>1&&document.referrer.indexOf(location.origin+'/')==0)history.back();else location.href='/'};
+var s=document.createElement('style');s.textContent='.bcx-burger{text-transform:none!important;letter-spacing:0!important}.bcx-bk{position:relative;z-index:49;width:max-content;padding:12px 14px 0}.bcx-bk button{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:8px 18px 8px 14px;border:0;border-radius:99px;background:#c9982e;color:#1b1405;font:700 16px/1.2 "Anek Telugu","Segoe UI",sans-serif;cursor:pointer}.bcx-bk button:focus-visible{outline:3px solid #12294f;outline-offset:2px}@media(max-width:768px){.bcx-bk{padding:10px 8px 0}}@media print{.bcx-bk{display:none}}';
+document.head.appendChild(s);d.appendChild(b);h.insertAdjacentElement('afterend',d)})();
+//]]></script>

@@ -20062,7 +20062,7 @@
             const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
             const status = i => i.bcStatus === 'KO Code Generated' ? 'KO done'
                 : i.bcStatus === 'Rejected' || i.stateFiStatus === 'Rejected' ? 'Rejected'
-                : ['Application Upload Done', 'Upload Done', 'Physical Documents Received'].includes(i.bcStatus) || i.stateFiStatus === 'Document Received' ? 'Upload done' : 'Pending';
+                : ['Application Upload Done', 'Upload Done', 'Physical Documents Received'].includes(i.bcStatus) || i.stateFiStatus === 'Document Received' ? 'Upload done' : 'Pipeline';
             const count = (name, list) => {
                 const by = {};
                 list.forEach(i => { const s = status(i); by[s] = (by[s] || 0) + 1; });
@@ -20092,7 +20092,7 @@
             };
             const table = (title, list, isBank) => {
                 const t = el('table', 'on-t'), head = t.createTHead().insertRow(), body = t.createTBody();
-                [title, 'Applied', 'KO done', 'Upload', 'Pending', 'Rejected', 'KO %'].forEach(x => head.appendChild(el('th', '', x)));
+                [title, 'Applied', 'KO done', 'Upload', 'Pipeline', 'Rejected', 'KO %'].forEach(x => head.appendChild(el('th', '', x)));
                 list.forEach(x => {
                     const r = body.insertRow(), first = r.insertCell();
                     if (isBank) { const l = el('span', 'on-logo'); l.innerHTML = getBankBrandIconSvg(x.name, 20); first.appendChild(l); }
@@ -20118,7 +20118,7 @@
                     const n = el('b', '', x.n), a = el('small', '', 'Applied'), q = el('span', 'on-q');
                     q.append(n, a);
                     top.append(logo, el('strong', '', x.name), q);
-                    [['KO done', x.ko, 'g'], ['Upload', x.up, 'u'], ['Pending', x.pend, 'p'], ['Rejected', x.rej, 'x']].forEach(([t, v, k]) => { const s = el('span', k); s.append(el('b', '', v), el('small', '', t)); nums.appendChild(s); });
+                    [['KO done', x.ko, 'g'], ['Upload', x.up, 'u'], ['Pipeline', x.pend, 'p'], ['Rejected', x.rej, 'x']].forEach(([t, v, k]) => { const s = el('span', k); s.append(el('b', '', v), el('small', '', t)); nums.appendChild(s); });
                     fill.style.width = x.pct + '%';
                     bar.appendChild(fill);
                     foot.append(bar, el('span', '', 'KO ' + x.pct + '%'));
@@ -20135,14 +20135,14 @@
                 rows.map(i => [day(i), i]).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 15).forEach(([, i]) => {
                     const r = body.insertRow(), st = status(i);
                     [i.name, i.bank, i.mob, i.date].forEach(v => r.appendChild(el('td', '', v || '-')));
-                    r.appendChild(el('td', { 'KO done': 'g', 'Upload done': 'u', Pending: 'p', Rejected: 'x' }[st], st));
+                    r.appendChild(el('td', { 'KO done': 'g', 'Upload done': 'u', Pipeline: 'p', Rejected: 'x' }[st], st));
                     press(r, () => openBcBankView(i.bank));
                 });
                 return t;
             };
 
             const box = el('div', 'on-sss'), left = el('section', 'on-l'), cards = el('div', 'on-kpi'), scroll = el('div', 'on-sc'), side = el('aside');
-            [['Total applications', all.n, '#46536c'], ['KO done', all.ko, '#0f9d63'], ['Upload done', all.up, '#2563c9'], ['Pending', all.pend, '#d97706'], ['Rejected', all.rej, '#dc2626'], ['KO %', all.pct + '%', '#12294f']].forEach(([t, v, c], n) => {
+            [['Total applications', all.n, '#46536c'], ['KO done', all.ko, '#0f9d63'], ['Upload done', all.up, '#2563c9'], ['Pipeline', all.pend, '#d97706'], ['Rejected', all.rej, '#dc2626'], ['KO %', all.pct + '%', '#12294f']].forEach(([t, v, c], n) => {
                 const d = el('div');
                 d.style.setProperty('--c', c);
                 d.append(el('span', '', t), el('b', '', v));
@@ -20162,8 +20162,8 @@
                     const line = (x, bg) => [cell(x.name, '', bg, 'left'), cell(x.n, '', bg), cell(x.ko, '#0b7a4b', bg || '#effbf4'), cell(x.up, '#1f55b0', bg), cell(x.pend, '#a75a06', bg), cell(x.rej, '#b42318', bg || '#fff1f0'), cell(x.pct + '%', '', bg)];
                     const body = list.map(x => line(x));
                     if (list.length > 1) body.push(line(sumOf(list), '#e6ecf5'));
-                    const top = [['Total applications', all.n], ['KO done', all.ko], ['Upload done', all.up], ['Pending', all.pend], ['Rejected', all.rej], ['KO %', all.pct + '%']].map(([label, v]) => ({ label, value: String(v), sub: '' }));
-                    const head = [[first, 'Applied', 'KO done', 'Upload', 'Pending', 'Rejected', 'KO %'].map(t => cell(t))];
+                    const top = [['Total applications', all.n], ['KO done', all.ko], ['Upload done', all.up], ['Pipeline', all.pend], ['Rejected', all.rej], ['KO %', all.pct + '%']].map(([label, v]) => ({ label, value: String(v), sub: '' }));
+                    const head = [[first, 'Applied', 'KO done', 'Upload', 'Pipeline', 'Rejected', 'KO %'].map(t => cell(t))];
                     const canvas = photoDraw({ title, date: `Date: ${getTodayDmy()} ${photoTime(new Date())}`, meta, cards: top, minW: 760 }, { head, body }, 1, 1);
                     const link = document.createElement('a');
                     link.download = `${file}_${getTodayDmy()}.jpg`;

@@ -176,7 +176,7 @@ def run():
         check(pump(box, 5), "Morpho is not ready: the question comes")
         shot("4-ask", box())
         button(1)
-        check(pump(d.is_set, 5) and not restarts, "No: it opens at once, nothing is restarted")
+        check(pump(d.is_set, 5) and len(restarts) == n, "No: it opens at once, nothing is restarted")
         pump(lambda: not box(), 3)
         d = go()
         pump(box, 5)

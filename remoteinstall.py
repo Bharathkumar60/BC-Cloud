@@ -247,7 +247,8 @@ class Note:
             self._text("Installed", "Restart the PC once when your work is finished." if reboot else "You can go on with your work.")
         else:
             self._text("Did not install", "BC Cloud support was told. You need not do anything.")
-        self.win.after(30000 if reboot else 12000, self.close)
+        w = self.win                         # the timer belongs to the app: one of the window would outlive it (kioskask.py)
+        self.app.after(30000 if reboot else 12000, lambda: self.close() if self.win is w else None)
 
     def close(self) -> None:
         if self._alive():

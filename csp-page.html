@@ -1957,6 +1957,7 @@ html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapp
 }
 @media(max-width:700px){
 html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .view-section [class*="page-header"],html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .view-section [class*="header-banner"]{position:relative!important}
+html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-top-header{position:relative!important}html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .page-top-header .page-breadcrumb{padding-right:78px!important}
 html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .view-section .btn-back-dash{position:absolute!important;top:14px!important;right:14px!important;margin:0!important;padding:7px 14px!important;font-size:14px!important}
 html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper .view-section .page-title-row{padding-right:74px!important}
 html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-home .dashboard-hero-banner{min-height:0!important;padding-bottom:64px!important}
@@ -2250,7 +2251,7 @@ html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapp
                                 <div class="page-breadcrumb">DASHBOARD / DAILY LIMIT RECONCILIATION</div>
                                 <div class="page-title-row">Daily Limit Reconciliation</div>
                             </div>
-                            <button type="button" class="btn-back-dash" onclick="switchView('home')">&larr; Back</button>
+                            <button type="button" class="btn-back-dash" onclick="goBack()">&larr; Back</button>
                         </div>
 
                         <div class="controls-panel">
@@ -2285,7 +2286,7 @@ html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapp
                                 <div class="page-breadcrumb">DASHBOARD / CCPM MAPPING</div>
                                 <div class="page-title-row">CCPM Saving Account Mapping</div>
                             </div>
-                            <button type="button" class="btn-back-dash" onclick="switchView('home')">&larr; Back</button>
+                            <button type="button" class="btn-back-dash" onclick="goBack()">&larr; Back</button>
                         </div>
 
                         <div class="form-card">
@@ -2320,7 +2321,7 @@ html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapp
                                 <div class="page-breadcrumb">DASHBOARD / CAPTURE DOCUMENTS</div>
                                 <div class="page-title-row">Capture PVR, DRA, IIBF, AMFI &amp; Agreement</div>
                             </div>
-                            <button type="button" class="btn-back-dash" onclick="switchView('home')">&larr; Back</button>
+                            <button type="button" class="btn-back-dash" onclick="goBack()">&larr; Back</button>
                         </div>
 
                         <div class="form-card">
@@ -2426,7 +2427,7 @@ html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapp
                             </div>
                             <div style="display:flex; align-items:center; gap:10px;">
                                 <span id="mdSavedStatusPill" class="md-status-pill">Not Submitted Yet</span>
-                                <button type="button" class="btn-back-dash" id="mdBackToHomeBtn" onclick="switchView('home')">&larr; Back</button>
+                                <button type="button" class="btn-back-dash" id="mdBackToHomeBtn" onclick="goBack()">&larr; Back</button>
                             </div>
                         </div>
 
@@ -2824,7 +2825,7 @@ html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapp
                                 <div class="page-breadcrumb">DASHBOARD / APPLY SUB KO</div>
                                 <div class="page-title-row">Apply for CSC SUB KO Application</div>
                             </div>
-                            <button type="button" class="btn-back-dash" onclick="switchView('home')">&larr; Back</button>
+                            <button type="button" class="btn-back-dash" onclick="goBack()">&larr; Back</button>
                         </div>
 
                         <div class="form-card" style="max-width: 1080px;">
@@ -2939,7 +2940,7 @@ html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapp
                                 <div class="page-breadcrumb">DASHBOARD / PROFILE SETTINGS</div>
                                 <div class="page-title-row">Profile Settings</div>
                             </div>
-                            <button type="button" class="btn-back-dash" onclick="switchView('home')">&larr; Back</button>
+                            <button type="button" class="btn-back-dash" onclick="goBack()">&larr; Back</button>
                         </div>
 
                         <div class="form-card" style="max-width: 820px;">
@@ -3009,7 +3010,7 @@ html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapp
                                 <div class="page-breadcrumb">DASHBOARD / AP STATE TEAM (ADMIN)</div>
                                 <div class="page-title-row">State Team Uploads (Andhra Pradesh)</div>
                             </div>
-                            <button type="button" class="btn-back-dash" onclick="switchView('home')">&larr; Back</button>
+                            <button type="button" class="btn-back-dash" onclick="goBack()">&larr; Back</button>
                         </div>
 
                         <div class="admin-summary-cards" id="adminSummaryCards">
@@ -3456,7 +3457,39 @@ html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapp
                 if (bdg) bdg.textContent = 'PDF';
             }
         }
-        function switchView(viewName) {
+        // Back: the pages opened, newest last. The browser's and the phone's Back go one page back too.
+        let navPages = ['home'];
+        const navReady = () => getComputedStyle(document.getElementById('app-wrapper')).display !== 'none';
+        function navState(replace) {
+            const v = navPages[navPages.length - 1];
+            try { window.history[replace ? 'replaceState' : 'pushState']({ bcCspPage: v }, '', '#' + v); } catch (e) {}
+        }
+        // Closes the pop-up on top. Returns true when Back must stop there.
+        function navClosePopup() {
+            const shown = id => { const el = document.getElementById(id); return !!el && getComputedStyle(el).display !== 'none'; };
+            if (shown('mandatory-email-modal') || shown('mandatory-password-modal')) return true;
+            if (shown('customAlertModal')) { closeCustomAlert(); return true; }
+            if (shown('docViewerModal')) { closeDocViewer(); return true; }
+            if (shown('adminDataModal')) { closePopup(); return true; }
+            const sheet = document.getElementById('bcx-sheet');
+            if (sheet && sheet.classList.contains('on')) { sheet.classList.remove('on'); return true; }
+            if (window.innerWidth <= 992 && document.getElementById('sidebar').classList.contains('active')) { toggleSidebar(); return true; }
+            return false;
+        }
+        function navStepBack() {
+            if (navPages.length > 1) navPages.pop();
+            switchView(navPages[navPages.length - 1], true);
+        }
+        function goBack() {
+            navStepBack();
+            navState(true);
+        }
+        window.addEventListener('popstate', () => {
+            if (!navReady()) return;
+            if (!navClosePopup()) navStepBack();
+            navState();
+        });
+        function switchView(viewName, isBack) {
             if (mdMandatoryPending && viewName !== 'masterdata') {
                 showCustomAlert("Action Required", "Please complete and save 'Update Your Details' first to unlock your Dashboard.", "warning");
                 viewName = 'masterdata';
@@ -3468,6 +3501,11 @@ html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapp
                 if (nav) nav.classList.toggle('active', v === viewName);
                 if (view) view.classList.toggle('active', v === viewName);
             });
+            if (isBack && navPages[navPages.length - 1] === viewName) return;
+            const moved = navPages[navPages.length - 1] !== viewName;
+            if (viewName === 'home') navPages = ['home'];
+            else if (moved) navPages.push(viewName);
+            if (moved && navReady()) navState();
         }
         function switchCaptureTab(tabId, btnElement) {
             document.querySelectorAll('.capture-tab-content').forEach(c => c.classList.remove('active'));
@@ -3919,6 +3957,8 @@ html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapp
                 if (loader) { loader.style.opacity = "0"; loader.style.display = "none"; }
                 document.getElementById("login-container").style.display = "none";
                 document.getElementById("app-wrapper").style.display = "flex";
+                navState(true);
+                navState();
                 if (typeof res.passwordDaysLeft === "number" && res.passwordDaysLeft <= 7) {
                     showPasswordExpiryToast(res.passwordDaysLeft);
                 }
@@ -4516,8 +4556,8 @@ html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapp
             }
         }
 
-        function openDoc(url) { if (!url || url.includes('undefined') || url === '#') { showCustomAlert("Missing", "No file found.", "warning"); return; } currentDocUrl = url; currentZoom = 1; document.getElementById('zoomWrapper').style.transform = `scale(1)`; let e = url; if (url.includes('/d/')) { e = url.replace('/view?usp=sharing', '/preview').replace('/view', '/preview'); } document.getElementById('docIframe').src = e; document.getElementById('docViewerModal').style.display = 'flex'; }
-        function closeDocViewer() { document.getElementById('docViewerModal').style.display = 'none'; document.getElementById('docIframe').src = ""; }
+        function openDoc(url) { if (!url || url.includes('undefined') || url === '#') { showCustomAlert("Missing", "No file found.", "warning"); return; } currentDocUrl = url; currentZoom = 1; document.getElementById('zoomWrapper').style.transform = `scale(1)`; let e = url; if (url.includes('/d/')) { e = url.replace('/view?usp=sharing', '/preview').replace('/view', '/preview'); } document.getElementById('docIframe').contentWindow.location.replace(e); document.getElementById('docViewerModal').style.display = 'flex'; }
+        function closeDocViewer() { document.getElementById('docViewerModal').style.display = 'none'; document.getElementById('docIframe').contentWindow.location.replace('about:blank'); }
         function zoomDoc(step) { currentZoom += step; if (currentZoom < 0.5) currentZoom = 0.5; if (currentZoom > 3.0) currentZoom = 3.0; document.getElementById('zoomWrapper').style.transform = `scale(${currentZoom})`; }
         function downloadDoc() { if (!currentDocUrl) return; let u = currentDocUrl; if (u.includes('/d/')) { let id = u.split('/d/')[1].split('/')[0]; u = `https://drive.google.com/uc?export=download&id=${id}`; } window.open(u, '_blank'); }
 

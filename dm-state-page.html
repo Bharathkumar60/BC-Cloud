@@ -2002,7 +2002,7 @@
         .bc-stat-label { font-size: 10px; font-weight: 600; color: #64748b; white-space: nowrap; }
         .bc-stat-value { font-size: 11.5px; font-weight: 800; }
 
-        #view-bc-onboarding { min-height: 0; height: 100%; overflow: hidden; }
+        #view-bc-onboarding, #view-onboarding-summary { min-height: 0; height: 100%; overflow: hidden; }
         #bc-step-1-banks { overflow-y: auto; flex: 1; min-height: 0; padding-bottom: 10px; }
         #bc-step-2-data { flex-direction: column; flex: 1; min-height: 0; height: 100%; max-height: 100%; overflow: hidden; }
         #bc-step-2-data .table-wrapper { flex: 1 1 0% !important; min-height: 0 !important; margin-bottom: 0 !important; }
@@ -5107,11 +5107,7 @@
                         <span class="menu-badge warn" id="badge-capture-pending">0</span>
                     </div>
                     
-                    <div class="menu-title" style="margin-top: 12px;">Reports &amp; Summary</div>
-                    <div class="menu-item" id="menu-reports-menu" onclick="switchView('reports-menu')">
-                        <div class="menu-item-left"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg> Reports &amp; Analytics</div>
-                    </div>
-
+                    
                     <div class="menu-title" style="margin-top: 12px;">Others</div>
                     <div class="menu-item" id="menu-visit-upload" onclick="switchView('visit-upload')" style="display: none;">
                         <div class="menu-item-left"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Upload Data</div>
@@ -5195,82 +5191,6 @@
                     <!-- =========================================================
                          POINT 7: REPORTS & ANALYTICS MENU HUB (SMALLER ICONS & COMPACT CARDS)
                          ========================================================= -->
-                    <div class="view-section" id="view-reports-menu">
-                        <div class="page-header">
-                            <div>
-                                <div class="breadcrumb">Dashboard / Reports &amp; Summary</div>
-                                <h1><span style="font-size: 16px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span> Reports &amp; Analytics</h1>
-                            </div>
-                            <button type="button" class="btn-back-reports" onclick="goBackInApp('home')">&larr; Back</button>
-                        </div>
-                        <div class="reports-hub-grid">
-                            
-                            <!-- Card 1: Original Bank Wise CSP Data Card -->
-                            <div class="report-menu-card card-primary" onclick="switchView('network')">
-                                <div class="rp-ic" style="--a:#1d4ed8;--b:#3b82f6"><svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="#fff" stroke="none" d="M4 8c0-2.8 5.4-4.5 12-4.5S28 5.2 28 8s-5.4 4.5-12 4.5S4 10.8 4 8z"/><path d="M4.5 13.5c0 2.5 5.1 4.2 11.5 4.2s11.5-1.7 11.5-4.2M4.5 20c0 2.5 5.1 4.2 11.5 4.2S27.5 22.5 27.5 20M4.5 8v16.5c0 2.5 5.1 4.2 11.5 4.2s11.5-1.7 11.5-4.2V8"/></svg></div><div class="rp-gv" style="--a:#1d4ed8"><svg viewBox="0 0 108 64" fill="var(--a)" stroke="none" aria-hidden="true"><rect x="4" y="38" width="11" height="22" rx="2.5" opacity="0.3"/><rect x="21" y="26" width="11" height="34" rx="2.5" opacity="0.39"/><rect x="38" y="32" width="11" height="28" rx="2.5" opacity="0.48"/><rect x="55" y="16" width="11" height="44" rx="2.5" opacity="0.57"/><rect x="72" y="22" width="11" height="38" rx="2.5" opacity="0.66"/><rect x="89" y="6" width="11" height="54" rx="2.5" opacity="1"/></svg></div>
-                                <h3 style="margin: 0 0 6px 0; color: var(--text-main); font-weight: 700; font-size: 14px;">Bank Wise CSP Data</h3>
-                                <p style="margin: 0; font-size: 11px; color: var(--text-muted); line-height: 1.45;">View state-wide active and inactive BC point records across all 6 partner banks.</p>
-                            </div>
-
-                            <!-- Card 2: NEW Separate Option — Bank Wise Active / Inactive KO -->
-                            <div class="report-menu-card card-primary" onclick="switchView('bank-ko-summary')">
-                                <div class="rp-ic" style="--a:#c2410c;--b:#f97316"><svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="#fff" stroke="none" d="M16 3 3 10.5V13h26v-2.5z"/><path d="M7.5 16v7M13.2 16v7M18.8 16v7M24.5 16v7" stroke-width="3"/><path d="M4 27.5h24" stroke-width="3"/></svg></div><div class="rp-gv" style="--a:#c2410c"><svg viewBox="0 0 108 64" fill="var(--a)" stroke="none" aria-hidden="true"><rect x="4" y="30" width="10" height="30" rx="2.5"/><rect x="15" y="42" width="10" height="18" rx="2.5" opacity=".28"/><rect x="30" y="16" width="10" height="44" rx="2.5"/><rect x="41" y="48" width="10" height="12" rx="2.5" opacity=".28"/><rect x="56" y="24" width="10" height="36" rx="2.5"/><rect x="67" y="38" width="10" height="22" rx="2.5" opacity=".28"/><rect x="82" y="10" width="10" height="50" rx="2.5"/><rect x="93" y="45" width="10" height="15" rx="2.5" opacity=".28"/></svg></div>
-                                <h3 style="margin: 0 0 6px 0; color: var(--text-main); font-weight: 700; font-size: 14px;">Bank Wise Active / Inactive KO</h3>
-                                <p style="margin: 0; font-size: 11px; color: var(--text-muted); line-height: 1.45;">Bank-wise &amp; District-wise Active and Inactive KO Summary across all 6 partner banks.</p>
-                            </div>
-
-                            <!-- Card 3: Unified Visit Report & Summary Card -->
-                            <div class="report-menu-card card-green" onclick="switchView('visit-report')">
-                                <div class="rp-ic" style="--a:#047857;--b:#10b981"><svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="#fff" stroke="none" d="M16 3a10 10 0 0 0-10 10c0 7.2 10 16 10 16s10-8.8 10-16A10 10 0 0 0 16 3z"/><path stroke="#047857" stroke-width="2.6" d="m11.8 13 3 3 5.5-5.8"/></svg></div><div class="rp-gv" style="--a:#047857"><svg viewBox="0 0 108 64" fill="var(--a)" stroke="none" aria-hidden="true"><path d="M4 50 L22 38 L42 44 L62 22 L82 28 L104 8 L104 60 L4 60Z" opacity=".14"/><path d="M4 50 L22 38 L42 44 L62 22 L82 28 L104 8" fill="none" stroke="var(--a)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-                                <h3 style="margin: 0 0 6px 0; color: var(--text-main); font-weight: 700; font-size: 14px;">SBI BC Visit Summary &amp; Report</h3>
-                                <p style="margin: 0; font-size: 11px; color: var(--text-muted); line-height: 1.45;">Track DM-wise &amp; District-wise Visit Summary along with Detailed Field Visit records.</p>
-                            </div>
-
-                            <!-- Card 4: Unified SSS Report & Summary Card -->
-                            <div class="report-menu-card card-purple" onclick="switchView('sss-report')">
-                                <div class="rp-ic" style="--a:#6d28d9;--b:#a855f7"><svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="#fff" stroke="none" d="M16 4.5C8.8 4.5 3.5 9.8 3 17c1.5-1.5 3-2 4.5-2s3 .7 4.2 2c1.3-1.3 2.7-2 4.3-2s3 .7 4.3 2c1.2-1.3 2.7-2 4.2-2s3 .5 4.5 2C28.5 9.8 23.2 4.5 16 4.5z"/><path d="M16 4.5V3M16 16v9.5a3 3 0 0 0 6 0"/></svg></div><div class="rp-gv" style="--a:#6d28d9"><svg viewBox="0 0 108 64" fill="var(--a)" stroke="none" aria-hidden="true"><rect x="4" y="5" width="96" height="9" rx="4.5" opacity=".14"/><rect x="4" y="5" width="88" height="9" rx="4.5"/><rect x="4" y="20" width="96" height="9" rx="4.5" opacity=".14"/><rect x="4" y="20" width="66" height="9" rx="4.5"/><rect x="4" y="35" width="96" height="9" rx="4.5" opacity=".14"/><rect x="4" y="35" width="48" height="9" rx="4.5"/><rect x="4" y="50" width="96" height="9" rx="4.5" opacity=".14"/><rect x="4" y="50" width="30" height="9" rx="4.5"/></svg></div>
-                                <h3 style="margin: 0 0 6px 0; color: var(--text-main); font-weight: 700; font-size: 14px;">Social Schemes (SSS) Summary &amp; Report</h3>
-                                <p style="margin: 0; font-size: 11px; color: var(--text-muted); line-height: 1.45;">Monitor Region/District SSS Summary and KO-wise APY, PMJJBY, PMSBY enrollments.</p>
-                            </div>
-
-                            <!-- Card 5: DSP Active / Inactive Report Card -->
-                            <div class="report-menu-card card-teal" onclick="switchView('dsp-report')">
-                                <div class="rp-ic" style="--a:#0f766e;--b:#14b8a6"><svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="25" height="17" rx="2.5" fill="#fff" stroke="none"/><path d="M11 27.5h10M16 22v5"/><path stroke="#0f766e" stroke-width="2.4" d="M8 14h3.5l2.5-4.5 3.5 8 2.5-3.5h4"/></svg></div><div class="rp-gv" style="--a:#0f766e"><svg viewBox="0 0 108 64" fill="var(--a)" stroke="none" aria-hidden="true"><g fill="none" stroke="var(--a)" stroke-width="11"><circle cx="54" cy="32" r="22" stroke-opacity=".2"/><circle cx="54" cy="32" r="22" stroke-dasharray="94.0 138.2" transform="rotate(-90 54 32)"/></g></svg></div>
-                                <h3 style="margin: 0 0 6px 0; color: var(--text-main); font-weight: 700; font-size: 14px;">DSP Active/Inactive Report</h3>
-                                <p style="margin: 0; font-size: 11px; color: var(--text-muted); line-height: 1.45;">Track District &amp; Bank-wise DSP Active and Inactive KO status and detailed list.</p>
-                            </div>
-
-                            <!-- Card 6: Daily Login History Report (Admin & DM Logins) -->
-                            <div class="report-menu-card card-primary" id="report-card-login-history" onclick="switchView('login-report')" style="display: none; border-top-color: #4f46e5;">
-                                <div class="rp-ic" style="--a:#334155;--b:#64748b"><svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="14" width="22" height="14.5" rx="3" fill="#fff" stroke="none"/><path d="M10 14v-4a6 6 0 0 1 12 0v4" stroke-width="2.6"/><circle cx="16" cy="20" r="2.2" fill="#334155" stroke="none"/><path stroke="#334155" d="M16 21.5v3"/></svg></div><div class="rp-gv" style="--a:#334155"><svg viewBox="0 0 108 64" fill="var(--a)" stroke="none" aria-hidden="true"><circle cx="9" cy="10" r="4.5" opacity="1"/><rect x="22" y="6.5" width="70" height="7" rx="3.5" opacity=".28"/><circle cx="9" cy="25" r="4.5" opacity="1"/><rect x="22" y="21.5" width="54" height="7" rx="3.5" opacity=".28"/><circle cx="9" cy="40" r="4.5" opacity="1"/><rect x="22" y="36.5" width="64" height="7" rx="3.5" opacity=".28"/><circle cx="9" cy="55" r="4.5" opacity="0.25"/><rect x="22" y="51.5" width="46" height="7" rx="3.5" opacity=".28"/></svg></div>
-                                <h3 style="margin: 0 0 6px 0; color: var(--text-main); font-weight: 700; font-size: 14px;">Login History Report</h3>
-                                <p style="margin: 0; font-size: 11px; color: var(--text-muted); line-height: 1.45;">Track daily Admin &amp; DM portal logins across all systems with date, time, district &amp; device.</p>
-                            </div>
-
-                            <!-- CSP edits and deletions (State Admin only) -->
-                            <div class="report-menu-card card-primary" id="report-card-csp-activity" onclick="switchView('csp-activity')" style="display: none; border-top-color: #9a3412;">
-                                <div class="rp-ic" style="--a:#9a3412;--b:#ea580c"><svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="#fff" stroke="none" d="M7 3h12l7 7v19H7z"/><path stroke="#9a3412" stroke-width="2.4" d="M11.5 23.5l1-4 7-7 3 3-7 7zM11.5 8.5h5"/></svg></div><div class="rp-gv" style="--a:#9a3412"><svg viewBox="0 0 108 64" fill="var(--a)" stroke="none" aria-hidden="true"><circle cx="9" cy="10" r="4.5" opacity="1"/><rect x="22" y="6.5" width="70" height="7" rx="3.5" opacity=".28"/><circle cx="9" cy="25" r="4.5" opacity="0.25"/><rect x="22" y="21.5" width="54" height="7" rx="3.5" opacity=".28"/><circle cx="9" cy="40" r="4.5" opacity="1"/><rect x="22" y="36.5" width="64" height="7" rx="3.5" opacity=".28"/><circle cx="9" cy="55" r="4.5" opacity="1"/><rect x="22" y="51.5" width="46" height="7" rx="3.5" opacity=".28"/></svg></div>
-                                <h3 style="margin: 0 0 6px 0; color: var(--text-main); font-weight: 700; font-size: 14px;">CSP Edits &amp; Deletions</h3>
-                                <p style="margin: 0; font-size: 11px; color: var(--text-muted); line-height: 1.45;">Which application was edited or deleted, by whom, on what date and time.</p>
-                            </div>
-
-                            <!-- BC Cloud app reports (State Admin only) -->
-                            <div class="report-menu-card card-primary" id="report-card-app" onclick="openAppAdmin('report')" style="display: none; border-top-color: #1d4ed8;">
-                                <div class="rp-ic" style="--a:#0369a1;--b:#0ea5e9"><svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7.5" y="2.5" width="17" height="27" rx="3.5" fill="#fff" stroke="none"/><path stroke="#0369a1" stroke-width="2.6" d="M12 21v-4M16 21V10M20 21v-7"/><path stroke="#0369a1" stroke-width="1.8" d="M14.5 25.5h3"/></svg></div><div class="rp-gv" style="--a:#0369a1"><svg viewBox="0 0 108 64" fill="var(--a)" stroke="none" aria-hidden="true"><path d="M4 44 L24 46 L44 30 L64 34 L84 14 L104 18 L104 60 L4 60Z" opacity=".14"/><path d="M4 44 L24 46 L44 30 L64 34 L84 14 L104 18" fill="none" stroke="var(--a)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-                                <h3 style="margin: 0 0 6px 0; color: var(--text-main); font-weight: 700; font-size: 14px;">BC Cloud App Reports</h3>
-                                <p style="margin: 0; font-size: 11px; color: var(--text-muted); line-height: 1.45;">App opens, installs, failures, connected devices, ratings and feedback.</p>
-                            </div>
-
-                            <!-- Card 6: All-in-One Active / Inactive Tracker (KO + SSS + DSP) -->
-                            <div class="report-menu-card card-primary" onclick="switchView('master-status-report')">
-                                <div class="rp-ic" style="--a:#b91c1c;--b:#ef4444"><svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="24" height="25" rx="3.5" fill="#fff" stroke="none"/><path stroke="#b91c1c" stroke-width="2.3" d="m8.5 10.5 1.7 1.7 3-3.2M8.5 17l1.7 1.7 3-3.2M8.5 23.5l1.7 1.7 3-3.2M17 11h6.5M17 17.5h6.5M17 24h6.5"/></svg></div><div class="rp-gv" style="--a:#b91c1c"><svg viewBox="0 0 108 64" fill="var(--a)" stroke="none" aria-hidden="true"><g fill="none" stroke="var(--a)" stroke-width="11"><circle cx="28" cy="32" r="22" stroke-opacity=".2"/><circle cx="28" cy="32" r="22" stroke-dasharray="62.2 138.2" transform="rotate(-90 28 32)"/></g><rect x="62" y="14" width="42" height="7" rx="3.5"/><rect x="62" y="28" width="34" height="7" rx="3.5" opacity=".5"/><rect x="62" y="42" width="24" height="7" rx="3.5" opacity=".25"/></svg></div>
-                                <h3 style="margin: 0 0 6px 0; color: var(--text-main); font-weight: 700; font-size: 14px;">All-in-One Active / Inactive Report</h3>
-                                <p style="margin: 0; font-size: 11px; color: var(--text-muted); line-height: 1.45;">Check KO Bank, SSS &amp; DSP Active/Inactive status together in one unified list.</p>
-                            </div>
-
-                        </div>
-                    </div>
-                    
                     <!-- =========================================================
                          ORIGINAL BANK WISE CSP DATA VIEW (#view-network)
                          ========================================================= -->
@@ -5288,7 +5208,7 @@
                                 <button type="button" onclick="setNetworkMasterFilter('REMAINING')" style="padding:4px 10px; border-radius:99px; border:1px solid #fde68a; background:#fffbeb; color:#b45309; font-size:11.5px; font-weight:700; cursor:pointer;">&#9203; Remaining: <span id="netMdRemainCnt">0</span></button>
                             </div>
                         </div>
-                            <button class="btn-back-reports" onclick="goBackInApp('reports-menu')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
+                            <button class="btn-back-reports" onclick="goBackInApp('home')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
                         </div>
                         <div class="summary-grid" id="summaryContainer"></div>
                         <div class="controls-panel single-line-bar" style="flex-wrap:wrap; row-gap:10px;">
@@ -5365,7 +5285,7 @@
                                 <button class="btn-excel" onclick="exportMasterStatusExcel()">Excel</button>
                             </div>
                         </div>
-                            <button class="btn-back-reports" onclick="goBackInApp('reports-menu')">&larr; Back</button>
+                            <button class="btn-back-reports" onclick="goBackInApp('home')">&larr; Back</button>
                         </div>
 
                         <div id="capture-master-status-area" style="background: #ffffff; border-radius: 8px; padding: 14px; border: 1px solid var(--border-soft); display: flex; flex-direction: column; flex: 1; overflow: auto; gap: 12px;">
@@ -5435,7 +5355,7 @@
                                 <button type="button" class="btn-excel" onclick="refreshLoginHistoryFromCloud(this)" style="background-color: #4f46e5;">Refresh</button>
                                 <button type="button" class="btn-excel" onclick="downloadTargetJPG('capture-login-report', 'Daily_Login_History_Report')" style="background-color: #d97706;">Photo</button>
                                 <button type="button" class="btn-excel" onclick="exportLoginHistoryExcel()">Excel</button>
-                                <button type="button" class="btn-back-reports" onclick="goBackInApp('reports-menu')">⬅ Back</button>
+                                <button type="button" class="btn-back-reports" onclick="goBackInApp('home')">⬅ Back</button>
                             </div>
                         </div>
 
@@ -5560,7 +5480,7 @@
                                     <button class="module-subtab active" id="tab-btn-bko-summary" onclick="switchBankKoSubTab('SUMMARY')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Summary</button>
                                     <button class="module-subtab" id="tab-btn-bko-detailed" onclick="switchBankKoSubTab('DETAILED')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> List</button>
                                 </div>
-                                <button class="btn-back-reports" onclick="goBackInApp('reports-menu')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
+                                <button class="btn-back-reports" onclick="goBackInApp('home')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
                             </div>
                         </div>
 
@@ -5606,20 +5526,21 @@
                     <!-- =========================================================
                          BC ONBOARDING
                          ========================================================= -->
-                    <div class="view-section" id="view-bc-onboarding">
+                    <div class="view-section" id="view-onboarding-summary">
                         <div id="bc-step-1-banks">
                             <div class="page-header" style="margin-bottom: 6px;">
                                 <div>
                                     <div class="breadcrumb">Dashboard / BC Onboarding</div>
-                                    <h1 id="header-bc-district-name"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> BC Onboarding &amp; Summary</h1>
+                                    <h1 id="header-bc-district-name"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> BC Onboarding Summary</h1>
                                 </div>
                                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                                     <div class="module-subtabs" id="bc-onboarding-subtabs" style="display: inline-flex;">
-                                        <button type="button" class="module-subtab active" id="tab-btn-bc-apps" onclick="switchBcOnboardingSubTab('APPS')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Bank Applications</button>
+                                        <button type="button" class="module-subtab active" id="tab-btn-bc-apps" onclick="switchBcOnboardingSubTab('APPS')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Bank &amp; District Wise</button>
                                         <button type="button" class="module-subtab" id="tab-btn-bc-kotransfer" onclick="switchBcOnboardingSubTab('KOTRANSFER')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg> KO Code &rarr; Main Data (By Mobile)</button>
                                         <button type="button" class="module-subtab" id="tab-btn-bc-summary" onclick="switchBcOnboardingSubTab('SUMMARY')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> District Target Summary</button>
                                     </div>
                                     <button type="button" id="btnCleanDupOb" onclick="cleanDuplicateOnboardingFromSheet()" style="background:#fffbeb; color:#b45309; border:1px solid #fcd34d; border-radius:8px; padding:5px 11px; font-size:11.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;" title="Open All-Banks Ref-Safe Duplicates Box">&#128257; Duplicates <span id="ob-dup-total-badge" style="background:#fef3c7; color:#92400e; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:800;">0</span></button>
+                                    <button type="button" class="btn-back-reports" onclick="goBackInApp('home')">&larr; Back</button>
                                 </div>
                             </div>
 
@@ -5678,7 +5599,9 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
 
+                    <div class="view-section" id="view-bc-onboarding">
                         <div id="bc-step-2-data" style="display: none;">
                             <div class="step2-header-box">
                                 <div class="step2-top-row">
@@ -5692,7 +5615,7 @@
                                     </div>
                                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                                         <button type="button" onclick="switchBcOnboardingSubTab('KOTRANSFER')" style="background: linear-gradient(135deg, #059669 0%, #047857 100%); border-radius: 7px; border: none; color: #ffffff; cursor: pointer; font-size: 11.5px; font-weight: 700; padding: 6px 13px; box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg> + KO Code &rarr; Main Data</button>
-                                        <button type="button" onclick="goBackToBcBanks()" style="background-color: #f8fafc; border-radius: 7px; border: 1px solid #cbd5e1; color: #334155; cursor: pointer; font-size: 11.5px; font-weight: 700; padding: 6px 14px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back to Banks</button>
+                                        <button type="button" onclick="goBackToBcBanks()" style="background-color: #f8fafc; border-radius: 7px; border: 1px solid #cbd5e1; color: #334155; cursor: pointer; font-size: 11.5px; font-weight: 700; padding: 6px 14px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
                                     </div>
                                 </div>
                                 
@@ -5737,7 +5660,7 @@
                                     <span style="background: #ffffff; color: #c2410c; font-size: 11px; font-weight: 900; padding: 3px 10px; border-radius: 999px; letter-spacing: 0.4px;">BOB</span>
                                     <div style="font-size: 15px; font-weight: 800; color: #ffffff;">Bank of Baroda (BOB) Applications</div>
                                 </div>
-                                <button type="button" onclick="goBackToBcBanks(true)" style="background: #ffffff; color: #c2410c; border: none; border-radius: 6px; padding: 6px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">⬅ Back to Banks</button>
+                                <button type="button" onclick="goBackToBcBanks(true)" style="background: #ffffff; color: #c2410c; border: none; border-radius: 6px; padding: 6px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">⬅ Back</button>
                             </div>
 
                             <div class="reports-hub-grid">
@@ -5850,7 +5773,7 @@
                                     <span style="background: #F5A623; color: #003366; font-size: 11px; font-weight: 900; padding: 3px 10px; border-radius: 999px; letter-spacing: 0.4px;">INDIAN BANK</span>
                                     <div style="font-size: 15px; font-weight: 800; color: #ffffff;">Indian Bank Onboarding &amp; Vacant Locations</div>
                                 </div>
-                                <button type="button" onclick="goBackToBcBanks(true)" style="background: #F5A623; color: #003366; border: none; border-radius: 6px; padding: 6px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">⬅ Back to Banks</button>
+                                <button type="button" onclick="goBackToBcBanks(true)" style="background: #F5A623; color: #003366; border: none; border-radius: 6px; padding: 6px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">⬅ Back</button>
                             </div>
 
                             <div class="reports-hub-grid">
@@ -6132,7 +6055,7 @@
                                     </h1>
                                 </div>
                                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                    <button type="button" onclick="switchBcOnboardingSubTab('APPS')" style="background-color: #f8fafc; border-radius: 7px; border: 1px solid #cbd5e1; color: #334155; cursor: pointer; font-size: 11.5px; font-weight: 700; padding: 6px 14px;">&larr; Back to Bank Applications</button>
+                                    <button type="button" onclick="closeKoTransfer()" style="background-color: #f8fafc; border-radius: 7px; border: 1px solid #cbd5e1; color: #334155; cursor: pointer; font-size: 11.5px; font-weight: 700; padding: 6px 14px;">&larr; Back</button>
                                 </div>
                             </div>
 
@@ -6817,18 +6740,18 @@
                         <div class="page-header">
                             <div>
                                 <div class="breadcrumb">Dashboard / BC Onboarding</div>
-                                <h1>🎯 BC Onboarding Summary</h1>
+                                <h1>District Target Summary</h1>
                             </div>
                             <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px;">
                                 <div class="module-subtabs">
-                                    <button class="module-subtab" onclick="switchBcOnboardingSubTab('APPS')">📝 Bank Applications</button>
-                                    <button class="module-subtab active" onclick="switchBcOnboardingSubTab('SUMMARY')">🎯 Onboarding Summary</button>
+                                    <button class="module-subtab" onclick="switchBcOnboardingSubTab('APPS')">Bank &amp; District Wise</button>
+                                    <button class="module-subtab active" onclick="switchBcOnboardingSubTab('SUMMARY')">District Target Summary</button>
                                 </div>
                                 <button class="btn-icon-top" onclick="toggleChartPanel('target-chart-box', 'targetChartCanvas', 'TARGET')">📊 Toggle Graph</button>
                                 <button class="btn-excel" onclick="downloadTargetJPG('capture-target-area', 'BC_Onboarding_Summary')" style="background-color: #d97706;">Download Photo</button>
                                 <button class="btn-excel" onclick="downloadTargetPDF('capture-target-area', 'BC_Onboarding_Summary')" style="background-color: #dc2626;">Download PDF</button>
                                 <button class="btn-excel" onclick="downloadTargetExcel()">📥 Export Report</button>
-                                <button class="btn-back-reports" onclick="goBackInApp('bc-onboarding')">⬅️ Back</button>
+                                <button class="btn-back-reports" onclick="goBackInApp('onboarding-summary')">⬅️ Back</button>
                             </div>
                         </div>
                         <div class="controls-panel">
@@ -7036,7 +6959,7 @@
                                     <button class="module-subtab active" id="tab-btn-visit-summary" onclick="switchVisitSubTab('SUMMARY')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Summary</button>
                                     <button class="module-subtab" id="tab-btn-visit-detailed" onclick="switchVisitSubTab('DETAILED')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> List</button>
                                 </div>
-                                <button class="btn-back-reports" onclick="goBackInApp('reports-menu')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
+                                <button class="btn-back-reports" onclick="goBackInApp('home')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
                             </div>
                         </div>
 
@@ -7112,7 +7035,7 @@
                                     <button class="module-subtab active" id="tab-btn-sss-summary" onclick="switchSssSubTab('SUMMARY')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> SSS Summary</button>
                                     <button class="module-subtab" id="tab-btn-sss-detailed" onclick="switchSssSubTab('DETAILED')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> SSS Detailed List</button>
                                 </div>
-                                <button class="btn-back-reports" onclick="goBackInApp('reports-menu')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
+                                <button class="btn-back-reports" onclick="goBackInApp('home')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
                             </div>
                         </div>
 
@@ -7297,7 +7220,7 @@
                                     <button class="module-subtab active" id="tab-btn-dsp-summary" onclick="switchDspSubTab('SUMMARY')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Summary</button>
                                     <button class="module-subtab" id="tab-btn-dsp-detailed" onclick="switchDspSubTab('DETAILED')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> List</button>
                                 </div>
-                                <button class="btn-back-reports" onclick="goBackInApp('reports-menu')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
+                                <button class="btn-back-reports" onclick="goBackInApp('home')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
                             </div>
                         </div>
 
@@ -7361,7 +7284,7 @@
                         </style>
                         <div class="page-header">
                             <div><div class="breadcrumb">Dashboard / Reports &amp; Summary</div><h1>CSP Edits &amp; Deletions</h1></div>
-                            <button type="button" class="btn-back-reports" onclick="goBackInApp('reports-menu')">Back</button>
+                            <button type="button" class="btn-back-reports" onclick="goBackInApp('home')">Back</button>
                         </div>
                         <div class="cab">
                             <div class="caf"><select id="caWhat" aria-label="Show" onchange="caDraw()"><option value="">Edited and deleted</option><option>Deleted</option><option>Edited</option></select><input id="caFind" type="search" placeholder="Search name, reference, bank or who did it" aria-label="Search" oninput="caDraw()"><button type="button" onclick="caLoad()">Refresh</button></div>
@@ -8961,7 +8884,7 @@
                     goBackToBcBanks();
                     isHandlingPopState = false;
                     try {
-                        window.history.pushState({ bcPortalGuard: true, view: 'bc-onboarding', bcStep: 1 }, '', '#bc-onboarding');
+                        { const now = appNavHistory[appNavHistory.length - 1] || 'home'; window.history.pushState({ bcPortalGuard: true, view: now, bcStep: 1 }, '', '#' + now); }
                     } catch (e) {}
                     return;
                 }
@@ -9105,6 +9028,8 @@
                     } else {
                         renderBcOnboarding();
                     }
+                } else if (viewName === 'onboarding-summary') {
+                    renderBcOnboarding();
                 } else if (viewName === 'target') {
                     renderTargetSummary();
                 } else if (viewName === 'new-code-activation') {
@@ -9172,7 +9097,7 @@
             if (!box || !isSuperAdmin) return;
             document.querySelectorAll('[id^="menu-app-"]').forEach(el => el.classList.toggle('active', el.id === 'menu-app-' + appAdminPage));
             document.getElementById('app-admin-title').textContent = { home: 'App Dashboard', notify: 'Notifications', agents: 'App Agents', soft: 'Upload Software', report: 'BC Cloud App Reports' }[appAdminPage] || 'BC Cloud App';
-            if (appAdminPage === 'report') document.getElementById('menu-reports-menu')?.classList.add('active');
+            if (appAdminPage === 'report') document.getElementById('menu-home')?.classList.add('active');
             if (box.firstChild) return sendAppAdminPage();
             prepareAppAdmin();
         }
@@ -9195,10 +9120,12 @@
             setTimeout(() => f.remove(), 300);
         }
 
+        let bcOpening = false;
         function switchView(viewName) {
+            if (viewName === 'reports-menu') viewName = 'home'; // Home is the only list of reports
             if ((viewName === 'admin' || viewName === 'dm-mapping' || viewName === 'csp-activity') && !isSuperAdmin) viewName = 'home';
             if (viewName === 'visit-upload') showUploadTitle(document.getElementById('uploadTypeSelect')?.value || 'VISIT');
-            let views = ['admin', 'home', 'network', 'bank-ko-summary', 'master-status-report', 'login-report', 'bc-onboarding', 'target', 'visit-upload', 'visit-report', 'sss-report', 'dsp-report', 'ko-generation', 'dm-mapping', 'csp-activity', 'whatsapp-msg', 'reports-menu', 'new-code-activation', 'rbo-contacts', 'capture-approval'];
+            let views = ['admin', 'home', 'network', 'bank-ko-summary', 'master-status-report', 'login-report', 'bc-onboarding', 'onboarding-summary', 'target', 'visit-upload', 'visit-report', 'sss-report', 'dsp-report', 'ko-generation', 'dm-mapping', 'csp-activity', 'whatsapp-msg', 'reports-menu', 'new-code-activation', 'rbo-contacts', 'capture-approval'];
             document.querySelectorAll('.view-section.active, [id^="menu-app-"].active').forEach(el => el.classList.remove('active'));
             views.forEach(v => {
                 const vEl = document.getElementById('view-' + v);
@@ -9212,12 +9139,9 @@
             const activeMenu = document.getElementById('menu-' + viewName);
             if (activeMenu) {
                 activeMenu.classList.add('active');
-            } else if (viewName === 'target') {
-                const bcMenu = document.getElementById('menu-bc-onboarding');
-                if (bcMenu) bcMenu.classList.add('active');
-            } else if (['network', 'bank-ko-summary', 'master-status-report', 'login-report', 'csp-activity', 'visit-report', 'sss-report', 'dsp-report'].includes(viewName)) {
-                const repMenu = document.getElementById('menu-reports-menu');
-                if (repMenu) repMenu.classList.add('active');
+            } else {
+                // reports have no menu item of their own: they are opened from Home
+                document.getElementById('menu-home')?.classList.add('active');
             }
 
             if (!isHandlingPopState && isUserLoggedIn) {
@@ -9250,8 +9174,13 @@
             }
             if(viewName === 'bc-onboarding') {
                 populateBcDistrictDropdown();
-                renderBcOnboarding();
+                if (!bcOpening) openBcBankView('ALL');
                 syncReportDataInBackground('bc-onboarding');
+            }
+            if(viewName === 'onboarding-summary') {
+                populateBcDistrictDropdown();
+                renderBcOnboarding();
+                syncReportDataInBackground('onboarding-summary');
             }
             if(viewName === 'target') {
                 renderTargetSummary();
@@ -9296,32 +9225,33 @@
                 switchView('target');
                 return;
             }
-            const bcView = document.getElementById('view-bc-onboarding');
-            if (!bcView || !bcView.classList.contains('active')) {
-                switchView('bc-onboarding');
+            if (tab !== 'KOTRANSFER') {
+                switchView('onboarding-summary');
+                return;
             }
-            const s1 = document.getElementById('bc-step-1-banks');
-            const s2 = document.getElementById('bc-step-2-data');
-            const s3 = document.getElementById('bc-step-3-ko-transfer');
-            const bApps = document.getElementById('tab-btn-bc-apps');
-            const bKo = document.getElementById('tab-btn-bc-kotransfer');
-            const bSum = document.getElementById('tab-btn-bc-summary');
+            koTransferFromList = !showBcApplications() && document.getElementById('bc-step-2-data').style.display !== 'none';
+            document.querySelectorAll('#view-bc-onboarding > [id^="bc-step-"]').forEach(el => { el.style.display = el.id === 'bc-step-3-ko-transfer' ? 'flex' : 'none'; });
+            initKoTransferTab();
+        }
 
-            if (bApps) bApps.classList.toggle('active', tab !== 'KOTRANSFER');
-            if (bKo) bKo.classList.toggle('active', tab === 'KOTRANSFER');
-            if (bSum) bSum.classList.remove('active');
+        // Shows the applications page without choosing a bank yet; true when it was opened from another page.
+        function showBcApplications() {
+            if (document.getElementById('view-bc-onboarding').classList.contains('active')) return false;
+            document.querySelectorAll('#view-bc-onboarding > [id^="bc-step-"]').forEach(el => { el.style.display = 'none'; });
+            koTransferFromList = false;
+            bcOpening = true;
+            switchView('bc-onboarding');
+            bcOpening = false;
+            return true;
+        }
 
-            if (tab === 'KOTRANSFER') {
-                if (s1) s1.style.display = 'none';
-                if (s2) s2.style.display = 'none';
-                if (s3) s3.style.display = 'flex';
-                initKoTransferTab();
-            } else {
-                if (s3) s3.style.display = 'none';
-                if (s2) s2.style.display = 'none';
-                if (s1) s1.style.display = 'block';
-                renderBcOnboarding();
-            }
+        let koTransferFromList = false;
+        function closeKoTransfer() {
+            document.getElementById('bc-step-3-ko-transfer').style.display = 'none';
+            if (koTransferFromList) {
+                document.getElementById('bc-step-2-data').style.display = 'flex';
+                renderBcOnboardingTable();
+            } else goBackInApp('home');
         }
 
         function initKoTransferTab(prefillQuery = "") {
@@ -11974,12 +11904,7 @@
         }
 
         function openBankOnboardingFromHome(bankName) {
-            switchView('bc-onboarding');
-            setTimeout(() => {
-                if (typeof openBcBankView === 'function') {
-                    openBcBankView(bankName);
-                }
-            }, 30);
+            openBcBankView(bankName);
         }
 
         function openComingSoonModal(featureTitle) {
@@ -12079,7 +12004,7 @@
             });
 
             const modules = [
-                { id: 'bc-onboarding', action: "switchView('bc-onboarding')", svg: svgIcons.onboarding, title: 'BC Onboarding', sub: 'All 6 Banks Summary', count: myOnboarding.length, show: true },
+                { id: 'bc-onboarding', action: "switchView('bc-onboarding')", svg: svgIcons.onboarding, title: 'BC Onboarding', sub: 'Applications of all banks', count: myOnboarding.length, show: true },
                 { id: 'whatsapp-msg', action: "switchView('whatsapp-msg')", svg: svgIcons.whatsapp, title: 'WhatsApp Updates', sub: 'Send Alerts', count: '', show: true },
                 { id: 'new-code-activation', action: "switchView('new-code-activation')", svg: svgIcons.activation, title: 'New Code Activation', sub: '15-Day Activation SLA', count: myAct.length, show: true },
                 { id: 'capture-approval', action: "switchView('capture-approval')", svg: svgIcons.capture, title: 'Capture PVR DRA IIBF AMFI and Agreement Details of CSP', sub: 'Verify, Approve & Update CSP Docs', count: (typeof masterCaptureData !== 'undefined' && masterCaptureData.length ? masterCaptureData.filter(x => (x.status || 'Pending') === 'Pending').length : ''), show: true },
@@ -12088,7 +12013,11 @@
                 { id: 'network', action: "switchView('network')", svg: svgIcons.csp, title: 'Bank Wise CSP Data', sub: 'Master CSP Directory', count: myCsp.length, show: true },
                 { id: 'visit-report', action: "switchView('visit-report')", svg: svgIcons.visit, title: 'SBI BC Visit Report', sub: 'Visit Summary & List', count: visitsDone, show: true },
                 { id: 'sss-report', action: "switchView('sss-report')", svg: svgIcons.sss, title: 'Social Schemes (SSS)', sub: 'APY, PMJJBY & PMSBY', count: '', show: true },
-                { id: 'reports-menu', action: "switchView('reports-menu')", svg: svgIcons.reports, title: 'Reports & Analytics', sub: isSuperAdmin ? 'All 8 Reports Hub' : 'All 5 Reports Hub', count: isSuperAdmin ? '8' : '5', show: true },
+                { id: 'onboarding-summary', action: "switchView('onboarding-summary')", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="26" height="26"><path d="M21 12a9 9 0 1 1-9-9"/><path d="M12 3v9h9a9 9 0 0 0-9-9z"/></svg>', title: 'BC Onboarding Summary', sub: 'Bank &amp; district wise', count: myOnboarding.length, show: true, report: true },
+                { id: 'master-status-report', action: "switchView('master-status-report')", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="26" height="26"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 9 1.5 1.5L12 8M8 15l1.5 1.5L12 14M15 9.500h2M15 15.500h2"/></svg>', title: 'All-in-One Active / Inactive', sub: 'KO, SSS &amp; DSP in one list', count: '', show: true, report: true },
+                { id: 'login-report', action: "switchView('login-report')", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="26" height="26"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>', title: 'Login History', sub: 'Admin &amp; DM logins', count: '', show: isSuperAdmin, report: true },
+                { id: 'csp-activity', action: "switchView('csp-activity')", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="26" height="26"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M9 17l.6-2.600 5-5 2 2-5 5z"/></svg>', title: 'CSP Edits &amp; Deletions', sub: 'Who changed what, and when', count: '', show: isSuperAdmin, report: true },
+                { id: 'app-report', action: "openAppAdmin('report')", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="26" height="26"><rect x="6" y="2" width="12" height="20" rx="2.500"/><path d="M10 16v-3M12 16V9M14 16v-5"/></svg>', title: 'BC Cloud App Reports', sub: 'Opens, installs &amp; feedback', count: '', show: isSuperAdmin, report: true },
                 { id: 'visit-upload', action: "switchView('visit-upload')", svg: svgIcons.upload, title: 'Upload Portal Data', sub: 'Excel / CSV / ZIP Sync', count: '', show: isSuperAdmin },
                 { id: 'ko-generation', action: "switchView('ko-generation')", svg: svgIcons.ko, title: 'KO Generation Format', sub: 'Export KO Data', count: koGenerationData.length || '', show: isSuperAdmin },
                 { id: 'dm-mapping', action: "switchView('dm-mapping')", svg: svgIcons.target, title: 'DM Mapping', sub: 'Assign districts, add a DM', count: '', show: isSuperAdmin },
@@ -12113,7 +12042,7 @@
             const grid = document.getElementById('home-modules-grid');
             if (grid) {
                 grid.innerHTML = appTiles + modules.filter(m => m.show).map(m => `
-                    <div class="home-app-tile${m.bankCls || ''}${m.id === 'dm-mapping' ? ' g-t" data-k="t3' : ''}" onclick="${m.action}" ${m.firstBankInRow ? 'style="grid-column-start: 1;"' : ''}>
+                    <div class="home-app-tile${m.bankCls || ''}${m.id === 'dm-mapping' ? ' g-t" data-k="t3' : m.report ? ' g-r" data-k="r9' : ''}" onclick="${m.action}" ${m.firstBankInRow ? 'style="grid-column-start: 1;"' : ''}>
                         ${m.count !== '' ? `<span class="home-tile-count">${m.count}</span>` : ''}
                         <div class="${m.isBankLogo ? 'home-bank-logo-wrap' : 'home-tile-svg-wrap'}">${m.svg}</div>
                         <h3>${m.title}</h3>
@@ -14836,11 +14765,6 @@
         }
 
         function renderBcOnboarding(preserveView) {
-            if (!preserveView) {
-                document.getElementById('bc-step-1-banks').style.display = 'block';
-                document.getElementById('bc-step-2-data').style.display = 'none'; if(document.getElementById('bc-step-4-indian-view')) document.getElementById('bc-step-4-indian-view').style.display = 'none'; if(document.getElementById('bc-step-indian-hub')) document.getElementById('bc-step-indian-hub').style.display = 'none'; if(document.getElementById('bc-step-5-indian-vacant')) document.getElementById('bc-step-5-indian-vacant').style.display = 'none';
-                if (document.getElementById('bc-step-3-ko-transfer')) document.getElementById('bc-step-3-ko-transfer').style.display = 'none';
-            }
             if (document.getElementById('tab-btn-bc-apps')) document.getElementById('tab-btn-bc-apps').classList.add('active');
             if (document.getElementById('tab-btn-bc-kotransfer')) document.getElementById('tab-btn-bc-kotransfer').classList.remove('active');
             
@@ -15074,6 +14998,10 @@
         }
 
         function openBcBankView(bank, skipIndianHub) {
+            // the summary's own filters go along only when the list is opened from the summary
+            const fromSummary = document.getElementById('view-onboarding-summary').classList.contains('active');
+            const s1 = id => { const e = fromSummary && document.getElementById(id); return e ? e.value : ''; };
+            const opened = showBcApplications();
             selectedBcBank = bank || "ALL";
             if (selectedBcBank === "INDIAN BK" && !skipIndianHub) {
                 openIndianBankHub();
@@ -15086,21 +15014,21 @@
             activeStatusChip = "ALL"; 
             currentBcPage = 1; 
 
-            let s1Val = document.getElementById('bcStep1Search') ? document.getElementById('bcStep1Search').value.trim() : "";
+            let s1Val = s1('bcStep1Search').trim();
             let s2Input = document.getElementById('bcSearchInput');
             if (s2Input) {
                 s2Input.value = s1Val || "";
             }
 
-            let s1Dist = document.getElementById('bcStep1DistSelect') ? document.getElementById('bcStep1DistSelect').value : "ALL";
+            let s1Dist = s1('bcStep1DistSelect') || "ALL";
             let s2Dist = document.getElementById('bcDistSelect');
             if (s2Dist && isSuperAdmin && s1Dist) {
                 s2Dist.value = s1Dist;
             }
 
-            let s1Month = document.getElementById('bcStep1Month') ? document.getElementById('bcStep1Month').value : "";
+            let s1Month = s1('bcStep1Month');
             let s2Month = document.getElementById('bcMonth');
-            if (s2Month && s1Month) {
+            if (s2Month && (s1Month || opened)) {
                 s2Month.value = s1Month;
             }
 
@@ -15124,7 +15052,6 @@
                 bankSel.value = selectedBcBank;
             }
             
-            document.getElementById('bc-step-1-banks').style.display = 'none';
             if (document.getElementById('bc-step-3-ko-transfer')) document.getElementById('bc-step-3-ko-transfer').style.display = 'none';
             if (document.getElementById('bc-step-indian-hub')) document.getElementById('bc-step-indian-hub').style.display = 'none';
             if (document.getElementById('bc-step-5-indian-vacant')) document.getElementById('bc-step-5-indian-vacant').style.display = 'none';
@@ -15169,14 +15096,13 @@
                     return;
                 }
             }
-            document.getElementById('bc-step-1-banks').style.display = 'block';
             if (step2) step2.style.display = 'none';
             if (ibView) ibView.style.display = 'none';
             if (document.getElementById('bc-step-indian-hub')) document.getElementById('bc-step-indian-hub').style.display = 'none';
             if (ibVac) ibVac.style.display = 'none';
             ['bc-step-bob-hub', 'bc-step-bob-new', 'bc-step-bob-view'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
             selectedBcBank = "ALL";
-            renderBcOnboarding();
+            goBackInApp('home');
         }
 
         function updateIndianHubCounts() {
@@ -15190,7 +15116,7 @@
 
         function openIndianBankHub() {
             selectedBcBank = "INDIAN BK";
-            ['bc-step-1-banks', 'bc-step-2-data', 'bc-step-3-ko-transfer', 'bc-step-4-indian-view', 'bc-step-5-indian-vacant'].forEach(id => {
+            ['bc-step-2-data', 'bc-step-3-ko-transfer', 'bc-step-4-indian-view', 'bc-step-5-indian-vacant'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.style.display = 'none';
             });
@@ -15205,7 +15131,7 @@
         }
 
         function openIndianVacantListView() {
-            ['bc-step-1-banks', 'bc-step-2-data', 'bc-step-3-ko-transfer', 'bc-step-4-indian-view', 'bc-step-indian-hub'].forEach(id => {
+            ['bc-step-2-data', 'bc-step-3-ko-transfer', 'bc-step-4-indian-view', 'bc-step-indian-hub'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.style.display = 'none';
             });
@@ -15900,7 +15826,7 @@
 
         function openBobOnboardingHub() {
             selectedBcBank = "BOB";
-            ['bc-step-1-banks', 'bc-step-2-data', 'bc-step-3-ko-transfer', 'bc-step-4-indian-view', 'bc-step-indian-hub', 'bc-step-5-indian-vacant', 'bc-step-bob-new', 'bc-step-bob-view'].forEach(id => {
+            ['bc-step-2-data', 'bc-step-3-ko-transfer', 'bc-step-4-indian-view', 'bc-step-indian-hub', 'bc-step-5-indian-vacant', 'bc-step-bob-new', 'bc-step-bob-view'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.style.display = 'none';
             });
@@ -15915,7 +15841,7 @@
         }
 
         function openBobNewApplications() {
-            ['bc-step-1-banks', 'bc-step-2-data', 'bc-step-3-ko-transfer', 'bc-step-4-indian-view', 'bc-step-indian-hub', 'bc-step-5-indian-vacant', 'bc-step-bob-hub', 'bc-step-bob-view'].forEach(id => {
+            ['bc-step-2-data', 'bc-step-3-ko-transfer', 'bc-step-4-indian-view', 'bc-step-indian-hub', 'bc-step-5-indian-vacant', 'bc-step-bob-hub', 'bc-step-bob-view'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.style.display = 'none';
             });
@@ -16181,7 +16107,7 @@
                 bodyEl.scrollTop = 0;
             }
 
-            ['bc-step-1-banks', 'bc-step-2-data', 'bc-step-3-ko-transfer', 'bc-step-4-indian-view', 'bc-step-indian-hub', 'bc-step-5-indian-vacant', 'bc-step-bob-hub', 'bc-step-bob-new'].forEach(id => {
+            ['bc-step-2-data', 'bc-step-3-ko-transfer', 'bc-step-4-indian-view', 'bc-step-indian-hub', 'bc-step-5-indian-vacant', 'bc-step-bob-hub', 'bc-step-bob-new'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.style.display = 'none';
             });
@@ -17409,11 +17335,9 @@
                 `;
             }
 
-            const step1 = document.getElementById("bc-step-1-banks");
             const step2 = document.getElementById("bc-step-2-data");
             const step3 = document.getElementById("bc-step-3-ko-transfer");
             const ibPane = document.getElementById("bc-step-4-indian-view");
-            if (step1) step1.style.display = "none";
             if (step2) step2.style.display = "none";
             if (step3) step3.style.display = "none";
             if (ibPane) {
@@ -21524,9 +21448,9 @@
                         document.getElementById('bcSearchInput').value = filterVal;
                         renderBcOnboardingTable();
                     }
-                } else if (document.getElementById('bcStep1Search')) {
-                    document.getElementById('bcStep1Search').value = filterVal;
-                    renderBcOnboarding();
+                } else if (document.getElementById('bcSearchInput')) {
+                    document.getElementById('bcSearchInput').value = filterVal;
+                    renderBcOnboardingTable();
                 }
             } else if (viewName === 'new-code-activation') {
                 clearActFilters();
@@ -23815,6 +23739,7 @@
                                 (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'SELECT' || activeEl.tagName === 'TEXTAREA') &&
                                  (activeEl.closest('#bc-step-2-data') || activeEl.closest('#bc-step-4-indian-view') || activeEl.closest('#bc-step-5-indian-vacant')))
                             );
+                            if (document.getElementById('view-onboarding-summary').classList.contains('active') && activeEl?.id !== 'bcStep1Search') renderBcOnboarding();
                             if (bcView && bcView.classList.contains('active') && !isEditingBc) {
                                 const step2El = document.getElementById('bc-step-2-data');
                                 const ibHubEl = document.getElementById('bc-step-indian-hub');

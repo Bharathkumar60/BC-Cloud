@@ -2017,11 +2017,81 @@
         .page-btn.active { background: #312e81 !important; color: #ffffff !important; border-color: #312e81 !important; box-shadow: 0 2px 6px rgba(49, 46, 129, 0.25); }
         .page-btn:disabled { background: #f1f5f9; color: #94a3b8; border-color: #e2e8f0; cursor: not-allowed; opacity: 0.7; }
 
-        #toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999999; display: flex; flex-direction: column; gap: 8px; }
-        .toast { padding: 10px 18px; border-radius: 8px; color: white; font-size: 13px; font-weight: 600; box-shadow: 0 8px 20px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 8px; animation: slideInRight 0.25s ease forwards; min-width: 220px; }
-        .toast.success { background: #059669; }
-        .toast.error { background: #dc2626; }
+        /* Messages in the site's look: navy card, gold ring */
+        #toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999999; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
+        .toast { box-sizing: border-box; text-align: left; max-width: min(440px, calc(100vw - 24px)); min-width: 260px; min-height: 60px; padding: 11px 22px 11px 12px; border-radius: 18px; border: 1.5px solid #dcb050; background: #12294f; color: #ffffff; font-size: 16px; font-weight: 600; line-height: 1.35; box-shadow: 0 16px 40px rgba(10, 26, 54, .38); display: flex; align-items: center; gap: 13px; animation: slideInRight 0.25s ease forwards; }
+        .toast > span { min-width: 0; overflow-wrap: anywhere; }
         .toast.fade-out { animation: fadeOut 0.25s ease forwards; }
+        .msg-ic { flex: none; width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #dcb050; color: #12294f; }
+        .msg-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+        .toast.error { border-color: #f0a19b; }
+        .toast.error .msg-ic { background: #ffffff; color: #b42318; }
+        .toast.warning .msg-ic, .toast.info .msg-ic { background: #ffffff; color: #8a5a00; }
+        @media (max-width: 650px) {
+            #toast-container { top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; align-items: stretch; }
+            .toast { max-width: none; min-width: 0; animation-name: msgDrop; }
+            .toast.fade-out { animation-name: fadeOut; }
+        }
+        @keyframes msgDrop { from { transform: translateY(-16px); opacity: 0; } to { transform: none; opacity: 1; } }
+        @media (prefers-reduced-motion: reduce) { .toast { animation-duration: .01s; } }
+
+        /* Upload progress line */
+        #upload-status:not(:empty) { box-sizing: border-box; text-align: left !important; padding: 12px 16px !important; border-radius: 16px; background: #f1f5fb; color: #12294f !important; font-size: 15px !important; line-height: 1.45; overflow-wrap: anywhere; }
+        #upload-status .st { display: inline-flex; width: 24px; height: 24px; margin-right: 9px; border-radius: 50%; vertical-align: -6px; align-items: center; justify-content: center; background: #12294f; color: #dcb050; }
+        #upload-status .st svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+        #upload-status .st.wait { background: none; border: 3px solid #cdd8ea; border-top-color: #c9982e; box-sizing: border-box; animation: msgSpin .9s linear infinite; }
+        #upload-status .st.bad { background: #b42318; color: #ffffff; }
+        #upload-status .st.warn { background: #dcb050; color: #12294f; }
+        @keyframes msgSpin { to { transform: rotate(360deg); } }
+        .fp-status-msg:not(:empty) { margin: 0 0 12px; padding: 11px 14px; border-radius: 14px; background: #f1f5fb; color: #12294f; font-size: 14.5px; font-weight: 600; line-height: 1.4; }
+        .fp-status-msg.err:not(:empty) { background: #fdecea; color: #b42318; }
+
+        /* Confirm boxes */
+        .ask-card { box-sizing: border-box; width: 100%; max-width: 400px; max-height: 90vh; overflow-y: auto; border-radius: 26px; background: #ffffff; color: #14203a; text-align: center; box-shadow: 0 30px 80px rgba(10, 26, 54, .38); }
+        .ask-card .ask-top { padding: 24px 22px 20px; background: radial-gradient(120% 90% at 85% 8%, #2a4f8c, transparent 70%), #12294f; }
+        .ask-card .ask-top .msg-ic { width: 54px; height: 54px; margin-bottom: 12px; box-shadow: 0 0 0 4px #12294f, 0 0 0 6px #dcb050; }
+        .ask-card .ask-top .msg-ic svg { width: 28px; height: 28px; stroke-width: 2.4; }
+        .ask-card h3 { margin: 0 !important; font-size: 20px; font-weight: 700; line-height: 1.3; color: #ffffff !important; }
+        .ask-card p { margin: 0; padding: 20px 24px 0; font-size: 16px; font-weight: 500; line-height: 1.5; color: #14203a; overflow-wrap: anywhere; }
+        .ask-btns { display: flex; gap: 10px; padding: 20px 22px 22px; }
+        .ask-btns button, #act-main-data-confirm-modal button, #ob-delete-confirm-modal .fp-modal-body button, #coming-soon-modal .cs-ok { flex: 1; min-height: 46px !important; padding: 0 16px !important; border: 0 !important; border-radius: 99px !important; background: #12294f !important; color: #ffffff !important; font: inherit; font-size: 15.5px !important; font-weight: 700 !important; box-shadow: none !important; cursor: pointer; }
+        .ask-btns button.no, #act-main-data-confirm-modal button:first-child, #ob-delete-confirm-modal .fp-modal-body .ob-dup-btn-sm { background: #e8eef8 !important; color: #12294f !important; }
+        .ask-btns button.del { background: #b42318 !important; }
+        :is(.ask-btns, #act-main-data-confirm-modal, #ob-delete-confirm-modal, #coming-soon-modal) button:focus-visible { outline: 3px solid #c9982e; outline-offset: 2px; }
+        :is(#act-main-data-confirm-modal, #ob-delete-confirm-modal, #coming-soon-modal) button:disabled { opacity: .6; cursor: default; }
+        #bc-ask-modal { display: none; position: fixed; inset: 0; z-index: 9999990; align-items: center; justify-content: center; padding: 15px; background: rgba(15, 23, 42, .6); backdrop-filter: blur(3px); }
+
+        #act-main-data-confirm-modal .modal-content { border-radius: 26px; box-shadow: 0 30px 80px rgba(10, 26, 54, .38); }
+        #act-main-data-confirm-modal h3 { color: #12294f !important; font-size: 19px !important; font-weight: 700 !important; }
+        #act-main-data-confirm-modal .modal-content > div:first-child > div:first-child { background: #12294f !important; border: 0 !important; border-radius: 50% !important; color: #dcb050 !important; width: 44px !important; height: 44px !important; }
+        #act-main-data-confirm-modal .modal-content > div:first-child > div:last-child > div { font-size: 14px !important; color: #566178 !important; }
+        #act-main-data-confirm-modal .modal-content > p { font-size: 16px !important; font-weight: 500 !important; color: #14203a !important; }
+        #act-main-data-confirm-modal .modal-content > div:nth-of-type(2) { background: #f1f5fb !important; border: 0 !important; border-radius: 18px !important; }
+        #act-main-data-confirm-modal .modal-content > div:nth-of-type(2) span { font-size: 13px !important; font-weight: 500 !important; text-transform: none !important; color: #566178 !important; }
+        #act-main-data-confirm-modal .modal-content > div:nth-of-type(2) strong { font-size: 15.5px !important; font-family: inherit !important; color: #14203a !important; overflow-wrap: anywhere; }
+
+        #ob-delete-confirm-modal .fp-modal-card { border: 0; border-radius: 26px; box-shadow: 0 30px 80px rgba(10, 26, 54, .38); }
+        #ob-delete-confirm-modal .fp-modal-header { background: #12294f !important; border: 0; }
+        #ob-delete-confirm-modal .fp-modal-header h3 { color: #ffffff !important; font-size: 19px; font-weight: 700; }
+        #ob-delete-confirm-modal .fp-close-btn { flex: none; width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #ffffff; }
+        #ob-delete-confirm-modal #ob-del-confirm-details { background: #f1f5fb !important; border: 0 !important; border-radius: 18px !important; color: #14203a !important; font-size: 15px !important; }
+        #ob-delete-confirm-modal #ob-del-confirm-details + div { background: #fdf6e3 !important; border: 0 !important; border-radius: 16px !important; color: #5c4300 !important; font-size: 14px !important; }
+
+        #act-reminder-modal .act-rem-card { border: 0; border-radius: 26px; }
+        #act-reminder-modal .act-rem-header { background: #12294f; }
+        #act-reminder-modal .act-rem-header h3 { font-size: 18px; font-weight: 700; }
+        #act-reminder-modal .act-rem-header button { flex: none; white-space: nowrap; min-height: 38px; border: 0 !important; border-radius: 99px !important; }
+        #act-reminder-modal .act-rem-sla-banner { background: #fdf6e3 !important; border: 0 !important; }
+        #act-reminder-modal .act-rem-sla-banner div { font-size: 15px !important; font-weight: 500; color: #5c4300 !important; }
+        #act-reminder-modal .act-rem-card > div:last-child button { min-height: 44px; border: 0 !important; border-radius: 99px !important; background: #e8eef8 !important; color: #12294f !important; font-size: 14.5px !important; }
+        #act-reminder-modal .act-rem-card > div:last-child button:last-child { background: #12294f !important; color: #ffffff !important; }
+
+        #coming-soon-modal > div { border: 0 !important; border-radius: 26px !important; }
+        #coming-soon-modal > div > div:first-child { background: #12294f !important; }
+        #coming-soon-modal .cs-ic { background: #12294f !important; border: 0 !important; color: #dcb050 !important; }
+        #coming-soon-modal .cs-ic svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+        #coming-soon-modal h2 { color: #12294f !important; font-weight: 700 !important; }
+        #coming-soon-modal p { font-size: 15.5px !important; font-weight: 500 !important; color: #566178 !important; }
         @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
         @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
 
@@ -7325,7 +7395,7 @@
                         #view-dm-mapping .dma{border:0;border-radius:20px;min-height:42px;padding:0 18px;font:inherit;font-weight:600;cursor:pointer;background:#12284c;color:#fff}
                         #view-dm-mapping .dma.g{background:#c8962c;color:#14213a}#view-dm-mapping .dma.l{background:#edf1f9;color:#12284c}#view-dm-mapping .dma:disabled{opacity:.55}
                         #view-dm-mapping .gap{color:#a34700;font-size:14px;margin:10px 0}
-                        #dmmMsg{min-height:22px;margin:10px 0 0;font-weight:600;font-size:14.5px;color:#0b7a52}#dmmMsg.bad{color:#b42318}
+                        #dmmMsg{min-height:22px;margin:10px 0 0;font-weight:600;font-size:14.5px;color:#12294f}#dmmMsg.bad{color:#b42318}
                         #dmAreaMode{display:inline-flex;gap:4px;background:#edf1f9;border-radius:20px;padding:3px}
                         #dmAreaMode button{border:0;background:none;border-radius:18px;min-height:36px;padding:0 13px;font:inherit;font-size:14px;font-weight:600;color:#12284c;cursor:pointer}
                         #dmAreaMode button[aria-pressed=true]{background:#12284c;color:#fff}
@@ -8245,12 +8315,12 @@
     </div>
     <!-- CONFIRM DELETE MODAL -->
     <div id="confirm-action-modal">
-        <div class="modal-content" style="max-width: 360px; text-align: center;">
-            <h3 style="margin-top: 0; color: var(--danger);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Confirm Delete</h3>
-            <p id="confirm-modal-msg" style="font-size: 13px; color: var(--text-main); font-weight: 500; margin-bottom: 18px;">Are you sure you want to delete this record?</p>
-            <div style="display: flex; gap: 10px;">
-                <button onclick="closeConfirmModal()" style="flex: 1; padding: 9px; border-radius: 7px; border: 1px solid #cbd5e1; background: #f1f5f9; font-weight: 600; cursor: pointer;">Cancel</button>
-                <button id="confirm-modal-yes-btn" onclick="executeConfirmedDelete()" style="flex: 1; padding: 9px; border-radius: 7px; border: none; background: var(--danger); color: white; font-weight: 700; cursor: pointer;">Yes, Delete</button>
+        <div class="ask-card" role="alertdialog" aria-modal="true" aria-label="Confirm Delete">
+            <div class="ask-top"><span class="msg-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></span><h3>Confirm Delete</h3></div>
+            <p id="confirm-modal-msg">Are you sure you want to delete this record?</p>
+            <div class="ask-btns">
+                <button type="button" class="no" onclick="closeConfirmModal()">Cancel</button>
+                <button type="button" class="del" id="confirm-modal-yes-btn" onclick="executeConfirmedDelete()">Yes, Delete</button>
             </div>
         </div>
     </div>
@@ -8330,7 +8400,7 @@
     <div id="ob-delete-confirm-modal" onclick="if(event.target===this) closeObDeleteConfirm()">
         <div class="fp-modal-card" style="max-width:440px;">
             <div class="fp-modal-header" style="background:#fffbeb; border-bottom-color:#fde68a;">
-                <h3 style="color:#b45309;">&#128257; Move to Duplicates Box?</h3>
+                <h3>Move to Duplicates Box?</h3>
                 <button type="button" class="fp-close-btn" onclick="closeObDeleteConfirm()">&times;</button>
             </div>
             <div class="fp-modal-body">
@@ -11368,9 +11438,9 @@
             const showLoMsg = (t, isErr = true) => {
                 if (!msg) return;
                 msg.style.display = "block";
-                msg.style.background = isErr ? "#fef2f2" : "#ecfdf5";
-                msg.style.color = isErr ? "#dc2626" : "#047857";
-                msg.style.border = isErr ? "1px solid #fecaca" : "1px solid #a7f3d0";
+                msg.style.background = isErr ? "#fef2f2" : "#f1f5fb";
+                msg.style.color = isErr ? "#b42318" : "#12294f";
+                msg.style.border = isErr ? "1px solid #fecaca" : "1px solid #dcb050";
                 msg.textContent = t;
             };
 
@@ -11951,16 +12021,15 @@
                     <div style="background:#ffffff; width:100%; max-width:410px; border-radius:16px; overflow:hidden; box-shadow:0 20px 50px rgba(15,23,42,0.3); border:1px solid #cbd5e1; text-align:center; animation:fadeIn 0.2s ease;">
                         <div style="background:linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%); padding:18px 20px; color:#ffffff; display:flex; align-items:center; justify-content:space-between;">
                             <div style="display:flex; align-items:center; gap:8px; font-weight:800; font-size:14.5px;">
-                                <span>\ud83d\ude80</span>
                                 <span id="coming-soon-modal-title">Module Update</span>
                             </div>
                             <button type="button" onclick="closeComingSoonModal()" style="background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.35); color:#ffffff; border-radius:6px; padding:4px 10px; font-size:11px; font-weight:800; cursor:pointer;">\u2715 Close</button>
                         </div>
                         <div style="padding:28px 24px 24px;">
-                            <div style="width:64px; height:64px; border-radius:50%; background:#eff6ff; color:#1d4ed8; border:2px solid #bfdbfe; display:flex; align-items:center; justify-content:center; font-size:28px; margin:0 auto 14px;">\u23f3</div>
+                            <div style="width:64px; height:64px; border-radius:50%; background:#eff6ff; color:#1d4ed8; border:2px solid #bfdbfe; display:flex; align-items:center; justify-content:center; font-size:28px; margin:0 auto 14px;" class="cs-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
                             <h2 style="margin:0 0 6px; font-size:20px; font-weight:900; color:#1e3a8a; letter-spacing:0.3px;">Coming Soon!</h2>
                             <p id="coming-soon-modal-desc" style="margin:0 0 18px; font-size:13px; color:#475569; font-weight:600; line-height:1.5;">This module is currently being configured for live State Portal synchronization and will be available shortly.</p>
-                            <button type="button" onclick="closeComingSoonModal()" style="background:linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%); color:#ffffff; border:none; border-radius:8px; padding:10px 26px; font-size:13px; font-weight:800; cursor:pointer; box-shadow:0 4px 12px rgba(37,99,235,0.25);">OK, Got It</button>
+                            <button type="button" class="cs-ok" onclick="closeComingSoonModal()" style="background:linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%); color:#ffffff; border:none; border-radius:8px; padding:10px 26px; font-size:13px; font-weight:800; cursor:pointer; box-shadow:0 4px 12px rgba(37,99,235,0.25);">OK, Got It</button>
                         </div>
                     </div>
                 `;
@@ -12537,7 +12606,7 @@
                 await fetch(scriptUrl, { method: 'POST', mode: 'no-cors', body: formData });
                 if (btnEl) {
                     btnEl.textContent = "\u2713";
-                    btnEl.style.background = "#059669";
+                    btnEl.style.background = "#12294f";
                     btnEl.disabled = false;
                     setTimeout(() => {
                         btnEl.textContent = "Save";
@@ -13755,7 +13824,7 @@
 
             if (topSaveBtn) {
                 topSaveBtn.innerHTML = topSavedCheckSvg;
-                topSaveBtn.style.background = "#059669";
+                topSaveBtn.style.background = "#12294f";
                 topSaveBtn.style.opacity = "1";
                 topSaveBtn.disabled = false;
                 setTimeout(() => {
@@ -15280,7 +15349,7 @@
         }
 
         async function deleteIndianVacantLocation(district, location, branch, btnEl) {
-            if (!confirm(`Delete "${location}" (${branch}, ${district}) from Indian Vacant List?`)) return;
+            if (!await bcAsk(`Delete "${location}" (${branch}, ${district}) from Indian Vacant List?`, "Yes, Delete")) return;
             if (btnEl) { btnEl.disabled = true; btnEl.textContent = "..."; }
 
             const dUp = String(district || "").trim().toUpperCase();
@@ -16041,7 +16110,7 @@
 
                 if (btnElement) {
                     btnElement.innerHTML = "\u2714 Saved";
-                    btnElement.style.background = "#059669";
+                    btnElement.style.background = "#12294f";
                     btnElement.style.opacity = "1";
                 }
                 showToast(`BOB Application (${ref}) Saved!`, "success");
@@ -16364,7 +16433,7 @@
         }
 
         async function deleteSssMonthAdmin(ym, label) {
-            if (!confirm(`Delete ALL saved SSS data for "${label}" permanently? (Other months will remain safe.)`)) return;
+            if (!await bcAsk(`Delete ALL saved SSS data for "${label}" permanently? (Other months will remain safe.)`, "Yes, Delete")) return;
             try {
                 const fd = new URLSearchParams();
                 fd.append("action", "deleteSssMonth");
@@ -18001,7 +18070,7 @@
                 updateSidebarBadges();
                 
                 btnElement.innerHTML = "\u2714 Saved"; 
-                btnElement.style.background = "#059669"; 
+                btnElement.style.background = "#12294f"; 
                 btnElement.style.opacity = "1";
                 if (autoLockedCount > 0) {
                     showToast(`Saved! ${autoLockedCount} extra duplicate(s) auto-locked in Duplicates Box.`, 'success');
@@ -18019,7 +18088,7 @@
                 }, 1200);
             } catch(e) { 
                 btnElement.innerHTML = "\u2714 Saved"; 
-                btnElement.style.background = "#059669"; 
+                btnElement.style.background = "#12294f"; 
                 btnElement.style.opacity = "1";
                 showToast('Data Saved Successfully!', 'success');
                 setTimeout(() => { 
@@ -18574,7 +18643,7 @@
                 persistCurrentStateToLocalCache();
                 lastLocalMutationTs = Date.now();
 
-                statusDiv.innerHTML = `\u23f3 Saving ${parsedList.length} DSP records (${fromDateStr} to ${toDateStr}) to Cloud Server...`;
+                statusDiv.innerHTML = `<i class='st wait'></i>Saving ${parsedList.length} DSP records (${fromDateStr} to ${toDateStr}) to Cloud Server...`;
                 statusDiv.style.color = "var(--primary)";
 
                 let formData = new URLSearchParams();
@@ -18613,7 +18682,7 @@
                 persistCurrentStateToLocalCache();
                 lastLocalMutationTs = Date.now();
 
-                statusDiv.innerHTML = `\u2705 All-Bank DSP Report Synced to Cloud Server (${fromDateStr} to ${toDateStr})! Total BCs (All 6 Banks): ${parsedList.length} | Active: ${actCount} | Inactive: ${inactCount}`;
+                statusDiv.innerHTML = `<i class='st'><svg viewBox='0 0 24 24'><polyline points='20 6 9 17 4 12'/></svg></i>All-Bank DSP Report Synced to Cloud Server (${fromDateStr} to ${toDateStr})! Total BCs (All 6 Banks): ${parsedList.length} | Active: ${actCount} | Inactive: ${inactCount}`;
                 statusDiv.style.color = "#059669";
                 if (fileInput) fileInput.value = "";
                 showToast(`All-Bank DSP Synced: ${actCount} Active / ${inactCount} Inactive!`, "success");
@@ -18629,7 +18698,7 @@
             if (!file) { showToast("Please select the Daily DSP Portal .csv.zip, .csv, or .xlsx file!", "error"); return; }
 
             const statusDiv = document.getElementById('upload-status');
-            statusDiv.innerHTML = "\u23f3 Reading & Matching Daily DSP Data across ALL 6 Partner Banks...";
+            statusDiv.innerHTML = "<i class='st wait'></i>Reading & Matching Daily DSP Data across ALL 6 Partner Banks...";
             statusDiv.style.color = "var(--primary)";
 
             try {
@@ -18644,7 +18713,7 @@
                     if (!csvEntryName) {
                         throw new Error("No CSV file found inside the uploaded ZIP archive.");
                     }
-                    statusDiv.innerHTML = `\u23f3 Extracting ${csvEntryName} & matching CSC IDs across all banks...`;
+                    statusDiv.innerHTML = `<i class='st wait'></i>Extracting ${csvEntryName} & matching CSC IDs across all banks...`;
                     const csvText = await zip.files[csvEntryName].async("string");
                     if (await processRawDspCsvText(csvText, statusDiv, fileInput)) return;
                 }
@@ -18682,7 +18751,7 @@
                 const idxAmt = headers.findIndex(h => h.includes("AMT") || h.includes("AMOUNT"));
 
                 if (idxCode === -1 && idxCsc === -1) {
-                    statusDiv.innerHTML = "\u274c Error: Neither 'cscid' nor 'KO ID / BC_CODE' column found in file.";
+                    statusDiv.innerHTML = "<i class='st bad'><svg viewBox='0 0 24 24'><path d='M18 6 6 18M6 6l12 12'/></svg></i>Error: Neither 'cscid' nor 'KO ID / BC_CODE' column found in file.";
                     statusDiv.style.color = "#dc2626";
                     return;
                 }
@@ -18758,7 +18827,7 @@
                 persistCurrentStateToLocalCache();
                 lastLocalMutationTs = Date.now();
 
-                statusDiv.innerHTML = `\u23f3 Saving ${parsedList.length} DSP records to Cloud Server...`;
+                statusDiv.innerHTML = `<i class='st wait'></i>Saving ${parsedList.length} DSP records to Cloud Server...`;
                 let formData = new URLSearchParams();
                 formData.append("action", "uploadDspData");
                 formData.append("fromDate", nowStr);
@@ -18795,13 +18864,13 @@
                 persistCurrentStateToLocalCache();
                 lastLocalMutationTs = Date.now();
 
-                statusDiv.innerHTML = `\u2705 All-Bank DSP Data Synced to Cloud Server! Total BCs: ${parsedList.length} | Active: ${actCount} | Inactive: ${inactCount}`;
+                statusDiv.innerHTML = `<i class='st'><svg viewBox='0 0 24 24'><polyline points='20 6 9 17 4 12'/></svg></i>All-Bank DSP Data Synced to Cloud Server! Total BCs: ${parsedList.length} | Active: ${actCount} | Inactive: ${inactCount}`;
                 statusDiv.style.color = "#059669";
                 fileInput.value = "";
                 showToast(`All-Bank DSP Synced: ${actCount} Active / ${inactCount} Inactive!`, "success");
                 setTimeout(() => switchView('dsp-report'), 700);
             } catch (err) {
-                statusDiv.innerHTML = "\u274c Error processing DSP file: " + err.message;
+                statusDiv.innerHTML = "<i class='st bad'><svg viewBox='0 0 24 24'><path d='M18 6 6 18M6 6l12 12'/></svg></i>Error processing DSP file: " + err.message;
                 statusDiv.style.color = "#dc2626";
             }
         }
@@ -19023,7 +19092,7 @@
             if (!file) { showToast("Please select the SSS CSV/Excel file!", "error"); return; }
 
             const statusDiv = document.getElementById('upload-status');
-            statusDiv.innerHTML = "\u23f3 Reading SSS Data (Matching KO ID with Master Database)..."; statusDiv.style.color = "var(--primary)";
+            statusDiv.innerHTML = "<i class='st wait'></i>Reading SSS Data (Matching KO ID with Master Database)..."; statusDiv.style.color = "var(--primary)";
 
             const reader = new FileReader();
             reader.onload = async function(e) {
@@ -19082,7 +19151,7 @@
 
                     if(formattedData.length === 0) { throw new Error("No valid SBI SSS records found matching our Master Database."); }
 
-                    statusDiv.innerHTML = `\u23f3 Sending ${apCount} SBI SSS records to server...`;
+                    statusDiv.innerHTML = `<i class='st wait'></i>Sending ${apCount} SBI SSS records to server...`;
                     const repMonthVal = document.getElementById('sssUploadMonthInput') ? document.getElementById('sssUploadMonthInput').value : "";
                     let formData = new URLSearchParams();
                     formData.append("action", "uploadSssData");
@@ -19096,12 +19165,12 @@
                     
                     if(result.success) { 
                         if (Array.isArray(result.sssMonthsMeta)) { liveSssMonthsMeta = result.sssMonthsMeta; renderSssSavedMonthsManager(); populateSssMonthDropdowns(); }
-                        statusDiv.innerHTML = `\u2705 Success! SSS Data uploaded for <strong>${result.reportMonth || "Current Month"}</strong>. Older months auto-locked.`; 
+                        statusDiv.innerHTML = `<i class='st'><svg viewBox='0 0 24 24'><polyline points='20 6 9 17 4 12'/></svg></i>Success! SSS Data uploaded for <strong>${result.reportMonth || "Current Month"}</strong>. Older months auto-locked.`; 
                         statusDiv.style.color = "#059669"; 
                         fileInput.value = ""; 
                         setTimeout(() => refreshData(), 1500); 
                     } else { throw new Error(result.error); }
-                } catch(e) { statusDiv.innerHTML = "\u274c Error processing file: " + e.message; statusDiv.style.color = "#dc2626"; }
+                } catch(e) { statusDiv.innerHTML = "<i class='st bad'><svg viewBox='0 0 24 24'><path d='M18 6 6 18M6 6l12 12'/></svg></i>Error processing file: " + e.message; statusDiv.style.color = "#dc2626"; }
             };
             reader.readAsArrayBuffer(file);
         }
@@ -19111,7 +19180,7 @@
             if (!file) { showToast("Please select a file first!", "error"); return; }
             
             const statusDiv = document.getElementById('upload-status'); 
-            statusDiv.innerHTML = "\u23f3 Smart Column Search started..."; 
+            statusDiv.innerHTML = "<i class='st wait'></i>Smart Column Search started..."; 
             statusDiv.style.color = "var(--primary)";
             
             const reader = new FileReader();
@@ -19136,7 +19205,7 @@
                         }
                     }
                     if (headIdx === -1) {
-                        statusDiv.innerHTML = "\u274c Error: Heading row (BANK_NAME / KO CODE / STATUS or SBI KO ID) not found.";
+                        statusDiv.innerHTML = "<i class='st bad'><svg viewBox='0 0 24 24'><path d='M18 6 6 18M6 6l12 12'/></svg></i>Error: Heading row (BANK_NAME / KO CODE / STATUS or SBI KO ID) not found.";
                         statusDiv.style.color = "#dc2626";
                         return;
                     }
@@ -19175,7 +19244,7 @@
 
                     if (isSbiBusinessReport) {
                         if (idxCode === -1 || sbiTxnNoCols.length === 0) {
-                            statusDiv.innerHTML = "\u274c Error: SBI Business Report KO ID or transaction columns not found.";
+                            statusDiv.innerHTML = "<i class='st bad'><svg viewBox='0 0 24 24'><path d='M18 6 6 18M6 6l12 12'/></svg></i>Error: SBI Business Report KO ID or transaction columns not found.";
                             statusDiv.style.color = "#dc2626";
                             return;
                         }
@@ -19183,7 +19252,7 @@
                         const bankSelEl = document.getElementById('inactiveBankSelect');
                         if (bankSelEl) bankSelEl.value = "SBI";
                     } else if (idxCode === -1 || (idxStatus === -1 && idxTxn === -1)) {
-                        statusDiv.innerHTML = "\u274c Error: Required columns (KO CODE and STATUS) not found. Use Download Sample Format or upload SBI Business Report.";
+                        statusDiv.innerHTML = "<i class='st bad'><svg viewBox='0 0 24 24'><path d='M18 6 6 18M6 6l12 12'/></svg></i>Error: Required columns (KO CODE and STATUS) not found. Use Download Sample Format or upload SBI Business Report.";
                         statusDiv.style.color = "#dc2626";
                         return;
                     }
@@ -19261,13 +19330,13 @@
                     }
 
                     if (updateList.length === 0) {
-                        statusDiv.innerHTML = `\u26a0\ufe0f No matching ${selectedBank === "ALL" ? "" : selectedBank + " "}KO Codes found in Master Database. (Not in Master Database: ${skippedNotInMain}, Other Bank: ${skippedOtherBank})`;
+                        statusDiv.innerHTML = `<i class='st warn'><svg viewBox='0 0 24 24'><path d='M12 5v8M12 18.5h.01'/></svg></i>No matching ${selectedBank === "ALL" ? "" : selectedBank + " "}KO Codes found in Master Database. (Not in Master Database: ${skippedNotInMain}, Other Bank: ${skippedOtherBank})`;
                         statusDiv.style.color = "#d97706";
                         return;
                     }
 
                     const modeLabel = isSbiBusinessReport ? "SBI Business Report" : selectedBank;
-                    statusDiv.innerHTML = `\u23f3 Syncing ${updateList.length} ${modeLabel} records (Active: ${activeCnt}, Inactive: ${inactiveCnt}) to Cloud Server...`;
+                    statusDiv.innerHTML = `<i class='st wait'></i>Syncing ${updateList.length} ${modeLabel} records (Active: ${activeCnt}, Inactive: ${inactiveCnt}) to Cloud Server...`;
                     statusDiv.style.color = "var(--primary)";
 
                     let formData = new URLSearchParams();
@@ -19296,7 +19365,7 @@
                         updateList.forEach(u => {
                             if (mainMap[u.code]) mainMap[u.code]["STATUS_UPDATED_AT"] = uploadDateStr;
                         });
-                        statusDiv.innerHTML = `\u2705 ${modeLabel} Updated (${uploadDateStr})! Matched Master Database: <strong>${updateList.length}</strong> (Active: ${activeCnt}, Inactive: ${inactiveCnt})${skippedNotInMain ? ` | Other States/Not in Main: ${skippedNotInMain}` : ""}${skippedOtherBank ? ` | Other Bank Skipped: ${skippedOtherBank}` : ""}`;
+                        statusDiv.innerHTML = `<i class='st'><svg viewBox='0 0 24 24'><polyline points='20 6 9 17 4 12'/></svg></i>${modeLabel} Updated (${uploadDateStr})! Matched Master Database: <strong>${updateList.length}</strong> (Active: ${activeCnt}, Inactive: ${inactiveCnt})${skippedNotInMain ? ` | Other States/Not in Main: ${skippedNotInMain}` : ""}${skippedOtherBank ? ` | Other Bank Skipped: ${skippedOtherBank}` : ""}`;
                         statusDiv.style.color = "#059669";
                         fileInput.value = "";
                         updateSummaryBoxes();
@@ -19304,10 +19373,10 @@
                         if (typeof renderBankWiseKoSummary === "function") renderBankWiseKoSummary();
                         setTimeout(() => refreshData(), 1200);
                     } else {
-                        statusDiv.innerHTML = "\u274c Backend Error: " + ((result && result.error) || "Unable to save.");
+                        statusDiv.innerHTML = "<i class='st bad'><svg viewBox='0 0 24 24'><path d='M18 6 6 18M6 6l12 12'/></svg></i>Backend Error: " + ((result && result.error) || "Unable to save.");
                         statusDiv.style.color = "#dc2626";
                     }
-                } catch (error) { statusDiv.innerHTML = "\u274c Error processing file."; }
+                } catch (error) { statusDiv.innerHTML = "<i class='st bad'><svg viewBox='0 0 24 24'><path d='M18 6 6 18M6 6l12 12'/></svg></i>Error processing file."; }
             };
             reader.readAsArrayBuffer(file);
         }
@@ -19315,7 +19384,7 @@
         function handleVisitExcelUpload() {
             const fileInput = document.getElementById('visitCsvFile'); const file = fileInput.files[0];
             if (!file) { showToast("Please select the SBI Visit Excel/CSV file first!", "error"); return; }
-            const statusDiv = document.getElementById('upload-status'); statusDiv.innerHTML = "\u23f3 Reading Visit File & Matching with Master Database..."; statusDiv.style.color = "var(--primary)";
+            const statusDiv = document.getElementById('upload-status'); statusDiv.innerHTML = "<i class='st wait'></i>Reading Visit File & Matching with Master Database..."; statusDiv.style.color = "var(--primary)";
             const reader = new FileReader();
             reader.onload = async function(e) {
                 try {
@@ -19335,7 +19404,7 @@
                         }
                     }
                     if (vHeadIdx === -1) {
-                        statusDiv.innerHTML = "\u274c Error: 'CSP CODE' / 'KO CODE' column not found in Visit sheet.";
+                        statusDiv.innerHTML = "<i class='st bad'><svg viewBox='0 0 24 24'><path d='M18 6 6 18M6 6l12 12'/></svg></i>Error: 'CSP CODE' / 'KO CODE' column not found in Visit sheet.";
                         statusDiv.style.color = "#dc2626";
                         return;
                     }
@@ -19429,7 +19498,7 @@
                     });
 
                     if (formattedData.length === 0) {
-                        statusDiv.innerHTML = "\u274c No SBI CSPs found in Master Database.";
+                        statusDiv.innerHTML = "<i class='st bad'><svg viewBox='0 0 24 24'><path d='M18 6 6 18M6 6l12 12'/></svg></i>No SBI CSPs found in Master Database.";
                         statusDiv.style.color = "#dc2626";
                         return;
                     }
@@ -19441,7 +19510,7 @@
                     renderVisitSummary();
                     renderVisitDetailedReport();
 
-                    statusDiv.innerHTML = `\u23f3 Saving ${formattedData.length} SBI Visit records (${doneCount} Done) to Cloud Server...`;
+                    statusDiv.innerHTML = `<i class='st wait'></i>Saving ${formattedData.length} SBI Visit records (${doneCount} Done) to Cloud Server...`;
                     let formData = new URLSearchParams();
                     formData.append("action", "uploadVisitData");
                     formData.append("csvData", JSON.stringify(formattedData));
@@ -19468,7 +19537,7 @@
                         } catch (e2) {}
                     }
 
-                    statusDiv.innerHTML = `\u2705 Success! Synced ${formattedData.length} SBI CSPs (${doneCount} Visits Done) to Cloud. Verifying across systems...`;
+                    statusDiv.innerHTML = `<i class='st'><svg viewBox='0 0 24 24'><polyline points='20 6 9 17 4 12'/></svg></i>Success! Synced ${formattedData.length} SBI CSPs (${doneCount} Visits Done) to Cloud. Verifying across systems...`;
                     statusDiv.style.color = "#059669";
                     fileInput.value = "";
                     showToast(`Visit Report Synced: ${doneCount} Visits Done!`, "success");
@@ -19479,7 +19548,7 @@
                         switchView('visit-report');
                     }, 1200);
                 } catch(error) {
-                    statusDiv.innerHTML = "\u274c Excel Error: " + error.message;
+                    statusDiv.innerHTML = "<i class='st bad'><svg viewBox='0 0 24 24'><path d='M18 6 6 18M6 6l12 12'/></svg></i>Excel Error: " + error.message;
                     statusDiv.style.color = "#dc2626";
                 }
             };
@@ -21647,7 +21716,7 @@
 
         async function saveSettings() {
             const name = pfVal('set-name'), mobile = pfVal('set-mobile'), email = pfVal('set-email').toLowerCase(), pw = pfVal('set-new-pass'), old = pfVal('set-old-pass');
-            const say = (t, ok) => { const s = document.getElementById('settings-status'); s.textContent = t; s.style.color = ok ? 'var(--success)' : 'var(--danger)'; };
+            const say = (t, ok) => { const s = document.getElementById('settings-status'); s.textContent = t; s.style.color = ok ? '#12294f' : '#b42318'; };
             const set = {};
             if (name !== pfWas.name) set.newName = name;
             if (mobile !== pfWas.mobile) set.newMobile = mobile;
@@ -21706,6 +21775,41 @@
             }
         }
 
+        const MSG_ICON = {
+            success: '<polyline points="20 6 9 17 4 12"/>',
+            error: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+            warning: '<line x1="12" y1="5" x2="12" y2="13"/><line x1="12" y1="18.5" x2="12.01" y2="18.5"/>',
+            info: '<line x1="12" y1="11" x2="12" y2="19"/><line x1="12" y1="5.5" x2="12.01" y2="5.5"/>',
+            bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'
+        };
+        const msgIcon = k => `<span class="msg-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${MSG_ICON[k] || MSG_ICON.info}</svg></span>`;
+
+        // The site's own Yes / No box in place of the browser's. Gives true for Yes.
+        function bcAsk(question, yes) {
+            return new Promise(done => {
+                let m = document.getElementById('bc-ask-modal');
+                if (m) m.remove();
+                const back = document.activeElement;
+                m = document.createElement('div');
+                m.id = 'bc-ask-modal';
+                m.innerHTML = `<div class="ask-card" role="alertdialog" aria-modal="true" aria-labelledby="bc-ask-t" aria-describedby="bc-ask-q"><div class="ask-top">${msgIcon('bin')}<h3 id="bc-ask-t">Confirm Delete</h3></div><p id="bc-ask-q"></p><div class="ask-btns"><button type="button" class="no">Cancel</button><button type="button" class="del"></button></div></div>`;
+                m.querySelector('p').textContent = question;
+                const no = m.querySelector('.no'), ok = m.querySelector('.del');
+                ok.textContent = yes;
+                const end = v => { document.removeEventListener('keydown', key, true); m.remove(); if (back && back.focus) back.focus(); done(v); };
+                const key = e => {
+                    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false); }
+                    if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === no ? ok : no).focus(); }
+                };
+                no.onclick = () => end(false);
+                ok.onclick = () => end(true);
+                document.addEventListener('keydown', key, true);
+                document.body.appendChild(m);
+                m.style.display = 'flex';
+                no.focus();
+            });
+        }
+
         function showToast(message, type = 'success') {
             let container = document.getElementById('toast-container');
             if (!container) {
@@ -21715,7 +21819,9 @@
             }
             const toast = document.createElement('div');
             toast.className = `toast ${type}`;
-            toast.innerHTML = (type === 'success' ? '\u2705 ' : '\u26a0\ufe0f ') + message;
+            toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
+            toast.innerHTML = msgIcon(type) + '<span></span>';
+            toast.lastChild.textContent = message;
             container.appendChild(toast);
             setTimeout(() => {
                 toast.classList.add('fade-out');
@@ -24141,11 +24247,11 @@
             const inp = document.getElementById("visitCsvFile");
             const statusDiv = document.getElementById("upload-status");
             if (!inp || !inp.files || !inp.files[0]) {
-                if (statusDiv) { statusDiv.innerHTML = "\u26a0\ufe0f Please select an Excel or CSV file first."; statusDiv.style.color = "#dc2626"; }
+                if (statusDiv) { statusDiv.innerHTML = "<i class='st warn'><svg viewBox='0 0 24 24'><path d='M12 5v8M12 18.5h.01'/></svg></i>Please select an Excel or CSV file first."; statusDiv.style.color = "#dc2626"; }
                 return;
             }
             const file = inp.files[0];
-            if (statusDiv) { statusDiv.innerHTML = "\u23f3 Reading Bulk CSP file & checking duplicates..."; statusDiv.style.color = "var(--primary)"; }
+            if (statusDiv) { statusDiv.innerHTML = "<i class='st wait'></i>Reading Bulk CSP file & checking duplicates..."; statusDiv.style.color = "var(--primary)"; }
             const reader = new FileReader();
             reader.onload = async function(ev) {
                 try {
@@ -24191,7 +24297,7 @@
                     }
                     if (records.length === 0) throw new Error("No valid CSP rows found in file.");
 
-                    if (statusDiv) { statusDiv.innerHTML = `\u23f3 Uploading ${records.length} CSP records to Cloud Server...`; statusDiv.style.color = "var(--primary)"; }
+                    if (statusDiv) { statusDiv.innerHTML = `<i class='st wait'></i>Uploading ${records.length} CSP records to Cloud Server...`; statusDiv.style.color = "var(--primary)"; }
                     const formData = new URLSearchParams();
                     formData.append("action", "bulkAddBcRecords");
                     formData.append("records", JSON.stringify(records));
@@ -24200,14 +24306,14 @@
                     if (!res || !res.success) throw new Error((res && res.error) || "Bulk upload failed.");
 
                     if (statusDiv) {
-                        statusDiv.innerHTML = `\u2705 Success! Added <strong>${res.addedCount}</strong> new CSPs to Master Database (Skipped <strong>${res.skippedCount}</strong> existing duplicates).`;
+                        statusDiv.innerHTML = `<i class='st'><svg viewBox='0 0 24 24'><polyline points='20 6 9 17 4 12'/></svg></i>Success! Added <strong>${res.addedCount}</strong> new CSPs to Master Database (Skipped <strong>${res.skippedCount}</strong> existing duplicates).`;
                         statusDiv.style.color = "#15803d";
                     }
                     showToast(`Bulk Added ${res.addedCount} CSPs!`, "success");
                     lastLocalMutationTs = Date.now();
                     setTimeout(() => { refreshData(); }, 1200);
                 } catch (err) {
-                    if (statusDiv) { statusDiv.innerHTML = "\u274c " + (err.message || "Error uploading file."); statusDiv.style.color = "#dc2626"; }
+                    if (statusDiv) { statusDiv.innerHTML = "<i class='st bad'><svg viewBox='0 0 24 24'><path d='M18 6 6 18M6 6l12 12'/></svg></i>" + (err.message || "Error uploading file."); statusDiv.style.color = "#dc2626"; }
                 }
             };
             reader.readAsArrayBuffer(file);

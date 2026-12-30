@@ -727,6 +727,39 @@
             color: #ffffff;
         }
 
+        /* PROFILE: photo, cartoons, own details, password */
+        .pf-box { max-width: 430px !important; padding: 0 !important; }
+        .pf-top { position: relative; padding: 20px 20px 16px; background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #ffffff; text-align: center; border-radius: 14px 14px 0 0; }
+        .pf-x { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(255,255,255,.16); color: #ffffff; font-size: 20px; line-height: 1; cursor: pointer; }
+        .pf-face { width: 92px; height: 92px; margin: 0 auto 8px; border-radius: 50%; border: 3px solid #ffffff; background: #ffffff; color: #1e3a8a; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        .pf-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .pf-face svg { width: 58px; height: 58px; }
+        .pf-nm { font-size: 16px; font-weight: 800; color: #ffffff; }
+        .pf-id { font-size: 12px; color: #dbeafe; margin-top: 2px; }
+        .pf-in { padding: 14px 20px 20px; }
+        .pf-h { font-size: 13px; font-weight: 800; color: #1e3a8a; margin: 0 0 8px; }
+        .pf-btns { display: flex; gap: 8px; margin-bottom: 10px; }
+        .pf-btns button { flex: 1; padding: 9px; border-radius: 8px; border: 1px solid #bfdbfe; background: #eff6ff; color: #1e3a8a; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+        .pf-avs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 16px; }
+        .pf-avs button { padding: 0; border: 2px solid transparent; border-radius: 50%; background: none; aspect-ratio: 1; overflow: hidden; cursor: pointer; }
+        .pf-avs button img { width: 100%; height: 100%; display: block; border-radius: 50%; }
+        .pf-avs button:hover { border-color: #93c5fd; }
+        .pf-avs button.on { border-color: #16a34a; box-shadow: 0 0 0 2px #bbf7d0; }
+        .pf-in .input-group { margin-bottom: 11px; }
+        .pf-in .input-group label { margin-bottom: 4px; }
+        @media (min-width: 480px) { .pf-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } }
+        .pf-pw { border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 12px; margin: 4px 0 12px; }
+        .pf-pw summary { padding: 11px 0; font-size: 13px; font-weight: 800; color: #1e3a8a; cursor: pointer; }
+        .pf-now { border-top: 1px solid #e2e8f0; padding-top: 12px; }
+        #settings-status { font-size: 12.5px; font-weight: 700; text-align: center; min-height: 18px; margin-bottom: 8px; }
+        .pf-save { width: 100%; padding: 11px; border: 0; border-radius: 9px; background: var(--primary); color: #ffffff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+        .pf-save:disabled { opacity: .6; cursor: default; }
+        .pf-top button:focus-visible, .pf-in button:focus-visible, .pf-pw summary:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+        .sidebar-profile-card { cursor: pointer; }
+        /* Home page: the line at the bottom */
+        .home-foot { margin-top: auto; padding: 18px 64px 4px; text-align: center; font-size: 12px; line-height: 1.6; color: #64748b; flex-shrink: 0; }
+        .home-foot strong { color: #1e3a8a; font-weight: 700; }
+        @media (min-width: 1001px) { .aapp-on #view-home.active::after { display: none !important; } }
         /* Point 6: Sidebar Copyright Footer in 2 clean lines */
         /* ANDROID APP: a one-time message after login, and a symbol that is always there */
         .aapp-bot { display: block; width: 24px; height: 24px; flex-shrink: 0; }
@@ -5016,8 +5049,8 @@
                 </div>
 
                 <!-- POINT 3: SIDEBAR PROFILE BOX WITH ROUND PROFILE PIC UPLOAD -->
-                <div class="sidebar-profile-card">
-                    <div class="sidebar-avatar-upload" onclick="triggerProfilePicUpload()" title="Click to upload profile picture">
+                <div class="sidebar-profile-card" onclick="openSettings()" title="Open My Profile">
+                    <div class="sidebar-avatar-upload">
                         <div class="sidebar-avatar-inner" id="sidebar-avatar-box">
                             <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v3h20v-3c0-3.33-6.67-5-10-5z"/></svg>
                         </div>
@@ -5026,7 +5059,7 @@
                         <span class="sidebar-profile-name" id="sidebar-display-name">STATE ADMIN</span>
                         <span class="sidebar-profile-role" id="sidebar-display-role">ANDHRA PRADESH</span>
                     </div>
-                    <input type="file" id="profile-pic-input" accept="image/*" hidden onchange="handleProfilePicChange(this)" />
+                    <input type="file" id="profile-pic-input" accept="image/*" hidden onclick="event.stopPropagation()" onchange="handleProfilePicChange(this)" />
                 </div>
                 
                 <div class="sidebar-menu" style="padding: 6px 10px 10px 10px;">
@@ -5135,6 +5168,7 @@
                             </div>
 
                             <div class="home-icon-tiles-grid" id="home-modules-grid"></div>
+                            <footer class="home-foot">&copy; 2026 <strong>BC CLOUD</strong> &nbsp;|&nbsp; Developed by <strong>Bharath Kumar</strong></footer>
                         </div>
                     </div>
 
@@ -8004,35 +8038,38 @@
         </div>
     </div>
     
-    <div id="settings-modal">
-        <div class="modal-content" style="max-width: 360px;">
-            <h3 style="color: var(--primary); margin-top: 0; text-align: center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Profile Settings</h3>
-            <div id="settings-status" style="font-size: 12px; font-weight: 600; margin-bottom: 14px; text-align: center;"></div>
-            
-            <div class="input-group">
-                <label>User ID</label>
-                <input disabled="" id="set-id" style="background: #e2e8f0; color: #64748b; cursor: not-allowed; font-weight: 600;" type="text" />
+    <div id="settings-modal" onclick="if(event.target===this)closeSettings()">
+        <div class="modal-content pf-box" role="dialog" aria-modal="true" aria-label="My Profile">
+            <div class="pf-top">
+                <button type="button" class="pf-x" onclick="closeSettings()" aria-label="Close">&times;</button>
+                <div class="pf-face" id="pf-face"></div>
+                <div class="pf-nm" id="pf-nm"></div>
+                <div class="pf-id">User ID: <span id="pf-uid"></span></div>
             </div>
-            <div class="input-group">
-                <label>Your Name</label>
-                <input id="set-name" type="text" />
-            </div>
-            <div class="input-group">
-                <label>Email ID</label>
-                <input id="set-email" placeholder="e.g. yourname@gmail.com" type="email" />
-            </div>
-            <div class="input-group">
-                <label>Current Password (Required)</label>
-                <input id="set-old-pass" placeholder="Enter current password" type="password" />
-            </div>
-            <div class="input-group" style="margin-bottom: 5px;">
-                <label>New Password (Optional)</label>
-                <input id="set-new-pass" placeholder="Leave blank to keep same" type="password" />
-            </div>
-            
-            <div class="modal-buttons" style="display: flex; gap: 10px; margin-top: 18px;">
-                <button class="btn-cancel" onclick="closeSettings()" style="background: #f1f5f9; border-radius: 8px; border: 1px solid #cbd5e1; cursor: pointer; flex: 1; font-weight: 600; padding: 9px;">Cancel</button>
-                <button class="btn-save" onclick="saveSettings()" style="background: var(--primary); border-radius: 8px; border: none; color: white; cursor: pointer; flex: 1; font-weight: 700; padding: 9px;">Save Changes</button>
+            <div class="pf-in">
+                <p class="pf-h">Profile picture</p>
+                <div class="pf-btns">
+                    <button type="button" onclick="triggerProfilePicUpload()">Upload photo</button>
+                    <button type="button" id="pf-del" onclick="chooseProfilePic('')">Remove picture</button>
+                </div>
+                <div class="pf-avs" id="pf-avs"></div>
+
+                <p class="pf-h">My details</p>
+                <input id="set-id" type="hidden" />
+                <div class="pf-two"><div class="input-group"><label for="set-name">Name</label><input id="set-name" type="text" maxlength="80" autocomplete="off" /></div>
+                <div class="input-group"><label for="set-mobile">Phone number</label><input id="set-mobile" type="tel" inputmode="numeric" maxlength="10" placeholder="10 digits" autocomplete="off" /></div></div>
+                <div class="input-group"><label for="set-email">Email ID</label><input id="set-email" type="email" placeholder="e.g. yourname@gmail.com" autocomplete="off" oninput="pfEmailTyped()" /></div>
+                <div class="input-group" id="pf-email2" style="display:none"><label for="set-email2">Type the new Email ID again (your login OTP will go there)</label><input id="set-email2" type="email" autocomplete="off" /></div>
+
+                <details class="pf-pw" id="pf-pw">
+                    <summary>Change password</summary>
+                    <div class="input-group"><label for="set-new-pass">New password (at least 6 characters)</label><input id="set-new-pass" type="password" autocomplete="new-password" /></div>
+                    <div class="input-group"><label for="set-new-pass2">New password again</label><input id="set-new-pass2" type="password" autocomplete="new-password" /></div>
+                </details>
+
+                <div class="pf-now input-group"><label for="set-old-pass">Current password (needed to save)</label><input id="set-old-pass" type="password" autocomplete="current-password" /></div>
+                <div id="settings-status" role="status"></div>
+                <button type="button" class="pf-save btn-save" onclick="saveSettings()">Save changes</button>
             </div>
         </div>
     </div>
@@ -11791,55 +11828,106 @@
 
         const DEFAULT_AVATAR_SVG = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v3h20v-3c0-3.33-6.67-5-10-5z"/></svg>';
 
+        // PROFILE PICTURE: a photo or a cartoon. The server keeps it for each login, so it shows on every phone and computer.
+        let pfUid = '', pfPic = '';
+        const PF_CARTOONS = (() => {
+            const S = ['#f1c27d', '#c68642', '#e0ac69', '#a86b3c'], K = '#1f2937';
+            const eyes = `<circle cx="27" cy="31" r="1.8" fill="${K}"/><circle cx="37" cy="31" r="1.8" fill="${K}"/>`;
+            const smile = '<path d="M27.500 37q4.500 4 9 0" fill="none" stroke="#7f1d1d" stroke-width="1.800" stroke-linecap="round"/>';
+            const specs = `<g fill="none" stroke="${K}" stroke-width="1.500"><circle cx="26.500" cy="31" r="4.500"/><circle cx="37.500" cy="31" r="4.500"/><path d="M31 31h2"/></g>`;
+            const bindi = '<circle cx="32" cy="25" r="1.400" fill="#dc2626"/>';
+            const tash = c => `<path d="M25.500 36.500q3.500-3 6.500-.5q3-2.500 6.500.5q-3.500 2-6.500.6q-3 1.400-6.500-.6z" fill="${c}"/>`;
+            const short = c => `<path d="M18.500 30q-1.500-15 13.500-15t13.500 15q-2-7-6-8.500q-7 2.500-15 0q-4 1.500-6 8.500z" fill="${c}"/>`;
+            const long = c => `<path d="M17 46q-3-31 15-31t15 31q-4 3-7 1V28h-16v19q-3 2-7-1z" fill="${c}"/>`;
+            const part = c => `<path d="M19 30q0-13 13-13t13 13q-7-2-13-9q-6 7-13 9z" fill="${c}"/>`;
+            const person = (bg, sk, shirt, back, front) => `<rect width="64" height="64" fill="${bg}"/>${back}<path d="M10 64q1-15 22-15t22 15z" fill="${shirt}"/><path d="M27 42h10v8q-5 4-10 0z" fill="${sk}"/><circle cx="32" cy="31" r="13" fill="${sk}"/>${eyes}${front}`;
+            const g = '#dcfce7';
+            return [
+                person('#dbeafe', S[0], '#2563eb', '', short(K) + smile),
+                person('#fef3c7', S[1], '#b45309', '', short(K) + tash(K)),
+                person('#e0e7ff', S[2], '#4338ca', '', short('#4b2e1e') + specs + smile),
+                person('#ffedd5', S[2], '#0f766e', '', `<path d="M20 34q2 14 12 14t12-14q-5 3-12 2q-7 1-12-2z" fill="${K}"/><path d="M28.500 39.500q3.500 2 7 0" stroke="#fff" stroke-width="1.500" fill="none"/><path d="M17 27q0-15 15-15t15 15q-15-6-30 0z" fill="#ea580c"/><path d="M18 24q14-9 27-3" stroke="#fdba74" stroke-width="2" fill="none"/>`),
+                person('#fce7f3', S[0], '#db2777', long(K), part(K) + bindi + smile),
+                person('#ede9fe', S[1], '#7c3aed', `<circle cx="32" cy="14" r="7" fill="${K}"/>`, part(K) + '<circle cx="39" cy="16" r="3" fill="#f43f5e"/><circle cx="39" cy="16" r="1.100" fill="#fde047"/>' + bindi + smile),
+                person('#cffafe', S[2], '#0891b2', long('#4b2e1e'), part('#4b2e1e') + specs + smile),
+                person('#f1f5f9', S[0], '#475569', '', short('#cbd5e1') + specs + tash('#cbd5e1')),
+                // the green ones
+                `<rect width="64" height="64" fill="${g}"/><circle cx="21" cy="20" r="8" fill="#22c55e"/><circle cx="43" cy="20" r="8" fill="#22c55e"/><ellipse cx="32" cy="38" rx="21" ry="17" fill="#22c55e"/><circle cx="21" cy="19" r="4.500" fill="#fff"/><circle cx="43" cy="19" r="4.500" fill="#fff"/><circle cx="22" cy="20" r="2.300" fill="${K}"/><circle cx="42" cy="20" r="2.300" fill="${K}"/><path d="M19 39q13 11 26 0" fill="none" stroke="#14532d" stroke-width="2.200" stroke-linecap="round"/><circle cx="17" cy="38" r="2.600" fill="#86efac"/><circle cx="47" cy="38" r="2.600" fill="#86efac"/>`,
+                `<rect width="64" height="64" fill="${g}"/><path d="M32 16V9" stroke="#15803d" stroke-width="2.500"/><circle cx="32" cy="8" r="3" fill="#facc15"/><rect x="15" y="16" width="34" height="27" rx="8" fill="#16a34a"/><rect x="20" y="22" width="24" height="12" rx="6" fill="#052e16"/><circle cx="27" cy="28" r="2.800" fill="#a7f3d0"/><circle cx="37" cy="28" r="2.800" fill="#a7f3d0"/><path d="M27 38.500h10" stroke="#bbf7d0" stroke-width="2" stroke-linecap="round"/><path d="M13 64V54q0-7 7-7h24q7 0 7 7v10z" fill="#15803d"/><circle cx="32" cy="55" r="3" fill="#facc15"/>`,
+                `<rect width="64" height="64" fill="${g}"/><path d="M18 64q2-13 14-13t14 13z" fill="#15803d"/><path d="M32 10q19 0 19 18q0 11-19 23q-19-12-19-23q0-18 19-18z" fill="#4ade80"/><ellipse cx="24" cy="30" rx="4.500" ry="6.500" transform="rotate(-24 24 30)" fill="#052e16"/><ellipse cx="40" cy="30" rx="4.500" ry="6.500" transform="rotate(24 40 30)" fill="#052e16"/><circle cx="25.500" cy="27.500" r="1.500" fill="#fff"/><circle cx="38.500" cy="27.500" r="1.500" fill="#fff"/><path d="M28.500 42q3.500 2.500 7 0" fill="none" stroke="#14532d" stroke-width="1.800" stroke-linecap="round"/>`,
+                `<rect width="64" height="64" fill="${g}"/><path d="M14 64V32q0-20 18-20t18 20v32z" fill="#22c55e"/><path d="M22 64V38q0-8 10-8t10 8v26z" fill="#bef264"/><circle cx="24" cy="25" r="5" fill="#fff"/><circle cx="40" cy="25" r="5" fill="#fff"/><circle cx="25" cy="25" r="2.400" fill="${K}"/><circle cx="39" cy="25" r="2.400" fill="${K}"/><path d="M27 29q5-4 10 0q0 9-5 11q-5-2-5-11z" fill="#f97316"/><path d="M29 13q-1-6 4-8q-1 4 3 7z" fill="#15803d"/>`
+            ].map(x => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' + x + '</svg>'));
+        })();
+        const pfSrc = p => /^av:\d+$/.test(p) ? PF_CARTOONS[p.slice(3) - 1] || '' : /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p) ? p : '';
+        const pfKey = () => 'bcCloudProfilePic_' + pfUid;
+
         function triggerProfilePicUpload() {
             const inp = document.getElementById('profile-pic-input');
-            if (inp) inp.click();
+            if (inp) { inp.value = ''; inp.click(); }
         }
 
-        function applyProfilePicToUI(dataUrl) {
-            const sideBox = document.getElementById('sidebar-avatar-box');
-            const topBox = document.getElementById('avatar-letter');
-            if (dataUrl) {
-                if (sideBox) sideBox.innerHTML = `<img src="${dataUrl}" alt="Profile">`;
-                if (topBox) topBox.innerHTML = `<img src="${dataUrl}" alt="Profile" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
-            } else {
-                if (sideBox) sideBox.innerHTML = DEFAULT_AVATAR_SVG;
-                if (topBox) topBox.innerHTML = DEFAULT_AVATAR_SVG;
+        function applyProfilePicToUI(pic) {
+            pfPic = pic || '';
+            const src = pfSrc(pfPic);
+            ['sidebar-avatar-box', 'avatar-letter', 'pf-face'].forEach(id => {
+                const box = document.getElementById(id);
+                if (box) box.innerHTML = src ? `<img src="${src}" alt="Profile picture" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` : DEFAULT_AVATAR_SVG;
+            });
+            document.querySelectorAll('#pf-avs button').forEach((b, i) => { b.classList.toggle('on', pfPic === 'av:' + (i + 1)); b.setAttribute('aria-pressed', pfPic === 'av:' + (i + 1)); });
+            const del = document.getElementById('pf-del');
+            if (del) del.style.display = src ? '' : 'none';
+        }
+
+        async function pfPost(fields) {
+            const res = await fetch(scriptUrl, { method: 'POST', redirect: 'follow', cache: 'no-store', body: new URLSearchParams(fields) });
+            return res.json();
+        }
+
+        // This browser's copy shows at once; the server's copy follows.
+        async function loadSavedProfilePicture(uid) {
+            const me = pfUid = String(uid || '').trim().toUpperCase(), typed = String(uid || '').trim();
+            try { localStorage.removeItem('bcCloudProfilePic_GLOBAL'); } catch (e) {}   // it showed one person's photo to the next login
+            const local = safeGetStorage(pfKey(), '') || safeGetStorage('bcCloudProfilePic_' + typed, '');
+            applyProfilePicToUI(local);
+            try {
+                const r = await pfPost({ action: 'loginPhotoGet' });
+                if (me !== pfUid || !r || !r.success || pfPic !== local) return;
+                if (!r.saved && pfSrc(local)) return void pfPost({ action: 'loginPhotoSave', photo: local }).catch(() => {});   // a photo from before the server kept them
+                safeSetStorage(pfKey(), r.photo);
+                applyProfilePicToUI(r.photo);
+            } catch (e) { /* the copy here stays */ }
+        }
+
+        async function chooseProfilePic(pic) {
+            const before = pfPic, me = pfUid;
+            applyProfilePicToUI(pic);
+            try {
+                const r = await pfPost({ action: 'loginPhotoSave', photo: pic });
+                if (!r || !r.success) throw new Error((r && r.error) || '');
+                if (me === pfUid) safeSetStorage(pfKey(), pic);
+                showToast(pic ? 'Profile picture saved.' : 'Profile picture removed.', 'success');
+            } catch (e) {
+                if (me === pfUid && pfPic === pic) applyProfilePicToUI(before);
+                showToast('The picture was not saved. ' + (e.message || 'Please try again.'), 'error');
             }
-        }
-
-        function loadSavedProfilePicture(uid) {
-            const key = 'bcCloudProfilePic_' + (uid || document.getElementById('userid').value || 'DEFAULT');
-            const saved = safeGetStorage(key, '') || safeGetStorage('bcCloudProfilePic_GLOBAL', '');
-            applyProfilePicToUI(saved);
         }
 
         function handleProfilePicChange(inputEl) {
             const file = inputEl && inputEl.files ? inputEl.files[0] : null;
             if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(evt) {
-                const img = new Image();
-                img.onload = function() {
-                    const canvas = document.createElement('canvas');
-                    const size = 160;
-                    canvas.width = size;
-                    canvas.height = size;
-                    const ctx = canvas.getContext('2d');
-                    const minDim = Math.min(img.width, img.height);
-                    const sx = (img.width - minDim) / 2;
-                    const sy = (img.height - minDim) / 2;
-                    ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
-                    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-                    const uid = document.getElementById('userid').value || 'DEFAULT';
-                    safeSetStorage('bcCloudProfilePic_' + uid, dataUrl);
-                    safeSetStorage('bcCloudProfilePic_GLOBAL', dataUrl);
-                    applyProfilePicToUI(dataUrl);
-                    showToast("Profile picture updated!", "success");
-                };
-                img.src = evt.target.result;
+            const url = URL.createObjectURL(file), img = new Image();
+            img.onload = () => {
+                const c = document.createElement('canvas'), n = Math.min(img.width, img.height), ctx = c.getContext('2d');
+                c.width = c.height = 200;
+                ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 200, 200);
+                ctx.drawImage(img, (img.width - n) / 2, (img.height - n) / 2, n, n, 0, 0, 200, 200);
+                URL.revokeObjectURL(url);
+                let q = 0.85, pic = c.toDataURL('image/jpeg', q);
+                while (pic.length > 44000 && q > 0.3) pic = c.toDataURL('image/jpeg', q -= 0.15);
+                chooseProfilePic(pic);
             };
-            reader.readAsDataURL(file);
+            img.onerror = () => { URL.revokeObjectURL(url); showToast('This file cannot be used as a photo. Please choose a JPG or PNG.', 'error'); };
+            img.src = url;
         }
 
         const BANK_LOGO_URLS = {
@@ -21595,91 +21683,79 @@
             }
         }
         
-        function openSettings() { 
-            const uidVal = document.getElementById('userid').value;
-            document.getElementById('set-id').value = uidVal;
-            document.getElementById('set-name').value = document.getElementById('display-name').innerText;
-            let curEmail = "";
-            try {
-                const sess = JSON.parse(sessionStorage.getItem('bcCloudActiveSession') || "null");
-                if (sess && sess.user && sess.user.email) curEmail = sess.user.email;
-            } catch (e) {}
-            if (!curEmail && Array.isArray(liveUsers)) {
-                const um = liveUsers.find(u => String(u.id || "").trim().toUpperCase() === String(uidVal || "").trim().toUpperCase());
-                if (um && um.email) curEmail = um.email;
-            }
-            const setEmailEl = document.getElementById('set-email');
-            if (setEmailEl) setEmailEl.value = curEmail;
-            document.getElementById('set-old-pass').value = "";
-            document.getElementById('set-new-pass').value = "";
-            document.getElementById('settings-status').innerText = "";
-            document.getElementById('settings-modal').style.display = 'flex'; 
+        function pfUser() {
+            let u = null;
+            try { u = (JSON.parse(sessionStorage.getItem('bcCloudActiveSession') || 'null') || {}).user; } catch (e) {}
+            const me = (Array.isArray(liveUsers) ? liveUsers : []).find(x => String(x.id || '').trim().toUpperCase() === pfUid) || {};
+            u = u || {};
+            return { name: u.name || me.name || '', mobile: String(u.mobile || me.mobile || '').replace(/\.0+$/, ''), email: u.email || me.email || '' };
+        }
+        let pfWas = { name: '', mobile: '', email: '' };
+        const pfVal = id => document.getElementById(id).value.trim();
+
+        function openSettings() {
+            const u = pfWas = pfUser();
+            document.getElementById('set-id').value = pfUid;
+            document.getElementById('pf-uid').textContent = pfUid;
+            document.getElementById('pf-nm').textContent = u.name;
+            document.getElementById('set-name').value = u.name;
+            document.getElementById('set-mobile').value = u.mobile;
+            document.getElementById('set-email').value = u.email;
+            ['set-email2', 'set-old-pass', 'set-new-pass', 'set-new-pass2'].forEach(id => { document.getElementById(id).value = ''; });
+            document.getElementById('pf-pw').open = false;
+            document.getElementById('settings-status').textContent = '';
+            pfEmailTyped();
+            const avs = document.getElementById('pf-avs');
+            if (!avs.children.length) avs.innerHTML = PF_CARTOONS.map((s, i) => `<button type="button" onclick="chooseProfilePic('av:${i + 1}')" aria-label="Cartoon ${i + 1}"><img src="${s}" alt=""></button>`).join('');
+            applyProfilePicToUI(pfPic);
+            document.getElementById('settings-modal').style.display = 'flex';
         }
         function closeSettings() { document.getElementById('settings-modal').style.display = 'none'; }
-        
-        async function saveSettings() { 
-            const currentPass = document.getElementById('set-old-pass').value.trim();
-            const newName = document.getElementById('set-name').value.trim();
-            const newEmail = (document.getElementById('set-email') ? document.getElementById('set-email').value : "").trim().toLowerCase();
-            const newPass = document.getElementById('set-new-pass').value.trim();
-            const statusDiv = document.getElementById('settings-status');
+        function pfEmailTyped() { document.getElementById('pf-email2').style.display = pfVal('set-email').toLowerCase() !== pfWas.email.toLowerCase() ? '' : 'none'; }
 
-            if(!currentPass) { 
-                statusDiv.innerText = "\u274c Current password is required!"; 
-                statusDiv.style.color = "var(--danger)"; 
-                return; 
-            }
-            if (newEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
-                statusDiv.innerText = "\u274c Please enter a valid Email ID!";
-                statusDiv.style.color = "var(--danger)";
-                return;
-            }
-            
-            const btn = document.querySelector('#settings-modal .btn-save');
-            btn.innerText = "Saving..."; btn.disabled = true;
-
+        async function saveSettings() {
+            const name = pfVal('set-name'), mobile = pfVal('set-mobile'), email = pfVal('set-email').toLowerCase(), pw = pfVal('set-new-pass'), old = pfVal('set-old-pass');
+            const say = (t, ok) => { const s = document.getElementById('settings-status'); s.textContent = t; s.style.color = ok ? 'var(--success)' : 'var(--danger)'; };
+            const set = {};
+            if (name !== pfWas.name) set.newName = name;
+            if (mobile !== pfWas.mobile) set.newMobile = mobile;
+            if (email !== pfWas.email.toLowerCase()) set.newEmail = email;
+            if (pw || pfVal('set-new-pass2')) set.newPass = pw;
+            const wrong = !Object.keys(set).length ? 'Nothing has been changed yet.'
+                : !name ? 'Enter your name.'
+                : set.newMobile !== undefined && !/^[6-9]\d{9}$/.test(mobile) ? 'The phone number needs 10 digits.'
+                : set.newEmail !== undefined && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'Enter a valid Email ID.'
+                : set.newEmail !== undefined && pfVal('set-email2').toLowerCase() !== email ? 'The two Email IDs are not the same.'
+                : set.newPass !== undefined && pw.length < 6 ? 'The new password needs at least 6 characters.'
+                : set.newPass !== undefined && pw !== pfVal('set-new-pass2') ? 'The two new passwords are not the same.'
+                : !old ? 'Enter your current password to save.'
+                : set.newPass !== undefined && pw === old ? 'The new password must be different from the current one.' : '';
+            if (wrong) return say(wrong);
+            const btn = document.querySelector('#settings-modal .btn-save'), me = pfUid;
+            btn.textContent = 'Saving...'; btn.disabled = true;
             try {
-                const pfd = new URLSearchParams();
-                pfd.append("action", "updateProfile");
-                pfd.append("id", document.getElementById('set-id').value);
-                pfd.append("oldPass", currentPass);
-                pfd.append("newName", newName);
-                pfd.append("newEmail", newEmail);
-                pfd.append("newPass", newPass);
-                let res = await fetch(scriptUrl, { method: "POST", redirect: "follow", cache: "no-store", body: pfd });
-                let result = await res.json();
-
-                if(result.success) {
-                    statusDiv.innerText = "\u2705 Profile updated successfully!"; 
-                    statusDiv.style.color = "var(--success)";
-                    document.getElementById("display-name").innerText = newName;
-                    if (document.getElementById("sidebar-display-name")) document.getElementById("sidebar-display-name").innerText = newName;
-                    if(newPass) document.getElementById("password").value = newPass;
-                    const uidUpper = String(document.getElementById('set-id').value || "").trim().toUpperCase();
-                    const uMatch = liveUsers.find(u => String(u.id || "").trim().toUpperCase() === uidUpper);
-                    if (uMatch) {
-                        if (newName) uMatch.name = newName;
-                        if (newEmail) uMatch.email = newEmail;
-                    }
-                    try {
-                        const sess = JSON.parse(sessionStorage.getItem('bcCloudActiveSession') || "null");
-                        if (sess && sess.user) {
-                            if (newName) sess.user.name = newName;
-                            if (newEmail) sess.user.email = newEmail;
-                            sessionStorage.setItem('bcCloudActiveSession', JSON.stringify(sess));
-                        }
-                    } catch (eSess) {}
-                    persistCurrentStateToLocalCache();
-                    setTimeout(() => { closeSettings(); btn.innerText = "Save Changes"; btn.disabled = false; }, 1000);
-                } else {
-                    statusDiv.innerText = "\u274c " + (result.error || "Update failed."); 
-                    statusDiv.style.color = "var(--danger)";
-                    btn.innerText = "Save Changes"; btn.disabled = false;
+                const r = await pfPost(Object.assign({ action: 'updateProfile', oldPass: old }, set));
+                if (me !== pfUid) return;
+                if (!r || !r.success) return say((r && r.error) || 'Not saved. Please try again.');
+                const now = { name, mobile, email };
+                const u = liveUsers.find(x => String(x.id || '').trim().toUpperCase() === pfUid);
+                if (u) Object.assign(u, now);
+                try {
+                    const sess = JSON.parse(sessionStorage.getItem('bcCloudActiveSession') || 'null');
+                    if (sess && sess.user) { Object.assign(sess.user, now); sessionStorage.setItem('bcCloudActiveSession', JSON.stringify(sess)); }
+                } catch (e) {}
+                ['display-name', 'sidebar-display-name', 'home-welcome-name'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = name; });
+                if (set.newPass) {
+                    document.getElementById('password').value = '';
+                    try { if (window.Finger) Finger.forget(); } catch (e) {}   // the phone held the old password; the next login offers the fingerprint again
                 }
-            } catch(e) {
-                statusDiv.innerText = "\u274c Network error."; 
-                statusDiv.style.color = "var(--danger)";
-                btn.innerText = "Save Changes"; btn.disabled = false;
+                persistCurrentStateToLocalCache();
+                openSettings();
+                say(set.newPass ? 'Saved. Use the new password from your next login.' : 'Saved.', true);
+            } catch (e) {
+                say('Network error. Please try again.');
+            } finally {
+                btn.textContent = 'Save changes'; btn.disabled = false;
             }
         }
 

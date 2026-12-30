@@ -272,7 +272,8 @@ class Gate:
                    f"+{(w.winfo_screenheight() - w.winfo_reqheight()) // 3}")
         w.lift()
         w.attributes("-topmost", True)       # it was asked for by a click on the desktop
-        w.after(1500, lambda: w.attributes("-topmost", False))
+        # the app's timer, not the window's: one that outlives a closed window can press a button of the next window
+        app.after(1500, lambda: w.winfo_exists() and w.attributes("-topmost", False))
 
     def _again(self, go, tried: bool = False) -> None:
         self.close()

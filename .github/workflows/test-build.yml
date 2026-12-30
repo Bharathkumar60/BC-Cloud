@@ -1,0 +1,27 @@
+name: Build a test exe (not a release)
+# A push to a test-build/ branch builds BC Cloud.exe and puts it on the branch test-download, for one PC that is tried by hand.
+# It touches neither the update list nor app-download, so no CSP gets it.
+on:
+  push:
+    branches: ["test-build/**"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python -m pip install pyinstaller pillow certifi pystray
+      - run: python -m unittest discover -s tests
+      - run: python ci/smoke_ui.py
+      - run: pyinstaller --noconfirm BC_Cloud.spec
+      - run: python -u -X utf8 ci/test_repair.py exe "dist/BC Cloud.exe"
+      - shell: bash
+        run: |
+          mkdir ../t && cp "dist/BC Cloud.exe" ../t/BC.Cloud.TEST.exe && cd ../t && sha256sum BC.Cloud.TEST.exe | tee sha256.txt
+          git init -q -b test-download && git config user.name bc-cloud-ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -qm "Test build of ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" test-download

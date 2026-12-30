@@ -24319,5 +24319,31 @@
             </div>
         </div>
     </div>
+    <!-- FOOTER: the line at the bottom of every page. It stands outside the report areas, so photos and files do not have it. -->
+    <style>
+        .page-foot { order: 99; flex: none; margin-top: auto; padding-top: 8px; text-align: center; font-size: 13.5px; line-height: 1.5; color: #d5dff0; }
+        .page-foot div { padding: 7px 60px; border-radius: 14px; background: radial-gradient(60% 160% at 80% 20%, #2a4f8c, transparent 75%), #12294f; }
+        .page-foot strong { color: #ffffff; font-weight: 700; }
+        .page-foot strong:last-child { color: #dcb050; }
+        .main-content .view-section.active::after { display: none !important; }   /* its empty room for the round app button is not needed any more */
+        @media (max-width: 1000px) { .page-foot { padding-top: 6px; font-size: 12px; white-space: nowrap; } .page-foot div { padding: 5px 8px; } }
+        html body #app-wrapper #view-admin #app-admin-frame-box { flex: 1 1 0; min-height: 0; }
+        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-admin #app-admin-frame-box iframe { height: 100% !important; min-height: 380px !important; }
+        body.vc-presentation-mode .page-foot { display: none; }
+        @media (max-width: 768px) {   /* the login page on a phone */
+            html body #login-container#login-container#login-container#login-container#login-container#login-container#login-container#login-container#login-container#login-container { flex-direction: column; }
+            html body #login-container#login-container#login-container#login-container#login-container#login-container#login-container#login-container#login-container#login-container .login-page-bottom-footer { display: block !important; position: static !important; flex: none; width: 100% !important; margin-top: auto; padding: 14px 10px !important; text-align: center; }
+            html body #login-container#login-container#login-container#login-container#login-container#login-container#login-container#login-container#login-container#login-container .login-copy-text { font-size: 13px !important; color: #d5dff0 !important; }
+            html body #login-container#login-container#login-container#login-container#login-container#login-container#login-container#login-container#login-container#login-container .login-copy-text strong { color: #ffffff !important; }
+            html body #login-container#login-container#login-container#login-container#login-container#login-container#login-container#login-container#login-container#login-container .login-copy-text strong:last-child { color: #dcb050 !important; }
+            html body #login-container#login-container#login-container#login-container#login-container#login-container#login-container#login-container#login-container#login-container .login-build-badge { display: none !important; }
+        }
+        @media print { .page-foot, .home-foot { display: none !important; } }
+    </style>
+    <script>
+        document.querySelectorAll('.main-content .view-section').forEach(v => {
+            if (!v.querySelector('.home-foot')) v.insertAdjacentHTML('beforeend', '<footer class="page-foot"><div>&copy; 2026 <strong>BC CLOUD</strong> &nbsp;|&nbsp; Developed by <strong>Bharath Kumar</strong></div></footer>');
+        });
+    </script>
 </body>
 </html>

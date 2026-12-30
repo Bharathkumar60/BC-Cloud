@@ -5208,7 +5208,7 @@
                                 <button type="button" onclick="setNetworkMasterFilter('REMAINING')" style="padding:4px 10px; border-radius:99px; border:1px solid #fde68a; background:#fffbeb; color:#b45309; font-size:11.5px; font-weight:700; cursor:pointer;">&#9203; Remaining: <span id="netMdRemainCnt">0</span></button>
                             </div>
                         </div>
-                            <button class="btn-back-reports" onclick="goBackInApp('home')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
+                            <button class="btn-back-reports" onclick="goBackInApp()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
                         </div>
                         <div class="summary-grid" id="summaryContainer"></div>
                         <div class="controls-panel single-line-bar" style="flex-wrap:wrap; row-gap:10px;">
@@ -5285,7 +5285,7 @@
                                 <button class="btn-excel" onclick="exportMasterStatusExcel()">Excel</button>
                             </div>
                         </div>
-                            <button class="btn-back-reports" onclick="goBackInApp('home')">&larr; Back</button>
+                            <button class="btn-back-reports" onclick="goBackInApp()">&larr; Back</button>
                         </div>
 
                         <div id="capture-master-status-area" style="background: #ffffff; border-radius: 8px; padding: 14px; border: 1px solid var(--border-soft); display: flex; flex-direction: column; flex: 1; overflow: auto; gap: 12px;">
@@ -5355,7 +5355,7 @@
                                 <button type="button" class="btn-excel" onclick="refreshLoginHistoryFromCloud(this)" style="background-color: #4f46e5;">Refresh</button>
                                 <button type="button" class="btn-excel" onclick="downloadTargetJPG('capture-login-report', 'Daily_Login_History_Report')" style="background-color: #d97706;">Photo</button>
                                 <button type="button" class="btn-excel" onclick="exportLoginHistoryExcel()">Excel</button>
-                                <button type="button" class="btn-back-reports" onclick="goBackInApp('home')">⬅ Back</button>
+                                <button type="button" class="btn-back-reports" onclick="goBackInApp()">⬅ Back</button>
                             </div>
                         </div>
 
@@ -5480,7 +5480,7 @@
                                     <button class="module-subtab active" id="tab-btn-bko-summary" onclick="switchBankKoSubTab('SUMMARY')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Summary</button>
                                     <button class="module-subtab" id="tab-btn-bko-detailed" onclick="switchBankKoSubTab('DETAILED')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> List</button>
                                 </div>
-                                <button class="btn-back-reports" onclick="goBackInApp('home')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
+                                <button class="btn-back-reports" onclick="goBackInApp()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
                             </div>
                         </div>
 
@@ -5540,7 +5540,7 @@
                                         <button type="button" class="module-subtab" id="tab-btn-bc-summary" onclick="switchBcOnboardingSubTab('SUMMARY')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> District Target Summary</button>
                                     </div>
                                     <button type="button" id="btnCleanDupOb" onclick="cleanDuplicateOnboardingFromSheet()" style="background:#fffbeb; color:#b45309; border:1px solid #fcd34d; border-radius:8px; padding:5px 11px; font-size:11.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;" title="Open All-Banks Ref-Safe Duplicates Box">&#128257; Duplicates <span id="ob-dup-total-badge" style="background:#fef3c7; color:#92400e; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:800;">0</span></button>
-                                    <button type="button" class="btn-back-reports" onclick="goBackInApp('home')">&larr; Back</button>
+                                    <button type="button" class="btn-back-reports" onclick="goBackInApp()">&larr; Back</button>
                                 </div>
                             </div>
 
@@ -5615,7 +5615,7 @@
                                     </div>
                                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                                         <button type="button" onclick="switchBcOnboardingSubTab('KOTRANSFER')" style="background: linear-gradient(135deg, #059669 0%, #047857 100%); border-radius: 7px; border: none; color: #ffffff; cursor: pointer; font-size: 11.5px; font-weight: 700; padding: 6px 13px; box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg> + KO Code &rarr; Main Data</button>
-                                        <button type="button" onclick="goBackToBcBanks()" style="background-color: #f8fafc; border-radius: 7px; border: 1px solid #cbd5e1; color: #334155; cursor: pointer; font-size: 11.5px; font-weight: 700; padding: 6px 14px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
+                                        <button type="button" onclick="goBackInApp()" style="background-color: #f8fafc; border-radius: 7px; border: 1px solid #cbd5e1; color: #334155; cursor: pointer; font-size: 11.5px; font-weight: 700; padding: 6px 14px;">&larr; Back</button>
                                     </div>
                                 </div>
                                 
@@ -5660,7 +5660,7 @@
                                     <span style="background: #ffffff; color: #c2410c; font-size: 11px; font-weight: 900; padding: 3px 10px; border-radius: 999px; letter-spacing: 0.4px;">BOB</span>
                                     <div style="font-size: 15px; font-weight: 800; color: #ffffff;">Bank of Baroda (BOB) Applications</div>
                                 </div>
-                                <button type="button" onclick="goBackToBcBanks(true)" style="background: #ffffff; color: #c2410c; border: none; border-radius: 6px; padding: 6px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">⬅ Back</button>
+                                <button type="button" onclick="goBackInApp()" style="background: #ffffff; color: #c2410c; border: none; border-radius: 6px; padding: 6px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">&larr; Back</button>
                             </div>
 
                             <div class="reports-hub-grid">
@@ -5705,7 +5705,7 @@
                                         </div>
                                     </div>
                                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                        <button type="button" onclick="openBobOnboardingHub()" style="background-color: #f8fafc; border-radius: 7px; border: 1px solid #cbd5e1; color: #334155; cursor: pointer; font-size: 11.5px; font-weight: 700; padding: 6px 14px;">&larr; Back to BOB Hub</button>
+                                        <button type="button" onclick="goBackInApp()" style="background-color: #f8fafc; border-radius: 7px; border: 1px solid #cbd5e1; color: #334155; cursor: pointer; font-size: 11.5px; font-weight: 700; padding: 6px 14px;">&larr; Back</button>
                                     </div>
                                 </div>
 
@@ -5761,7 +5761,7 @@
                                     <h3 id="bobViewTitle" style="margin:0; font-size:16px; font-weight:800; color:#ffffff;">BOB Application Details</h3>
                                     <span id="bobViewRefBadge" style="font-size:11.5px; font-weight:700; color:#fef08a; background:rgba(255,255,255,0.16); border:1px solid rgba(254,240,138,0.6); padding:2px 9px; border-radius:6px;"></span>
                                 </div>
-                                <button type="button" onclick="closeBobNewViewModal()" style="background:#fde047; color:#7c2d12; border:none; border-radius:6px; padding:6px 14px; font-size:12px; font-weight:800; cursor:pointer;">⬅ Back to List</button>
+                                <button type="button" onclick="goBackInApp()" style="background:#fde047; color:#7c2d12; border:none; border-radius:6px; padding:6px 14px; font-size:12px; font-weight:800; cursor:pointer;">&larr; Back</button>
                             </div>
                             <div id="bobViewBody" style="padding: 18px 22px 28px 22px; overflow-y: auto; flex: 1;"></div>
                         </div>
@@ -5773,7 +5773,7 @@
                                     <span style="background: #F5A623; color: #003366; font-size: 11px; font-weight: 900; padding: 3px 10px; border-radius: 999px; letter-spacing: 0.4px;">INDIAN BANK</span>
                                     <div style="font-size: 15px; font-weight: 800; color: #ffffff;">Indian Bank Onboarding &amp; Vacant Locations</div>
                                 </div>
-                                <button type="button" onclick="goBackToBcBanks(true)" style="background: #F5A623; color: #003366; border: none; border-radius: 6px; padding: 6px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">⬅ Back</button>
+                                <button type="button" onclick="goBackInApp()" style="background: #F5A623; color: #003366; border: none; border-radius: 6px; padding: 6px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">&larr; Back</button>
                             </div>
 
                             <div class="reports-hub-grid">
@@ -5805,7 +5805,7 @@
                                 </div>
                                 <div style="display: flex; align-items: center; gap: 8px;">
                                     <button type="button" onclick="exportIndianVacantExcel()" style="background: #ffffff; color: #004C97; border: none; border-radius: 6px; padding: 6px 12px; font-size: 11.5px; font-weight: 800; cursor: pointer;">⬇ Export Excel</button>
-                                    <button type="button" onclick="openIndianBankHub()" style="background: #F5A623; color: #003366; border: none; border-radius: 6px; padding: 6px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">⬅ Back</button>
+                                    <button type="button" onclick="goBackInApp()" style="background: #F5A623; color: #003366; border: none; border-radius: 6px; padding: 6px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">&larr; Back</button>
                                 </div>
                             </div>
 
@@ -6038,7 +6038,7 @@
                                     <button type="button" id="ibEditToggleBtn" onclick="toggleIndianBankEditMode(true)" style="background:#ffffff; color:#004C97; border:none; border-radius:6px; padding:6px 14px; font-size:12px; font-weight:800; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,0.14);">✏️ Edit</button>
                                     <button type="button" id="ibSaveEditBtn" onclick="saveIndianBankApplicationEdits()" style="display:none; background:#059669; color:#ffffff; border:none; border-radius:6px; padding:6px 15px; font-size:12px; font-weight:800; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,0.18);">💾 Save Changes</button>
                                     <button type="button" id="ibCancelEditBtn" onclick="toggleIndianBankEditMode(false)" style="display:none; background:rgba(255,255,255,0.18); color:#ffffff; border:1px solid rgba(255,255,255,0.45); border-radius:6px; padding:6px 12px; font-size:12px; font-weight:700; cursor:pointer;">Cancel</button>
-                                    <button type="button" onclick="closeIndianBankViewModal()" style="background:#F5A623; color:#003366; border:none; border-radius:6px; padding:6px 14px; font-size:12px; font-weight:800; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,0.18);">⬅ Back to List</button>
+                                    <button type="button" onclick="goBackInApp()" style="background:#F5A623; color:#003366; border:none; border-radius:6px; padding:6px 14px; font-size:12px; font-weight:800; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,0.18);">&larr; Back</button>
                                 </div>
                             </div>
                             <div class="ib-modal-body" id="ibModalBody"></div>
@@ -6055,7 +6055,7 @@
                                     </h1>
                                 </div>
                                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                    <button type="button" onclick="closeKoTransfer()" style="background-color: #f8fafc; border-radius: 7px; border: 1px solid #cbd5e1; color: #334155; cursor: pointer; font-size: 11.5px; font-weight: 700; padding: 6px 14px;">&larr; Back</button>
+                                    <button type="button" class="btn-back-reports" onclick="goBackInApp()">&larr; Back</button>
                                 </div>
                             </div>
 
@@ -6181,6 +6181,7 @@
                                 <button class="module-subtab" id="tab-wa-inactive-csp" onclick="switchWaCategory('INACTIVE_CSP')">Inactive CSPs (Bank KO)</button>
                                 <button class="module-subtab" id="tab-wa-dsp-portal" onclick="switchWaCategory('DSP_PORTAL')">DSP Portal (Inactive)</button>
                             </div>
+                            <button type="button" class="btn-back-reports" onclick="goBackInApp()">&larr; Back</button>
                         </div>
                         <div id="waModeSummaryBar" style="background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid #16a34a; border-radius: 8px; padding: 8px 14px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 11.5px; color: #334155;"></div>
                         <div class="controls-panel">
@@ -6260,6 +6261,7 @@
                                 <button class="btn-excel" onclick="downloadTargetJPG(currentActSubTab === 'SUMMARY' ? 'capture-act-summary-area' : 'capture-act-area', 'New_Code_Activation_Process')" style="background: #d97706;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Download Photo</button>
                                 <button class="btn-excel" onclick="downloadActivationExcel()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export Excel</button>
                             </div>
+                            <button type="button" class="btn-back-reports" onclick="goBackInApp()">&larr; Back</button>
                         </div>
 
                         <!-- SUB-PANE 1: NEW CODE ACTIVATION SUMMARY (DISTRICT-WISE & CSP-WISE) -->
@@ -6696,7 +6698,7 @@
                         #view-admin iframe{display:block;width:100%;height:calc(100vh - 110px);height:calc(100dvh - 110px);min-height:480px;border:0;border-radius:16px;background:#f3f7fc}
                         @media(max-width:992px){#view-admin iframe{height:calc(100vh - 170px);height:calc(100dvh - 170px);min-height:380px}}
                     </style>
-                    <div class="view-section" id="view-admin"><div class="page-header" id="app-admin-back"><div><h1 id="app-admin-title">BC Cloud App</h1></div><button type="button" class="btn-back-reports" onclick="goBackInApp(appAdminPage===&#39;report&#39;?&#39;reports-menu&#39;:&#39;home&#39;)">&larr; Back</button></div><div id="app-admin-frame-box"></div></div>
+                    <div class="view-section" id="view-admin"><div class="page-header" id="app-admin-back"><div><h1 id="app-admin-title">BC Cloud App</h1></div><button type="button" class="btn-back-reports" onclick="goBackInApp()">&larr; Back</button></div><div id="app-admin-frame-box"></div></div>
                     <div class="view-section" id="view-rbo-contacts">
                         <div class="page-header">
                             <div>
@@ -6707,7 +6709,7 @@
                                 <span id="rboCountBadge" style="background: #e0e7ff; color: #1e3a8a; font-size: 11px; font-weight: 800; padding: 5px 11px; border-radius: 99px;">Showing 34 of 34 RBOs</span>
                                 <button class="btn-excel" onclick="downloadTargetJPG('capture-rbo-area', 'SBI_RBO_Contact_Directory')" style="background-color: #d97706;">Download Photo</button>
                                 <button class="btn-excel" onclick="downloadRboExcel()">Export Excel</button>
-                                <button class="btn-back-reports" onclick="goBackInApp('home')">Back</button>
+                                <button class="btn-back-reports" onclick="goBackInApp()">Back</button>
                             </div>
                         </div>
 
@@ -6751,7 +6753,7 @@
                                 <button class="btn-excel" onclick="downloadTargetJPG('capture-target-area', 'BC_Onboarding_Summary')" style="background-color: #d97706;">Download Photo</button>
                                 <button class="btn-excel" onclick="downloadTargetPDF('capture-target-area', 'BC_Onboarding_Summary')" style="background-color: #dc2626;">Download PDF</button>
                                 <button class="btn-excel" onclick="downloadTargetExcel()">📥 Export Report</button>
-                                <button class="btn-back-reports" onclick="goBackInApp('onboarding-summary')">⬅️ Back</button>
+                                <button class="btn-back-reports" onclick="goBackInApp()">⬅️ Back</button>
                             </div>
                         </div>
                         <div class="controls-panel">
@@ -6786,7 +6788,7 @@
                                 <div class="breadcrumb">Dashboard / Others</div>
                                 <h1>📤 Upload Data</h1>
                             </div>
-                            <button class="btn-back-reports" onclick="goBackInApp('home')">⬅️ Back</button>
+                            <button class="btn-back-reports" onclick="goBackInApp()">⬅️ Back</button>
                         </div>
                         
                         <div class="upload-card">
@@ -6959,7 +6961,7 @@
                                     <button class="module-subtab active" id="tab-btn-visit-summary" onclick="switchVisitSubTab('SUMMARY')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Summary</button>
                                     <button class="module-subtab" id="tab-btn-visit-detailed" onclick="switchVisitSubTab('DETAILED')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> List</button>
                                 </div>
-                                <button class="btn-back-reports" onclick="goBackInApp('home')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
+                                <button class="btn-back-reports" onclick="goBackInApp()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
                             </div>
                         </div>
 
@@ -7035,7 +7037,7 @@
                                     <button class="module-subtab active" id="tab-btn-sss-summary" onclick="switchSssSubTab('SUMMARY')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> SSS Summary</button>
                                     <button class="module-subtab" id="tab-btn-sss-detailed" onclick="switchSssSubTab('DETAILED')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> SSS Detailed List</button>
                                 </div>
-                                <button class="btn-back-reports" onclick="goBackInApp('home')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
+                                <button class="btn-back-reports" onclick="goBackInApp()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
                             </div>
                         </div>
 
@@ -7220,7 +7222,7 @@
                                     <button class="module-subtab active" id="tab-btn-dsp-summary" onclick="switchDspSubTab('SUMMARY')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Summary</button>
                                     <button class="module-subtab" id="tab-btn-dsp-detailed" onclick="switchDspSubTab('DETAILED')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> List</button>
                                 </div>
-                                <button class="btn-back-reports" onclick="goBackInApp('home')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
+                                <button class="btn-back-reports" onclick="goBackInApp()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
                             </div>
                         </div>
 
@@ -7284,7 +7286,7 @@
                         </style>
                         <div class="page-header">
                             <div><div class="breadcrumb">Dashboard / Reports &amp; Summary</div><h1>CSP Edits &amp; Deletions</h1></div>
-                            <button type="button" class="btn-back-reports" onclick="goBackInApp('home')">Back</button>
+                            <button type="button" class="btn-back-reports" onclick="goBackInApp()">Back</button>
                         </div>
                         <div class="cab">
                             <div class="caf"><select id="caWhat" aria-label="Show" onchange="caDraw()"><option value="">Edited and deleted</option><option>Deleted</option><option>Edited</option></select><input id="caFind" type="search" placeholder="Search name, reference, bank or who did it" aria-label="Search" oninput="caDraw()"><button type="button" onclick="caLoad()">Refresh</button></div>
@@ -7334,7 +7336,7 @@
                         </style>
                         <div class="page-header">
                             <div><div class="breadcrumb">State Admin</div><h1>DM District Mapping</h1></div>
-                            <button class="btn-back-reports" onclick="goBackInApp('home')">Back</button>
+                            <button class="btn-back-reports" onclick="goBackInApp()">Back</button>
                         </div>
                         <div class="dmm">
                             <div class="dmb"><div class="dmr"><h2>DMs</h2><button type="button" class="dma g" onclick="dmmOpen(-1)">+ New DM</button></div>
@@ -7355,7 +7357,7 @@
                                     <div class="breadcrumb">Dashboard / Others</div>
                                     <h1><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> KO Generation Format</h1>
                                 </div>
-                                <button type="button" class="btn-back-reports" onclick="goBackInApp('home')">⬅ Back</button>
+                                <button type="button" class="btn-back-reports" onclick="goBackInApp()">⬅ Back</button>
                             </div>
 
                             <div class="ko-tiles">
@@ -7392,7 +7394,7 @@
                                     <button type="button" class="btn-reset" onclick="selectAllFilteredKO()" style="background:#eff6ff; color:#1e3a8a; border:1px solid #bfdbfe; font-weight:700;">Select All</button>
                                     <button type="button" class="btn-reset" onclick="clearAllSelectedKO()">Clear Selection</button>
                                     <button type="button" class="btn-excel" onclick="downloadSelectedKO()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Download Selected</button>
-                                    <button type="button" class="btn-back-reports" onclick="backToKoGenHub()">⬅ Back</button>
+                                    <button type="button" class="btn-back-reports" onclick="goBackInApp()">&larr; Back</button>
                                 </div>
                             </div>
                             
@@ -7430,7 +7432,7 @@
                                     <button type="button" class="btn-reset" onclick="selectAllFilteredBobKO()" style="background:#fff7ed; color:#9a3412; border:1px solid #fdba74; font-weight:700;">Select All</button>
                                     <button type="button" class="btn-reset" onclick="clearAllSelectedBobKO()">Clear</button>
                                     <button type="button" class="btn-excel" onclick="downloadSelectedBobKO()" style="background:#ea580c;">⬇ Download Selected</button>
-                                    <button type="button" class="btn-back-reports" onclick="backToKoGenHub()">⬅ Back</button>
+                                    <button type="button" class="btn-back-reports" onclick="goBackInApp()">&larr; Back</button>
                                 </div>
                             </div>
 
@@ -7464,7 +7466,7 @@
                                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add / Update Capture Data
                                     </button>
                                 </div>
-                                <button class="btn-back-reports" onclick="switchView('home')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px; flex-shrink:0;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Dashboard</button>
+                                <button type="button" class="btn-back-reports" onclick="goBackInApp()">&larr; Back</button>
                             </div>
                         </div>
 
@@ -7586,7 +7588,6 @@
                                     </div>
                                     <div style="display:flex; gap:8px;">
                                         <button type="button" class="btn-reset" onclick="resetCaptureFormFields()">Reset Form</button>
-                                        <button type="button" class="btn-back-reports" onclick="switchCaptureSubTab('LIST')">← Back to Approval List</button>
                                     </div>
                                 </div>
 
@@ -7798,7 +7799,7 @@
                                 </div>
 
                                 <div style="margin-top:18px; padding-top:14px; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:10px;">
-                                    <button type="button" class="btn-reset" onclick="switchCaptureSubTab('LIST')" style="padding:10px 18px;">Cancel</button>
+                                    <button type="button" class="btn-reset" onclick="goBackInApp()" style="padding:10px 18px;">Cancel</button>
                                     <button type="button" id="capFormSubmitBtn" onclick="submitCaptureDataForm()" style="background:#10b981; color:#ffffff; border:none; padding:10px 24px; border-radius:8px; font-size:13.5px; font-weight:800; cursor:pointer; box-shadow:0 4px 12px rgba(16,185,129,0.25);">Save &amp; Update Capture Data</button>
                                 </div>
                             </div>
@@ -8808,104 +8809,154 @@
         }
         const toggleVisitDoneSort = toggleVisitPendingSort;
 
-        let appNavHistory = ['home'];
+        // Back: a list of the screens opened, newest last. A screen is a page plus the inner screen shown on it.
+        let appNavHistory = [{ v: 'home', d: '' }];
         let isHandlingPopState = false;
         let isUserLoggedIn = false;
+        let navTimer = 0;
+        const NAV_PANES = {
+            'bc-onboarding': ['bc-step-4-indian-view', 'bc-step-bob-view', 'bc-step-5-indian-vacant', 'bc-step-bob-new', 'bc-step-2-data', 'bc-step-indian-hub', 'bc-step-bob-hub', 'bc-step-3-ko-transfer'],
+            'ko-generation': ['ko-gen-sbi-pane', 'ko-gen-bob-pane', 'ko-gen-hub'],
+            'capture-approval': ['cap-subpane-form', 'cap-subpane-list']
+        };
+        // Pop-ups that Back closes, with their own close function.
+        const NAV_POPUPS = {
+            'aapp-pop': 'closeAndroidApp', 'app-about': '', 'global-search-modal': 'closeGlobalSearch', 'settings-modal': 'closeSettings',
+            'network-masterdata-view-modal': 'closeNetworkMasterDataModal', 'captureAdminReviewModal': 'closeCaptureReviewPopup', 'captureDocViewerModal': 'closeCaptureDocViewer',
+            'vc-csp-spotlight-modal': 'closeVcCspSpotlight', 'bulk-csp-modal': 'closeBulkCspModal', 'coming-soon-modal': 'closeComingSoonModal',
+            'act-action-modal': 'closeActModal', 'act-main-data-confirm-modal': 'closeActMainDataConfirmModal', 'act-reminder-modal': 'closeActivationReminderModal',
+            'confirm-action-modal': 'closeConfirmModal', 'wa-template-modal': 'closeWaModal', 'ob-dup-manager-modal': 'closeObDupManager',
+            'ob-delete-confirm-modal': 'closeObDeleteConfirm', 'remark-text-modal': 'closeRemarkModal', 'bc-action-modal': 'closeBcActionModal'
+        };
 
+        const navShown = el => !!el && getComputedStyle(el).display !== 'none';
+        const navSame = (a, b) => !!a && !!b && a.v === b.v && a.d === b.d;
+
+        // Closes the pop-up on top. Returns true when Back must stop there.
         function closeAnyOpenModal() {
-            const modalIds = ['settings-modal', 'remark-text-modal', 'wa-template-modal', 'bc-action-modal', 'act-action-modal', 'confirm-action-modal', 'act-main-data-confirm-modal', 'global-search-modal', 'act-reminder-modal', 'coming-soon-modal', 'ob-dup-manager-modal', 'ob-delete-confirm-modal'];
-            let closedAny = false;
-            modalIds.forEach(id => {
+            if (['mandatory-email-modal', 'mandatory-password-modal'].some(id => navShown(document.getElementById(id)))) return true;
+            const open = Object.keys(NAV_POPUPS).map(id => document.getElementById(id)).filter(navShown)
+                .sort((a, b) => (parseInt(getComputedStyle(b).zIndex) || 0) - (parseInt(getComputedStyle(a).zIndex) || 0))[0];
+            if (open) {
+                try { window[NAV_POPUPS[open.id]](); } catch (e) {}
+                if (navShown(open)) open.style.display = 'none';
+                return true;
+            }
+            const review = document.querySelector('#bcx-rv.on [data-a="close"]');   // application details; it warns when edits are not saved
+            if (review) { review.click(); return true; }
+            const sheet = document.getElementById('bcx-sheet');
+            if (sheet && sheet.classList.contains('on')) { sheet.classList.remove('on'); return true; }
+            const side = document.getElementById('sidebar');
+            if (window.innerWidth <= 768 && side && side.classList.contains('active')) { toggleSidebar(); return true; }
+            return false;
+        }
+
+        // The screen on view now.
+        function navNow() {
+            const view = document.querySelector('.view-section.active');
+            if (!view) return null;
+            const v = view.id.replace('view-', '');
+            const pane = (NAV_PANES[v] || []).find(id => { const el = document.getElementById(id); return el && view.contains(el) && navShown(el); });
+            return { v, d: v === 'admin' ? appAdminPage : (pane || ''), bank: selectedBcBank, ref: currentIbViewRef };
+        }
+
+        function navState(replace) {
+            const v = appNavHistory[appNavHistory.length - 1].v;
+            try { window.history[replace ? 'replaceState' : 'pushState']({ bcPortalGuard: true, view: v }, '', '#' + v); } catch (e) {}
+        }
+
+        // Notes the screen on view when it changed. Screens passed through within one click are not noted.
+        function navMark() {
+            clearTimeout(navTimer);
+            navTimer = 0;
+            if (!isUserLoggedIn || isHandlingPopState) return;
+            const now = navNow(), n = appNavHistory.length;
+            if (!now) return;
+            if (navSame(now, appNavHistory[n - 1])) { appNavHistory[n - 1] = now; return; }
+            if (now.v === 'home') appNavHistory = [now];
+            else if (n > 1 && now.v === appNavHistory[n - 1].v && navSame(now, appNavHistory[n - 2])) appNavHistory.pop();
+            else appNavHistory.push(now);
+            navState();
+        }
+        function navLater() {
+            if (!isUserLoggedIn || isHandlingPopState) return;
+            clearTimeout(navTimer);
+            navTimer = setTimeout(navMark, 60);
+        }
+        document.addEventListener('click', navLater, true);
+
+        // Shows the inner screen of a page again, with the filters as they were left.
+        function navPane(e) {
+            if (e.v === 'capture-approval') return switchCaptureSubTab(e.d === 'cap-subpane-form' ? 'FORM' : 'LIST');
+            if (e.v === 'ko-generation') return e.d === 'ko-gen-hub' ? backToKoGenHub() : openKoGenerationBank(e.d === 'ko-gen-bob-pane' ? 'BOB' : 'SBI');
+            if (e.d === 'bc-step-2-data' && selectedBcBank !== e.bank) return openBcBankView(e.bank, true);
+            NAV_PANES[e.v].forEach(id => {
                 const el = document.getElementById(id);
-                if (el && el.style.display === 'flex') {
-                    el.style.display = 'none';
-                    closedAny = true;
-                }
+                if (el) el.style.display = id === e.d ? 'flex' : 'none';
             });
-            return closedAny;
+            selectedBcBank = e.bank;
+            if (e.d === 'bc-step-2-data') renderBcOnboardingTable();
+            else if (e.d === 'bc-step-indian-hub') updateIndianHubCounts();
+            else if (e.d === 'bc-step-5-indian-vacant') { populateIndianVacantDistricts(); renderIndianVacantList(); }
+            else if (e.d === 'bc-step-bob-hub') updateBobHubCounts();
+            else if (e.d === 'bc-step-bob-new') renderBobNewOnboardingTable();
+            else if (e.d === 'bc-step-4-indian-view' && !currentIbEditMode && e.ref) openIndianBankViewModal(e.ref, false);
         }
 
-        function pushAppHistoryState(viewName, bcStep = 1, bank = '') {
-            if (isHandlingPopState || !isUserLoggedIn) return;
+        // Draws the newest screen on the list.
+        function navShow() {
+            const n = appNavHistory.length, e = appNavHistory[n - 1], now = navNow();
+            isHandlingPopState = true;
             try {
-                const stateObj = { bcPortalGuard: true, view: viewName, bcStep: bcStep, bank: bank || '' };
-                const hashStr = bcStep === 2 ? `#bc-onboarding-${bank}` : `#${viewName}`;
-                window.history.pushState(stateObj, '', hashStr);
-            } catch (e) {}
+                if (e.v === 'admin') appAdminPage = e.d || 'home';
+                bcOpening = true;   // the list is opened below, on the right bank
+                if (!now || now.v !== e.v || !NAV_PANES[e.v]) switchView(e.v);
+                if (NAV_PANES[e.v] && e.d) navPane(e);
+            } catch (err) {
+                console.error(err);
+            } finally {
+                isHandlingPopState = bcOpening = false;
+            }
+            appNavHistory[n - 1] = navNow() || e;
         }
 
-        function goBackInApp(fallbackView = 'home') {
+        // One step back to the screen the person came from.
+        function navStepBack() {
+            navMark();
+            const now = navNow();
+            while (appNavHistory.length > 1) {
+                appNavHistory.pop();
+                navShow();
+                if (!navSame(now, navNow())) return;
+            }
+            appNavHistory = [{ v: 'home', d: '' }];
+            navShow();
+        }
+
+        // New data came in: draw the page again and stay on the same inner screen.
+        function navRedraw(view) {
+            navMark();
+            const now = navNow();
+            if (!isUserLoggedIn || !now || now.v !== view || !NAV_PANES[view] || !now.d) return switchView(view);
+            if (view === 'capture-approval') return initCaptureApprovalView();
+            if (view === 'bc-onboarding') populateBcDistrictDropdown();
+            navShow();
+        }
+
+        function pushAppHistoryState() {
+            navLater();
+        }
+
+        function goBackInApp() {
             if (!isUserLoggedIn) return;
-            const bcView = document.getElementById('view-bc-onboarding');
-            if (bcView && bcView.classList.contains('active')) {
-                const subOpen = ['bc-step-4-indian-view', 'bc-step-5-indian-vacant', 'bc-step-2-data', 'bc-step-indian-hub', 'bc-step-bob-view', 'bc-step-bob-new', 'bc-step-bob-hub'].some(id => {
-                    const el = document.getElementById(id);
-                    return el && el.style.display !== 'none';
-                });
-                if (subOpen) {
-                    goBackToBcBanks();
-                    return;
-                }
-            }
-            if (appNavHistory.length > 1) {
-                appNavHistory.pop();
-                const prevView = appNavHistory[appNavHistory.length - 1] || fallbackView || 'home';
-                isHandlingPopState = true;
-                switchView(prevView);
-                isHandlingPopState = false;
-                try {
-                    window.history.replaceState({ bcPortalGuard: true, view: prevView, bcStep: 1 }, '', '#' + prevView);
-                } catch (e) {}
-            } else {
-                switchView(fallbackView || 'home');
-            }
+            navStepBack();
+            navState(true);
         }
 
-        window.addEventListener('popstate', (event) => {
-            if (!isUserLoggedIn) {
-                const savedSession = sessionStorage.getItem('bcCloudActiveSession');
-                if (!savedSession) return;
-            }
-            if (closeAnyOpenModal()) {
-                const curView = appNavHistory[appNavHistory.length - 1] || 'home';
-                try {
-                    window.history.pushState({ bcPortalGuard: true, view: curView, bcStep: 1 }, '', '#' + curView);
-                } catch (e) {}
-                return;
-            }
-            const bcView = document.getElementById('view-bc-onboarding');
-            if (bcView && bcView.classList.contains('active')) {
-                const subOpen = ['bc-step-4-indian-view', 'bc-step-5-indian-vacant', 'bc-step-2-data', 'bc-step-indian-hub', 'bc-step-bob-view', 'bc-step-bob-new', 'bc-step-bob-hub'].some(id => {
-                    const el = document.getElementById(id);
-                    return el && el.style.display !== 'none';
-                });
-                if (subOpen) {
-                    isHandlingPopState = true;
-                    goBackToBcBanks();
-                    isHandlingPopState = false;
-                    try {
-                        { const now = appNavHistory[appNavHistory.length - 1] || 'home'; window.history.pushState({ bcPortalGuard: true, view: now, bcStep: 1 }, '', '#' + now); }
-                    } catch (e) {}
-                    return;
-                }
-            }
-            if (appNavHistory.length > 1) {
-                appNavHistory.pop();
-                const targetView = appNavHistory[appNavHistory.length - 1] || 'home';
-                isHandlingPopState = true;
-                switchView(targetView);
-                isHandlingPopState = false;
-                try {
-                    window.history.pushState({ bcPortalGuard: true, view: targetView, bcStep: 1 }, '', '#' + targetView);
-                } catch (e) {}
-            } else {
-                isHandlingPopState = true;
-                switchView('home');
-                isHandlingPopState = false;
-                try {
-                    window.history.pushState({ bcPortalGuard: true, view: 'home', bcStep: 1 }, '', '#home');
-                } catch (e) {}
-            }
+        window.addEventListener('popstate', () => {
+            if (!isUserLoggedIn) return;
+            if (!closeAnyOpenModal()) navStepBack();
+            navState();
         });
 
         window.addEventListener('DOMContentLoaded', () => {
@@ -9144,14 +9195,7 @@
                 document.getElementById('menu-home')?.classList.add('active');
             }
 
-            if (!isHandlingPopState && isUserLoggedIn) {
-                if (viewName === 'home') {
-                    appNavHistory = ['home'];
-                } else if (appNavHistory[appNavHistory.length - 1] !== viewName) {
-                    appNavHistory.push(viewName);
-                }
-                pushAppHistoryState(viewName, 1, '');
-            }
+            navLater();
             try {
                 if (isUserLoggedIn) sessionStorage.setItem('bcCloudCurrentView', viewName);
             } catch (e) {}
@@ -9229,7 +9273,7 @@
                 switchView('onboarding-summary');
                 return;
             }
-            koTransferFromList = !showBcApplications() && document.getElementById('bc-step-2-data').style.display !== 'none';
+            showBcApplications();
             document.querySelectorAll('#view-bc-onboarding > [id^="bc-step-"]').forEach(el => { el.style.display = el.id === 'bc-step-3-ko-transfer' ? 'flex' : 'none'; });
             initKoTransferTab();
         }
@@ -9238,20 +9282,10 @@
         function showBcApplications() {
             if (document.getElementById('view-bc-onboarding').classList.contains('active')) return false;
             document.querySelectorAll('#view-bc-onboarding > [id^="bc-step-"]').forEach(el => { el.style.display = 'none'; });
-            koTransferFromList = false;
             bcOpening = true;
             switchView('bc-onboarding');
             bcOpening = false;
             return true;
-        }
-
-        let koTransferFromList = false;
-        function closeKoTransfer() {
-            document.getElementById('bc-step-3-ko-transfer').style.display = 'none';
-            if (koTransferFromList) {
-                document.getElementById('bc-step-2-data').style.display = 'flex';
-                renderBcOnboardingTable();
-            } else goBackInApp('home');
         }
 
         function initKoTransferTab(prefillQuery = "") {
@@ -11300,7 +11334,7 @@
             renderTable(tableDisplayData);
             const active = document.querySelector('.view-section.active');
             const view = active ? active.id.replace('view-', '') : 'home';
-            if (view !== 'admin') switchView(view);
+            if (view !== 'admin') navRedraw(view);
             sanitizeBrokenEntityNodes();
         }
 
@@ -11757,7 +11791,7 @@
 
                 let activeViewElement = document.querySelector('.view-section.active');
                 let activeViewId = activeViewElement ? activeViewElement.id.replace('view-', '') : 'home';
-                switchView(activeViewId);
+                navRedraw(activeViewId);
                 
             } catch (error) {
                 console.error("Auto-Refresh failed: " + error.message);
@@ -15064,47 +15098,6 @@
             renderBcOnboardingTable();
         }
 
-        function goBackToBcBanks(forceToAllBanks) {
-            const step2 = document.getElementById('bc-step-2-data');
-            const ibView = document.getElementById('bc-step-4-indian-view');
-            const ibVac = document.getElementById('bc-step-5-indian-vacant');
-            if (!forceToAllBanks) {
-                if (ibView && ibView.style.display !== 'none') {
-                    closeIndianBankViewModal();
-                    return;
-                }
-                if (ibVac && ibVac.style.display !== 'none') {
-                    openIndianBankHub();
-                    return;
-                }
-                const bobView = document.getElementById('bc-step-bob-view');
-                const bobNew = document.getElementById('bc-step-bob-new');
-                if (bobView && bobView.style.display !== 'none') {
-                    closeBobNewViewModal();
-                    return;
-                }
-                if (bobNew && bobNew.style.display !== 'none') {
-                    openBobOnboardingHub();
-                    return;
-                }
-                if (selectedBcBank === "INDIAN BK" && step2 && step2.style.display !== 'none') {
-                    openIndianBankHub();
-                    return;
-                }
-                if (selectedBcBank === "BOB" && step2 && step2.style.display !== 'none') {
-                    openBobOnboardingHub();
-                    return;
-                }
-            }
-            if (step2) step2.style.display = 'none';
-            if (ibView) ibView.style.display = 'none';
-            if (document.getElementById('bc-step-indian-hub')) document.getElementById('bc-step-indian-hub').style.display = 'none';
-            if (ibVac) ibVac.style.display = 'none';
-            ['bc-step-bob-hub', 'bc-step-bob-new', 'bc-step-bob-view'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
-            selectedBcBank = "ALL";
-            goBackInApp('home');
-        }
-
         function updateIndianHubCounts() {
             const appsCnt = (liveOnboardingData || []).filter(i => i.bank === "INDIAN BK" && i.bcStatus !== "Duplicate" && !i.isAutoDuplicate).length;
             const vacCnt = (liveIndianVacantList || []).length;
@@ -16113,13 +16106,6 @@
             });
             const vPane = document.getElementById('bc-step-bob-view');
             if (vPane) vPane.style.display = 'flex';
-        }
-
-        function closeBobNewViewModal() {
-            const vPane = document.getElementById('bc-step-bob-view');
-            const nPane = document.getElementById('bc-step-bob-new');
-            if (vPane) vPane.style.display = 'none';
-            if (nPane) nPane.style.display = 'flex';
         }
 
         function exportBobNewOnboardingExcel() {
@@ -17179,13 +17165,6 @@
                     }, 1100);
                 }).catch(() => {});
             }
-        }
-
-        function closeIndianBankViewModal() {
-            const ibPane = document.getElementById("bc-step-4-indian-view");
-            const step2 = document.getElementById("bc-step-2-data");
-            if (ibPane) ibPane.style.display = "none";
-            if (step2) step2.style.display = "flex";
         }
 
         let currentIbViewRef = "";
@@ -21610,7 +21589,7 @@
             } catch (eOut) {}
             clearAuthToken();
             isUserLoggedIn = false;
-            appNavHistory = ['home'];
+            appNavHistory = [{ v: 'home', d: '' }];
             try {
                 sessionStorage.removeItem('bcCloudActiveSession');
                 sessionStorage.removeItem('bcCloudCurrentView');

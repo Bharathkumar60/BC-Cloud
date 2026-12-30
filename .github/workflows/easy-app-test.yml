@@ -6,22 +6,22 @@ on:
 permissions:
   contents: read
 jobs:
-  easy:
+  test:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        run: ["python -X utf8 ci/test_easy_app.py", "python -m unittest discover -s tests && node tests/test_install_now.js && node tests/test_send_to.js",
+              "python ci/smoke_ui.py && python -X utf8 ci/screens_ui.py"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: python -m pip install pillow certifi pystray
-      - run: python -m unittest discover -s tests -v
-      - run: node tests/test_install_now.js && node tests/test_send_to.js
+      - run: ${{ matrix.run }}
         shell: bash
-      - run: python -X utf8 ci/test_easy_app.py
-      - if: always()
-        run: python ci/smoke_ui.py
-      - if: always()
-        run: python -X utf8 ci/screens_ui.py
-      - uses: actions/upload-artifact@v4
+      - name: Pictures in the log
         if: always()
-        with: {name: screens, path: screens}
+        shell: bash
+        run: for f in screens/[1-9]-*.png screens/te-dashboard.png; do [ -f "$f" ] && echo "PIC $(basename "$f") $(base64 -w0 "$f")"; done; true

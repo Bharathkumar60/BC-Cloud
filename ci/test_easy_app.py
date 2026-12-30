@@ -174,6 +174,7 @@ def run():
     shot("4-ask", box())
     button(1)
     check(pump(d.is_set, 5) and not restarts, "No: it opens at once, nothing is restarted")
+    pump(lambda: not box(), 3)
     d = go()
     pump(box, 5)
     button(0)

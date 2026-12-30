@@ -5,11 +5,14 @@ VERSIONS = (
     ("1.0.37", (
         "If an installation stops in the middle (PC off, slow internet), BC Cloud goes on by itself when it opens again. It removes what is left and installs fresh.",
         "If you click the BC Cloud icon many times, only one BC Cloud opens. If it is stuck, it starts again.",
-        "SBI Kiosk: PeriServices also restarts every time you open it, together with the fingerprint service.",
+        "SBI Kiosk opens at once when PeriServices and Morpho are ready. If not, BC Cloud asks before it restarts them.",
         "The black Morpho windows that stay on the screen go away by themselves. The fingerprint software goes on working.",
         "If the Morpho software gives no answer, BC Cloud restarts it by itself. Fix fingerprint also works while the bank page is open.",
         "New bank Kiosk icons on the desktop, in one style for all banks.",
         "Bank of Baroda: if the Epson PLQ-35 passbook printer is not set correctly, BC Cloud shows the steps and checks the printer.",
+        "The BC Cloud window has one size now, without the maximise button.",
+        "If a software is missing or old, BC Cloud support can install it on your PC. You need not press anything.",
+        "If a new BC Cloud does not open after its update, the one before it comes back by itself.",
     )),
     ("1.0.36", (
         "The BC Cloud Website icon is no longer on the desktop. Open BC Cloud with its own icon.",

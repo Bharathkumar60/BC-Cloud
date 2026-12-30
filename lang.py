@@ -468,8 +468,14 @@ TELUGU = {
         "ఇన్ స్టాలేషన్ మధ్యలో ఆగిపోతే (PC ఆఫ్ అయినా, నెట్ స్లో అయినా), BC Cloud మళ్ళీ ఓపెన్ అయినప్పుడు తనంతట తానే కొనసాగిస్తుంది. మిగిలిన పాత ఫైళ్లు తీసేసి కొత్తగా ఇన్ స్టాల్ చేస్తుంది.",
     "If you click the BC Cloud icon many times, only one BC Cloud opens. If it is stuck, it starts again.":
         "BC Cloud ఐకాన్ ఎన్నిసార్లు నొక్కినా ఒక్క BC Cloud మాత్రమే ఓపెన్ అవుతుంది. స్టక్ అయితే మళ్ళీ స్టార్ట్ అవుతుంది.",
-    "SBI Kiosk: PeriServices also restarts every time you open it, together with the fingerprint service.":
-        "SBI Kiosk ఓపెన్ చేసిన ప్రతిసారి ఫింగర్ ప్రింట్ సర్వీస్ తో పాటు PeriServices కూడా రీస్టార్ట్ అవుతుంది.",
+    "SBI Kiosk opens at once when PeriServices and Morpho are ready. If not, BC Cloud asks before it restarts them.":
+        "PeriServices, Morpho రెడీగా ఉంటే SBI Kiosk వెంటనే ఓపెన్ అవుతుంది. లేకపోతే రీస్టార్ట్ చేయాలా అని BC Cloud అడుగుతుంది.",
+    "The BC Cloud window has one size now, without the maximise button.":
+        "BC Cloud విండో ఇప్పుడు ఒకే సైజ్ లో ఉంటుంది, మాక్సిమైజ్ బటన్ పని చేయదు.",
+    "If a software is missing or old, BC Cloud support can install it on your PC. You need not press anything.":
+        "ఏదైనా సాఫ్ట్ వేర్ లేకపోతే లేదా పాతదైతే, BC Cloud సపోర్ట్ మీ PC లో ఇన్ స్టాల్ చేయగలదు. మీరు ఏమీ నొక్కక్కర్లేదు.",
+    "If a new BC Cloud does not open after its update, the one before it comes back by itself.":
+        "అప్ డేట్ తర్వాత కొత్త BC Cloud ఓపెన్ అవ్వకపోతే, ముందున్న BC Cloud తనంతట తానే తిరిగి వస్తుంది.",
     "The BC Cloud Website icon is no longer on the desktop. Open BC Cloud with its own icon.":
         "BC Cloud Website ఐకాన్ ఇక డెస్క్‌టాప్ మీద ఉండదు. BC Cloud ని దాని సొంత ఐకాన్ తోనే తెరవండి.",
     "If you have not given stars yet, BC Cloud asks you once a day until you do.":

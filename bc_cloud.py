@@ -256,6 +256,9 @@ class App(tk.Tk):
         svcwatch.start(self)                         # starts stopped PeriServices / RD services again
         morphocert.start(self)                       # Morpho: old certdata, only if the update list says so
         known.start(self)                            # known problems: found and cleared by themselves
+        failed = up.take_failed_update()             # the last update did not start and this one was put back
+        if failed:
+            auth.queue_event("repair", "BC Cloud update", str(failed.get("version", "")), False, f"Old BC Cloud put back: {failed.get('why', '')}")
         runtimes.start(self)                         # Microsoft Visual C++, where bank software fails without it
         iwinnac.start(self)                          # PNB, IDBI: the ✓ of iWinNAC on the login page
         self.remote.start()
@@ -2756,6 +2759,10 @@ def take_over() -> bool:
 
 
 if __name__ == "__main__":
+    if up.GUARD_ARG in sys.argv:                  # the old copy after an update: is the new one working?
+        up.setup_logging()
+        up.guard_update(sys.argv[sys.argv.index(up.GUARD_ARG) + 1:], ALIVE_FILE)
+        sys.exit(0)
     after_update = "--after-update" in sys.argv
     in_background = "--background" in sys.argv or "--tray" in sys.argv   # started by Windows, not by the agent
     if after_update:

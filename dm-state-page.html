@@ -19949,8 +19949,12 @@
             const vals = (rep.dist || []).map(id => document.getElementById(id)).filter(e => e && e.value && !/^all$/i.test(e.value) && !e.closest('.geo-hidden')).map(e => e.value.split('|').map(s => s.trim()).filter(Boolean));
             const dists = vals.length ? vals[vals.length - 1] : (!isSuperAdmin && loggedInDistrict && !myArea ? [getStandardDistrict(loggedInDistrict)] : []);
             const where = dists.length > 3 ? dists.length + ' Districts' : dists.join(', ');
+            // on a phone the filters are folded behind the Filters button (bcx-cl): open them while reading, so the photo names the same filters as on a computer
+            const folded = Array.from((area.closest('.view-section') || area).querySelectorAll('.bcx-cl'));
+            folded.forEach(p => p.classList.remove('bcx-cl'));
             const extra = Array.from((area.closest('.view-section') || area).querySelectorAll('select')).filter(s => s.offsetParent && !area.contains(s) && !(rep.dist || []).includes(s.id) && s.options.length && /^all$/i.test(s.options[0].value) && s.value && !/^all$/i.test(s.value))
                 .map(s => s.options[s.selectedIndex].text.trim());
+            folded.forEach(p => p.classList.add('bcx-cl'));
             const note = rep.meta ? photoText(document.querySelector(rep.meta)).split(/\s*[|\u2022]\s*/).filter(t => t && !/^district( scope)?:|^bank: all|all months$|^click |period:|upload:|synced:|new application status/i.test(t)).join('  |  ') : '';
             const when = photoPeriod(areaId);
             const meta = [...when.more, areaId === 'capture-target-area' ? '' : note, ...extra].filter(Boolean).join('  |  ');

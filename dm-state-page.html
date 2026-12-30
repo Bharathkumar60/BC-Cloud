@@ -5771,7 +5771,7 @@
                             <div class="reports-hub-grid">
                                 <!-- BOX 1: OLD BOB APPLICATIONS -->
                                 <div class="report-menu-card card-primary" onclick="openBobOldApplications()" style="border-top-color: #64748b;">
-                                    <div style="width: 42px; height: 42px; border-radius: 11px; background: #f1f5f9; color: #334155; font-size: 19px; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px;">📂</div>
+                                    <div class="hub-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
                                     <h3 style="margin: 0 0 6px 0; color: #0f172a; font-weight: 700; font-size: 14px;">BOB Old Applications</h3>
                                     <div style="margin-bottom: 6px;"><span id="bob-hub-old-count" style="background: #475569; color: #ffffff; font-size: 10.5px; font-weight: 800; padding: 2px 9px; border-radius: 999px;">0 Applications</span></div>
                                     <p style="margin: 0; font-size: 11px; color: var(--text-muted); line-height: 1.45;">Existing BOB onboarding applications from main Onboarding sheet (unchanged).</p>
@@ -5779,7 +5779,7 @@
 
                                 <!-- BOX 2: NEW BOB APPLICATIONS -->
                                 <div class="report-menu-card card-primary" onclick="openBobNewApplications()" style="border-top-color: #ea580c;">
-                                    <div style="width: 42px; height: 42px; border-radius: 11px; background: #fff7ed; color: #ea580c; font-size: 19px; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px;">✨</div>
+                                    <div class="hub-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></svg></div>
                                     <h3 style="margin: 0 0 6px 0; color: #9a3412; font-weight: 700; font-size: 14px;">BOB New Applications</h3>
                                     <div style="margin-bottom: 6px;"><span id="bob-hub-new-count" style="background: #ea580c; color: #ffffff; font-size: 10.5px; font-weight: 800; padding: 2px 9px; border-radius: 999px;">0 Applications</span></div>
                                     <p style="margin: 0; font-size: 11px; color: var(--text-muted); line-height: 1.45;">New BOB onboarding applications synced live from BOB Onboarding sheet.</p>
@@ -5884,7 +5884,7 @@
                             <div class="reports-hub-grid">
                                 <!-- BOX 1: INDIAN BANK APPLICATIONS -->
                                 <div class="report-menu-card card-primary" onclick="openIndianBankApplications()" style="border-top-color: #004C97;">
-                                    <div style="width: 42px; height: 42px; border-radius: 11px; background: #eff6ff; color: #004C97; font-size: 19px; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px;">🏛️</div>
+                                    <div class="hub-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 21h18"/></svg></div>
                                     <h3 style="margin: 0 0 6px 0; color: #003366; font-weight: 700; font-size: 14px;">1. INDIAN BANK Applications</h3>
                                     <div style="margin-bottom: 6px;"><span id="ib-hub-apps-count" style="background: #004C97; color: #ffffff; font-size: 10.5px; font-weight: 800; padding: 2px 9px; border-radius: 999px;">0 Applications</span></div>
                                     <p style="margin: 0; font-size: 11px; color: var(--text-muted); line-height: 1.45;">View all Indian Bank BC applications, status updates, and full applicant details.</p>
@@ -5892,7 +5892,7 @@
 
                                 <!-- BOX 2: INDIAN VACANT LIST -->
                                 <div class="report-menu-card card-primary" onclick="openIndianVacantListView()" style="border-top-color: #F5A623;">
-                                    <div style="width: 42px; height: 42px; border-radius: 11px; background: #fffbeb; color: #b45309; font-size: 19px; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px;">📍</div>
+                                    <div class="hub-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.800 7 12 7 12z"/><circle cx="12" cy="9" r="2.500"/></svg></div>
                                     <h3 style="margin: 0 0 6px 0; color: #003366; font-weight: 700; font-size: 14px;">2. Indian Vacant List</h3>
                                     <div style="margin-bottom: 6px;"><span id="ib-hub-vacant-count" style="background: #F5A623; color: #003366; font-size: 10.5px; font-weight: 900; padding: 2px 9px; border-radius: 999px;">0 Locations</span></div>
                                     <p style="margin: 0; font-size: 11px; color: var(--text-muted); line-height: 1.45;">View district-wise vacant locations, add new locations, or delete filled entries.</p>
@@ -6140,7 +6140,7 @@
                                     <span id="ibModalRefBadge" style="font-size:11.5px; font-weight:700; color:#fef08a; background:rgba(255,255,255,0.14); border:1px solid rgba(245,166,35,0.65); padding:2px 9px; border-radius:6px;"></span>
                                 </div>
                                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                                    <button type="button" id="ibEditToggleBtn" onclick="toggleIndianBankEditMode(true)" style="background:#ffffff; color:#004C97; border:none; border-radius:6px; padding:6px 14px; font-size:12px; font-weight:800; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,0.14);">✏️ Edit</button>
+                                    <button type="button" id="ibEditToggleBtn" onclick="toggleIndianBankEditMode(true)" style="background:#ffffff; color:#004C97; border:none; border-radius:6px; padding:6px 14px; font-size:12px; font-weight:800; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,0.14);">Edit</button>
                                     <button type="button" id="ibSaveEditBtn" onclick="saveIndianBankApplicationEdits()" style="display:none; background:#059669; color:#ffffff; border:none; border-radius:6px; padding:6px 15px; font-size:12px; font-weight:800; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,0.18);">💾 Save Changes</button>
                                     <button type="button" id="ibCancelEditBtn" onclick="toggleIndianBankEditMode(false)" style="display:none; background:rgba(255,255,255,0.18); color:#ffffff; border:1px solid rgba(255,255,255,0.45); border-radius:6px; padding:6px 12px; font-size:12px; font-weight:700; cursor:pointer;">Cancel</button>
                                     <button type="button" onclick="goBackInApp()" style="background:#F5A623; color:#003366; border:none; border-radius:6px; padding:6px 14px; font-size:12px; font-weight:800; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,0.18);">&larr; Back</button>
@@ -8927,7 +8927,7 @@
         };
         // Pop-ups that Back closes, with their own close function.
         const NAV_POPUPS = {
-            'aapp-pop': 'closeAndroidApp', 'app-about': '', 'global-search-modal': 'closeGlobalSearch', 'settings-modal': 'closeSettings',
+            'bc-ask-modal': () => document.querySelector('#bc-ask-modal .no').click(), 'aapp-pop': 'closeAndroidApp', 'app-about': '', 'global-search-modal': 'closeGlobalSearch', 'settings-modal': 'closeSettings',
             'network-masterdata-view-modal': 'closeNetworkMasterDataModal', 'captureAdminReviewModal': 'closeCaptureReviewPopup', 'captureDocViewerModal': 'closeCaptureDocViewer',
             'vc-csp-spotlight-modal': 'closeVcCspSpotlight', 'bulk-csp-modal': 'closeBulkCspModal', 'coming-soon-modal': 'closeComingSoonModal',
             'act-action-modal': 'closeActModal', 'act-main-data-confirm-modal': 'closeActMainDataConfirmModal', 'act-reminder-modal': 'closeActivationReminderModal',
@@ -8944,8 +8944,9 @@
             const open = Object.keys(NAV_POPUPS).map(id => document.getElementById(id)).filter(navShown)
                 .sort((a, b) => (parseInt(getComputedStyle(b).zIndex) || 0) - (parseInt(getComputedStyle(a).zIndex) || 0))[0];
             if (open) {
-                try { window[NAV_POPUPS[open.id]](); } catch (e) {}
-                if (navShown(open)) open.style.display = 'none';
+                const close = NAV_POPUPS[open.id];
+                try { typeof close === 'function' ? close() : window[close](); } catch (e) {}
+                if (open.isConnected && navShown(open)) open.style.display = 'none';
                 return true;
             }
             const review = document.querySelector('#bcx-rv.on [data-a="close"]');   // application details; it warns when edits are not saved
@@ -22326,7 +22327,7 @@
             if (frame) frame.style.transform = 'scale(1)';
             const driveId = /drive\.google\.com/.test(url) ? (url.match(/\/d\/([\w-]{15,})/) || url.match(/[?&]id=([\w-]{15,})/) || [])[1] : '';
             const embedUrl = driveId ? `https://drive.google.com/file/d/${driveId}/preview` : url;
-            if (frame) frame.src = embedUrl;
+            if (frame) frame.contentWindow.location.replace(embedUrl);   // replace: the document must not add a step to Back
             const dlBtn = document.getElementById('capDocDownloadBtn');
             if (dlBtn) dlBtn.href = driveId ? `https://drive.google.com/uc?export=download&id=${driveId}` : url;
             const modal = document.getElementById('captureDocViewerModal');
@@ -22345,7 +22346,7 @@
             const modal = document.getElementById('captureDocViewerModal');
             if (modal) modal.style.display = 'none';
             const frame = document.getElementById('capDocViewerFrame');
-            if (frame) frame.src = '';
+            if (frame) frame.contentWindow.location.replace('about:blank');
         }
 
         // Add / Update Capture Form Functions
@@ -24483,5 +24484,18 @@
             if (!v.querySelector('.home-foot')) v.insertAdjacentHTML('beforeend', '<footer class="page-foot"><div>&copy; 2026 <strong>BC CLOUD</strong> &nbsp;|&nbsp; Developed by <strong>Bharath Kumar</strong></div></footer>');
         });
     </script>
+    <style>
+        /* BOB and Indian Bank two-box pages, Indian application page, KO format on a phone */
+        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-bc-onboarding .report-menu-card .hub-ic { display: grid !important; place-items: center !important; flex: none !important; width: 50px !important; height: 50px !important; margin: 0 !important; border-radius: 14px !important; background: #12294f !important; }
+        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-bc-onboarding .report-menu-card .hub-ic svg { width: 26px !important; height: 26px !important; margin: 0 !important; fill: none !important; stroke: #dcb050 !important; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bc-step-4-indian-view .ib-modal-header { background: radial-gradient(60% 160% at 80% 20%, #2a4f8c, transparent 75%), #12294f !important; border: 0 !important; border-radius: 0 0 24px 24px !important; }
+        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bc-step-4-indian-view .ib-page-sheet { border-top-color: #12294f !important; }
+        html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #bc-step-4-indian-view .ib-field-label { color: #12294f !important; }
+        @media (max-width: 700px) {
+            html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-bc-onboarding .report-menu-card p { grid-column: 1 / -1 !important; }
+            html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-ko-generation .page-header > div:not(:first-child) > :is(div, input) { flex: 1 1 100% !important; width: 100% !important; box-sizing: border-box !important; }
+            html body #app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper#app-wrapper #view-ko-generation .page-header > div:not(:first-child) > button:not(.btn-back-reports) { flex: 1 1 28% !important; min-height: 44px !important; padding: 4px 8px !important; border-radius: 99px !important; }
+        }
+    </style>
 </body>
 </html>

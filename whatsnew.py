@@ -3,6 +3,8 @@
 Telugu of every line."""
 VERSIONS = (
     ("1.0.37", (
+        "BC Cloud has a new look. The Quick Links are large buttons at the top, and the first page says if everything is ready or what to do.",
+        "The glowing B at the lower right shows what works on your PC and what does not.",
         "If an installation stops in the middle (PC off, slow internet), BC Cloud goes on by itself when it opens again. It removes what is left and installs fresh.",
         "If you click the BC Cloud icon many times, only one BC Cloud opens. If it is stuck, it starts again.",
         "SBI Kiosk: PeriServices also restarts every time you open it, together with the fingerprint service.",

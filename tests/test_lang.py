@@ -29,7 +29,7 @@ def texts(node):
 
 
 def used():
-    for name in ("bc_cloud.py", "lockui.py", "checks.py", "kioskgate.py", "kioskask.py", "rating.py", "plqsetup.py"):
+    for name in ("bc_cloud.py", "lockui.py", "checks.py", "kioskgate.py", "kioskask.py", "rating.py", "plqsetup.py", "dashboard.py", "bai.py"):
         tree = ast.parse((ROOT / name).read_text("utf-8"))
         skip = {id(n) for f in ast.walk(tree) if isinstance(f, ast.FunctionDef) and f.name in OLD for n in ast.walk(f)}
         for n in ast.walk(tree):
@@ -41,6 +41,20 @@ def used():
                     if i < len(n.args):
                         for t in texts(n.args[i]):
                             yield name, n.lineno, t
+
+
+def dashboard_texts():
+    """Every text given to Say(...), Card(...) and the buttons of the first page."""
+    tree = ast.parse((ROOT / "dashboard.py").read_text("utf-8"))
+    out = ["Our website", "VLE login", "Bank login"]
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Call) and getattr(n.func, "id", "") in ("Say", "Card"):
+            for a in ast.walk(n):
+                if isinstance(a, (ast.Constant, ast.JoinedStr)):
+                    out += [t for t in texts(a) if any(c.isupper() for c in t) and not t.endswith(": ") and t not in ("Morpho", "PeriServices", "Software", "Feedback")]
+        if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") in ("see", "again", "help_"):
+            out += texts(n.value.elts[0])
+    return out
 
 
 class Telugu(unittest.TestCase):
@@ -63,6 +77,7 @@ class Telugu(unittest.TestCase):
             [("reason", 0, t) for t in rating.REASONS] + [("installhelp", 0, r[1]) for r in installhelp.REASONS.values()] + \
             [("printer setup", 0, t) for t in (*plqsetup.SAY.values(), *plqsetup.STEPS, "Checking the printer…", "Your request for help is sent to the BC Cloud admin.")] + \
             [("devices", 0, n) for n in devices.NAMES.values() if n not in ("Morpho", "Mantra")] + \
+            [("dashboard", 0, t) for t in dashboard_texts()] + \
             [("remoteinstall", 0, t) for t in ("Installing X", "You need not press anything. Do not switch off the PC until it ends.", "Installed",
              "Restart the PC once when your work is finished.", "You can go on with your work.", "Did not install",
              "BC Cloud support was told. You need not do anything.")] + \

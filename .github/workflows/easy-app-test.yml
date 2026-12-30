@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         run: ["TIMES=3 python -X utf8 ci/test_easy_app.py", "python -m unittest discover -s tests && node tests/test_install_now.js && node tests/test_send_to.js",
-              "python ci/smoke_ui.py && python -X utf8 ci/screens_ui.py"]
+              "python ci/smoke_ui.py && python -X utf8 ci/screens_ui.py", "python -X utf8 ci/test_new_look.py"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,4 +24,4 @@ jobs:
       - name: Pictures in the log
         if: always()
         shell: bash
-        run: for f in screens/[1-9]-*.png screens/te-dashboard.png; do [ -f "$f" ] && echo "PIC $(basename "$f") $(base64 -w0 "$f")"; done; true
+        run: for f in screens/[1-9]-*.png screens/te-*.png screens/en-bank-*.png; do [ -f "$f" ] && echo "PIC $(basename "$f") $(base64 -w0 "$f")"; done; true

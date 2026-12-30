@@ -24,6 +24,7 @@ from tkinter import ttk, messagebox
 import updater as up
 import palette
 import rating
+import remoteinstall
 import repair
 import whatsnew
 import tools
@@ -43,6 +44,7 @@ import svcwatch
 import runtimes
 import iwinnac
 import morphocert
+import kioskask
 import kioskgate
 import known
 import howto
@@ -183,7 +185,7 @@ class App(tk.Tk):
         x = max(0, (self.winfo_screenwidth() - w) // 2)
         y = max(0, (self.winfo_screenheight() - h) // 2)
         self.geometry(f"{w}x{h}+{x}+{y}")
-        self.minsize(900, 560)
+        self.resizable(False, False)                  # one size, no maximise: every page is made for it
         self.configure(bg=C["bg"])
         self.logo = load_image("bc_cloud_logo.png", 2)
         self.link_imgs = {f: load_image(f, 2) for f, _, _ in ALL_LINKS}
@@ -224,6 +226,8 @@ class App(tk.Tk):
 
         self.gate = kioskgate.Gate(self, C, lambda: kioskgate.for_bank(self.bank_name()) and not self.is_admin() and
                                    (load_kiosk_cfg() or {}).get("need_services") is not False)
+        self.ask_kiosk = kioskask.Ask(self, C)       # restart PeriServices and Morpho? only when one is not ready
+        self.remote = remoteinstall.Remote(self, C)  # "Install now" of the admin page
         self.plugged: dict[str, bool] = {}           # devices.look()
         self._follow_bank()                          # the colours of the saved login, before anything is drawn
         self._styles()
@@ -250,6 +254,7 @@ class App(tk.Tk):
         known.start(self)                            # known problems: found and cleared by themselves
         runtimes.start(self)                         # Microsoft Visual C++, where bank software fails without it
         iwinnac.start(self)                          # PNB, IDBI: the ✓ of iWinNAC on the login page
+        self.remote.start()
         self.after(1000, self._watch_show_flag)
         self.after(60000, self._rate_from_tray)
         self._beat = time.time()
@@ -1435,7 +1440,7 @@ class App(tk.Tk):
         if os.name == "nt" and load_kiosk_cfg() and url.rstrip("/") == load_kiosk_cfg()["url"].rstrip("/"):
             if desklinks.saved("sbikiosk"):
                 self.set_status("Opening SBI Kiosk…", "orange")
-                threading.Thread(target=desklinks.open_key, args=("sbikiosk", self._kiosk_cfg(started)),
+                threading.Thread(target=desklinks.open_key, args=("sbikiosk", self._kiosk_cfg(started), self.ask_kiosk.before(started)),
                                  daemon=True).start()
                 return
         webbrowser.open(url)
@@ -1452,7 +1457,8 @@ class App(tk.Tk):
     def _open_icon(self, key: str) -> None:
         """Worker thread: a desktop icon was clicked and a CSP is logged in."""
         if key == "sbikiosk":
-            self.gate.open(lambda started: desklinks.open_key(key, self._kiosk_cfg(started)))
+            self.gate.open(lambda started: desklinks.open_key(key, self._kiosk_cfg(started),
+                                                                      self.ask_kiosk.before(started)))
         else:
             desklinks.open_key(key, load_kiosk_cfg())
 
@@ -1533,6 +1539,10 @@ class App(tk.Tk):
         url = self.lock_url
 
         def work():
+            try:
+                self.remote.look()
+            except Exception as e:  # noqa: BLE001 - the messages must come anyway
+                up.log.warning("install now: %s", e)
             try:
                 auth.fetch_messages(url)
             except (auth.Offline, auth.AuthError):
@@ -1655,23 +1665,14 @@ class App(tk.Tk):
     def _compact(self, on: bool) -> None:
         """The login page is a small window in the middle of the screen; after the login the full window comes back."""
         if on:
-            self._was_max = self.state() == "zoomed"
-            if self._was_max:
-                self.state("normal")
             self.update_idletasks()
             self._full_geo = self.geometry()
             w, h = lockui.LoginOverlay.SIZE
-            self.minsize(w, h)
             self.geometry(f"{w}x{h}+{(self.winfo_screenwidth() - w) // 2}+{(self.winfo_screenheight() - h) // 2}")
-            self.resizable(False, False)
             self.title("BC Cloud · Login")
         else:
-            self.resizable(True, True)
             self.geometry(self._full_geo)
-            self.minsize(900, 560)
             self.title("BC Cloud")
-            if self._was_max and not self.hidden:
-                self.state("zoomed")
 
     def _on_auth(self, session, message: str) -> None:
         self._set_auth(session, message)
@@ -1968,7 +1969,9 @@ class App(tk.Tk):
             return
         self.run_install(pkgs)
 
-    def run_install(self, pkgs: list[up.Package], force: "bool | set[str]" = False, ask: bool = True) -> None:
+    def run_install(self, pkgs: list[up.Package], force: "bool | set[str]" = False, ask: bool = True,
+                    quiet: bool = False) -> None:
+        """quiet: asked for by the admin (remoteinstall.py): a small note in the corner in place of the window."""
         if self.locked():
             self.show_login("Log in first.")
             return
@@ -1986,8 +1989,16 @@ class App(tk.Tk):
                                        "Older versions are removed automatically first.\n"
                                        "Please close the bank kiosk and browser windows.\n\nContinue?")):
                 return
-        self._open_install_window(pkgs)
+        if quiet:
+            self.install_win = None
+        else:
+            self._open_install_window(pkgs)
         self._worker(self._install, pkgs, force)
+
+    def updating(self) -> bool:
+        """A new BC Cloud is about to install itself."""
+        return bool(getattr(sys, "frozen", False) and self.manifest and up.app_update_available(self.manifest)
+                    and auto_update_allowed(self.manifest.app["version"]))
 
     def run_reinstall(self, pkgs: list[up.Package]) -> None:
         """Device Tools: take the old software off completely, with its folders on C:, and install it fresh."""
@@ -2095,6 +2106,7 @@ class App(tk.Tk):
         for i, p in enumerate(pkgs):
             self.events.put(("call", self._iw, "title", f"Installing {i + 1} of {len(pkgs)}: {p.name}"))
             self.events.put(("call", self._iw, "row", p.id, "Working…", "blue"))
+            self.events.put(("call", self.remote.note.step, p.name))
 
             def report(msg, p=p):
                 self.events.put(("call", self._iw, "detail", msg + "…"))
@@ -2102,6 +2114,7 @@ class App(tk.Tk):
             def progress(done, total, p=p):
                 if total:
                     self.events.put(("call", self._iw, "bar", done * 100 / total))
+                    self.events.put(("call", self.remote.note.progress, done * 100 / total))
                     self.events.put(("call", self._iw, "detail",
                                      f"Downloading from GitHub… {done / 1e6:.1f} / {total / 1e6:.1f} MB"))
 
@@ -2132,6 +2145,7 @@ class App(tk.Tk):
     def _install_done(self, results, force: bool = False) -> None:
         failed = [(p, o) for p, o in results if not o.result.ok]
         self.gate.installed()
+        self.remote.finished([(p, o) for p, o in results])
         if any(o.result.ok for _, o in results):
             self._just_installed = True
             self._rate_soon()                            # when the window of the installation is closed

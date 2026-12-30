@@ -29,7 +29,7 @@ def texts(node):
 
 
 def used():
-    for name in ("bc_cloud.py", "lockui.py", "checks.py", "kioskgate.py", "rating.py"):
+    for name in ("bc_cloud.py", "lockui.py", "checks.py", "kioskgate.py", "kioskask.py", "rating.py"):
         tree = ast.parse((ROOT / name).read_text("utf-8"))
         skip = {id(n) for f in ast.walk(tree) if isinstance(f, ast.FunctionDef) and f.name in OLD for n in ast.walk(f)}
         for n in ast.walk(tree):
@@ -61,6 +61,14 @@ class Telugu(unittest.TestCase):
             [("whatsnew", 0, t) for v in whatsnew.VERSIONS for t in v[1]] + [("notice", 0, t) for t in lockui.NoticeOverlay.LINES] + \
             [("reason", 0, t) for t in rating.REASONS] + [("installhelp", 0, r[1]) for r in installhelp.REASONS.values()] + \
             [("devices", 0, n) for n in devices.NAMES.values() if n not in ("Morpho", "Mantra")] + \
+            [("remoteinstall", 0, t) for t in ("Installing X", "You need not press anything. Do not switch off the PC until it ends.", "Installed",
+             "Restart the PC once when your work is finished.", "You can go on with your work.", "Did not install",
+             "BC Cloud support was told. You need not do anything.")] + \
+            [("kioskask", 0, t) for t in ("Restart PeriServices and Morpho?", "Restart PeriServices?", "Restarting…", "Morpho is still not ready",
+             "PeriServices is still not ready", "What is shown in red is not ready. The restart takes up to half a minute.",
+             "SBI Kiosk opens by itself when everything is ready.", "Restart the PC when your work is finished. If it stays like this, tell BC Cloud support.",
+             "Pull out the USB cable of the Morpho and plug it in again. SBI Kiosk opens when it is ready.", "Ready", "Not ready", "Looking…",
+             "Yes, restart", "Look again", "No, open now", "Open now")] + \
             [("before installing", 0, t) for t in ("Checking this PC", "Before installing", "Did not install. Trying once more…", "Did not install. Removing what is left of it, then installing fresh…", "Waiting for another installation to finish…", "Connected",
              "Not connected", "Connected:", "Not connected:", "It goes on by itself in 1 minute.", "Windows is waiting for a restart. Restart the PC first, then install.",
              "Morpho is not plugged in. Connect its USB cable now.")]

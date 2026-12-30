@@ -179,7 +179,7 @@ main section>.top{margin:0 -32px 24px;padding:18px 32px;min-height:78px;align-it
 .pv.pic{border:0;border-radius:0}.pv.pic .hd,.pv.pic b,.pv.pic p{display:none}.pv.pic .bd{padding:0;position:relative}.pv.pic img{margin:0;border-radius:0}.pv.pic .bd::after{content:"✕ 15";position:absolute;right:0;top:0;background:#C62828;color:#fff;font-weight:700;font-size:13px;padding:4px 10px}
 /* the PIN is dots but not a password field: Chrome filled it with the saved admin login, and "ADMIN" into a search box */
 .pin{-webkit-text-security:disc;letter-spacing:.1em}
-.pill.none{background:#EEF1F6;color:#4A5568}.rl{display:flex;flex-wrap:wrap;gap:4px 14px;padding:9px 16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}.rl b{color:var(--ink)}#nrs .stat{cursor:pointer}
+.pill.none{background:#EEF1F6;color:#4A5568}.pill.live2{background:#E3EEFD;color:#0B4FB5}.rl{display:flex;flex-wrap:wrap;gap:4px 14px;padding:9px 16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}.rl b{color:var(--ink)}#nrs .stat{cursor:pointer}
 .rp{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end}.rp>div[hidden]{display:none}.rp span{display:flex;gap:8px}.rp select,.rp input{height:42px}.rp select{width:auto;min-width:0}.rp #rpe{width:176px}.rp #rpl{width:136px}.rp #tmu{width:112px}.rp #tmn{width:76px}.rp #rpu{width:auto}
 /* numbers */
 .stats{gap:12px}.stat{flex-direction:column;align-items:stretch;gap:8px;border-radius:8px;padding:14px 16px;border-color:var(--line)}
@@ -438,6 +438,9 @@ details.am.up[open] .acts{top:auto;bottom:calc(100% + 4px)}}
     <section data-p="report" hidden>
       <div class="top"><div><h1>Reports</h1><div class="muted">How agents use BC Cloud: opens, installs, uninstalls, their star rating and feedback.</div></div><div class="toolbar" style="margin:0"><button class="ghost" data-go="nrep" id="nrgo" hidden>Notification report</button><button class="ghost" id="rrefresh">Refresh</button></div></div>
       <div class="stats" id="rstats"></div>
+      <div class="card" id="nsc" hidden><div class="top" style="margin:0 0 12px"><div><h2>Needs software</h2><div class="muted" id="nsn"></div></div><button id="nsa">Install now for all</button></div>
+        <div class="toolbar"><input id="nsq" name="search-nsq" autocomplete="off" placeholder="Search by name, User ID or software"></div>
+        <div class="scroll"><table class="cl"><thead><tr><th>CSP</th><th>Problem</th><th>Version</th><th>Last seen</th><th>Install</th></tr></thead><tbody id="nsb"></tbody></table></div><div id="nsm"></div></div>
       <div class="card" id="dvc" hidden><h2>Connected devices</h2><p class="muted" id="dvn"></p>
         <div id="dvt"></div>
         <div id="dvl" hidden><div class="toolbar" style="margin-top:18px;align-items:center"><h3 id="dvh" style="margin:0"></h3><select id="dvs" style="min-width:180px" aria-label="Connected or not"><option value="1">Connected</option><option value="0">Not connected</option></select></div>
@@ -788,6 +791,35 @@ function cspCells(a,extra){const bl=/blocked/i.test(a.status);return `<td class=
     <td class="c-b"><span class="bt" style="--b:${bkCol(a)}">${bankCell(a)}</span></td><td class="c-s"><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span>${extra||''}</td>
     <td class="c-p">${a.pc?`<div class="l2"><b>${esc(a.pc)}</b><span>${a.ver?esc(dv(a.ver)):''}</span></div>${devOf(a)}`:'<span class="muted">-</span>'}</td><td class="c-l">${seenCell(a)}</td>`}
 // what BC Cloud 1.0.32+ said when it was last online: green = plugged in, red = not. Pale when the PC is off now
+// ---- Install now: what BC Cloud says is missing, old or broken on each PC (remoteinstall.py), and how far the installing is
+let NN=100;const IOPEN={asked:1,waiting:1,installing:1},IDAY=864e5;
+const swName=id=>{const p=(SWN||[]).find(x=>x.id===id);return p?p.name:id};let SWN=null;
+const needOf=a=>String(a.needs||'').split(',').filter(Boolean).map(x=>{const[id,k,have,want]=x.split('~');return{id,k,have,want}});
+const canAsk=a=>!!a.pc&&!/blocked/i.test(a.status)&&!a.locked_admin&&needOf(a).length>0&&!(a.install&&IOPEN[a.install.state]);
+function instCell(a){const i=a.install,n=needOf(a),on=isLive(a),btn=canAsk(a)?`<button class="sm" data-in="${esc(a.id)}">${i&&i.state==='failed'?'Try again':'Install now'}</button>`:'';
+  const stop=` <button class="sm ghost" data-stop="${esc(a.id)}">Stop</button>`,p=(c,t,x)=>`<span class="pill ${c}">${esc(t)}</span>${x||''}`;
+  if(!i||i.state==='stopped')return btn;
+  if(i.state==='installing')return p('live2',on?'Installing':'Installing, PC is off now');
+  if(i.state==='waiting'&&on)return p('wait','Waiting: '+(i.note||'the PC is in use'),stop);
+  if(IOPEN[i.state])return on?p('live2','Asked, starts within 5 minutes',stop):p('none','Will install when the PC is on',stop);
+  if(i.state==='failed')return p('bad','Did not install')+` <span class="muted" style="white-space:normal">${esc(i.note||'')}</span><div style="margin-top:6px">${btn}</div>`;
+  return n.length?btn:p('ok','Installed '+fmtT(i.at))+(i.note?` <span class="muted">${esc(i.note)}</span>`:'')}
+function needList(){return csps().filter(a=>!/blocked/i.test(a.status)&&(needOf(a).length||(a.install&&a.install.state!=='stopped'&&Date.now()-a.install.at<2*IDAY)))}
+function drawNeeds(){$('nsc').hidden=!D.installNow;if(!D.installNow)return;
+  if(!SWN){SWN=[];fetch('https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/main/config/manifest-v2.json').then(r=>r.json()).then(m=>{SWN=m.packages||[];drawNeeds()}).catch(()=>{})}
+  const all=needList(),ask=all.filter(canAsk),q=$('nsq').value.trim().toLowerCase(),told=csps().filter(a=>a.needs!==undefined).length;
+  const L=all.filter(a=>!q||[a.id,a.name,a.mobile,...needOf(a).map(n=>swName(n.id))].join(' ').toLowerCase().includes(q)).sort((x,y)=>(needOf(y).length>0)-(needOf(x).length>0)||String(x.name).localeCompare(String(y.name)));
+  $('nsn').textContent=told?`Only PCs where something is missing, old or not working: ${all.filter(a=>needOf(a).length).length} of ${told} that report it.`:'No PC reports this yet. BC Cloud 1.0.37 or newer does.';
+  $('nsa').hidden=!ask.length;$('nsa').textContent=`Install now for all (${ask.length})`;
+  $('nsm').innerHTML=L.length>NN?`<button class="sm ghost" style="margin-top:10px" id="nsmore">Show more</button>`:'';
+  const W={m:'is missing',o:'is old',b:'is not working'};
+  $('nsb').innerHTML=L.slice(0,NN).map(a=>{const n=needOf(a);return `<tr>${/^[^]*?<\/td>/.exec(cspCells(a))[0]}<td style="white-space:normal">${n.map(x=>`<div>${esc(swName(x.id))} ${W[x.k]||''}</div>`).join('')||'<span class="muted">Nothing now</span>'}</td><td class="muted">${n.map(x=>`<div>${x.k==='m'?'Not installed':x.k==='b'?esc(x.have):esc((x.have||'?')+' → '+x.want)}</div>`).join('')||'-'}</td><td>${seenCell(a)}</td><td>${instCell(a)}</td></tr>`}).join('')||'<tr><td colspan="5" class="muted">Nobody here.</td></tr>'}
+$('nsq').addEventListener('input',()=>{NN=100;drawNeeds()});$('nsm').onclick=()=>{NN+=200;drawNeeds()};
+const INSTX='BC Cloud installs it by itself; nobody has to press anything there. It waits while SBI Kiosk is open, or while the CSP uses the PC (other banks). A PC that is off installs it when it comes on.';
+function askInstall(ids,stop){return call('adminInstallNow',{ids,stop:!!stop}).then(r=>{toast(stop?(r.count?'Stopped':'It is already installing'):r.count?`Asked ${r.count} PC${r.count===1?'':'s'}`:'Nothing to install there now');return load()}).catch(()=>{})}
+$('nsa').onclick=async()=>{const ids=needList().filter(canAsk).map(a=>a.id);if(!ids.length||!await ask(`Install now on ${ids.length} PC${ids.length===1?'':'s'}?`,INSTX,'Install now'))return;$('nsa').disabled=true;askInstall(ids).finally(()=>{$('nsa').disabled=false})};
+$('nsb').addEventListener('click',async e=>{const b=e.target.closest('button[data-in],button[data-stop]');if(!b)return;const stop=b.dataset.stop,id=stop||b.dataset.in,a=D.agents.find(x=>x.id===id);
+  if(!stop&&!await ask(`Install now for ${a.name||id}?`,needOf(a).map(n=>swName(n.id)).join(', ')+'. '+INSTX,'Install now'))return;b.disabled=true;askInstall([id],stop).finally(()=>{b.disabled=false})});
 const DEV={morpho:'Morpho',mantra:'Mantra',iris:'Iris',gps:'GPS',printer:'Printer',atm:'Micro ATM'};
 function devOf(a){if(!a.devices)return '';const L=a.devices.split(',').map(x=>x.split(':')).filter(x=>DEV[x[0]]);
   return `<div class="dvs${isLive(a)?'':' off'}"${isLive(a)?'':' title="When this PC was last online"'}>`+L.map(([d,on])=>`<span class="${on==='1'?'y':'n'}" title="${DEV[d]}: ${on==='1'?'Connected':'Not connected'}">${on==='1'?'✓':'✕'} ${DEV[d]}</span>`).join('')+'</div>'}
@@ -834,7 +866,7 @@ document.addEventListener('input',e=>{if(/^(gq|q|rq|nrq)$/.test(e.target.id)&&do
 $('gq').addEventListener('input',()=>{NG=PG;drawGroup()});
 // only the page that is open is drawn; the others when they are opened. quiet: the refresh by the clock
 function drawAll(quiet){drawBanks();followEdit();drawView([...document.querySelectorAll('main section')].find(x=>!x.hidden).dataset.p,quiet)}
-function drawView(v,quiet){if(v==='home')drawHome();if(v==='report')drawDevs();if(v==='agents'&&!(quiet&&document.querySelector('details.am[open]')))drawAgents();
+function drawView(v,quiet){if(v==='home')drawHome();if(v==='report'){drawNeeds();drawDevs()}if(v==='agents'&&!(quiet&&document.querySelector('details.am[open]')))drawAgents();
   if(v==='notify'){drawMsgs();if(document.activeElement!==$('tos')){const y=$('too').scrollTop;drawTo();$('too').scrollTop=y}}}
 function drawHome(){
   const A=D.agents;

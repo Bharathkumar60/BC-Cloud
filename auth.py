@@ -217,8 +217,13 @@ def verify(url: str, s: Session) -> Session:
 device_report = ""                       # which devices are plugged in (devices.for_server), kept up to date by the window
 
 
+needs_report: Optional[str] = None       # what is missing, old or broken here (remoteinstall.py), None = not looked yet
+install_request = ""                     # the admin pressed "Install now" for this PC: the number of the request
+
+
 def fetch_messages(url: str) -> list:
     """Quick poll for admin notices (no login check). Raises Offline / AuthError."""
+    global install_request
     s = load()
     body = {"action": "messages"}
     if s:
@@ -226,7 +231,10 @@ def fetch_messages(url: str) -> list:
         import lockui
         body["views"] = msgviews.for_server(lockui.popped_ids(), cached_messages())    # notification report
         body["devices"] = device_report
+        if needs_report is not None:
+            body["needs"] = needs_report
     d = _call(url, body)
+    install_request = str(d.get("install") or "")[:20]
     _remember_messages(d)
     return cached_messages()
 

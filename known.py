@@ -134,7 +134,7 @@ class Silent:
         return restart_rd() != rdstate.NO_ANSWER
 
 
-def restart_rd(wait: float = 40) -> str:
+def restart_rd(wait: float = 75) -> str:
     """Restart the Morpho RD service. The bank page stays open. Returns what it says afterwards."""
     morphocert.restart()
     end, last = time.monotonic() + wait, rdstate.NO_ANSWER

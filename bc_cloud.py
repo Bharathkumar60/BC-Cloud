@@ -47,6 +47,8 @@ import kioskgate
 import known
 import howto
 import devices
+import plqprinter
+import plqsetup
 
 DEVELOPER = "Bharath Kumar"
 CHECK_EVERY_MS = 10 * 60 * 1000              # re-check the update list (new BC Cloud, drivers) every 10 minutes
@@ -209,6 +211,8 @@ class App(tk.Tk):
         self.overlay: lockui.LoginOverlay | None = None
         self.notice: lockui.NoticeOverlay | None = None    # "I agree", once on every PC
         self.rate: rating.Question | None = None     # the star rating over the window
+        self.plq: plqsetup.Question | None = None    # BOB: set the PLQ-35 printer by hand
+        self._plq_busy, self._plq_next = False, 0.0
         self._rate_draft: dict = {}
         self._fb_draft: dict = {}                    # the Feedback page: what is typed and not sent yet
         self._fb_form: rating.Form | None = None
@@ -252,6 +256,7 @@ class App(tk.Tk):
         iwinnac.start(self)                          # PNB, IDBI: the ✓ of iWinNAC on the login page
         self.after(1000, self._watch_show_flag)
         self.after(60000, self._rate_from_tray)
+        self.after(45000, self._plq_tick)
         self._beat = time.time()
         threading.Thread(target=self._message_watchdog, daemon=True, name="message-watchdog").start()
         self.after(5000, self._sweep_message_screen)
@@ -602,6 +607,8 @@ class App(tk.Tk):
             self._show_notice()
         if self.rate:
             self.ask_rating()
+        if self.plq:
+            self._plq_ask()
         if self.update_card is not None:
             self.show_update_card(*self._upd_args)
 
@@ -1745,7 +1752,8 @@ class App(tk.Tk):
 
     def _rate_if_due(self) -> None:
         """The star rating when it is time for it, but never over an installation or another question."""
-        if self.locked() or self.overlay or self.hidden or self.notice or self.rate or self.is_admin() or not self.session:
+        if self.locked() or self.overlay or self.hidden or self.notice or self.rate or self.plq or \
+                self.is_admin() or not self.session:
             return
         if not rating.due(self.session.user_id, self._just_installed, since=lockui.agreed_at()):
             return
@@ -1764,7 +1772,7 @@ class App(tk.Tk):
         day, only when the desktop is in front: never over the bank's page, an installation or a message."""
         self.after(60000, self._rate_from_tray)
         s = self.session
-        if not self.hidden or not s or self.locked() or self.overlay or self.notice or self.is_admin() or self.busy or \
+        if not self.hidden or not s or self.locked() or self.overlay or self.notice or self.plq or self.is_admin() or self.busy or \
                 up.my_devices() is None or not lockui.agreed() or not rating.no_stars(s.user_id) or \
                 not rating.due(s.user_id, self._just_installed, since=lockui.agreed_at()) or \
                 (self.install_win and self.install_win.winfo_exists()) or self.tk.call("grab", "current") or \
@@ -1772,6 +1780,95 @@ class App(tk.Tk):
             return
         self.show_window()
         self._ask_now()
+
+    # ------------------------------------------------------------- BOB: the PR2 setting of the PLQ-35 (plqsetup.py)
+    def _plq_free(self) -> bool:
+        """A BOB agent with this printer's software, nothing else on the screen, and nobody working on the bank's page:
+        asking the printer takes it for a moment."""
+        st = self.statuses.get(plqsetup.PACKAGE)
+        return bool(self.session and self.manifest and not self.is_admin() and self.bank_key() == "bob" and st and st.installed
+                    and not (self.locked() or self.overlay or self.notice or self.rate or self.plq or self.busy or self._plq_busy)
+                    and not (self.install_win and self.install_win.winfo_exists()) and not self.tk.call("grab", "current")
+                    and up.my_devices() is not None and lockui.agreed()
+                    and ((not self.hidden and self.focus_displayof() is not None) or rating.desk_free()))
+
+    def _plq_tick(self) -> None:
+        self.after(60000, self._plq_tick)
+        if time.monotonic() < self._plq_next or not plqsetup.due() or not self._plq_free():
+            return
+        self._plq_busy, self._plq_next = True, time.monotonic() + 600    # printer off or in use: again in 10 minutes
+
+        def work():
+            got = ""
+            try:
+                got = plqsetup.look()
+            except Exception as e:  # noqa: BLE001
+                up.log.warning("printer setup: %s", e)
+            self.events.put(("call", self._plq_looked, got))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _plq_looked(self, got: str) -> None:
+        self._plq_busy = False
+        if got == plqprinter.READY:
+            plqsetup.set_done()
+            self._plq_report(got)
+        elif got == plqprinter.NOT_PR2 and self._plq_free():
+            plqsetup.asked()
+            self._plq_report(got)
+            if self.hidden:
+                self.show_window()
+            self._plq_ask()
+
+    def _plq_ask(self) -> None:
+        if self.plq:
+            self.plq.destroy()
+        self.plq = plqsetup.Question(self, C, self._plq_did, self._plq_help, self._plq_close, lambda parent:
+                                     lockui.language_switch(parent, C["bg"], C["muted"], C["blue"], self.set_language))
+
+    def _plq_close(self) -> None:
+        if self.plq:
+            self.plq.destroy()
+            self.plq = None
+
+    def _plq_did(self) -> None:
+        """ "I did it": the printer is asked, the answer decides."""
+        if not self.plq or self._plq_busy:
+            return
+        self._plq_busy = True
+        self.plq.tell("Checking the printer…", "orange", busy=True)
+
+        def work():
+            got = plqprinter.NOT_FOUND
+            try:
+                got = plqsetup.check()
+            except Exception as e:  # noqa: BLE001
+                up.log.warning("printer setup: %s", e)
+            self.events.put(("call", self._plq_checked, got))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _plq_checked(self, got: str) -> None:
+        self._plq_busy = False
+        if got == plqprinter.READY:
+            plqsetup.set_done()
+        self._plq_report(got, "CSP pressed I did it. ")
+        if self.plq:
+            if got == plqprinter.READY:
+                self.plq.finished()
+            else:
+                self.plq.tell(plqsetup.SAY[got], "red")
+
+    def _plq_help(self) -> None:
+        auth.queue_event("feedback", "BC Cloud", up.APP_VERSION, detail="Needs help: Epson PLQ-35 printer setting "
+                         "(I/F mode Single, Interface USB, Software PR2)")
+        self.flush_report()
+        if self.plq:
+            self.plq.help.config(state="disabled")
+            self.plq.tell("Your request for help is sent to the BC Cloud admin.", "green")
+
+    def _plq_report(self, got: str, how: str = "") -> None:
+        """Admin page, Reports: is the printer of this agent set right?"""
+        auth.queue_event("printer", "Epson PLQ-35 setting", "PR2", got == plqprinter.READY, f"{how}Printer: {got}")
+        self.flush_report()
 
     def _rate_soon(self) -> None:
         """Look again in a moment (one timer at a time)."""
@@ -1846,6 +1943,7 @@ class App(tk.Tk):
                 self.notice.destroy()
                 self.notice = None
             self.close_rating()
+            self._plq_close()
             self._fb_draft.clear()
             self._just_installed = False
             self.show_login("")
@@ -2132,6 +2230,8 @@ class App(tk.Tk):
     def _install_done(self, results, force: bool = False) -> None:
         failed = [(p, o) for p, o in results if not o.result.ok]
         self.gate.installed()
+        if any(o.result.ok and p.id == plqsetup.PACKAGE for p, o in results):
+            plqsetup.installed_again()
         if any(o.result.ok for _, o in results):
             self._just_installed = True
             self._rate_soon()                            # when the window of the installation is closed

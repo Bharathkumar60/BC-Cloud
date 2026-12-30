@@ -137,6 +137,95 @@ def devices(name, first):
     lockui.choose_devices(app, bc_cloud.C, opts, {"l1rd", "morphoagent"}, first)
 
 
+def printer(code):
+    """BOB: the passbook printer is set by hand. Asked only when the printer says it is not on PR2, and checked."""
+    p, look, events = bc_cloud.plqsetup, bc_cloud.plqprinter, []
+    keep = auth.queue_event, p.look, p.check, bc_cloud.kiosk.in_use, app.focus_displayof
+    auth.queue_event = lambda kind, item="", version="", ok=True, detail="", rating=0: events.append((kind, ok, detail))
+    answer = [look.NOT_FOUND]
+    p.look = p.check = lambda *a: answer[0]
+    app.focus_displayof = lambda: app
+    had = app.statuses.get(p.PACKAGE)
+
+    def tick():
+        app._plq_next = 0
+        app._plq_tick()
+        settle(0.8)
+
+    def bad(what):
+        problems.append(f"{code} printer: {what}")
+    try:
+        p.FILE.unlink(missing_ok=True)
+        p._memory.clear()
+        pkg = next(x for x in app.packages("all") if x.id == p.PACKAGE)
+        app.statuses[p.PACKAGE] = up.Status(pkg, "1.0.1.0", "Up to date")
+        for got in (look.NOT_FOUND, look.IN_USE):
+            answer[0] = got
+            tick()
+            if app.plq or events:
+                bad(f"asked when the printer is {got}")
+        answer[0] = look.NOT_PR2
+        bank, app.session.bank = app.session.bank, "SBI"
+        tick()
+        if app.plq:
+            bad("asked an SBI agent")
+        app.session.bank = bank
+        app.geometry("900x560")
+        tick()
+        if not app.plq or events != [("printer", False, f"Printer: {look.NOT_PR2}")]:
+            bad(f"not asked: {events}")
+            return
+        shot(f"{code}-printer")
+        app.plq.yes.invoke()
+        settle(0.8)
+        if not app.plq or p.done():
+            bad("believed the button")
+        box = app.plq.box
+        if box.winfo_height() > app.winfo_height() - 60:
+            bad(f"the card is {box.winfo_height()} px high, too much")
+        if box.winfo_width() < box.winfo_reqwidth() - 1 and any(
+                b.winfo_width() + 1 < b.winfo_reqwidth() for b in (app.plq.yes, app.plq.help, app.plq.close)):
+            bad("a button is cut")
+        shot(f"{code}-printer-not-yet")
+        app.plq.help.invoke()
+        settle(0.2)
+        if events[-1][0] != "feedback":
+            bad("help was not sent")
+        app.set_language("en" if code == "te" else "te")
+        app.set_language(code)
+        if not app.plq:
+            bad("gone after another language")
+        app.plq.close.invoke()
+        tick()
+        if app.plq:
+            bad("came back on the same day")
+        p._save(t=time.time() - 2 * 86400)
+        tick()
+        if not app.plq:
+            bad("not asked on the next day")
+            return
+        answer[0] = look.READY
+        app.plq.yes.invoke()
+        settle(0.8)
+        if not p.done() or not events[-1][1]:
+            bad("the right setting was not kept")
+        shot(f"{code}-printer-ok")
+        app.plq.close.invoke()
+        p._save(t=0)
+        answer[0] = look.NOT_PR2
+        tick()
+        if app.plq:
+            bad("came back after it was right")
+    finally:
+        app._plq_close()
+        auth.queue_event, p.look, p.check, bc_cloud.kiosk.in_use, app.focus_displayof = keep
+        app.statuses.pop(p.PACKAGE)
+        if had:
+            app.statuses[p.PACKAGE] = had
+        p.FILE.unlink(missing_ok=True)
+        p._memory.clear()
+
+
 def stars(code):
     """The star rating: no way to skip it, a reason under 5 stars, and asked again until there are 5."""
     sent = []
@@ -356,6 +445,8 @@ def run():
                 problems.append(f"{bank}: SBI's software is shown")
             elif app.bank_btn.winfo_manager():
                 problems.append(f"{bank}: a CSP sees the admin's bank list")
+            if bank == "BOB":
+                printer(code)
             own = bc_cloud.palette.of(app.bank_key())
             if bc_cloud.C != own or app.side_lbl.master.cget("bg") != own["navy"]:
                 problems.append(f"{bank}: not in the colours of the bank")

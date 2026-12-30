@@ -123,7 +123,7 @@ def cookies():
     check("it is ended, the window opens clean", got[k:] == [""], got[k:])
     close()
     slow = 0
-    for n in range(15):                                              # closed and opened again at once
+    for n in range(40):                                              # closed and opened again at once
         k, t = len(got), time.time()
         desklinks.open_key("sbikiosk", cfg)
         s = wait(lambda: len(got) > k, 40)

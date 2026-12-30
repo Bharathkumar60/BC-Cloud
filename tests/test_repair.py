@@ -153,9 +153,11 @@ class CleanStart(Base):
             self.assertEqual(self.open()[0], [False])
 
     def test_a_window_that_did_not_come_is_opened_once_more(self):
-        for said, used, want in (("none", False, 1), ("no window", False, 0), ("", False, 0), ("none", True, 0)):
+        held = [True, False]                                  # the ending browser holds the new profile for a moment
+        for said, lock, want in (("none", lambda: False, 1), ("no window", lambda: False, 0), ("", lambda: False, 0),
+                                 ("none", lambda: bool(held) and held.pop(0), 1), ("none", lambda: True, 0)):
             launch = mock.Mock()
-            with mock.patch.multiple(kiosk, _browser=lambda end: said, _used=lambda: used, OPEN_WITHIN_S=0.01, in_use=lambda: False):
+            with mock.patch.multiple(kiosk, _browser=lambda end: said, OPEN_WITHIN_S=0.6, STAYS_S=0.6, in_use=lock, clean=mock.Mock()):
                 kiosk._make_sure(launch)
             self.assertEqual(launch.call_count, want, said)
 

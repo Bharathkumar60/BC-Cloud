@@ -252,20 +252,28 @@ def end_without_window() -> bool:
 
 
 OPEN_WITHIN_S = 10
+STAYS_S = 2
 
 
 def _make_sure(launch) -> None:
     """A window that is opened in the moment the last one closes is sometimes swallowed by the browser that is just
-    ending: nothing opens. Then open it once more."""
+    ending: nothing opens. Then open it once more. The ending browser can hold the new profile for a moment and leave
+    files in it, so only a profile that stays in use for 2 seconds counts as an open window."""
     global _launched
     end = time.monotonic() + OPEN_WITHIN_S
-    while time.monotonic() < end:
-        if in_use():
+    since = None
+    while time.monotonic() < end or since is not None:
+        if not in_use():
+            since = None
+        elif since is None:
+            since = time.monotonic()
+        elif time.monotonic() - since >= STAYS_S:
             return
         time.sleep(0.5)
-    if _used() or _browser(end=False) != "none":       # it ran and was closed, or it is slow
+    if _browser(end=False) != "none":                  # it is slow
         return
     up.log.info("kiosk window: it did not open, opening it once more")
+    clean(opening=True)
     launch()
     _launched = time.monotonic()
 

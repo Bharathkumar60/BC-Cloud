@@ -44,6 +44,7 @@ import runtimes
 import iwinnac
 import morphocert
 import kioskgate
+import known
 import howto
 import devices
 
@@ -246,6 +247,7 @@ class App(tk.Tk):
             self.after(5000, self._kiosk_tick)
         svcwatch.start(self)                         # starts stopped PeriServices / RD services again
         morphocert.start(self)                       # Morpho: old certdata, only if the update list says so
+        known.start(self)                            # known problems: found and cleared by themselves
         runtimes.start(self)                         # Microsoft Visual C++, where bank software fails without it
         iwinnac.start(self)                          # PNB, IDBI: the ✓ of iWinNAC on the login page
         self.after(1000, self._watch_show_flag)
@@ -2226,6 +2228,17 @@ class App(tk.Tk):
         self._worker(work)
 
     def fix_fingerprint(self) -> None:
+        """First what is safe while the bank page is open; the certificate only when that did not help."""
+        def work():
+            self.events.put(("status", "Checking Morpho...", "orange"))
+            what, msg = known.finger_help()
+            self.refresh_after = True
+            self.events.put(("call", (lambda: self.after(400, self._renew_certificate)) if what == "ready" else
+                             lambda: (messagebox.showinfo if what == "done" else messagebox.showwarning)("BC Cloud", T(msg))))
+            self.events.put(("call", self.flush_report))
+        self._worker(work)
+
+    def _renew_certificate(self) -> None:
         if messagebox.askyesno("BC Cloud", T("Only when the Morpho device is connected but the finger is not captured.\n\n"
                                              "The internet must be on. The device is registered again.\n\nContinue?")):
             self.run_tool(morphocert.fix)

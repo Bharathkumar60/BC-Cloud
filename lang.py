@@ -137,6 +137,12 @@ TELUGU = {
     "Morpho advanced repair": "Morpho అడ్వాన్స్ డ్ రిపేర్",
     "Only when Morpho L1 RD is being repaired. Not run during normal installation.":
         "Morpho L1 RD రిపేర్ చేసేటప్పుడు మాత్రమే వాడండి. మామూలు ఇన్ స్టాల్ లో ఇది జరగదు.",
+    "The black Morpho windows that stay on the screen go away by themselves. The fingerprint software goes on working.":
+        "స్క్రీన్ మీద ఉండిపోయే నల్ల Morpho విండోలు తనంతట తానే పోతాయి. ఫింగర్ సాఫ్ట్‌వేర్ పనిచేస్తూనే ఉంటుంది.",
+    "If the Morpho software gives no answer, BC Cloud restarts it by itself. Fix fingerprint also works while the bank page is open.":
+        "Morpho సాఫ్ట్‌వేర్ జవాబు ఇవ్వకపోతే BC Cloud దాన్ని తనంతట తానే రీస్టార్ట్ చేస్తుంది. బ్యాంక్ పేజీ ఓపెన్ లో ఉన్నా ఫింగర్ ఫిక్స్ పనిచేస్తుంది.",
+    "New bank Kiosk icons on the desktop, in one style for all banks.":
+        "డెస్క్‌టాప్ మీద అన్ని బ్యాంకుల Kiosk కి ఒకే స్టైల్ లో కొత్త ఐకాన్స్.",
     "SBI: Device Tools has Fix fingerprint, for when the Morpho device is connected but the finger is not captured.":
         "SBI: Morpho డివైజ్ కనెక్ట్ అయి ఉన్నా ఫింగర్ తీసుకోకపోతే Device Tools లో ఫింగర్ ఫిక్స్ బటన్ ఉంది.",
     "SBI: installing the Morpho software no longer leaves the old certificate file that stopped the finger capture.":
@@ -147,6 +153,14 @@ TELUGU = {
         "Morpho డివైజ్ కనెక్ట్ అయి ఉన్నా ఫింగర్ తీసుకోకపోతేనే ఇది వాడండి.\n\nఇంటర్నెట్ ఆన్ లో ఉండాలి. డివైజ్ మళ్ళీ రిజిస్టర్ అవుతుంది.\n\nకొనసాగించాలా?",
     "Now take the Morpho device out, plug it in again and wait 2 minutes with the internet on. Then open SBI Kiosk and try the finger.":
         "ఇప్పుడు Morpho డివైజ్ తీసి మళ్ళీ పెట్టండి, ఇంటర్నెట్ ఆన్ ఉంచి 2 నిమిషాలు ఆగండి. తర్వాత SBI Kiosk ఓపెన్ చేసి ఫింగర్ పెట్టండి.",
+    "Checking Morpho...": "Morpho చెక్ అవుతోంది...",
+    "Morpho is ready.": "Morpho రెడీగా ఉంది.",
+    "Put the finger again. If the amount was already submitted, check that transaction first.":
+        "మళ్ళీ ఫింగర్ పెట్టండి. అమౌంట్ ఇప్పటికే సబ్మిట్ చేసి ఉంటే, ముందు ఆ ట్రాన్సాక్షన్ అయిందో లేదో చూడండి.",
+    "If the finger is still not captured, press Fix fingerprint again.":
+        "ఫింగర్ ఇంకా తీసుకోకపోతే, మళ్ళీ ఫింగర్ ఫిక్స్ నొక్కండి.",
+    "Morpho is not ready. Take its USB cable out, plug it in again, wait 1 minute and put the finger again.":
+        "Morpho రెడీగా లేదు. దాని USB కేబుల్ తీసి మళ్ళీ పెట్టండి, 1 నిమిషం ఆగి ఫింగర్ పెట్టండి.",
     "Close the SBI Kiosk window first, then press Fix fingerprint again.":
         "ముందు SBI Kiosk విండో మూసేసి, మళ్ళీ ఫింగర్ ఫిక్స్ నొక్కండి.",
     "Morpho L1 RD Service is not installed on this PC.": "ఈ PC లో Morpho L1 RD Service ఇన్‌స్టాల్ కాలేదు.",

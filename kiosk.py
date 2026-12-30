@@ -315,9 +315,10 @@ def restart_services(cfg: dict) -> None:
 _opening = threading.Lock()
 
 
-def handle_open(cfg: dict | None, launch) -> bool:
+def handle_open(cfg: dict | None, launch, before=None) -> bool:
     """Open the kiosk window with launch(); first restart the bank services, but never while a window is already open
-    (that could break a transaction)."""
+    (that could break a transaction). before(cfg) takes the place of that restart: it looks and asks the CSP first, and
+    returns when the page may open. The cookies are cleared in any case."""
     global _launched
     if not _opening.acquire(blocking=False):
         return True                                   # already opening (double click)
@@ -328,7 +329,7 @@ def handle_open(cfg: dict | None, launch) -> bool:
         if in_use() and not starting:
             end_without_window()
         if not in_use():
-            restart_services(cfg or {})
+            (before or restart_services)(cfg or {})
             clean(opening=True)
         done = launch()
         _launched = time.monotonic()

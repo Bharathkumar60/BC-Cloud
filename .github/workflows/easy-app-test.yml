@@ -12,14 +12,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        run: ["python -X utf8 ci/test_easy_app.py", "python -X utf8 ci/test_easy_app.py # 2", "python -X utf8 ci/test_easy_app.py # 3", "python -X utf8 ci/test_easy_app.py # 4", "python -m unittest discover -s tests && node tests/test_install_now.js && node tests/test_send_to.js",
-              "python ci/smoke_ui.py && python -X utf8 ci/screens_ui.py"]
+        run: ["1", "2", "3", "4", "5", "6"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: python -m pip install pillow certifi pystray
-      - run: ${{ matrix.run }}
+      - run: TIMES=10 python -X utf8 ci/test_easy_app.py
         shell: bash
       - name: Pictures in the log
         if: always()

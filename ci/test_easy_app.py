@@ -170,27 +170,28 @@ def run():
     button = lambda i: box().winfo_children()[-1].winfo_children()[i].invoke()  # noqa: E731
     d = go()
     check(pump(d.is_set, 5) and not box() and not restarts, "all is ready: no question, no restart")
-    morpho[0] = "NOTREADY"
-    d = go()
-    check(pump(box, 5), "Morpho is not ready: the question comes")
-    shot("4-ask", box())
-    button(1)
-    check(pump(d.is_set, 5) and not restarts, "No: it opens at once, nothing is restarted")
-    pump(lambda: not box(), 3)
-    d = go()
-    pump(box, 5)
-    button(0)
-    check(pump(lambda: box() and app.ask_kiosk.drawn[0] == "wait", 5), "Yes: it says that it restarts")
-    shot("5-restarting", box())
-    check(pump(lambda: box() and app.ask_kiosk.drawn[0] == "cable", 15), "still not ready: the cable")
-    shot("6-cable", box())
-    w = box()
-    pump(lambda: False, 4)
-    check(box() is w, "looking again by itself does not redraw the window")
-    morpho[0] = "READY"
-    check(pump(d.is_set, 8) and len(restarts) == 1, "plugged in: SBI Kiosk opens by itself")
-    pump(lambda: False, 0.5)
-    check(not box(), "the question is gone")
+    for n in range(int(os.environ.get("TIMES", "1"))):
+        morpho[0] = "NOTREADY"
+        d = go()
+        check(pump(box, 5), "Morpho is not ready: the question comes")
+        shot("4-ask", box())
+        button(1)
+        check(pump(d.is_set, 5) and not restarts, "No: it opens at once, nothing is restarted")
+        pump(lambda: not box(), 3)
+        d = go()
+        pump(box, 5)
+        button(0)
+        check(pump(lambda: box() and app.ask_kiosk.drawn[0] == "wait", 5), "Yes: it says that it restarts")
+        shot("5-restarting", box())
+        check(pump(lambda: box() and app.ask_kiosk.drawn[0] == "cable", 15), "still not ready: the cable")
+        shot("6-cable", box())
+        w = box()
+        pump(lambda: False, 4)
+        check(box() is w, "looking again by itself does not redraw the window")
+        morpho[0] = "READY"
+        check(pump(d.is_set, 8) and len(restarts) == n + 1, "plugged in: SBI Kiosk opens by itself")
+        pump(lambda: False, 0.5)
+        check(not box(), "the question is gone")
 
 
 def main():
@@ -208,5 +209,5 @@ def main():
 
 
 app.after(1500, main)
-app.after(170000, lambda: (print("TIMEOUT"), os._exit(1)))
+app.after(400000, lambda: (print("TIMEOUT"), os._exit(1)))
 app.mainloop()

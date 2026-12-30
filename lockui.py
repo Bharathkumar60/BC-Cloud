@@ -185,8 +185,6 @@ class LoginOverlay(tk.Frame):
                              activebackground=colors["blue2"], activeforeground="white", bd=0, relief="flat",
                              font=("Segoe UI Semibold", 10), cursor="hand2", pady=5)
         self.btn.pack(fill="x", pady=(3, 0))
-        self.btn.bind("<Enter>", lambda e: self.btn.config(bg=colors["blue2"]) if str(self.btn["state"]) == "normal" else None)
-        self.btn.bind("<Leave>", lambda e: self.btn.config(bg=colors["blue"]))
         self.pw.bind("<Return>", lambda e: self.submit())
         self.uid.bind("<Return>", lambda e: self.pw.focus_set())
         # second step after a login with the default password: choose an own password
@@ -234,15 +232,15 @@ class LoginOverlay(tk.Frame):
         c, C = self.side, self.C
         c.delete("all")
         w, h = c.winfo_width(), c.winfo_height()
-        top, bot = (7, 59, 130), (8, 123, 239)          # navy -> blue
+        top, bot = (11, 42, 85), (24, 84, 156)          # the navy of the menu, a little lighter below
         steps = 60
         for i in range(steps):
             t = i / (steps - 1)
             col = "#%02x%02x%02x" % tuple(int(a + (b - a) * t) for a, b in zip(top, bot))
             c.create_rectangle(0, h * i / steps, w, h * (i + 1) / steps + 1, fill=col, outline="")
         # soft cloud shapes
-        for cx, cy, r, col in ((w * 0.88, h * 0.1, 60, "#1e63c4"), (w * 0.1, h * 0.94, 80, "#2f86f0"),
-                               (w * 0.95, h * 0.8, 46, "#3d95f5")):
+        for cx, cy, r, col in ((w * 0.88, h * 0.1, 60, "#1a4480"), (w * 0.1, h * 0.94, 80, "#2a66b0"),
+                               (w * 0.95, h * 0.8, 46, "#2f6db8")):
             c.create_oval(cx - r, cy - r, cx + r, cy + r, fill=col, outline="")
         x = 24
         y = h * 0.22

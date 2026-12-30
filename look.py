@@ -94,14 +94,23 @@ class Look:
                 c.config(cursor="hand2")
                 c.bind("<ButtonRelease-1>", lambda e, b=w: b.invoke())
             w._corners.append(c)
+        if line and isinstance(w, tk.Button):        # Windows draws no line around a button: four thin ones
+            for x, y, dw, dh in ((0, 0, 1, 0), (0, 1, 1, 0), (0, 0, 0, 1), (1, 0, 0, 1)):
+                e = tk.Frame(w, bg=line)
+                e.place(relx=x, rely=y, x=r if dw else 0, y=r if dh else 0, anchor="se" if x and dw else "sw" if y else "ne" if x else "nw",
+                        bordermode="outside", **({"relwidth": 1, "width": -2 * r, "height": 1} if dw else
+                                                 {"relheight": 1, "height": -2 * r, "width": 1}))
+                w._corners.append(e)
 
-    def soften(self, page) -> None:
-        """Every box with a thin line around it on this page gets round corners."""
+    def soften(self, page, blue: str, boxes: bool = True) -> None:
+        """Every box with a thin line around it on this page, and every button in this blue, gets round corners."""
         for w in page.winfo_children():
             if type(w) is tk.Frame:
-                if int(w["highlightthickness"]) == 1 and not hasattr(w, "_corners"):
+                if boxes and int(w["highlightthickness"]) == 1 and not hasattr(w, "_corners"):
                     self.corners(w, 12, w["bg"], w.master["bg"], str(w["highlightbackground"]))
-                self.soften(w)
+                self.soften(w, blue, boxes)
+            elif type(w) is tk.Button and str(w["bg"]) == blue and not hasattr(w, "_corners"):
+                self.corners(w, 9, blue, w.master["bg"])
 
 
 class Pill(tk.Canvas):

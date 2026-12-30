@@ -18,6 +18,7 @@ class Button(tk.Canvas):
         super().__init__(app, bg=C["bg"], highlightthickness=0, width=ROOM, height=ROOM, cursor="hand2")
         self.app, self.look, self.C, self.can_fix = app, look, C, can_fix
         self.n, self.panel, self.busy, self.small = 0, None, False, False
+        self.top: tk.Button | None = None
         self.item = self.create_image(ROOM, 0, anchor="ne")
         self.bind("<ButtonRelease-1>", lambda e: self.toggle())
         self.timer = app.after(100, self._glow)
@@ -50,9 +51,27 @@ class Button(tk.Canvas):
         d = EDGE - GLOW
         if free:
             self.place(relx=1, rely=1, x=-d, y=-d, anchor="se")
+            tk.Misc.lift(self, self.app.body)            # over the page, under the login, the notices and the questions
         else:
             self.place_forget()
-        tk.Misc.lift(self)
+        if self.small != bool(self.top):
+            if self.top:
+                self.top.destroy()
+            self.top = self._in_top_bar() if self.small else None
+
+    def _in_top_bar(self) -> tk.Button:
+        def make():
+            from PIL import Image
+            im = self.look._open("look_bai.png").convert("RGBA").crop((76, 30, 136, 90)).resize((36, 36), Image.LANCZOS)
+            back = Image.new("RGBA", im.size, "#FFFFFF")
+            back.alpha_composite(im)
+            return back
+        head = self.app.header
+        b = tk.Button(head, image=self.look._keep(("bai", "top"), make), command=self.toggle, bg="white", activebackground="white",
+                      bd=0, relief="flat", highlightthickness=0, cursor="hand2")
+        b.pack(side="right", padx=(6, 14), before=next(w for w in head.pack_slaves() if w.pack_info()["side"] == "right"))
+        self.app._header_room()
+        return b
 
     # ------------------------------------------------------------------ moving
     def _glow(self) -> None:
@@ -110,7 +129,7 @@ class Button(tk.Canvas):
         if self.panel:
             self.panel.destroy()
         C, app, L = self.C, self.app, self.look
-        p = self.panel = tk.Frame(app, bg="white", highlightbackground=C["line"], highlightthickness=1)
+        p = self.panel = tk.Frame(app, bg="white", highlightbackground=C["navy"], highlightthickness=1)
         head = tk.Frame(p, bg=C["navy"])
         head.pack(fill="x")
         tk.Label(head, text="BAI", bg=C["navy"], fg="white", font=("Segoe UI", 13, "bold")).pack(side="left", padx=(14, 6), pady=7)
@@ -148,12 +167,9 @@ class Button(tk.Canvas):
         if rows and not short and p.winfo_reqheight() > app.winfo_height() - EDGE - 60 - 20:
             self.refresh(short=True)
             return
-        L.corners(p, 14, "white", C["bg"], C["line"])
-        for i in (0, 1):                             # the two upper corners belong to the navy line
-            p._corners[i].config(image=L._corner(i, 14, C["navy"], C["bg"], C["navy"]))
         p.place(relx=1, rely=0 if self.small else 1, x=-EDGE, y=74 if self.small else -(EDGE + 60 + 10),
                 anchor="ne" if self.small else "se", width=312)
-        p.bind_all("<Escape>", lambda e: self.panel and self.close())
+        app.bind("<Escape>", lambda e: self.panel and self.close())
 
     def _finger(self) -> None:
         self.close()

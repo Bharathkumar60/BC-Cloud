@@ -188,7 +188,7 @@ class App(tk.Tk):
         self.update_idletasks()
         w, h = 960, min(664, max(560, self.winfo_screenheight() - 90))
         x = max(0, (self.winfo_screenwidth() - w) // 2)
-        y = max(0, (self.winfo_screenheight() - h) // 2)
+        y = max(0, min((self.winfo_screenheight() - h) // 2, self.winfo_screenheight() - h - 80))   # above the taskbar
         self.geometry(f"{w}x{h}+{x}+{y}")
         self.resizable(False, False)                  # one size, no maximise: every page is made for it
         self.configure(bg=C["bg"])
@@ -382,7 +382,7 @@ class App(tk.Tk):
         s.theme_use("clam")
         s.configure("Horizontal.TProgressbar", troughcolor=C["tint2"], background=C["blue"], borderwidth=0, thickness=8)
         s.configure("Treeview", rowheight=26, font=("Segoe UI", 9), background="white", fieldbackground="white",
-                    foreground=C["text"], borderwidth=0)
+                    foreground=C["text"], borderwidth=0, bordercolor="white", lightcolor="white", darkcolor="white")
         s.configure("Treeview.Heading", font=("Segoe UI Semibold", 9), background=C["note"],
                     foreground=C["text"], relief="flat")
         s.map("Treeview", background=[("selected", C["tint2"])], foreground=[("selected", C["text"])])
@@ -397,6 +397,7 @@ class App(tk.Tk):
                                       font=("Segoe UI Semibold", 11), padx=12, pady=5, cursor="hand2", relief="flat", bd=0)
         self.bank_btn["menu"] = tk.Menu(self.bank_btn, tearoff=0, font=("Segoe UI", 11), bg="white", fg=C["text"],
                                         activebackground=C["blue"], activeforeground="white")
+        self.look.corners(self.bank_btn, 9, C["blue"], "white")
         header.bind("<Configure>", lambda e: self._header_room())
 
         def small(icon, command, **kw):
@@ -639,7 +640,10 @@ class App(tk.Tk):
         """After a page is drawn: round corners, and the free place for the B at the lower right."""
         if self.bai is None or not self.bai.winfo_exists():
             return
-        self.look.soften(self.content)
+        self.look.soften(self.content, C["blue"])
+        for w in (self.overlay, self.notice, self.rate, self.plq):
+            if w:
+                self.look.soften(w, palette.SBI["blue"] if w is self.overlay else C["blue"], boxes=False)
         c = self.content
         free = self.page == "Dashboard"
         if not free:
@@ -1264,6 +1268,7 @@ class App(tk.Tk):
             facts.update({k: v for k, v in extra.items() if k in facts and v})
         band = tk.Frame(self.content, bg=C["navy"])
         band.pack(fill="x")
+        self.after_idle(lambda: band.winfo_exists() and self.look.corners(band, 16, C["navy"], C["bg"]))
         self._about_logo = lockui.white_logo(resource_path("bc_cloud_logo.png"), 56)
         if self._about_logo:
             tk.Label(band, image=self._about_logo, bg=C["navy"]).pack(side="left", padx=20, pady=14)
@@ -1610,6 +1615,7 @@ class App(tk.Tk):
         self.overlay.lift()
         if self.update_card is not None:
             self.update_card.lift()
+        self.after_idle(self._finish_page)
         if checking:
             self.overlay.checking()
         else:
@@ -1684,6 +1690,7 @@ class App(tk.Tk):
             self.notice = None
             self.after(200, self.first_questions)
         self.notice = lockui.NoticeOverlay(self, C, done)
+        self._finish_page()
 
     def _show_user(self) -> None:
         self._bank_labels()
@@ -1771,6 +1778,7 @@ class App(tk.Tk):
             self.plq.destroy()
         self.plq = plqsetup.Question(self, C, self._plq_did, self._plq_help, self._plq_close, lambda parent:
                                      lockui.language_switch(parent, C["bg"], C["muted"], C["blue"], self.set_language))
+        self._finish_page()
 
     def _plq_close(self) -> None:
         if self.plq:
@@ -1832,6 +1840,7 @@ class App(tk.Tk):
             self.rate.destroy()
         self.rate = rating.Question(self, C, self._rate_draft, self._rated, lambda parent: lockui.language_switch(
             parent, C["bg"], C["muted"], C["blue"], self.set_language))
+        self._finish_page()
 
     def close_rating(self) -> None:
         if self.rate:

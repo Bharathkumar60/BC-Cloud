@@ -159,7 +159,7 @@ def run():
     app.check_now()
     pump(0.3)
     pump(20, lambda: not app.busy)
-    check(look() == "2 to install", f"software is missing: {app.dash.said.title}")
+    check(look() == "2 programs to install", f"software is missing: {app.dash.said.title}")
     shot("4-install")
     app.install_all = lambda: done.append("install")
     app.route("Dashboard")

@@ -149,7 +149,7 @@ def say(app, health: Health) -> Say:
     names = lambda pk: ", ".join(p.name for p in pk[:3]) + ("…" if len(pk) > 3 else "")  # noqa: E731
     see = ("See the list", lambda: app.route("Software", clicked=True))
     if new:
-        return Say(f"{len(new)} to install", [names(new), "BC Cloud installs everything by itself."], BAD, "down",
+        return Say(f"{len(new)} programs to install", [names(new), "BC Cloud installs everything by itself."], BAD, "down",
                    [("Install now", app.install_all), see])
     by_hand = next((p for p in mine if not p.url and p.id in howto.STEPS and app.statuses.get(p.id)
                     and not app.statuses[p.id].installed), None)

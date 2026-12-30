@@ -122,6 +122,7 @@ TELUGU = {
     "Morpho is not ready": "Morpho రెడీగా లేదు",
     "1. Take its USB cable out and plug it in again.": "1. USB వైర్ తీసి, మళ్ళీ పెట్టండి.",
     "2. If that does not help, use another USB port.": "2. అవ్వకపోతే వేరే USB పోర్ట్‌లో పెట్టండి.",
+    "{} programs to install": "{} సాఫ్ట్‌వేర్ ఇన్‌స్టాల్ చేయాలి",
     "{} updates are ready": "{} అప్‌డేట్లు రెడీగా ఉన్నాయి",
     "Not connected: {}": "కనెక్ట్ కాలేదు: {}",
     # the B at the lower right

@@ -89,33 +89,22 @@ import runtimes as rt
 raw = json.loads(Path("config/manifest-v2.json").read_text("utf-8"))
 for r in rt.parse(raw):
     print("runtime", r.id, "there" if rt.present(r) else f"installed: {rt.install(r)}")
+Q = ("foreach($h in (Get-ChildItem Registry::HKEY_USERS -EA 0 | % PSChildName)) { $v=Get-ItemProperty \"Registry::HKEY_USERS\\$h\\Console\\%%Startup\" -EA 0; "
+     "if($v){ $h + ' ' + $v.DelegationConsole + ' ' + $v.DelegationTerminal } }")
+print("before:", ps(Q))
 for pid in ("l1rd", "morphoagent"):
+    default(None)
     r = up.update_package(up.Package.from_dict(next(p for p in raw["packages"] if p["id"] == pid)))
-    print(pid, r.ok, r.message)
-time.sleep(10)
-for i in range(3):
-    print("RDServiceL1 state", state(), answers()); time.sleep(10)
-import threading
-def alone():
-    for e in ("RDServiceL1.exe",):
-        try:
-            c = subprocess.run([r"C:\IdemiaL1RdService\RDService\RDServiceL1.exe"], cwd=r"C:\IdemiaL1RdService\RDService", capture_output=True, text=True, errors="replace", timeout=20, stdin=subprocess.DEVNULL)
-            print("by hand:", hex(c.returncode & 0xFFFFFFFF), c.stdout[-800:], c.stderr[-300:])
-        except subprocess.TimeoutExpired as e: print("by hand: keeps running", (e.stdout or b"")[-500:])
-alone()
-print(ps("Get-ChildItem C:\\IdemiaL1RdService,C:\\IdemiaL1RdService\\RDService | % FullName; Get-WinEvent -FilterHashtable @{LogName='Application';Level=2} -MaxEvents 4 -EA 0 | % Message"))
-print(ps("Get-CimInstance Win32_Service | ? { $_.Name -match 'Idemia|MORPHO|MSO' } | % { $_.Name + ' | ' + $_.StartName + ' | ' + $_.PathName }; Get-ChildItem C:\\MorphoAgent -EA 0 | % Name"))
-default(OLD); look("old console host is the default")
-default(None); look("nothing set: Windows decides")
-default(WT); look("Windows Terminal is the default")
-print(ps("Add-Type -A System.Windows.Forms,System.Drawing; $b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; "
-         "[Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size); $i.Save('shot.png')"))
-if windows():
-    print("===== hide the windows (SW_HIDE)")
-    for h in windows(): u32.ShowWindow(h, 0)
-    look("after hiding", 15, start=False)
-    look("Windows Terminal again")
-    print("===== close the windows with X (WM_CLOSE)")
-    for h in windows(): u32.PostMessageW(h, 0x10, 0, 0)
-    look("after closing", 40, start=False)
-default(OLD); look("back to the old console host")
+    time.sleep(15)
+    print("=====", pid, "installed by BC Cloud", r.ok, "| setting now:", ps(Q), "| windows:", list(windows().values()))
+    l1 = r if pid == "l1rd" else None
+default(None)
+import glob, os
+f = next(iter(glob.glob(str(Path(os.environ["TEMP"]) / "**" / "*L1RD*.exe"), recursive=True) + glob.glob(r"C:\ProgramData\BC*\**\*L1RD*.exe", recursive=True)), None)
+if not f:
+    f = str(Path("l1.exe").resolve())
+    subprocess.run(["curl.exe", "-sSL", "-o", f, next(p for p in raw["packages"] if p["id"] == "l1rd")["url"]])
+subprocess.run([f, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", r"/LOG=C:\l1.log"], timeout=600)
+time.sleep(15)
+print("===== vendor setup itself | setting now:", ps(Q), "| windows:", list(windows().values()))
+print("\n".join(l for l in open(r"C:\l1.log", errors="replace") if any(x in l for x in ("Filename:", "Parameters:", "Terminal", "exit code", "Run as"))))

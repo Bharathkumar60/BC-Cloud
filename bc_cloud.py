@@ -690,7 +690,7 @@ class App(tk.Tk):
         tk.Label(self.content, text=T(title), bg=C["bg"], fg=C["text"], font=("Segoe UI", 19, "bold")).pack(anchor="w")
         tk.Label(self.content, text=T(sub), bg=C["bg"], fg=C["muted"], font=("Segoe UI", 10)).pack(anchor="w", pady=(1, 7))
 
-    def button(self, parent, text, command, primary=True, width=None, pad=12):
+    def button(self, parent, text, command, primary=True, width=None, pad=10):
         b = tk.Button(parent, text=T(text), command=command, bg=C["blue"] if primary else "white",
                          fg="white" if primary else C["blue"], activebackground=C["blue2"], activeforeground="white",
                          highlightbackground=C["blue"], highlightthickness=0 if primary else 1, bd=0,
@@ -996,7 +996,7 @@ class App(tk.Tk):
                             False).pack(side="left", padx=(0, 6))
             if pid == "l1rd":
                 if sbi:
-                    self.button(row, "Fix fingerprint", self.fix_fingerprint, True, pad=5).pack(side="left")    # three just fit in Telugu
+                    self.button(row, "Fix fingerprint", self.fix_fingerprint, True, pad=3).pack(side="left")    # three just fit in Telugu
                 else:
                     self.button(row, "Allow port 11100", lambda: self.run_tool(tools.allow_morpho_port),
                                 False).pack(side="left")

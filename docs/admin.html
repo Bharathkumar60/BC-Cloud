@@ -216,6 +216,11 @@ details.am summary{border-color:#C5CEDA;border-radius:5px}.npw{border:1px solid 
 @media(max-width:1300px){.bl u{display:none}.bl s{display:inline}}
 @media(max-width:1180px){.bcs{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;padding-bottom:6px}.lf,.rt{display:contents}.bl{grid-template-columns:repeat(7,minmax(0,1fr));gap:0;align-items:center;padding:8px 6px 2px}.bl.tot{background:var(--navy);padding-block:6px;margin-bottom:6px}.bl .chip{grid-column:1/3;margin-left:6px}.bl .sb{grid-column:3/7}.bl .q{text-align:right;padding:0 6px 0 0}.bl button{font-size:11px;margin:0 2px;padding-inline:0}.bl small{font-size:9.5px}.bcs.sk{height:474px}}
 @media(max-width:380px){.bl button{font-size:9.5px;margin:0 1px}.bl small{font-size:9px}}
+/* a phone: as in the phone app, each bank is one plain line of numbers with its bar right under it */
+@media(max-width:600px){.bcs{padding:0}.bcs.sk{height:500px}.bl,.bl.tot{grid-template-columns:50px 1fr 1.28fr 1.2fr .85fr 1.15fr 1.15fr 1fr;align-items:center;margin:0;padding:5px 4px 10px 8px}.bl+.bl{border-top:1px solid #E8ECF2}.bl.tot{padding-top:9px}
+.bl .chip{grid-area:1/1;margin:0;min-width:0;width:100%;padding:4px 2px;border-radius:6px;font-size:12px;line-height:1.2;overflow-wrap:anywhere}.bl.tot .chip{padding:0;font-size:15px}.bl .sb{grid-area:2/1/3/8;height:6px;margin-top:4px}.bl .q{grid-area:2/8;margin-top:4px;padding:0;text-align:center;font-size:11.5px;line-height:1}
+.bl .rt button,.bl .rt .z,.bl.tot .rt .z{grid-row:1;min-width:0;min-height:40px;margin:0;padding:0;background:none;color:var(--ink);border-radius:6px}.bl .rt button b{font-size:15px}.bl .rt .n-latest:not(.z){color:#17693F}.bl .rt .n-old:not(.z){color:#8A5200}.bl .rt .n-blocked:not(.z){color:#B3261E}.bl .rt .n-live:not(.z){color:#17693F}.bl .rt .z{color:#66758A}
+.bl.tot .rt button:not(#x){color:#fff}.bl.tot .rt button b{font-size:16px}.bl small{font-size:9px;height:auto;color:#C3D2E8}.bl .rt button[aria-pressed=true]{background:#E3ECF8;border-color:transparent;box-shadow:none}.bl.tot .rt button[aria-pressed=true]{background:#ffffff2e}}
 /* two graphs under the bank lines: one colour each, the number is written at every bar, a press lists those CSPs */
 .gr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:22px}.gr[hidden]{display:none}.gr .card[hidden]{display:none!important}.gr .card{margin:0;border-radius:14px;padding:16px 18px;display:flex;flex-direction:column}.gr h2{font-size:15px}.gr .muted{margin:0;font-size:12.5px}
 .gr button{background:none;color:var(--ink);padding:0;border-radius:8px;font-size:12.5px;font-weight:400;font-variant-numeric:tabular-nums}.gr button:hover{background:#EEF3FA}.gr button[aria-pressed=true]{background:#E3ECF8;box-shadow:inset 0 0 0 1px var(--blue)}
@@ -249,6 +254,48 @@ main #send{min-width:180px;padding:12px 24px}
 nav button,nav button:hover{border-left:0;border-bottom:3px solid transparent;padding:10px 14px}nav button.on,nav button.on:hover{border-bottom-color:#fff}
 main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-height:0}.card{padding:16px}.preview{position:static;padding:16px}.seg{width:100%}.seg button{flex:1 1 auto}main #send{width:100%}input,textarea,select{font-size:16px}
 #rtb td:nth-child(3)::before{content:"PC: ";color:var(--muted)}#rtb td:nth-child(4)::before{content:"Opened: ";color:var(--muted)}#rtb td:nth-child(5)::before{content:"Installed: ";color:var(--muted)}#rtb td:nth-child(6)::before{content:"Failed: ";color:var(--muted)}#rtb td:nth-child(7)::before{content:"Uninstalled: ";color:var(--muted)}#rtb td:nth-child(9)::before{content:"Last used: ";color:var(--muted)}}
+/* shown inside bccloud.in */
+.emb #login{background:#f6f8fc;min-height:100vh}.emb #login .sky,.emb #login .foot{display:none}.emb #login .formbox{box-shadow:0 8px 30px #06193a1f}
+#pw{text-align:center;color:#12294f;padding:0 20px}#pw[hidden]{display:none}#pw i{display:block;width:34px;height:34px;margin:0 auto 16px;border-radius:50%;border:3px solid #d5deec;border-top-color:#12294f;animation:pws .8s linear infinite}#pw.bad i{display:none}
+#pw b{display:block;font-size:17px;font-weight:600}#pw p{margin:4px 0 0;font-size:14px;color:var(--muted)}#pw .btn{margin-top:16px}@keyframes pws{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#pw i{animation-duration:2.4s}}
+.emb aside,.emb section[data-p=home] .two{display:none!important}
+.emb #app{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important}
+/* a phone: one CSP is one compact line as in the phone app (.ph is that line's third text); a press opens its buttons under it */
+.who .ph{display:none}
+@media(max-width:760px){.ppl tr.csp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:0}.ppl tr.csp td{padding:0;border:0}.ppl tr.csp .c-b,.ppl tr.csp .c-p,.ppl tr.csp .c-l{display:none}.ppl tr.csp td,.ppl tr.csp:hover td{background:none}
+.ppl tr.csp .c-w{padding:10px 0}.csp .who{min-width:0}.csp .who>span:last-child{min-width:0;flex:1}.csp .who b,.csp .who span span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.who .ph .live{display:inline-block}.csp .who .ph,.csp .who .ph .one{font-size:12.5px}.csp .who .ph span{display:inline}.csp .ph .bt{font-size:12.5px;color:var(--b)}
+.ppl tr.csp .c-a{display:none;grid-column:1/-1;padding:0 0 12px 50px}.ppl tr.csp.on .c-a,.ppl tr.csp.np .c-a{display:block}.csp details.am{display:block}.csp details.am summary{display:none}.csp details.am[open] .acts{position:static;width:auto;border:0;box-shadow:none;padding:8px 0 0}.csp .acts .sm,.csp .acts .btn,.csp .c-a .xs{padding:9px 13px;font-size:13px}
+#tb tr.csp{cursor:pointer}}
+/* App Agents and Upload Software: the portal's navy and gold, and as much of the list on the screen as fits */
+main:has(>[data-p=agents]:not([hidden]),>[data-p=soft]:not([hidden])){--blue:#12294f;--blue2:#1e3a8a;padding:0 14px 10px}
+[data-p=agents]:not([hidden]){display:flex;flex-direction:column;height:100dvh;padding:10px 0;margin-bottom:-10px}
+.abar{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex:none}.abar>h1{font-size:18px;margin-right:6px}.emb .abar>h1,.emb [data-p=soft]>.top{display:none}
+.abar input,.abar select{height:34px;padding:0 10px;font-size:13.5px;border-radius:8px}.abar input{flex:0 1 290px}.abar select{flex:0 0 auto;width:auto;max-width:140px}
+.abar button{flex:none;height:32px;padding:0 12px;border-radius:8px;white-space:nowrap}#acount{flex:none;font-size:13px;font-weight:600;color:#12294f;padding:0 4px;white-space:nowrap}
+#mdc{flex:1 1 0;display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:12.5px;color:var(--muted)}#mdc[hidden]{display:none}#mdc>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mdc b{color:#12294f}.abar:has(#mdc[hidden])>[data-go]{margin-left:auto}
+.abar:has(.bad){flex-wrap:wrap}#mdc.bad{order:9;flex:1 0 100%;justify-content:flex-start;padding:6px 10px;border:1px solid #E3BDBA;border-radius:8px;background:var(--red-bg);color:var(--red)}#mdc.bad>span{white-space:normal}
+.alist{flex:1 1 0;min-height:0;display:flex;flex-direction:column}.alist .scroll{flex:1 1 0;min-height:0;max-height:none;border:1px solid var(--line);border-radius:8px;background:#fff}
+.alist th,.sl .scroll th{background:#1e3a8a!important;color:#fff;font-weight:600;font-size:12.5px;padding:7px 10px;z-index:2;border:0;white-space:nowrap}
+.alist #amore .more{margin:0;padding:8px}
+@media(min-width:761px){.alist{--n:10px}.alist td{padding:0 var(--n)!important;height:29px;font-size:13px;line-height:1.2}.alist th:first-child,.alist td:first-child{padding-left:12px!important}.alist tr:nth-child(even) td{background:#F8FAFD}.alist tr:hover td{background:#EAF0FA}
+.alist .who{min-width:0}.alist .who .av,.alist .who span span{display:none}.alist .who b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}.alist .c-i{font-variant-numeric:tabular-nums}.alist .c-p:not(.c-d){max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.alist .c-d{font-size:12.5px}.c-d i{display:none}.c-d u{text-decoration:none;font-weight:600}.c-d .y{color:var(--green)}.c-d .n{color:var(--red)}.c-d.off span{opacity:.6}.alist .pill{padding:1px 7px;font-size:12px}
+.alist .c-a>.one>button.xs,.alist details.am summary{padding:0 8px;height:23px;line-height:21px;font-size:11.5px;border-radius:5px}.alist .c-a .one{vertical-align:middle}.alist .npw{padding:0 2px 0 6px;height:25px}.alist .npw button.xs{padding:2px 7px}.alist .c-a .muted{margin:0}
+details.am.up[open] .acts{top:auto;bottom:calc(100% + 4px)}}
+@media(min-width:1660px){.c-d i{display:inline;font-style:normal}.c-d u{display:none}}@media(max-width:1100px){.alist .c-d{display:none}}@media(min-width:761px) and (max-width:1240px){.alist{--n:6px}.alist .who b{max-width:170px}.alist .c-p:not(.c-d){max-width:120px}.abar input{flex-basis:200px}}@media(min-width:761px) and (max-width:1020px){.abar{flex-wrap:wrap}}
+.hd{padding:0 16px 16px;border-radius:12px;overflow:hidden}.hd>h2{margin:0 -16px 14px;padding:9px 16px;font-size:15px;color:#fff;background:#12294f;border-bottom:3px solid #c9982e}.hd .muted{margin-bottom:10px}.hd .muted:empty{display:none}
+#sbody{padding-top:10px}[data-p=soft] .bseg{border-radius:9px;border-color:#12294f;margin-bottom:10px}[data-p=soft] .bseg button{padding:7px 16px;color:#12294f}[data-p=soft] .bseg button[aria-pressed=true]{color:#fff}[data-p=soft] .bseg button[aria-pressed=true] small{color:#f3cf7a;opacity:1}
+.sgrid{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:14px;align-items:start}.sgrid .card{margin:0}.sgrid .grid2{grid-template-columns:minmax(0,1fr)}.sgrid .field{margin-bottom:12px}.sgrid #sup,#sunl{width:100%;border-radius:8px}
+#sfi{padding:6px;font-size:13.5px}#sfi::file-selector-button{margin-right:10px;padding:6px 12px;border:0;border-radius:6px;background:#E6ECF6;color:#12294f;font:inherit;font-weight:600;cursor:pointer}
+.sl{padding:0}.sl>h2{margin:0}.sl #slist.muted{padding:16px}.sl .scroll{min-height:0;max-height:none;border:0;border-radius:0}.chk{margin-top:14px;padding-top:12px;border-top:2px solid #c9982e}.chk h2{font-size:15px;color:#12294f}.chk td{white-space:normal;padding:6px 4px;vertical-align:top;overflow-wrap:anywhere}.chk td:first-child{width:96px;color:var(--muted)}
+@media(min-width:761px){.sl td{padding:6px 10px;height:30px;font-size:13px}.sl .scroll th:first-child,.sl .scroll td:first-child{padding-left:16px!important}.sl tr:nth-child(even) td{background:#F8FAFD}}
+@media(min-width:981px){.sl .scroll{max-height:calc(100dvh - 118px)}}@media(max-width:980px){.sgrid{grid-template-columns:minmax(0,1fr)}}
+#slock{margin-top:max(12px,calc((100dvh - 290px)/2))}.emb #dy:not(.red),.emb #es{background:#12294f}
+@media(max-width:760px){main:has(>[data-p=agents]:not([hidden]),>[data-p=soft]:not([hidden])){padding:0 6px 6px}[data-p=agents]:not([hidden]){height:auto;padding:6px 0}.emb [data-p=agents]:not([hidden]){height:100dvh;margin-bottom:-6px}.abar{flex-wrap:wrap;gap:6px;margin-bottom:6px}.abar>h1{flex:1 0 100%}.abar input{flex:1 0 100%;height:38px;font-size:16px}.abar select{flex:1 1 40%;max-width:none;height:36px;font-size:16px}
+#acount{order:1;flex:1 1 auto}.abar [data-go]{order:3;height:30px}#mdc{order:2;flex:0 0 auto}#mdc:not(.bad)>span{display:none}#mdc button{height:30px}#mdc.bad{flex-wrap:wrap}.abar:has(#mdc[hidden])>[data-go]{margin-left:0}
+.alist .scroll{min-height:300px}.alist .c-i{display:none}.alist .scroll table{display:block}.alist tbody{display:block}#tb tr.csp{padding:0 10px}#tb tr.csp .c-w{padding:6px 0}#tb .who{gap:10px}#tb .who .av{width:34px;height:34px}#tb .who b{font-size:14px;line-height:1.25}#tb .who span span{line-height:1.25}#tb tr.csp .c-d,#tb tr.csp .c-p{display:none}
+.alist td[colspan]{padding:14px!important}.sl .scroll table tr{padding:8px 14px;gap:2px 12px}.sl td.muted{margin:0}.hd{padding:0 14px 14px}.sl{padding:0}.hd>h2{margin:0 -14px 12px}.sl>h2{margin:0}.seg.bseg{display:flex;flex-wrap:nowrap}.seg.bseg button{padding:7px 4px;font-size:12.5px}.seg.bseg small{margin-left:3px;font-size:11px}
+.chk table tr{display:flex;flex-direction:column;padding:4px 0}.chk td:first-child{width:auto}}
 </style>
 </head>
 <body>
@@ -259,6 +306,7 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
     <path fill="#A9D3F7" d="M0 420v-96c44-26 100-26 142 4 30-52 104-70 158-32 44-40 116-40 158 4 56-26 116-6 146 42 52-20 104-10 140 24 38-52 112-66 166-26 46-44 124-46 170 2 54-32 124-22 162 26 50-26 124-34 198 0v52z"/>
     <path fill="#EAF4FD" d="M0 420v-34c64-24 132-20 186 8 60-36 150-36 206 2 66-28 138-24 190 6 64-34 152-34 212 0 62-30 146-30 206 0 58-32 142-34 200-2 70-28 160-28 240 0v20z"/>
   </svg>
+  <div id="pw" role="status" hidden><i></i><b id="pwh">Loading</b><p id="pwt">Please wait</p><button type="button" class="btn" id="pwb" hidden>Try again</button></div>
   <form class="formbox" id="lf">
     <img src="logo.png" alt="BC Cloud" width="174" height="58">
     <h1>Admin login</h1>
@@ -365,11 +413,17 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
     </section>
 
     <section data-p="agents" hidden>
-      <div class="top"><div><h1>Agents</h1><div class="muted" id="acount"></div></div><button class="ghost" data-go="add">Add agent</button></div>
-      <div class="card" id="mdc" hidden style="padding:14px 22px"><div class="toolbar" style="margin:0;align-items:center"><div style="flex:1 1 300px"><b>MAIN DATA</b><div class="muted" id="mdx" style="margin:0"></div></div><button class="sm red" id="mdf" hidden>MAIN DATA is right, continue</button><button class="sm ghost" id="mds">Update now</button></div></div>
-      <div class="card">
-        <div class="toolbar"><input id="q" name="search-q" autocomplete="off" placeholder="Search by name, User ID, mobile or PC"><select id="fb" aria-label="Bank"><option value="*">All banks</option></select><select id="f" aria-label="Show"><option value="">All agents</option><option value="on">Logged in on a PC</option><option value="new">Not logged in yet</option><option value="blocked">Blocked</option><option value="nomain">Not in MAIN DATA</option><option value="gone">Removed from MAIN DATA</option></select></div>
-        <div class="scroll ppl"><table><thead><tr><th>CSP</th><th>Bank</th><th>Status</th><th>PC</th><th>Last seen</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table><div id="amore"></div></div>
+      <div class="abar">
+        <h1>Agents</h1>
+        <input id="q" name="search-q" autocomplete="off" aria-label="Search agents" placeholder="Search by name, User ID, mobile or PC">
+        <select id="fb" aria-label="Bank"><option value="*">All banks</option></select>
+        <select id="f" aria-label="Show"><option value="">All agents</option><option value="on">Logged in on a PC</option><option value="new">Not logged in yet</option><option value="blocked">Blocked</option><option value="nomain">Not in MAIN DATA</option><option value="gone">Removed from MAIN DATA</option></select>
+        <b id="acount"></b>
+        <div id="mdc" hidden><span><b>MAIN DATA</b> <span id="mdx"></span></span><button class="sm red" id="mdf" hidden>MAIN DATA is right, continue</button><button class="sm ghost" id="mds">Update now</button></div>
+        <button class="sm" data-go="add">Add agent</button>
+      </div>
+      <div class="alist">
+        <div class="scroll ppl"><table><thead><tr><th>CSP</th><th>User ID</th><th>Mobile</th><th>Bank</th><th>Status</th><th>PC</th><th>Version</th><th class="c-d">Devices</th><th>Last seen</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table><div id="amore"></div></div>
         <div id="res"></div>
       </div>
       <form class="card" id="dpf" style="max-width:720px;display:none"><!-- not used: the admin gives each agent a New password. Remove display:none to bring it back. -->
@@ -410,8 +464,8 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
     </section>
 
     <section data-p="soft" hidden>
-      <div class="top"><div><h1>Software</h1><div class="muted">Upload a new version or a new software. Agents' PCs install it silently after you press Publish.</div></div></div>
-      <div class="card" id="slock">
+      <div class="top"><div><h1>Software</h1></div></div>
+      <div class="card hd" id="slock">
         <h2 id="slh">Software PIN</h2>
         <p class="muted" id="slm">Type the Software PIN to open this page.</p>
         <div class="field"><label for="spin">PIN</label><input id="spin" class="pin" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12"></div>
@@ -421,23 +475,26 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
       </div>
       <div id="sbody" hidden>
       <div class="seg bseg" id="sbk" role="group" aria-label="Bank"></div>
-      <div class="card" style="max-width:820px">
+      <div class="sgrid">
+      <div class="card hd">
         <h2>Upload installer</h2>
+        <p class="muted">A new version or a new software. Agents' PCs install it silently after you press Publish.</p>
         <p class="muted" id="supst"></p>
         <div class="grid2">
           <div class="field"><label for="spk">Software</label><select id="spk"></select><p class="muted" id="spn" style="margin:6px 0 0;color:#8A5A00" hidden></p></div>
           <div class="field"><label for="sfi">Installer file <span class="muted">(.exe, .msi or .zip)</span></label><input id="sfi" type="file" accept=".exe,.msi,.zip"></div>
         </div>
         <button id="sup">Upload and check</button>
-        <div id="sbar" hidden style="margin-top:12px;background:#E3ECF7;border-radius:6px;height:10px;overflow:hidden"><div id="sbarv" style="height:100%;width:0;background:var(--blue)"></div></div>
+        <div id="sbar" hidden style="margin-top:12px;background:#E3E8F2;border-radius:6px;height:10px;overflow:hidden"><div id="sbarv" style="height:100%;width:0;background:#c9982e"></div></div>
         <p class="muted" id="sprog"></p>
         <div id="sres"></div>
       </div>
-      <div class="card" style="max-width:820px"><h2>Software list now</h2><div id="slist" class="muted">Loading…</div></div>
+      <div class="card hd sl"><h2>Software list now</h2><div id="slist" class="muted">Loading…</div></div>
+      </div>
       </div>
     </section>
     <section data-p="add" hidden>
-      <div class="top"><div><h1>Add agent</h1><div class="muted">Creates a User ID and password you can send on WhatsApp.</div></div></div>
+      <div class="top"><div><h1>Add agent</h1><div class="muted">Creates a User ID and password you can send on WhatsApp.</div></div><button class="ghost" data-go="agents">Back to agents</button></div>
       <div class="card" style="max-width:720px">
         <div class="grid2">
           <div class="field"><label for="an">Agent name</label><input id="an" placeholder="Full name"></div>
@@ -494,10 +551,32 @@ $('lf').addEventListener('submit',ev=>{ev.preventDefault();$('err').textContent=
   const dk='bcdev:'+$('u').value.trim().toUpperCase(),np=$('lnf').hidden?'':$('ln').value;let dev='';try{dev=localStorage.getItem(dk)||localStorage.getItem('bcdev')||''}catch(e){}
   post(Object.assign({action:'adminLogin',user:$('u').value,pass:$('p').value,dev,data:1},np?{new_pass:np}:{})).then(j=>{T=j.token;try{sessionStorage.setItem('bct',T);if(j.dev)localStorage.setItem(dk,j.dev)}catch(e){}$('p').value=$('ln').value='';$('lnf').hidden=true;start(j.data)})
   .catch(e=>{$('err').textContent=e.message;if(e.choose){$('lnf').hidden=false;$('ln').focus()}}).finally(()=>{$('lb').textContent='Log in';$('lb').disabled=false})});
-function logout(){T='';try{sessionStorage.removeItem('bct');sessionStorage.removeItem('bcd')}catch(e){}$('app').style.display='none';$('login').style.display=''}
+function logout(quiet){T='';try{sessionStorage.removeItem('bct');sessionStorage.removeItem('bcd')}catch(e){}$('app').style.display='none';$('login').style.display='';const soon=Date.now()-ASKED<20000;if(!soon)TRIES=0;ASKED=0;if(!quiet&&EMB){if(soon)portalFailed();else askPortal()}}
 $('out').onclick=()=>{logout();location.reload()};       // nothing of this login stays for the next one
+// inside bccloud.in's State Admin: logging out there ends this login too
+addEventListener('message',e=>{if(e.origin!=='https://www.bccloud.in')return;if(e.data==='bccloud-logout')return logout(true);
+  if(EMB&&e.data&&e.data.type==='bccloud-login'){if(T||!ASKED)return;
+    if(e.data.token){T=String(e.data.token);try{sessionStorage.setItem('bct',T)}catch(x){}$('err').textContent='';start()}else portalFailed();return}
+  if(EMB&&e.data&&e.data.type==='bccloud-page'){PAGE=e.data.page;waitTitle();if(T){openPage();if(READY&&!BUSY&&Date.now()-READAT>60000)load(false,true)}else if(!ASKED)askPortal()}});
+// inside bccloud.in (State Admin) that site is the menu: it says which page to show, and this page hides its own menu
+const EMB=window.parent!==window&&location.hash==='#embed';let PAGE='',ASKED=0,TRIES=0,ASKT;
+// the State Admin login is enough there: ask that site for this page's token; the login form shows only if none comes
+const PNAME={home:'App Dashboard',notify:'Notifications',agents:'App Agents',report:'App Reports',soft:'Upload Software'};
+function waitTitle(){$('pwh').textContent='Loading '+(PNAME[PAGE]||'BC Cloud App')}
+function portalWait(on){clearTimeout(ASKT);waitTitle();$('pwt').textContent='Please wait';$('pw').className='';$('pwb').hidden=true;$('lf').style.display=on?'none':'';$('pw').hidden=!on;if(on)ASKT=setTimeout(portalFailed,30000)}
+function askPortal(){if(!EMB||ASKED)return;ASKED=Date.now();portalWait(true);parent.postMessage({type:'bcadmin-login'},'https://www.bccloud.in')}
+// a slow server gets three tries before the person is told; an answer that comes after that still opens the page
+function portalFailed(){clearTimeout(ASKT);if(T)return;if(++TRIES<3){ASKED=0;return askPortal()}
+  TRIES=0;ASKED=1;$('pw').className='bad';$('pwh').textContent='The server did not answer';$('pwt').textContent='Please try again.';$('pwb').hidden=false}
+$('pwb').onclick=()=>{ASKED=0;TRIES=0;askPortal()};
+if(EMB)document.documentElement.classList.add('emb');
+function openPage(){const b=['home','notify','agents','report','soft'].includes(PAGE)&&document.querySelector(`nav button[data-v="${PAGE}"]`);if(b&&!b.hidden&&b.style.display!=='none')b.click()}
 ['u','p'].forEach(i=>$(i).addEventListener('input',()=>{$('lnf').hidden=true;$('ln').value=''}));
-function start(d){$('login').style.display='none';$('app').style.display='grid';
+function start(d){const open=()=>{clearTimeout(ASKT);$('login').style.display='none';$('app').style.display='grid';if(PAGE)setTimeout(openPage)};
+  // inside bccloud.in the page opens with its numbers in it, not empty
+  let old='';try{old=JSON.parse(sessionStorage.getItem('bcd')||'{}').t}catch(e){}
+  if(EMB&&!d&&old!==T){portalWait(true);clearTimeout(ASKT);const t=T;load().then(()=>{if(T===t)open()});return}
+  open();
   if(d){keep(d);take(d);loadLatest();return}
   // the page was reloaded: show what this tab had, at once, and read the new numbers behind it
   try{const o=JSON.parse(sessionStorage.getItem('bcd')||'null');if(o&&o.t===T){take(o.d);$('today').textContent='Updating…'}}catch(e){}load()}
@@ -551,11 +630,12 @@ $('rq').addEventListener('input',drawReport);$('rrefresh').onclick=()=>loadRepor
 document.querySelector('nav button[data-v="report"]').addEventListener('click',()=>{if(!R)loadReport()});
 
 // keep the numbers live: refresh every minute while this page is open and in front
-setInterval(()=>{if(T&&!document.hidden&&$('dlg').style.display!=='grid'&&!$('eb')?.offsetParent&&!BUSY)load(false,true)},60000);
+setInterval(()=>{if(T&&!document.hidden&&(!EMB||innerWidth)&&$('dlg').style.display!=='grid'&&!$('eb')?.offsetParent&&!BUSY)load(false,true)},60000);
 let READY=false,LS=0,BUSY=0;      // LS: only the newest answer counts, one that was asked before a change is old
 function load(say,quiet){loadLatest();const my=++LS;BUSY++;return call('adminData',{lite:1}).then(d=>{if(my!==LS)return;keep(d);take(d,quiet);if(say)toast('Updated')})
   .catch(()=>{if(!READY)$('today').textContent='Could not load. Press Refresh.'}).finally(()=>{BUSY--})}
-function take(d,quiet){D=d;READY=true;(d.messages||[]).forEach(m=>{const[t,s]=unmark(m.title);m.title=t;m.style=s});(d.agents||[]).forEach(a=>{if(a.liveVer&&a.liveTs>(a.seenTs||0))a.ver=a.liveVer});$('dpb').textContent=d.defaultSet?'Change default password':'Save default password';$('dpst').innerHTML=d.defaultSet?'<b style="color:#1B7A4B">✓ Default password is saved.</b>':'<b style="color:#B3261E">✗ Default password is NOT saved yet. New agents cannot log in until you save it.</b>';const up=!!d.posterUpload;$('mpu').disabled=!up;$('mpu').textContent=up?'Upload poster from PC':'Upload from PC (waiting for Google Drive permission)';$('nrgo').hidden=!d.views;$('who').textContent=isMain()?'Logged in as admin':'Logged in as '+(d.me.name||d.me.id);document.querySelector('nav button[data-v="soft"]').hidden=!isMain();$('cpst').hidden=isMain();drawAll(quiet);if(!document.querySelector('[data-p=notify]').hidden)loadViews()}
+let READAT=0;
+function take(d,quiet){READAT=Date.now();D=d;READY=true;(d.messages||[]).forEach(m=>{const[t,s]=unmark(m.title);m.title=t;m.style=s});(d.agents||[]).forEach(a=>{if(a.liveVer&&a.liveTs>(a.seenTs||0))a.ver=a.liveVer});$('dpb').textContent=d.defaultSet?'Change default password':'Save default password';$('dpst').innerHTML=d.defaultSet?'<b style="color:#1B7A4B">✓ Default password is saved.</b>':'<b style="color:#B3261E">✗ Default password is NOT saved yet. New agents cannot log in until you save it.</b>';const up=!!d.posterUpload;$('mpu').disabled=!up;$('mpu').textContent=up?'Upload poster from PC':'Upload from PC (waiting for Google Drive permission)';$('nrgo').hidden=!d.views;$('who').textContent=isMain()?'Logged in as admin':'Logged in as '+(d.me.name||d.me.id);document.querySelector('nav button[data-v="soft"]').hidden=!isMain();$('cpst').hidden=isMain();drawAll(quiet);if(!document.querySelector('[data-p=notify]').hidden)loadViews()}
 
 // Times: the server sends real timestamps (seenTs/firstTs); the text is only a fallback. Everything in Indian time.
 const IST=5.5*3600e3;
@@ -594,7 +674,7 @@ function drawSoft(){if(!SM)return;const A=softRows(),keep=$('spk').value,P=A.fil
   $('sbk').innerHTML=[''].concat(BANKS.map(b=>b.toLowerCase())).map(b=>`<button type="button" data-k="${b}" aria-pressed="${b===SB}">${b?b.toUpperCase():'All'}<small>${A.filter(p=>pkIn(p,b)).length}</small></button>`).join('');
   $('spk').innerHTML=P.concat(SB?[]:softAll()).map(p=>`<option value="${esc(p.key)}">${esc(p.name)} · ${esc(pkT(p))} (now ${esc(p.version||'-')})</option>`).join('')+'<option value="new">New software</option>';
   if([...$('spk').options].some(o=>o.value===keep))$('spk').value=keep;pkNote();
-  $('slist').className='';$('slist').innerHTML='<div class="scroll ppl" style="min-height:0;max-height:none"><table><thead><tr><th>Software</th><th>Bank</th><th>Version</th><th>Type</th><th>Who gets it</th></tr></thead><tbody>'+P.map(p=>`<tr><td><b style="font-weight:600;white-space:normal">${esc(p.name)}</b></td><td>${pkTag(p)}</td><td>${esc(p.version||'-')}</td><td class="muted">${esc(p.installer_type||'')}</td><td>${p.testers&&p.testers.length?'Test: '+esc(p.testers.join(', ')):p.url?(pkAll(p)?'Every CSP':'Every '+esc(pkT(p))+' CSP'):'<span class="muted">Coming soon</span>'}</td></tr>`).join('')+'</tbody></table></div>'}
+  $('slist').className='';$('slist').innerHTML='<div class="scroll ppl"><table><thead><tr><th>Software</th><th>Bank</th><th>Version</th><th>Type</th><th>Who gets it</th></tr></thead><tbody>'+P.map(p=>`<tr><td><b style="font-weight:600;white-space:normal">${esc(p.name)}</b></td><td>${pkTag(p)}</td><td>${esc(p.version||'-')}</td><td class="muted">${esc(p.installer_type||'')}</td><td>${p.testers&&p.testers.length?'Test: '+esc(p.testers.join(', ')):p.url?(pkAll(p)?'Every CSP':'Every '+esc(pkT(p))+' CSP'):'<span class="muted">Coming soon</span>'}</td></tr>`).join('')+'</tbody></table></div>'}
 // one entry for more than one bank: a new version reaches all of them
 function pkNote(){const p=softPick(),more=p&&(pkAll(p)||pkB(p).length>1);$('spn').hidden=!more&&!(p&&p.own);if(p&&p.own)$('spn').textContent=`Only ${pkT(p)} CSPs. It reaches PCs that have BC Cloud 1.0.23 or newer.`;if(more)$('spn').textContent=`Shared: a new version goes to ${pkAll(p)?'CSPs of all banks':pkT(p)+' CSPs'}, not to one bank only.`}
 $('sbk').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){SB=b.dataset.k;drawSoft()}});$('spk').addEventListener('change',pkNote);
@@ -637,7 +717,7 @@ function pollSoft(job,n){call('adminUploadStatus',{job}).then(d=>{
 let SU=null;       // the bank's own row this upload is for; null = the whole entry, as before
 function drawCheck(d){const isNew=!d.current,own=!isNew&&SU&&SU.id===(d.pkg||SU.id)?SU:null,nowV=isNew?'':own?own.version:d.current.version,mb=(d.size/1048576).toFixed(1);
   const silent=d.silent_known?`<b style="color:#1B7A4B">✓ Silent install: ${esc(d.type.toUpperCase())} (${esc(d.silent_args)})</b>`:`<b style="color:#B3261E">✗ Installer type not recognised: it may show windows on agents' PCs.</b>`;
-  $('sres').innerHTML=`<div class="card" style="background:#F6FAFF;margin-top:14px"><h2>Check before publishing</h2>
+  $('sres').innerHTML=`<div class="chk"><h2>Check before publishing</h2>
   <table><tr><td>File</td><td><b>${esc(d.file)}</b> · ${mb} MB</td></tr><tr><td>Name inside the file</td><td>${esc(d.name||'(not found)')}</td></tr>
   ${isNew?'':`<tr><td>Software</td><td>${esc(d.current.name)}${own?' for <b>'+esc(pkT(own))+'</b> only':''}, now version <b>${esc(nowV||'-')}</b></td></tr>`}
   <tr><td>Install</td><td>${isNew?silent:`<b style="color:#1B7A4B">✓ Same silent settings as before (${esc(d.current.silent_args||d.current.type)})</b>`}</td></tr></table>
@@ -701,12 +781,12 @@ function drawGraphs(){const A=csps().filter(IN.pc);$('gr').hidden=!A.length;if(!
 $('gr').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)pick(null,b.dataset.g)});
 const AH='<tr><th>CSP</th><th>Bank</th><th>Status</th><th>PC</th><th>Last seen</th></tr>';
 // long lists: the first 60 rows, the rest on request, so typing in a search box stays quick
-const PG=60;let NG=PG,NA=PG;const moreBtn=(n,all)=>all>n?`<p class="more"><button class="ghost sm">Show all ${all}</button></p>`:'';
+const PG=60,PA=400;let NG=PG,NA=PA;const moreBtn=(n,all)=>all>n?`<p class="more"><button class="ghost sm">Show all ${all}</button></p>`:'';
 $('gmore').onclick=e=>{if(e.target.closest('button')){NG=1e9;drawGroup()}};$('amore').onclick=e=>{if(e.target.closest('button')){NA=1e9;drawAgents()}};
 const bkCol=a=>BKC[bankOf(a)]||'#5A6678',ini=a=>String(a.name||a.id).trim().split(/\s+/).slice(0,2).map(x=>[...x][0]||'').join('').toUpperCase();
-function cspCells(a,extra){const bl=/blocked/i.test(a.status);return `<td><div class="who" style="--b:${bkCol(a)}"><span class="av" aria-hidden="true">${esc(ini(a))}</span><span><b>${esc(a.name||'-')}</b><span>${esc(a.id)}${a.mobile?' · '+esc(a.mobile):''}</span></span></div></td>
-    <td><span class="bt" style="--b:${bkCol(a)}">${bankCell(a)}</span></td><td><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span>${extra||''}</td>
-    <td>${a.pc?`<div class="l2"><b>${esc(a.pc)}</b><span>${a.ver?esc(dv(a.ver)):''}</span></div>${devOf(a)}`:'<span class="muted">-</span>'}</td><td>${seenCell(a)}</td>`}
+function cspCells(a,extra){const bl=/blocked/i.test(a.status);return `<td class="c-w"><div class="who" style="--b:${bkCol(a)}"><span class="av" aria-hidden="true">${esc(ini(a))}</span><span><b>${esc(a.name||'-')}</b><span>${esc(a.id)}${a.mobile?' · '+esc(a.mobile):''}</span><span class="ph"><span class="bt">${bankCell(a)}</span>${a.pc&&a.ver?' · '+esc(dv(a.ver)):''}${seenAt(a)?' · '+seenCell(a).replace(/-20(\d\d),/,','):''}</span></span></div></td>
+    <td class="c-b"><span class="bt" style="--b:${bkCol(a)}">${bankCell(a)}</span></td><td class="c-s"><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span>${extra||''}</td>
+    <td class="c-p">${a.pc?`<div class="l2"><b>${esc(a.pc)}</b><span>${a.ver?esc(dv(a.ver)):''}</span></div>${devOf(a)}`:'<span class="muted">-</span>'}</td><td class="c-l">${seenCell(a)}</td>`}
 // what BC Cloud 1.0.32+ said when it was last online: green = plugged in, red = not. Pale when the PC is off now
 const DEV={morpho:'Morpho',mantra:'Mantra',iris:'Iris',gps:'GPS',printer:'Printer',atm:'Micro ATM'};
 function devOf(a){if(!a.devices)return '';const L=a.devices.split(',').map(x=>x.split(':')).filter(x=>DEV[x[0]]);
@@ -723,7 +803,7 @@ function drawDevs(){const C=csps().filter(IN.pc),T=C.filter(tells);$('dvc').hidd
   $('dvl').hidden=!DP;if(!DP)return;
   const on=$('dvs').value,L=T.filter(a=>(DP.b==='*'||bankOf(a)===DP.b)&&devIs(a,DP.d,on)).sort((a,b)=>seenAt(b)-seenAt(a));
   $('dvh').textContent=`${DVC.find(x=>x[0]===DP.d)[1]}${DP.b==='*'?'':' · '+bankName(DP.b)}: ${L.length} ${on==='1'?'connected':'not connected'}`;
-  $('dvb').innerHTML=L.slice(0,ND).map(a=>`<tr>${cspCells(a)}</tr>`).join('')||'<tr><td colspan="5" class="muted">No CSPs here.</td></tr>';$('dvm').innerHTML=moreBtn(ND,L.length)}
+  $('dvb').innerHTML=L.slice(0,ND).map(a=>`<tr class="csp">${cspCells(a)}</tr>`).join('')||'<tr><td colspan="5" class="muted">No CSPs here.</td></tr>';$('dvm').innerHTML=moreBtn(ND,L.length)}
 $('dvt').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){DP={b:b.dataset.b,d:b.dataset.d};ND=PG;$('dvs').value='1';drawDevs()}});
 $('dvs').addEventListener('change',()=>{ND=PG;drawDevs()});$('dvm').addEventListener('click',e=>{if(e.target.closest('button')){ND=1e9;drawDevs()}});
 function drawGroup(){const q=$('gq').value.trim().toLowerCase();
@@ -747,7 +827,7 @@ function drawGroup(){const q=$('gq').value.trim().toLowerCase();
   $('gth').innerHTML=AH;
   $('gc').textContent=`${total} ${total===1?'CSP':'CSPs'}`+(q?` · ${L.length} match`:'');
   $('gmore').innerHTML=moreBtn(NG,L.length);
-  $('gtb').innerHTML=L.slice(0,NG).map(a=>`<tr>${cspCells(a)}</tr>`).join('')||'<tr><td colspan="5" class="muted">No CSPs in this group.</td></tr>';
+  $('gtb').innerHTML=L.slice(0,NG).map(a=>`<tr class="csp">${cspCells(a)}</tr>`).join('')||'<tr><td colspan="5" class="muted">No CSPs in this group.</td></tr>';
 }
 // a search box only takes what the admin types in it, never what the browser fills in
 document.addEventListener('input',e=>{if(/^(gq|q|rq|nrq)$/.test(e.target.id)&&document.activeElement!==e.target)e.target.value=''},true);
@@ -1005,12 +1085,17 @@ const NEWPW={};   // passwords made on this page just now: shown in the agent's 
 [['q','input'],['f','change'],['fb','change']].forEach(([i,e])=>$(i).addEventListener(e,()=>{NA=PG;drawAgents()}));
 // the admin's own master sheet: the server takes changes over every 10 minutes (syncMain_ in Code.gs)
 function drawMain(){const s=D.mainData;$('mdc').hidden=!s||!s.on;if(!s||!s.on)return;const no=csps().filter(a=>!a.main).length;
-  $('mdx').textContent=s.error?`${s.error} (${fmtT(s.at)})`:`${s.rows} members · checked ${fmtT(s.at)}`+(no?` · ${no} here are not in MAIN DATA`:'')+
+  $('mdx').textContent=s.error?`${s.error} (${fmtT(s.at)})`:`${s.rows} members · checked ${fmtT(s.at)}`+(no?` · ${no} not in it`:'')+
     (s.held?` · ${s.held} agents are missing from MAIN DATA at once, so nobody was blocked. Is that right?`:'');
-  $('mdx').style.color=s.error||s.held?'#B3261E':'';$('mdf').hidden=!(s.drop||s.held)}
+  $('mdc').classList.toggle('bad',!!(s.error||s.held||s.drop));$('mdx').title=$('mdx').textContent;$('mdf').hidden=!(s.drop||s.held)}
 async function syncMain(force){if(force&&!await ask('Is MAIN DATA right?','Agents who are no longer in MAIN DATA will be blocked and cannot log in. If they come back in MAIN DATA, they work again.','Yes, continue',1))return;
   $('mds').disabled=$('mdf').disabled=true;call('adminSyncMain',{force:!!force}).then(()=>{toast('Checked MAIN DATA');return load()}).catch(()=>{}).finally(()=>{$('mds').disabled=$('mdf').disabled=false})}
 $('mds').onclick=()=>syncMain();$('mdf').onclick=()=>syncMain(true);
+function agentCells(a){const bl=/blocked/i.test(a.status),dv1=(a.devices||'').split(',').map(x=>x.split(':')).filter(x=>DEV[x[0]]),y=dv1.filter(x=>x[1]==='1').map(x=>DEV[x[0]]),n=dv1.filter(x=>x[1]!=='1').map(x=>DEV[x[0]]);
+  return `${/^[^]*?<\/td>/.exec(cspCells(a))[0]}<td class="c-i">${esc(a.id)}</td><td class="c-i">${esc(a.mobile||'-')}</td><td class="c-b"><span class="bt" style="--b:${bkCol(a)}">${bankCell(a)}</span></td>
+    <td class="c-s"><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span>${a.locked?' <span class="pill bad" title="Locked for 15 minutes after many wrong passwords">Locked</span>':''}${a.pwdefault?' <span class="pill bad" title="No password yet: press New password">No password</span>':''}</td>
+    <td class="c-p" title="${esc(a.pc||'')}">${esc(a.pc||'-')}</td><td class="c-p">${a.pc&&a.ver?esc(dv(a.ver)):'-'}</td>
+    <td class="c-p c-d${isLive(a)?'':' off'}" title="${dv1.length?esc((isLive(a)?'':'When this PC was last online. ')+`Connected: ${y.join(', ')||'none'}. Not connected: ${n.join(', ')||'none'}.`):''}">${dv1.length?`${y.length?`<span class="y">✓ <i>${esc(y.join(', '))}</i><u>${y.length}</u></span>`:''}${n.length?` <span class="n">✕ <i>${esc(n.join(', '))}</i><u>${n.length}</u></span>`:''}`:'-'}</td><td class="c-l">${seenCell(a)}</td>`}
 function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value,fb=$('fb').value;
   let L=D.agents.filter(a=>(fb==='*'||bankGrp(a)===fb)&&(!q||(a.id+' '+a.name+' '+a.mobile+' '+a.pc+' '+a.csp).toLowerCase().includes(q))&&
     (!f||(f==='on'&&a.pc)||(f==='new'&&!a.pc)||(f==='blocked'&&/blocked/i.test(a.status))||(f==='nomain'&&!a.main&&bankOf(a)!=='ADMIN')||(f==='gone'&&a.main==='REMOVED')));
@@ -1018,12 +1103,14 @@ function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value,fb=$('fb
   $('acount').textContent=`${csps().length} CSPs, ${D.agents.length-csps().length} Admin`+(L.length!==D.agents.length?` · ${L.length} shown`:'');
   $('amore').innerHTML=moreBtn(NA,L.length);L=L.slice(0,NA);
   $('tb').innerHTML=L.map(a=>{const bl=/blocked/i.test(a.status),wa=waOf(a);
-    return `<tr>${cspCells(a,a.pwdefault?'<div class="nm" style="color:#B3261E">No password yet: press New password</div>':'')}
-    <td>${a.locked_admin?'<span class="muted">Main admin only</span>':(NEWPW[a.id]?`<span class="npw" title="New password (shown only on this page)"><code>${esc(NEWPW[a.id])}</code><button class="sm green xs" data-copy="${esc(NEWPW[a.id])}">Copy</button></span>`:`<span class="one" data-id="${esc(a.id)}"><button class="sm ghost xs" data-a="newpass">New password</button></span>`)+` <details class="am"><summary>Actions ▾</summary><div class="acts" data-id="${esc(a.id)}">${bl?'<button class="sm green" data-a="unblock">Unblock</button>':'<button class="sm red" data-a="block">Block</button>'}
+    return `<tr class="csp${NEWPW[a.id]?' np':''}">${agentCells(a)}
+    <td class="c-a">${a.locked_admin?'<span class="muted">Main admin only</span>':(NEWPW[a.id]?`<span class="npw" title="New password (shown only on this page)"><code>${esc(NEWPW[a.id])}</code><button class="sm green xs" data-copy="${esc(NEWPW[a.id])}">Copy</button></span>`:`<span class="one" data-id="${esc(a.id)}"><button class="sm ghost xs" data-a="newpass">New password</button></span>`)+` <details class="am"><summary>Actions ▾</summary><div class="acts" data-id="${esc(a.id)}">${bl?'<button class="sm green" data-a="unblock">Unblock</button>':'<button class="sm red" data-a="block">Block</button>'}
     ${a.locked?'<button class="sm red" data-a="unlock" title="Locked for 15 minutes after many wrong passwords">Unlock</button>':''}${a.pc?'<button class="sm ghost" data-a="resetpc">Reset PC</button>':''}<button class="sm ghost" data-a="edit">Edit</button>
-    ${wa?`<a class="btn" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="sm redo" data-a="delete">Delete</button></div></details>`}${a.locked?'<span class="pill bad" style="margin-left:6px">Locked</span>':''}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">No CSPs found.</td></tr>';
+    ${wa?`<a class="btn" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="sm redo" data-a="delete">Delete</button></div></details>`}</td></tr>`}).join('')||'<tr><td colspan="10" class="muted">No CSPs found.</td></tr>';
 }
-document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('am')&&d.open)document.querySelectorAll('details.am[open]').forEach(x=>{if(x!==d)x.open=false})},true);
+document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('am')&&d.open){document.querySelectorAll('details.am[open]').forEach(x=>{if(x!==d)x.open=false});const m=d.querySelector('.acts'),w=d.closest('.scroll');d.classList.remove('up');if(m&&w&&innerWidth>760){const o=w.getBoundingClientRect(),q=m.getBoundingClientRect();d.classList.toggle('up',q.bottom>Math.min(o.bottom,innerHeight)&&d.getBoundingClientRect().top-q.height>o.top+30)}}},true);
+document.addEventListener('toggle',e=>{const t=e.target.closest&&e.target.closest('tr.csp');if(t)t.classList.toggle('on',e.target.open)},true);
+$('tb').addEventListener('click',e=>{const t=e.target.closest('tr.csp'),d=t&&t.querySelector('details.am');if(d&&innerWidth<=760&&!e.target.closest('.c-a'))d.open=!d.open});
 const ACT={block:['Block this agent?','BC Cloud stops working on their PC until you unblock.','Block',1],
   unblock:['Unblock this agent?','They can use BC Cloud again.','Unblock'],
   unlock:['Unlock this agent?','They typed a wrong password too many times. Unlock lets them try again now, without waiting 15 minutes.','Unlock'],
@@ -1068,7 +1155,7 @@ $('pf').addEventListener('submit',ev=>{ev.preventDefault();const o=$('op').value
   $('pb').disabled=true;post({action:'adminChangePass',token:T,old_pass:o,new_pass:n}).then(j=>{T=j.token;try{sessionStorage.setItem('bct',T)}catch(e){}
     $('op').value=$('np').value=$('np2').value='';toast('Password changed')}).catch(e=>toast(e.message)).finally(()=>$('pb').disabled=false)});
 
-if(T)start();
+if(T)start();else askPortal();
 }
 </script>
 </body>

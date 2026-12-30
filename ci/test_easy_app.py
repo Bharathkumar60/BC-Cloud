@@ -157,6 +157,8 @@ def run():
         time.sleep(1.5)
         restarts.append(cfg)
     kiosk.restart_services = restart
+    press = app.ask_kiosk._press
+    app.ask_kiosk._press = lambda what: (up.log.info("pressed: %s", what), press(what))
     kioskask.READY_S = 2
     app.show_window()
 
@@ -198,6 +200,8 @@ def main():
         code = 1 if failed else 0
     except Exception:  # noqa: BLE001
         traceback.print_exc()
+    if code:
+        print("LOG " + "\nLOG ".join(app.log_path.read_text("utf-8", "replace").splitlines()[-40:]))
     print("EASY APP", "OK" if not code else f"FAILED {failed}")
     sys.stdout.flush()
     os._exit(code)

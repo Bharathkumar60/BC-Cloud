@@ -98,13 +98,13 @@ for pid in ("l1rd", "morphoagent"):
     time.sleep(15)
     print("=====", pid, "installed by BC Cloud", r.ok, "| setting now:", ps(Q), "| windows:", list(windows().values()))
     l1 = r if pid == "l1rd" else None
-default(None)
-import glob, os
-f = next(iter(glob.glob(str(Path(os.environ["TEMP"]) / "**" / "*L1RD*.exe"), recursive=True) + glob.glob(r"C:\ProgramData\BC*\**\*L1RD*.exe", recursive=True)), None)
-if not f:
-    f = str(Path("l1.exe").resolve())
-    subprocess.run(["curl.exe", "-sSL", "-o", f, next(p for p in raw["packages"] if p["id"] == "l1rd")["url"]])
-subprocess.run([f, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", r"/LOG=C:\l1.log"], timeout=600)
-time.sleep(15)
-print("===== vendor setup itself | setting now:", ps(Q), "| windows:", list(windows().values()))
-print("\n".join(l for l in open(r"C:\l1.log", errors="replace") if any(x in l for x in ("Filename:", "Parameters:", "Terminal", "exit code", "Run as"))))
+def q(c): return subprocess.run(c, capture_output=True, text=True, errors="replace")
+def keys(w): print("--", w, q(["reg", "query", r"HKCU\Console", "/s", "/f", "Delegation", "/v"]).stdout, "| query:", ps(Q))
+keys("after BC Cloud installed it")
+bat = r"C:\IdemiaL1RdService\RDService\TerminalSetting.bat"
+print(open(bat).read())
+r = q(["cmd", "/c", bat]); print("run by hand:", r.returncode, r.stdout, r.stderr)
+keys("after the .bat by hand")
+default(OLD); keys("set by this test")
+look("with this test's setting", 15)
+sys.stdout.flush()

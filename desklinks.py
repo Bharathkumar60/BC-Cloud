@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import threading
 import time
+import zlib
 from pathlib import Path
 
 import auth
@@ -213,9 +214,10 @@ def _make_all(links, resource, kcfg: dict | None) -> None:
     for png, name, url in links:
         key, lnk = key_of(png), PUBLIC_DESKTOP / f"{name}.lnk"
         dat, src = LINKS / f"{key}.dat", resource(png.replace(".png", ".ico"))
-        ico = ICONS / src.name
+        data = src.read_bytes() if src.exists() else b""
+        ico = ICONS / f"{src.stem}-{zlib.crc32(data):08x}.ico"    # a new picture needs a new name: Windows keeps the old one
         as_kiosk = bool(kexe) and url.rstrip("/") == kcfg["url"].rstrip("/")
-        mark = f"gate1|{url}|{src.stat().st_size if src.exists() else 0}"
+        mark = f"gate1|{url}|{zlib.crc32(data):08x}"
         if as_kiosk:
             mark += "|kiosk|" + json.dumps(kcfg, sort_keys=True) + "|" + str(kexe)
         fresh = stamp.get(name) == mark and ico.exists()
@@ -272,9 +274,9 @@ def launch(key: str) -> bool:
     return True
 
 
-def open_key(key: str, kcfg: dict | None) -> bool:
+def open_key(key: str, kcfg: dict | None, before=None) -> bool:
     if key == "sbikiosk" and kcfg:
-        return kiosk.handle_open(kcfg, lambda: launch(key))
+        return kiosk.handle_open(kcfg, lambda: launch(key), before)
     return launch(key)
 
 

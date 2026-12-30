@@ -14,7 +14,7 @@ import svcwatch as sw
 import updater as up
 from lang import T
 
-ASK_S, READY_S, WAIT_S = 60, 40, 120         # question; after the restart; for the USB cable
+ASK_S, READY_S, WAIT_S = 60, 60, 120         # question; after the restart (an RD service took 40 s to answer); for the USB cable
 STARTED_S = 10                               # services that were started a moment ago get this long
 MORPHO, MANTRA = {"l1rd", "morphoagent"}, "mantra-l1rd"
 NAMES = {"peri": "PeriServices", "morpho": "Morpho"}
@@ -79,6 +79,11 @@ class Ask:
             return
         if self._ask("ask", state, ASK_S) != "restart":
             return
+        asked = set(state)
+
+        def after() -> dict[str, bool]:      # a service that was just restarted and does not answer yet is not ready
+            s = now()
+            return {k: s.get(k, False) for k in NAMES if k in asked or k in s}
         self.pressed.clear()
         self.answer = ""
         self._ui(self.show, "wait", {k: None for k in state})
@@ -86,12 +91,12 @@ class Ask:
         job.start()
         while job.is_alive() and not self.pressed.is_set():
             job.join(0.3)
-        state = self._until(now, READY_S, "wait")
+        state = self._until(after, READY_S, "wait")
         end = time.monotonic() + WAIT_S
         while bad(state) and self.answer != "open" and time.monotonic() < end:
             self._ask("cable", state, 3, ended="again")          # looks again every 3 seconds by itself
             if self.answer != "open":
-                state = now()
+                state = after()
         up.log.info("SBI Kiosk opens after the restart: %s%s", state, ", as the CSP asked" if self.answer == "open" else "")
 
     def _until(self, now, seconds: float, mode: str = "") -> dict[str, bool]:

@@ -217,6 +217,15 @@ class Question(unittest.TestCase):
         self.run_()
         self.assertEqual((self.shown, self.restarts), (["ask", "wait"], [(True, True)]))
 
+    def test_after_the_restart_it_waits_until_the_service_answers(self):
+        self.morpho, self.after, self.reply = "NOTREADY", "", {"ask": "restart"}
+        threading.Timer(0.4, lambda: setattr(self, "morpho", "READY")).start()
+        kioskask.READY_S = 3
+        t = time.monotonic()
+        self.run_()
+        self.assertGreater(time.monotonic() - t, 0.4)
+        self.assertNotIn("cable", self.shown)
+
     def test_not_ready_and_no(self):
         self.morpho, self.reply = "NOTREADY", {"ask": "open"}
         self.run_()

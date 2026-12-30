@@ -2145,8 +2145,9 @@ class App(tk.Tk):
     def _install_done(self, results, force: bool = False) -> None:
         failed = [(p, o) for p, o in results if not o.result.ok]
         self.gate.installed()
-        self.remote.finished([(p, o) for p, o in results])
-        if any(o.result.ok for _, o in results):
+        quiet = self.remote.running                      # asked for by the admin: no stars for the CSP after it
+        self.remote.finished(results)
+        if not quiet and any(o.result.ok for _, o in results):
             self._just_installed = True
             self._rate_soon()                            # when the window of the installation is closed
         reboot = any(o.result.reboot or "Restart the PC" in o.advice for _, o in results)

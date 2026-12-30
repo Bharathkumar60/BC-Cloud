@@ -173,6 +173,9 @@ class Form(tk.Frame):
                                   activebackground=C["blue2"], activeforeground="white", padx=30, pady=7,
                                   font=("Segoe UI Semibold", 11), cursor="hand2")
         self.send_btn.pack(side="right")
+        look = getattr(self.winfo_toplevel(), "look", None)
+        if look:
+            look.button(self.send_btn, "white")
 
     def _keep(self) -> None:
         self.draft["text"] = self.box.get("1.0", "end-1c")

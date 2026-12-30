@@ -90,17 +90,25 @@ class Look:
         for i in range(4):
             c = tk.Label(w, image=self._corner(i, r, inside, outside, line), bd=0, highlightthickness=0, bg=inside)
             c.place(relx=i % 2, rely=i // 2, anchor=("nw", "ne", "sw", "se")[i], bordermode="outside")
-            if isinstance(w, tk.Button):
-                c.config(cursor="hand2")
-                c.bind("<ButtonRelease-1>", lambda e, b=w: b.invoke())
             w._corners.append(c)
-        if line and isinstance(w, tk.Button):        # Windows draws no line around a button: four thin ones
-            for x, y, dw, dh in ((0, 0, 1, 0), (0, 1, 1, 0), (0, 0, 0, 1), (1, 0, 0, 1)):
-                e = tk.Frame(w, bg=line)
-                e.place(relx=x, rely=y, x=r if dw else 0, y=r if dh else 0, anchor="se" if x and dw else "sw" if y else "ne" if x else "nw",
-                        bordermode="outside", **({"relwidth": 1, "width": -2 * r, "height": 1} if dw else
-                                                 {"relheight": 1, "height": -2 * r, "width": 1}))
-                w._corners.append(e)
+
+    def button(self, b: tk.Button, ground: str, line: str = "", r: int = 9) -> None:
+        """Makes a flat button round. Its box is a picture behind the text and not pictures over its corners: on Windows a
+        button paints over what lies on it each time it is pressed or uncovered."""
+        fill, w, h = str(b["bg"]), b.winfo_reqwidth(), b.winfo_reqheight()
+        b._round = (w, h)
+
+        def draw(w, h):
+            b.config(image=self.box(w, h, min(r, h // 2), fill, ground, line), width=w, height=h)
+        b.config(compound="center", bg=ground, activebackground=ground, activeforeground=b["fg"], bd=0, padx=0, pady=0,
+                 highlightthickness=0, relief="flat", overrelief="flat")
+        draw(w, h)
+
+        def sized(e):
+            if abs(e.width - b._round[0]) > 6 or abs(e.height - b._round[1]) > 6:        # filled out by its row
+                b._round = (e.width, e.height)
+                draw(e.width, e.height)
+        b.bind("<Configure>", sized, add="+")
 
     def soften(self, page, blue: str, boxes: bool = True) -> None:
         """Every box with a thin line around it on this page, and every button in this blue, gets round corners."""
@@ -109,8 +117,8 @@ class Look:
                 if boxes and int(w["highlightthickness"]) == 1 and not hasattr(w, "_corners"):
                     self.corners(w, 12, w["bg"], w.master["bg"], str(w["highlightbackground"]))
                 self.soften(w, blue, boxes)
-            elif type(w) is tk.Button and str(w["bg"]) == blue and not hasattr(w, "_corners"):
-                self.corners(w, 9, blue, w.master["bg"])
+            elif type(w) is tk.Button and str(w["bg"]) == blue and not hasattr(w, "_round"):
+                self.button(w, w.master["bg"])
 
 
 class Pill(tk.Canvas):

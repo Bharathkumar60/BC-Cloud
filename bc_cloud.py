@@ -690,12 +690,12 @@ class App(tk.Tk):
         tk.Label(self.content, text=T(title), bg=C["bg"], fg=C["text"], font=("Segoe UI", 19, "bold")).pack(anchor="w")
         tk.Label(self.content, text=T(sub), bg=C["bg"], fg=C["muted"], font=("Segoe UI", 10)).pack(anchor="w", pady=(1, 7))
 
-    def button(self, parent, text, command, primary=True, width=None):
+    def button(self, parent, text, command, primary=True, width=None, pad=12):
         b = tk.Button(parent, text=T(text), command=command, bg=C["blue"] if primary else "white",
                          fg="white" if primary else C["blue"], activebackground=C["blue2"], activeforeground="white",
                          highlightbackground=C["blue"], highlightthickness=0 if primary else 1, bd=0,
-                         relief="flat", padx=12, pady=5, font=("Segoe UI Semibold", 9), cursor="hand2", width=width)
-        self.look.corners(b, 9, b["bg"], parent["bg"], "" if primary else C["blue"])
+                         relief="flat", padx=pad, pady=5, font=("Segoe UI Semibold", 9), cursor="hand2", width=width)
+        self.look.button(b, parent["bg"], "" if primary else C["blue"])
         return b
 
     def card(self, parent=None, **pack):
@@ -996,9 +996,7 @@ class App(tk.Tk):
                             False).pack(side="left", padx=(0, 6))
             if pid == "l1rd":
                 if sbi:
-                    fix = self.button(row, "Fix fingerprint", self.fix_fingerprint, True)
-                    fix.config(padx=2)                       # three buttons just fit in the card in Telugu
-                    fix.pack(side="left")
+                    self.button(row, "Fix fingerprint", self.fix_fingerprint, True, pad=5).pack(side="left")    # three just fit in Telugu
                 else:
                     self.button(row, "Allow port 11100", lambda: self.run_tool(tools.allow_morpho_port),
                                 False).pack(side="left")

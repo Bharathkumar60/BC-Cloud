@@ -285,7 +285,7 @@ class LoginOverlay(tk.Frame):
         self.info.config(text=T(message or "Log in with your BC Cloud User ID and password"),
                          fg=self.C["red"] if message else self.C["muted"])
         self.form.pack(fill="x")
-        self.btn.config(state="normal", text=T("Log in"), bg=self.C["blue"])
+        self.btn.config(state="normal", text=T("Log in"))
         (self.pw if self.uid.get() else self.uid).focus_set()
 
     def ask_new(self, session, message: str = "") -> None:
@@ -327,7 +327,7 @@ class LoginOverlay(tk.Frame):
         if not uid or not pw:
             self.ask("Enter User ID and password.")
             return
-        self.btn.config(state="disabled", text=T("Logging in…"), bg=self.C["blue2"])
+        self.btn.config(state="disabled", text=T("Logging in…"))
         url = self.app.lock_url
 
         def work():

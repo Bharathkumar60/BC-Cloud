@@ -9,6 +9,7 @@ VERSIONS = (
         "The black Morpho windows that stay on the screen go away by themselves. The fingerprint software goes on working.",
         "If the Morpho software gives no answer, BC Cloud restarts it by itself. Fix fingerprint also works while the bank page is open.",
         "New bank Kiosk icons on the desktop, in one style for all banks.",
+        "Bank of Baroda: if the Epson PLQ-35 passbook printer is not set correctly, BC Cloud shows the steps and checks the printer.",
     )),
     ("1.0.36", (
         "The BC Cloud Website icon is no longer on the desktop. Open BC Cloud with its own icon.",

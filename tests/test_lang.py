@@ -29,7 +29,7 @@ def texts(node):
 
 
 def used():
-    for name in ("bc_cloud.py", "lockui.py", "checks.py", "kioskgate.py", "kioskask.py", "rating.py"):
+    for name in ("bc_cloud.py", "lockui.py", "checks.py", "kioskgate.py", "kioskask.py", "rating.py", "plqsetup.py"):
         tree = ast.parse((ROOT / name).read_text("utf-8"))
         skip = {id(n) for f in ast.walk(tree) if isinstance(f, ast.FunctionDef) and f.name in OLD for n in ast.walk(f)}
         for n in ast.walk(tree):
@@ -53,6 +53,7 @@ class Telugu(unittest.TestCase):
         import devices
         import installhelp
         import lockui
+        import plqsetup
         import rating
         import whatsnew
         missing = []
@@ -60,6 +61,7 @@ class Telugu(unittest.TestCase):
         every = list(used()) + [("NAV", 0, n) for _, n in bc_cloud.NAV] + [("status", 0, s) for s in bc_cloud.STATUS_TEXT.values()] + \
             [("whatsnew", 0, t) for v in whatsnew.VERSIONS for t in v[1]] + [("notice", 0, t) for t in lockui.NoticeOverlay.LINES] + \
             [("reason", 0, t) for t in rating.REASONS] + [("installhelp", 0, r[1]) for r in installhelp.REASONS.values()] + \
+            [("printer setup", 0, t) for t in (*plqsetup.SAY.values(), *plqsetup.STEPS, "Checking the printer…", "Your request for help is sent to the BC Cloud admin.")] + \
             [("devices", 0, n) for n in devices.NAMES.values() if n not in ("Morpho", "Mantra")] + \
             [("remoteinstall", 0, t) for t in ("Installing X", "You need not press anything. Do not switch off the PC until it ends.", "Installed",
              "Restart the PC once when your work is finished.", "You can go on with your work.", "Did not install",

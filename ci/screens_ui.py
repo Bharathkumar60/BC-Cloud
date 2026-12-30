@@ -84,18 +84,29 @@ def shot(name, w=None):
 
 def fits(name):
     """In the smallest window: the page, the header and the menu need no more room than they have.
-    (Notifications scrolls. The Dashboard has always lost its last lines there.)"""
+    (Notifications scrolls. The Dashboard draws itself: Dash.cut() tells what does not fit.)"""
+    app._finish_page()
     c = app.content
     if name not in ("Notifications", "Dashboard") and c.winfo_reqheight() > c.winfo_height() + 1:
         problems.append(f"{lang.current()} {name}: {c.winfo_reqheight() - c.winfo_height()} px too high")
     if c.winfo_reqwidth() > c.winfo_width() + 1:
         problems.append(f"{lang.current()} {name}: {c.winfo_reqwidth() - c.winfo_width()} px too wide")
+    if name == "Dashboard" and app.dash:
+        problems.extend(f"{lang.current()} Dashboard {app.bank_name()}: {t}" for t in app.dash.cut())
+    small = app.winfo_height() < 600
+    print(f"{lang.current()} {name} at {app.winfo_width()}x{app.winfo_height()}: needs {c.winfo_reqheight()}, "
+          f"the B is {'in no free corner' if app.bai.small else 'at the lower right'}")
+    if app.bai.small and not small:
+        problems.append(f"{lang.current()} {name}: no room for the B")
     for n, b in app.nav.items():
-        if b.winfo_reqwidth() > b.winfo_width():
+        if b.right > app.side.W - 12 - (16 if b.note else 0):
             problems.append(f"{lang.current()} menu {n}: too wide")
-    last = app.nav["About"]
-    if last.winfo_y() + last.winfo_height() > last.master.winfo_height() - 40:
+    side = app.side
+    if app.nav["About"].y + side.ROW > side.winfo_height() - 24 - 100 - 20:
         problems.append(f"{lang.current()} menu: too high")
+    boxes = [(side.itemcget(i, "text"), side.bbox(i)) for i in side.find_all() if side.type(i) == "text"]
+    if any(b[0] < 4 or b[2] > side.W - 4 for _, b in boxes):
+        problems.append(f"{lang.current()} menu: a text is too wide: {boxes}")
     kids = [k for k in app.header.winfo_children() if k.winfo_ismapped()]
     for a in kids:
         if a.winfo_width() + 1 < a.winfo_reqwidth():
@@ -323,7 +334,7 @@ def stars(code):
     finally:
         auth.queue_event = keep
         app.close_rating()
-        app.geometry("960x620")
+        app.geometry("960x664")
         settle()
 
 
@@ -406,12 +417,15 @@ def run():
         shot(f"{code}-about-story")
         app.about_tab = "new"
         devices(f"{code}-my-devices", True)
-        app.geometry("900x560")
-        settle()
-        for _, page in bc_cloud.NAV:
-            app.route(page)
-            settle(0.15)
-            fits(page)
+        for size in ("960x664", "900x560"):
+            app.geometry(size)
+            settle()
+            for _, page in bc_cloud.NAV:
+                app.route(page)
+                settle(0.15)
+                fits(page)
+                if size == "900x560":
+                    shot(f"{code}-small-{page.lower().replace(' & ', '-').replace(' ', '-')}")
         mantra = next(p for p in app.manifest.packages if p.id == "mantra-l1rd")     # Morpho and Mantra on one PC
         app.statuses["mantra-l1rd"] = up.Status(mantra, "1.5.2", "Up to date")
         app.route("Device Tools")
@@ -448,7 +462,7 @@ def run():
             if bank == "BOB":
                 printer(code)
             own = bc_cloud.palette.of(app.bank_key())
-            if bc_cloud.C != own or app.side_lbl.master.cget("bg") != own["navy"]:
+            if bc_cloud.C != own or app.side.C["navy"] != "#0B2A55" or app.cget("bg") != own["bg"]:
                 problems.append(f"{bank}: not in the colours of the bank")
             app.route("Dashboard")
             settle(0.3)
@@ -470,10 +484,10 @@ def run():
         bc_cloud.ADMIN_BANK_FILE.unlink(missing_ok=True)
         app.session = auth.Session("t", "BC10001", "Ravi Kumar", "SBI")
         app._bank_labels()
-        if app.side_lbl.master.cget("bg") != bc_cloud.palette.SBI["navy"]:
+        if bc_cloud.C != bc_cloud.palette.SBI:
             problems.append("SBI is not blue again")
         app.about_tab = "new"
-        app.geometry("960x620")
+        app.geometry("960x664")
         settle()
     print("\n".join(problems) or "every page fits")
 
@@ -491,5 +505,5 @@ def main():
 
 
 app.after(1000, main)
-app.after(90000, lambda: (print("SCREENS TIMEOUT"), os._exit(1)))
+app.after(150000, lambda: (print("SCREENS TIMEOUT"), os._exit(1)))
 app.mainloop()

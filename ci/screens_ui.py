@@ -157,7 +157,7 @@ def printer(code):
     try:
         p.FILE.unlink(missing_ok=True)
         p._memory.clear()
-        pkg = next(x for x in app.my_packages() if x.id == p.PACKAGE)
+        pkg = next(x for x in app.packages("all") if x.id == p.PACKAGE)
         app.statuses[p.PACKAGE] = up.Status(pkg, "1.0.1.0", "Up to date")
         for got in (look.NOT_FOUND, look.IN_USE):
             answer[0] = got

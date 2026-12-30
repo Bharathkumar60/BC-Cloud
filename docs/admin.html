@@ -266,6 +266,36 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
 .ppl tr.csp .c-w{padding:10px 0}.csp .who{min-width:0}.csp .who>span:last-child{min-width:0;flex:1}.csp .who b,.csp .who span span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.who .ph .live{display:inline-block}.csp .who .ph,.csp .who .ph .one{font-size:12.5px}.csp .who .ph span{display:inline}.csp .ph .bt{font-size:12.5px;color:var(--b)}
 .ppl tr.csp .c-a{display:none;grid-column:1/-1;padding:0 0 12px 50px}.ppl tr.csp.on .c-a,.ppl tr.csp.np .c-a{display:block}.csp details.am{display:block}.csp details.am summary{display:none}.csp details.am[open] .acts{position:static;width:auto;border:0;box-shadow:none;padding:8px 0 0}.csp .acts .sm,.csp .acts .btn,.csp .c-a .xs{padding:9px 13px;font-size:13px}
 #tb tr.csp{cursor:pointer}}
+/* App Agents and Upload Software: the portal's navy and gold, and as much of the list on the screen as fits */
+main:has(>[data-p=agents]:not([hidden]),>[data-p=soft]:not([hidden])){--blue:#12294f;--blue2:#1e3a8a;padding:0 14px 10px}
+[data-p=agents]:not([hidden]){display:flex;flex-direction:column;height:100dvh;padding:10px 0;margin-bottom:-10px}
+.abar{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex:none}.abar>h1{font-size:18px;margin-right:6px}.emb .abar>h1,.emb [data-p=soft]>.top{display:none}
+.abar input,.abar select{height:34px;padding:0 10px;font-size:13.5px;border-radius:8px}.abar input{flex:0 1 290px}.abar select{flex:0 0 auto;width:auto;max-width:140px}
+.abar button{flex:none;height:32px;padding:0 12px;border-radius:8px;white-space:nowrap}#acount{flex:none;font-size:13px;font-weight:600;color:#12294f;padding:0 4px;white-space:nowrap}
+#mdc{flex:1 1 0;display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:12.5px;color:var(--muted)}#mdc[hidden]{display:none}#mdc>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mdc b{color:#12294f}.abar:has(#mdc[hidden])>[data-go]{margin-left:auto}
+.abar:has(.bad){flex-wrap:wrap}#mdc.bad{order:9;flex:1 0 100%;justify-content:flex-start;padding:6px 10px;border:1px solid #E3BDBA;border-radius:8px;background:var(--red-bg);color:var(--red)}#mdc.bad>span{white-space:normal}
+.alist{flex:1 1 0;min-height:0;display:flex;flex-direction:column}.alist .scroll{flex:1 1 0;min-height:0;max-height:none;border:1px solid var(--line);border-radius:8px;background:#fff}
+.alist th,.sl .scroll th{background:#1e3a8a!important;color:#fff;font-weight:600;font-size:12.5px;padding:7px 10px;z-index:2;border:0;white-space:nowrap}
+.alist #amore .more{margin:0;padding:8px}
+@media(min-width:761px){.alist{--n:10px}.alist td{padding:0 var(--n)!important;height:29px;font-size:13px;line-height:1.2}.alist th:first-child,.alist td:first-child{padding-left:12px!important}.alist tr:nth-child(even) td{background:#F8FAFD}.alist tr:hover td{background:#EAF0FA}
+.alist .who{min-width:0}.alist .who .av,.alist .who span span{display:none}.alist .who b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}.alist .c-i{font-variant-numeric:tabular-nums}.alist .c-p:not(.c-d){max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.alist .c-d{font-size:12.5px}.c-d i{display:none}.c-d u{text-decoration:none;font-weight:600}.c-d .y{color:var(--green)}.c-d .n{color:var(--red)}.c-d.off span{opacity:.6}.alist .pill{padding:1px 7px;font-size:12px}
+.alist .c-a>.one>button.xs,.alist details.am summary{padding:0 8px;height:23px;line-height:21px;font-size:11.5px;border-radius:5px}.alist .c-a .one{vertical-align:middle}.alist .npw{padding:0 2px 0 6px;height:25px}.alist .npw button.xs{padding:2px 7px}.alist .c-a .muted{margin:0}
+details.am.up[open] .acts{top:auto;bottom:calc(100% + 4px)}}
+@media(min-width:1660px){.c-d i{display:inline;font-style:normal}.c-d u{display:none}}@media(max-width:1100px){.alist .c-d{display:none}}@media(min-width:761px) and (max-width:1240px){.alist{--n:6px}.alist .who b{max-width:170px}.alist .c-p:not(.c-d){max-width:120px}.abar input{flex-basis:200px}}@media(min-width:761px) and (max-width:1020px){.abar{flex-wrap:wrap}}
+.hd{padding:0 16px 16px;border-radius:12px;overflow:hidden}.hd>h2{margin:0 -16px 14px;padding:9px 16px;font-size:15px;color:#fff;background:#12294f;border-bottom:3px solid #c9982e}.hd .muted{margin-bottom:10px}.hd .muted:empty{display:none}
+#sbody{padding-top:10px}[data-p=soft] .bseg{border-radius:9px;border-color:#12294f;margin-bottom:10px}[data-p=soft] .bseg button{padding:7px 16px;color:#12294f}[data-p=soft] .bseg button[aria-pressed=true]{color:#fff}[data-p=soft] .bseg button[aria-pressed=true] small{color:#f3cf7a;opacity:1}
+.sgrid{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:14px;align-items:start}.sgrid .card{margin:0}.sgrid .grid2{grid-template-columns:minmax(0,1fr)}.sgrid .field{margin-bottom:12px}.sgrid #sup,#sunl{width:100%;border-radius:8px}
+#sfi{padding:6px;font-size:13.5px}#sfi::file-selector-button{margin-right:10px;padding:6px 12px;border:0;border-radius:6px;background:#E6ECF6;color:#12294f;font:inherit;font-weight:600;cursor:pointer}
+.sl{padding:0}.sl>h2{margin:0}.sl #slist.muted{padding:16px}.sl .scroll{min-height:0;max-height:none;border:0;border-radius:0}.chk{margin-top:14px;padding-top:12px;border-top:2px solid #c9982e}.chk h2{font-size:15px;color:#12294f}.chk td{white-space:normal;padding:6px 4px;vertical-align:top;overflow-wrap:anywhere}.chk td:first-child{width:96px;color:var(--muted)}
+@media(min-width:761px){.sl td{padding:6px 10px;height:30px;font-size:13px}.sl .scroll th:first-child,.sl .scroll td:first-child{padding-left:16px!important}.sl tr:nth-child(even) td{background:#F8FAFD}}
+@media(min-width:981px){.sl .scroll{max-height:calc(100dvh - 118px)}}@media(max-width:980px){.sgrid{grid-template-columns:minmax(0,1fr)}}
+#slock{margin-top:max(12px,calc((100dvh - 290px)/2))}.emb #dy:not(.red),.emb #es{background:#12294f}
+@media(max-width:760px){main:has(>[data-p=agents]:not([hidden]),>[data-p=soft]:not([hidden])){padding:0 6px 6px}[data-p=agents]:not([hidden]){height:auto;padding:6px 0}.emb [data-p=agents]:not([hidden]){height:100dvh;margin-bottom:-6px}.abar{flex-wrap:wrap;gap:6px;margin-bottom:6px}.abar>h1{flex:1 0 100%}.abar input{flex:1 0 100%;height:38px;font-size:16px}.abar select{flex:1 1 40%;max-width:none;height:36px;font-size:16px}
+#acount{order:1;flex:1 1 auto}.abar [data-go]{order:3;height:30px}#mdc{order:2;flex:0 0 auto}#mdc:not(.bad)>span{display:none}#mdc button{height:30px}#mdc.bad{flex-wrap:wrap}.abar:has(#mdc[hidden])>[data-go]{margin-left:0}
+.alist .scroll{min-height:300px}.alist .c-i{display:none}.alist .scroll table{display:block}.alist tbody{display:block}#tb tr.csp{padding:0 10px}#tb tr.csp .c-w{padding:6px 0}#tb .who{gap:10px}#tb .who .av{width:34px;height:34px}#tb .who b{font-size:14px;line-height:1.25}#tb .who span span{line-height:1.25}#tb tr.csp .c-d,#tb tr.csp .c-p{display:none}
+.alist td[colspan]{padding:14px!important}.sl .scroll table tr{padding:8px 14px;gap:2px 12px}.sl td.muted{margin:0}.hd{padding:0 14px 14px}.sl{padding:0}.hd>h2{margin:0 -14px 12px}.sl>h2{margin:0}.seg.bseg{display:flex;flex-wrap:nowrap}.seg.bseg button{padding:7px 4px;font-size:12.5px}.seg.bseg small{margin-left:3px;font-size:11px}
+.chk table tr{display:flex;flex-direction:column;padding:4px 0}.chk td:first-child{width:auto}}
 </style>
 </head>
 <body>
@@ -383,11 +413,17 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
     </section>
 
     <section data-p="agents" hidden>
-      <div class="top"><div><h1>Agents</h1><div class="muted" id="acount"></div></div><button class="ghost" data-go="add">Add agent</button></div>
-      <div class="card" id="mdc" hidden style="padding:14px 22px"><div class="toolbar" style="margin:0;align-items:center"><div style="flex:1 1 300px"><b>MAIN DATA</b><div class="muted" id="mdx" style="margin:0"></div></div><button class="sm red" id="mdf" hidden>MAIN DATA is right, continue</button><button class="sm ghost" id="mds">Update now</button></div></div>
-      <div class="card">
-        <div class="toolbar"><input id="q" name="search-q" autocomplete="off" placeholder="Search by name, User ID, mobile or PC"><select id="fb" aria-label="Bank"><option value="*">All banks</option></select><select id="f" aria-label="Show"><option value="">All agents</option><option value="on">Logged in on a PC</option><option value="new">Not logged in yet</option><option value="blocked">Blocked</option><option value="nomain">Not in MAIN DATA</option><option value="gone">Removed from MAIN DATA</option></select></div>
-        <div class="scroll ppl"><table><thead><tr><th>CSP</th><th>Bank</th><th>Status</th><th>PC</th><th>Last seen</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table><div id="amore"></div></div>
+      <div class="abar">
+        <h1>Agents</h1>
+        <input id="q" name="search-q" autocomplete="off" aria-label="Search agents" placeholder="Search by name, User ID, mobile or PC">
+        <select id="fb" aria-label="Bank"><option value="*">All banks</option></select>
+        <select id="f" aria-label="Show"><option value="">All agents</option><option value="on">Logged in on a PC</option><option value="new">Not logged in yet</option><option value="blocked">Blocked</option><option value="nomain">Not in MAIN DATA</option><option value="gone">Removed from MAIN DATA</option></select>
+        <b id="acount"></b>
+        <div id="mdc" hidden><span><b>MAIN DATA</b> <span id="mdx"></span></span><button class="sm red" id="mdf" hidden>MAIN DATA is right, continue</button><button class="sm ghost" id="mds">Update now</button></div>
+        <button class="sm" data-go="add">Add agent</button>
+      </div>
+      <div class="alist">
+        <div class="scroll ppl"><table><thead><tr><th>CSP</th><th>User ID</th><th>Mobile</th><th>Bank</th><th>Status</th><th>PC</th><th>Version</th><th class="c-d">Devices</th><th>Last seen</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table><div id="amore"></div></div>
         <div id="res"></div>
       </div>
       <form class="card" id="dpf" style="max-width:720px;display:none"><!-- not used: the admin gives each agent a New password. Remove display:none to bring it back. -->
@@ -428,8 +464,8 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
     </section>
 
     <section data-p="soft" hidden>
-      <div class="top"><div><h1>Software</h1><div class="muted">Upload a new version or a new software. Agents' PCs install it silently after you press Publish.</div></div></div>
-      <div class="card" id="slock">
+      <div class="top"><div><h1>Software</h1></div></div>
+      <div class="card hd" id="slock">
         <h2 id="slh">Software PIN</h2>
         <p class="muted" id="slm">Type the Software PIN to open this page.</p>
         <div class="field"><label for="spin">PIN</label><input id="spin" class="pin" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12"></div>
@@ -439,19 +475,22 @@ main{padding:0 14px 30px}main section>.top{margin:0 -14px 16px;padding:14px;min-
       </div>
       <div id="sbody" hidden>
       <div class="seg bseg" id="sbk" role="group" aria-label="Bank"></div>
-      <div class="card" style="max-width:820px">
+      <div class="sgrid">
+      <div class="card hd">
         <h2>Upload installer</h2>
+        <p class="muted">A new version or a new software. Agents' PCs install it silently after you press Publish.</p>
         <p class="muted" id="supst"></p>
         <div class="grid2">
           <div class="field"><label for="spk">Software</label><select id="spk"></select><p class="muted" id="spn" style="margin:6px 0 0;color:#8A5A00" hidden></p></div>
           <div class="field"><label for="sfi">Installer file <span class="muted">(.exe, .msi or .zip)</span></label><input id="sfi" type="file" accept=".exe,.msi,.zip"></div>
         </div>
         <button id="sup">Upload and check</button>
-        <div id="sbar" hidden style="margin-top:12px;background:#E3ECF7;border-radius:6px;height:10px;overflow:hidden"><div id="sbarv" style="height:100%;width:0;background:var(--blue)"></div></div>
+        <div id="sbar" hidden style="margin-top:12px;background:#E3E8F2;border-radius:6px;height:10px;overflow:hidden"><div id="sbarv" style="height:100%;width:0;background:#c9982e"></div></div>
         <p class="muted" id="sprog"></p>
         <div id="sres"></div>
       </div>
-      <div class="card" style="max-width:820px"><h2>Software list now</h2><div id="slist" class="muted">Loading…</div></div>
+      <div class="card hd sl"><h2>Software list now</h2><div id="slist" class="muted">Loading…</div></div>
+      </div>
       </div>
     </section>
     <section data-p="add" hidden>
@@ -635,7 +674,7 @@ function drawSoft(){if(!SM)return;const A=softRows(),keep=$('spk').value,P=A.fil
   $('sbk').innerHTML=[''].concat(BANKS.map(b=>b.toLowerCase())).map(b=>`<button type="button" data-k="${b}" aria-pressed="${b===SB}">${b?b.toUpperCase():'All'}<small>${A.filter(p=>pkIn(p,b)).length}</small></button>`).join('');
   $('spk').innerHTML=P.concat(SB?[]:softAll()).map(p=>`<option value="${esc(p.key)}">${esc(p.name)} · ${esc(pkT(p))} (now ${esc(p.version||'-')})</option>`).join('')+'<option value="new">New software</option>';
   if([...$('spk').options].some(o=>o.value===keep))$('spk').value=keep;pkNote();
-  $('slist').className='';$('slist').innerHTML='<div class="scroll ppl" style="min-height:0;max-height:none"><table><thead><tr><th>Software</th><th>Bank</th><th>Version</th><th>Type</th><th>Who gets it</th></tr></thead><tbody>'+P.map(p=>`<tr><td><b style="font-weight:600;white-space:normal">${esc(p.name)}</b></td><td>${pkTag(p)}</td><td>${esc(p.version||'-')}</td><td class="muted">${esc(p.installer_type||'')}</td><td>${p.testers&&p.testers.length?'Test: '+esc(p.testers.join(', ')):p.url?(pkAll(p)?'Every CSP':'Every '+esc(pkT(p))+' CSP'):'<span class="muted">Coming soon</span>'}</td></tr>`).join('')+'</tbody></table></div>'}
+  $('slist').className='';$('slist').innerHTML='<div class="scroll ppl"><table><thead><tr><th>Software</th><th>Bank</th><th>Version</th><th>Type</th><th>Who gets it</th></tr></thead><tbody>'+P.map(p=>`<tr><td><b style="font-weight:600;white-space:normal">${esc(p.name)}</b></td><td>${pkTag(p)}</td><td>${esc(p.version||'-')}</td><td class="muted">${esc(p.installer_type||'')}</td><td>${p.testers&&p.testers.length?'Test: '+esc(p.testers.join(', ')):p.url?(pkAll(p)?'Every CSP':'Every '+esc(pkT(p))+' CSP'):'<span class="muted">Coming soon</span>'}</td></tr>`).join('')+'</tbody></table></div>'}
 // one entry for more than one bank: a new version reaches all of them
 function pkNote(){const p=softPick(),more=p&&(pkAll(p)||pkB(p).length>1);$('spn').hidden=!more&&!(p&&p.own);if(p&&p.own)$('spn').textContent=`Only ${pkT(p)} CSPs. It reaches PCs that have BC Cloud 1.0.23 or newer.`;if(more)$('spn').textContent=`Shared: a new version goes to ${pkAll(p)?'CSPs of all banks':pkT(p)+' CSPs'}, not to one bank only.`}
 $('sbk').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){SB=b.dataset.k;drawSoft()}});$('spk').addEventListener('change',pkNote);
@@ -678,7 +717,7 @@ function pollSoft(job,n){call('adminUploadStatus',{job}).then(d=>{
 let SU=null;       // the bank's own row this upload is for; null = the whole entry, as before
 function drawCheck(d){const isNew=!d.current,own=!isNew&&SU&&SU.id===(d.pkg||SU.id)?SU:null,nowV=isNew?'':own?own.version:d.current.version,mb=(d.size/1048576).toFixed(1);
   const silent=d.silent_known?`<b style="color:#1B7A4B">✓ Silent install: ${esc(d.type.toUpperCase())} (${esc(d.silent_args)})</b>`:`<b style="color:#B3261E">✗ Installer type not recognised: it may show windows on agents' PCs.</b>`;
-  $('sres').innerHTML=`<div class="card" style="background:#F6FAFF;margin-top:14px"><h2>Check before publishing</h2>
+  $('sres').innerHTML=`<div class="chk"><h2>Check before publishing</h2>
   <table><tr><td>File</td><td><b>${esc(d.file)}</b> · ${mb} MB</td></tr><tr><td>Name inside the file</td><td>${esc(d.name||'(not found)')}</td></tr>
   ${isNew?'':`<tr><td>Software</td><td>${esc(d.current.name)}${own?' for <b>'+esc(pkT(own))+'</b> only':''}, now version <b>${esc(nowV||'-')}</b></td></tr>`}
   <tr><td>Install</td><td>${isNew?silent:`<b style="color:#1B7A4B">✓ Same silent settings as before (${esc(d.current.silent_args||d.current.type)})</b>`}</td></tr></table>
@@ -742,7 +781,7 @@ function drawGraphs(){const A=csps().filter(IN.pc);$('gr').hidden=!A.length;if(!
 $('gr').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)pick(null,b.dataset.g)});
 const AH='<tr><th>CSP</th><th>Bank</th><th>Status</th><th>PC</th><th>Last seen</th></tr>';
 // long lists: the first 60 rows, the rest on request, so typing in a search box stays quick
-const PG=60;let NG=PG,NA=PG;const moreBtn=(n,all)=>all>n?`<p class="more"><button class="ghost sm">Show all ${all}</button></p>`:'';
+const PG=60,PA=400;let NG=PG,NA=PA;const moreBtn=(n,all)=>all>n?`<p class="more"><button class="ghost sm">Show all ${all}</button></p>`:'';
 $('gmore').onclick=e=>{if(e.target.closest('button')){NG=1e9;drawGroup()}};$('amore').onclick=e=>{if(e.target.closest('button')){NA=1e9;drawAgents()}};
 const bkCol=a=>BKC[bankOf(a)]||'#5A6678',ini=a=>String(a.name||a.id).trim().split(/\s+/).slice(0,2).map(x=>[...x][0]||'').join('').toUpperCase();
 function cspCells(a,extra){const bl=/blocked/i.test(a.status);return `<td class="c-w"><div class="who" style="--b:${bkCol(a)}"><span class="av" aria-hidden="true">${esc(ini(a))}</span><span><b>${esc(a.name||'-')}</b><span>${esc(a.id)}${a.mobile?' · '+esc(a.mobile):''}</span><span class="ph"><span class="bt">${bankCell(a)}</span>${a.pc&&a.ver?' · '+esc(dv(a.ver)):''}${seenAt(a)?' · '+seenCell(a).replace(/-20(\d\d),/,','):''}</span></span></div></td>
@@ -1046,12 +1085,17 @@ const NEWPW={};   // passwords made on this page just now: shown in the agent's 
 [['q','input'],['f','change'],['fb','change']].forEach(([i,e])=>$(i).addEventListener(e,()=>{NA=PG;drawAgents()}));
 // the admin's own master sheet: the server takes changes over every 10 minutes (syncMain_ in Code.gs)
 function drawMain(){const s=D.mainData;$('mdc').hidden=!s||!s.on;if(!s||!s.on)return;const no=csps().filter(a=>!a.main).length;
-  $('mdx').textContent=s.error?`${s.error} (${fmtT(s.at)})`:`${s.rows} members · checked ${fmtT(s.at)}`+(no?` · ${no} here are not in MAIN DATA`:'')+
+  $('mdx').textContent=s.error?`${s.error} (${fmtT(s.at)})`:`${s.rows} members · checked ${fmtT(s.at)}`+(no?` · ${no} not in it`:'')+
     (s.held?` · ${s.held} agents are missing from MAIN DATA at once, so nobody was blocked. Is that right?`:'');
-  $('mdx').style.color=s.error||s.held?'#B3261E':'';$('mdf').hidden=!(s.drop||s.held)}
+  $('mdc').classList.toggle('bad',!!(s.error||s.held||s.drop));$('mdx').title=$('mdx').textContent;$('mdf').hidden=!(s.drop||s.held)}
 async function syncMain(force){if(force&&!await ask('Is MAIN DATA right?','Agents who are no longer in MAIN DATA will be blocked and cannot log in. If they come back in MAIN DATA, they work again.','Yes, continue',1))return;
   $('mds').disabled=$('mdf').disabled=true;call('adminSyncMain',{force:!!force}).then(()=>{toast('Checked MAIN DATA');return load()}).catch(()=>{}).finally(()=>{$('mds').disabled=$('mdf').disabled=false})}
 $('mds').onclick=()=>syncMain();$('mdf').onclick=()=>syncMain(true);
+function agentCells(a){const bl=/blocked/i.test(a.status),dv1=(a.devices||'').split(',').map(x=>x.split(':')).filter(x=>DEV[x[0]]),y=dv1.filter(x=>x[1]==='1').map(x=>DEV[x[0]]),n=dv1.filter(x=>x[1]!=='1').map(x=>DEV[x[0]]);
+  return `${/^[^]*?<\/td>/.exec(cspCells(a))[0]}<td class="c-i">${esc(a.id)}</td><td class="c-i">${esc(a.mobile||'-')}</td><td class="c-b"><span class="bt" style="--b:${bkCol(a)}">${bankCell(a)}</span></td>
+    <td class="c-s"><span class="pill ${bl?'bad':a.pc?'ok':'wait'}">${bl?'Blocked':a.pc?'Active':'Not logged in'}</span>${a.locked?' <span class="pill bad" title="Locked for 15 minutes after many wrong passwords">Locked</span>':''}${a.pwdefault?' <span class="pill bad" title="No password yet: press New password">No password</span>':''}</td>
+    <td class="c-p" title="${esc(a.pc||'')}">${esc(a.pc||'-')}</td><td class="c-p">${a.pc&&a.ver?esc(dv(a.ver)):'-'}</td>
+    <td class="c-p c-d${isLive(a)?'':' off'}" title="${dv1.length?esc((isLive(a)?'':'When this PC was last online. ')+`Connected: ${y.join(', ')||'none'}. Not connected: ${n.join(', ')||'none'}.`):''}">${dv1.length?`${y.length?`<span class="y">✓ <i>${esc(y.join(', '))}</i><u>${y.length}</u></span>`:''}${n.length?` <span class="n">✕ <i>${esc(n.join(', '))}</i><u>${n.length}</u></span>`:''}`:'-'}</td><td class="c-l">${seenCell(a)}</td>`}
 function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value,fb=$('fb').value;
   let L=D.agents.filter(a=>(fb==='*'||bankGrp(a)===fb)&&(!q||(a.id+' '+a.name+' '+a.mobile+' '+a.pc+' '+a.csp).toLowerCase().includes(q))&&
     (!f||(f==='on'&&a.pc)||(f==='new'&&!a.pc)||(f==='blocked'&&/blocked/i.test(a.status))||(f==='nomain'&&!a.main&&bankOf(a)!=='ADMIN')||(f==='gone'&&a.main==='REMOVED')));
@@ -1059,12 +1103,12 @@ function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value,fb=$('fb
   $('acount').textContent=`${csps().length} CSPs, ${D.agents.length-csps().length} Admin`+(L.length!==D.agents.length?` · ${L.length} shown`:'');
   $('amore').innerHTML=moreBtn(NA,L.length);L=L.slice(0,NA);
   $('tb').innerHTML=L.map(a=>{const bl=/blocked/i.test(a.status),wa=waOf(a);
-    return `<tr class="csp${NEWPW[a.id]?' np':''}">${cspCells(a,a.pwdefault?'<div class="nm" style="color:#B3261E">No password yet: press New password</div>':'')}
+    return `<tr class="csp${NEWPW[a.id]?' np':''}">${agentCells(a)}
     <td class="c-a">${a.locked_admin?'<span class="muted">Main admin only</span>':(NEWPW[a.id]?`<span class="npw" title="New password (shown only on this page)"><code>${esc(NEWPW[a.id])}</code><button class="sm green xs" data-copy="${esc(NEWPW[a.id])}">Copy</button></span>`:`<span class="one" data-id="${esc(a.id)}"><button class="sm ghost xs" data-a="newpass">New password</button></span>`)+` <details class="am"><summary>Actions ▾</summary><div class="acts" data-id="${esc(a.id)}">${bl?'<button class="sm green" data-a="unblock">Unblock</button>':'<button class="sm red" data-a="block">Block</button>'}
     ${a.locked?'<button class="sm red" data-a="unlock" title="Locked for 15 minutes after many wrong passwords">Unlock</button>':''}${a.pc?'<button class="sm ghost" data-a="resetpc">Reset PC</button>':''}<button class="sm ghost" data-a="edit">Edit</button>
-    ${wa?`<a class="btn" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="sm redo" data-a="delete">Delete</button></div></details>`}${a.locked?'<span class="pill bad" style="margin-left:6px">Locked</span>':''}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">No CSPs found.</td></tr>';
+    ${wa?`<a class="btn" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="sm redo" data-a="delete">Delete</button></div></details>`}</td></tr>`}).join('')||'<tr><td colspan="10" class="muted">No CSPs found.</td></tr>';
 }
-document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('am')&&d.open)document.querySelectorAll('details.am[open]').forEach(x=>{if(x!==d)x.open=false})},true);
+document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('am')&&d.open){document.querySelectorAll('details.am[open]').forEach(x=>{if(x!==d)x.open=false});const m=d.querySelector('.acts'),w=d.closest('.scroll');d.classList.remove('up');if(m&&w&&innerWidth>760){const o=w.getBoundingClientRect(),q=m.getBoundingClientRect();d.classList.toggle('up',q.bottom>Math.min(o.bottom,innerHeight)&&d.getBoundingClientRect().top-q.height>o.top+30)}}},true);
 document.addEventListener('toggle',e=>{const t=e.target.closest&&e.target.closest('tr.csp');if(t)t.classList.toggle('on',e.target.open)},true);
 $('tb').addEventListener('click',e=>{const t=e.target.closest('tr.csp'),d=t&&t.querySelector('details.am');if(d&&innerWidth<=760&&!e.target.closest('.c-a'))d.open=!d.open});
 const ACT={block:['Block this agent?','BC Cloud stops working on their PC until you unblock.','Block',1],

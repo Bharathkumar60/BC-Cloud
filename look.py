@@ -99,16 +99,19 @@ class Look:
         b._round = (w, h)
 
         def draw(w, h):
-            b.config(image=self.box(w, h, min(r, h // 2), fill, ground, line), width=w, height=h)
+            b.config(image=self.box(w, h, min(r, h // 2), fill, ground, line), width=w - more[0], height=h - more[1])
+        more = (0, 0)                                # what Tk adds around the picture: it must not grow by that each time
         b.config(compound="center", bg=ground, activebackground=ground, activeforeground=b["fg"], bd=0, padx=0, pady=0,
                  highlightthickness=0, relief="flat", overrelief="flat")
         draw(w, h)
+        more = b.winfo_reqwidth() - w, b.winfo_reqheight() - h
+        draw(w, h)
 
-        def sized(e):                                # filled out by its row; never smaller than its text needs
-            now = max(w, e.width), max(h, e.height)
-            if now != b._round:
-                b._round = now
-                draw(*now)
+        def sized(e):
+            """Its row gives it more room than it asked for: fill it. Less room (while a page is built) changes nothing."""
+            if e.width > b.winfo_reqwidth() + 1 or e.height > b.winfo_reqheight() + 1:
+                b._round = max(w, e.width), max(h, e.height)
+                draw(*b._round)
         b.bind("<Configure>", sized, add="+")
 
     def soften(self, page, blue: str, boxes: bool = True) -> None:

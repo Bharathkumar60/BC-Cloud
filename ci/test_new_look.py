@@ -213,6 +213,24 @@ def run():
     off.add("gps")
     look()
     shot("9-english-gps")
+    # round buttons: as large as asked, and they do not grow by themselves
+    for page in ("Software", "Device Tools", "Profile"):
+        app.route(page)
+        pump(0.5)
+        every = lambda w: [w] * hasattr(w, "_round") + [x for c in w.winfo_children() for x in every(c)]  # noqa: E731
+        first = [(b.winfo_width(), b.winfo_height()) for b in every(app.content)]
+        pump(1.5)
+        then = [(b.winfo_width(), b.winfo_height()) for b in every(app.content)]
+        check(first and first == then and max(w for w, _ in then) < 260 and max(h for _, h in then) < 50, f"{page}: {then}")
+    app.route("Dashboard")
+    pump(0.3)
+    pictures = len(app.look._made)
+    for _ in range(30):
+        app.route("Software")
+        pump(0.05)
+        app.route("Dashboard")
+        pump(0.05)
+    check(len(app.look._made) - pictures < 90, f"pictures are kept and not made again: {pictures} -> {len(app.look._made)}")
     for lang_ in ("en", "te"):                               # nothing is cut, whatever is wrong
         app.set_language(lang_)
         for size in ("960x664", "900x560"):

@@ -728,37 +728,57 @@
         }
 
         /* PROFILE: photo, cartoons, own details, password */
-        .pf-box { max-width: 430px !important; padding: 0 !important; }
-        .pf-top { position: relative; padding: 20px 20px 16px; background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #ffffff; text-align: center; border-radius: 14px 14px 0 0; }
-        .pf-x { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(255,255,255,.16); color: #ffffff; font-size: 20px; line-height: 1; cursor: pointer; }
-        .pf-face { width: 92px; height: 92px; margin: 0 auto 8px; border-radius: 50%; border: 3px solid #ffffff; background: #ffffff; color: #1e3a8a; overflow: hidden; display: flex; align-items: center; justify-content: center; }
-        .pf-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
-        .pf-face svg { width: 58px; height: 58px; }
-        .pf-nm { font-size: 16px; font-weight: 800; color: #ffffff; }
-        .pf-id { font-size: 12px; color: #dbeafe; margin-top: 2px; }
-        .pf-in { padding: 14px 20px 20px; }
-        .pf-h { font-size: 13px; font-weight: 800; color: #1e3a8a; margin: 0 0 8px; }
-        .pf-btns { display: flex; gap: 8px; margin-bottom: 10px; }
-        .pf-btns button { flex: 1; padding: 9px; border-radius: 8px; border: 1px solid #bfdbfe; background: #eff6ff; color: #1e3a8a; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
-        .pf-avs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 16px; }
-        .pf-avs button { padding: 0; border: 2px solid transparent; border-radius: 50%; background: none; aspect-ratio: 1; overflow: hidden; cursor: pointer; }
-        .pf-avs button img { width: 100%; height: 100%; display: block; border-radius: 50%; }
-        .pf-avs button:hover { border-color: #93c5fd; }
-        .pf-avs button.on { border-color: #16a34a; box-shadow: 0 0 0 2px #bbf7d0; }
-        .pf-in .input-group { margin-bottom: 11px; }
-        .pf-in .input-group label { margin-bottom: 4px; }
-        @media (min-width: 480px) { .pf-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } }
-        .pf-pw { border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 12px; margin: 4px 0 12px; }
-        .pf-pw summary { padding: 11px 0; font-size: 13px; font-weight: 800; color: #1e3a8a; cursor: pointer; }
-        .pf-now { border-top: 1px solid #e2e8f0; padding-top: 12px; }
-        #settings-status { font-size: 12.5px; font-weight: 700; text-align: center; min-height: 18px; margin-bottom: 8px; }
-        .pf-save { width: 100%; padding: 11px; border: 0; border-radius: 9px; background: var(--primary); color: #ffffff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-        .pf-save:disabled { opacity: .6; cursor: default; }
-        .pf-top button:focus-visible, .pf-in button:focus-visible, .pf-pw summary:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+        #settings-modal .pf-box { position: relative; max-width: 820px; padding: 0; border-radius: 26px; background: #ffffff; color: #14203a; display: grid; grid-template-columns: 270px minmax(0, 1fr); box-shadow: 0 30px 80px rgba(10, 26, 54, .38); }
+        #settings-modal .pf-top { display: flex; flex-direction: column; justify-content: center; padding: 34px 22px 34px; color: #ffffff; text-align: center; background: radial-gradient(120% 70% at 85% 8%, #2a4f8c, transparent 70%), #12294f; }
+        #settings-modal .pf-x { position: absolute; top: 18px; right: 22px; z-index: 2; width: 38px; height: 38px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: #e8eef8; color: #12294f; font: 400 22px/1 Arial, sans-serif; cursor: pointer; }
+        #settings-modal .pf-face { width: 132px; height: 132px; margin: 0 auto 16px; border-radius: 50%; background: #e8eef8; color: #12294f; box-shadow: 0 0 0 4px #12294f, 0 0 0 7px #dcb050, 0 14px 30px rgba(0, 0, 0, .35); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        #settings-modal .pf-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        #settings-modal .pf-face svg { width: 78px; height: 78px; }
+        #settings-modal .pf-nm { font-size: 21px; font-weight: 700; line-height: 1.25; color: #ffffff; overflow-wrap: anywhere; }
+        #settings-modal .pf-id { font-size: 14px; color: #d5dff0; margin: 3px 0 20px; }
+        #settings-modal .pf-btns { display: grid; gap: 8px; }
+        #settings-modal .pf-btns button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 99px; background: #dcb050; color: #2a1c00; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+        #settings-modal .pf-btns #pf-del { background: rgba(255, 255, 255, .14); color: #ffffff; }
+        #settings-modal .pf-in { padding: 24px 26px 26px; min-width: 0; }
+        #settings-modal .pf-h { font-size: 18px; font-weight: 700; color: #12294f; margin: 0 0 10px; }
+        #settings-modal .pf-in > .pf-h:first-child { line-height: 26px; margin-bottom: 14px; }
+        #settings-modal .pf-avs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 20px; padding: 14px; border-radius: 20px; background: #f1f5fb; }
+        #settings-modal .pf-avs button { padding: 0; border: 0; border-radius: 50%; background: none; aspect-ratio: 1; cursor: pointer; transition: transform .16s; }
+        #settings-modal .pf-avs button img { width: 100%; height: 100%; display: block; border-radius: 50%; box-shadow: 0 3px 9px rgba(18, 41, 79, .2); }
+        #settings-modal .pf-avs button:hover { transform: translateY(-3px); }
+        #settings-modal .pf-avs button.on { box-shadow: 0 0 0 3px #ffffff, 0 0 0 6px #1f8a4c; }
+        #settings-modal .pf-in .input-group { margin-bottom: 12px; }
+        #settings-modal .pf-in .input-group label { display: block; margin-bottom: 5px; font-size: 14px; font-weight: 600; color: #566178; }
+        #settings-modal .pf-in .input-group input { width: 100%; height: 46px; padding: 0 14px; border: 1px solid #dde4ef; border-radius: 14px; background: #ffffff; color: #14203a; font: inherit; font-size: 16px; }
+        #settings-modal .pf-in .input-group input:focus { outline: 0; border-color: #2456e0; box-shadow: 0 0 0 3px rgba(36, 86, 224, .16); }
+        #settings-modal .pf-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        #settings-modal .pf-pw { border-radius: 16px; padding: 0 16px; margin: 4px 0 14px; background: #f1f5fb; }
+        #settings-modal .pf-pw[open] { padding-bottom: 4px; }
+        #settings-modal .pf-pw summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; font-size: 16px; font-weight: 700; color: #12294f; cursor: pointer; list-style: none; }
+        #settings-modal .pf-pw summary::-webkit-details-marker { display: none; }
+        #settings-modal .pf-pw summary::after { content: ""; width: 8px; height: 8px; margin-right: 4px; border: solid #12294f; border-width: 2.4px 2.4px 0 0; transform: rotate(135deg); transition: transform .16s; }
+        #settings-modal .pf-pw[open] summary::after { transform: rotate(-45deg); }
+        #settings-status { font-size: 14.5px; font-weight: 600; min-height: 20px; margin-bottom: 8px; }
+        #settings-modal .pf-save { width: 100%; min-height: 48px; border: 0; border-radius: 99px; background: #12294f; color: #ffffff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+        #settings-modal .pf-save:disabled { opacity: .6; cursor: default; }
+        #settings-modal :is(button, summary):focus-visible { outline: 3px solid #2456e0; outline-offset: 2px; }
+        @media (max-width: 760px) {
+            #settings-modal { padding: 10px; }
+            #settings-modal .pf-box { display: block; border-radius: 24px; }
+            #settings-modal .pf-top { display: block; padding: 24px 18px 20px; }
+            #settings-modal .pf-face { width: 104px; height: 104px; margin-bottom: 14px; }
+            #settings-modal .pf-id { margin-bottom: 14px; }
+            #settings-modal .pf-btns { display: flex; justify-content: center; }
+            #settings-modal .pf-in { padding: 18px 16px 20px; }
+            #settings-modal .pf-avs { gap: 9px; padding: 12px; }
+            #settings-modal .pf-x { top: 14px; right: 14px; background: rgba(255, 255, 255, .16); color: #ffffff; }
+        }
+        @media (max-width: 420px) { #settings-modal .pf-two { grid-template-columns: 1fr; gap: 0; } }
         .sidebar-profile-card { cursor: pointer; }
         /* Home page: the line at the bottom */
-        .home-foot { margin-top: auto; padding: 18px 64px 4px; text-align: center; font-size: 12px; line-height: 1.6; color: #64748b; flex-shrink: 0; }
-        .home-foot strong { color: #1e3a8a; font-weight: 700; }
+        .home-foot { margin-top: 22px; padding: 20px 76px; border-radius: 28px 28px 0 0; background: radial-gradient(60% 160% at 80% 20%, #2a4f8c, transparent 75%), #12294f; text-align: center; font-size: 15px; line-height: 1.6; color: #d5dff0; flex-shrink: 0; }
+        .home-foot strong { color: #ffffff; font-weight: 700; }
+        .home-foot strong:last-child { color: #dcb050; }
         @media (min-width: 1001px) { .aapp-on #view-home.active::after { display: none !important; } }
         /* Point 6: Sidebar Copyright Footer in 2 clean lines */
         /* ANDROID APP: a one-time message after login, and a symbol that is always there */
@@ -8040,18 +8060,18 @@
     
     <div id="settings-modal" onclick="if(event.target===this)closeSettings()">
         <div class="modal-content pf-box" role="dialog" aria-modal="true" aria-label="My Profile">
+            <button type="button" class="pf-x" onclick="closeSettings()" aria-label="Close">&times;</button>
             <div class="pf-top">
-                <button type="button" class="pf-x" onclick="closeSettings()" aria-label="Close">&times;</button>
                 <div class="pf-face" id="pf-face"></div>
                 <div class="pf-nm" id="pf-nm"></div>
                 <div class="pf-id">User ID: <span id="pf-uid"></span></div>
-            </div>
-            <div class="pf-in">
-                <p class="pf-h">Profile picture</p>
                 <div class="pf-btns">
                     <button type="button" onclick="triggerProfilePicUpload()">Upload photo</button>
                     <button type="button" id="pf-del" onclick="chooseProfilePic('')">Remove picture</button>
                 </div>
+            </div>
+            <div class="pf-in">
+                <p class="pf-h">Choose a cartoon</p>
                 <div class="pf-avs" id="pf-avs"></div>
 
                 <p class="pf-h">My details</p>
@@ -11831,31 +11851,34 @@
         // PROFILE PICTURE: a photo or a cartoon. The server keeps it for each login, so it shows on every phone and computer.
         let pfUid = '', pfPic = '';
         const PF_CARTOONS = (() => {
-            const S = ['#f1c27d', '#c68642', '#e0ac69', '#a86b3c'], K = '#1f2937';
-            const eyes = `<circle cx="27" cy="31" r="1.8" fill="${K}"/><circle cx="37" cy="31" r="1.8" fill="${K}"/>`;
-            const smile = '<path d="M27.500 37q4.500 4 9 0" fill="none" stroke="#7f1d1d" stroke-width="1.800" stroke-linecap="round"/>';
-            const specs = `<g fill="none" stroke="${K}" stroke-width="1.500"><circle cx="26.500" cy="31" r="4.500"/><circle cx="37.500" cy="31" r="4.500"/><path d="M31 31h2"/></g>`;
-            const bindi = '<circle cx="32" cy="25" r="1.400" fill="#dc2626"/>';
-            const tash = c => `<path d="M25.500 36.500q3.500-3 6.500-.5q3-2.500 6.500.5q-3.500 2-6.500.6q-3 1.400-6.500-.6z" fill="${c}"/>`;
-            const short = c => `<path d="M18.500 30q-1.500-15 13.500-15t13.500 15q-2-7-6-8.500q-7 2.500-15 0q-4 1.500-6 8.500z" fill="${c}"/>`;
-            const long = c => `<path d="M17 46q-3-31 15-31t15 31q-4 3-7 1V28h-16v19q-3 2-7-1z" fill="${c}"/>`;
-            const part = c => `<path d="M19 30q0-13 13-13t13 13q-7-2-13-9q-6 7-13 9z" fill="${c}"/>`;
-            const person = (bg, sk, shirt, back, front) => `<rect width="64" height="64" fill="${bg}"/>${back}<path d="M10 64q1-15 22-15t22 15z" fill="${shirt}"/><path d="M27 42h10v8q-5 4-10 0z" fill="${sk}"/><circle cx="32" cy="31" r="13" fill="${sk}"/>${eyes}${front}`;
-            const g = '#dcfce7';
+            const S = [['#ffdcb0', '#e9a866'], ['#d9975a', '#a5652e'], ['#f3c290', '#cf8a4c']], K = '#1f2937', LINE = 'fill="none" stroke-linecap="round" stroke-width=';
+            const lg = (id, a, b) => `<linearGradient id="${id}" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+            const pic = (a, b, defs, x) => `<defs>${lg('b', a, b)}${defs}<radialGradient id="l" cx=".32" cy=".2" r=".95"><stop stop-color="#fff" stop-opacity=".34"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></radialGradient></defs><rect width="64" height="64" fill="url(#b)"/>${x}<rect width="64" height="64" fill="url(#l)"/>`;
+            const eye = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${K}"/><circle cx="${x + r * .35}" cy="${y - r * .4}" r="${r * .36}" fill="#fff"/>`;
+            const smile = `<path d="M26.500 37.500h11q-1 5.500-5.500 5.500t-5.500-5.500z" fill="#8f1d2c"/><path d="M27.500 37.500h9v1.700h-9z" fill="#fff"/>`;
+            const specs = `<g fill="#fff" fill-opacity=".28" stroke="${K}" stroke-width="1.600"><circle cx="26" cy="32" r="5.200"/><circle cx="38" cy="32" r="5.200"/><path d="M31.200 31.500h1.600"/></g>`;
+            const bindi = '<circle cx="32" cy="24.500" r="1.400" fill="#dc2626"/>';
+            const tash = c => `<path d="M24.500 38.500q3.500-4 7.500-1.200q4-2.800 7.500 1.200q-4 2.400-7.500.6q-3.500 1.800-7.500-.6z" fill="${c}"/>`;
+            const short = `<path d="M17.500 30q-3-18 14-18.500q17-.5 15 18.500q-1.500-7-5-9.500q-8 3-16-.5q-5 2.500-8 10z" fill="url(#h)"/><path d="M24 16.500q5-3 11-1.500" ${LINE}"1.600" stroke="#fff" opacity=".3"/>`;
+            const long = '<path d="M14.500 50q-3.500-38 17.500-38t17.500 38q-5 4-9 1V28H23.500v23q-4 3-9-1z" fill="url(#h)"/>';
+            const part = `<path d="M17.500 31q-1-19 14.500-19t14.500 19q-9-2.500-14.500-12.500q-5.500 10-14.500 12.500z" fill="url(#h)"/><path d="M22 20q3-4 8-5" ${LINE}"1.600" stroke="#fff" opacity=".3"/>`;
+            const person = (a, b, sk, shirt, hair, back, front) => pic(a, b, lg('s', ...S[sk]) + lg('t', ...shirt) + lg('h', ...hair),
+                `${back}<path d="M7 64q1-14.500 25-14.500T57 64z" fill="url(#t)"/><path d="M26.500 43h11v8.500q-5.500 4.500-11 0z" fill="${S[sk][1]}"/><circle cx="17.800" cy="33" r="3" fill="${S[sk][1]}"/><circle cx="46.200" cy="33" r="3" fill="${S[sk][1]}"/><rect x="18" y="16.500" width="28" height="30" rx="14" fill="url(#s)"/><circle cx="22.800" cy="37" r="2.600" fill="#f43f5e" opacity=".25"/><circle cx="41.200" cy="37" r="2.600" fill="#f43f5e" opacity=".25"/><path d="M23.500 27.300q2.500-1.600 5 0M35.500 27.300q2.500-1.600 5 0" ${LINE}"1.300" stroke="${K}" opacity=".7"/>${eye(26, 32, 2.2)}${eye(38, 32, 2.2)}<path d="M31.200 35.200q.8.700 1.600 0" ${LINE}"1.200" stroke="${S[sk][1]}"/>${front}`);
+            const BLACK = ['#475569', '#0f172a'], BROWN = ['#92613f', '#4b2a17'], GREY = ['#ffffff', '#b6c2d1'], G = '#052e16';
             return [
-                person('#dbeafe', S[0], '#2563eb', '', short(K) + smile),
-                person('#fef3c7', S[1], '#b45309', '', short(K) + tash(K)),
-                person('#e0e7ff', S[2], '#4338ca', '', short('#4b2e1e') + specs + smile),
-                person('#ffedd5', S[2], '#0f766e', '', `<path d="M20 34q2 14 12 14t12-14q-5 3-12 2q-7 1-12-2z" fill="${K}"/><path d="M28.500 39.500q3.500 2 7 0" stroke="#fff" stroke-width="1.500" fill="none"/><path d="M17 27q0-15 15-15t15 15q-15-6-30 0z" fill="#ea580c"/><path d="M18 24q14-9 27-3" stroke="#fdba74" stroke-width="2" fill="none"/>`),
-                person('#fce7f3', S[0], '#db2777', long(K), part(K) + bindi + smile),
-                person('#ede9fe', S[1], '#7c3aed', `<circle cx="32" cy="14" r="7" fill="${K}"/>`, part(K) + '<circle cx="39" cy="16" r="3" fill="#f43f5e"/><circle cx="39" cy="16" r="1.100" fill="#fde047"/>' + bindi + smile),
-                person('#cffafe', S[2], '#0891b2', long('#4b2e1e'), part('#4b2e1e') + specs + smile),
-                person('#f1f5f9', S[0], '#475569', '', short('#cbd5e1') + specs + tash('#cbd5e1')),
+                person('#7cc0ff', '#1d4ed8', 0, ['#ffffff', '#c7d7f2'], BLACK, '', short + smile),
+                person('#ffd96b', '#ea8a0c', 1, ['#1e40af', '#172554'], BLACK, '', short + tash(K)),
+                person('#b3a6ff', '#5b21b6', 2, ['#fde68a', '#f0b429'], BROWN, '', short + specs + smile),
+                person('#7fe7d6', '#0f766e', 2, ['#fff7ed', '#e7cba8'], BLACK, '', `<path d="M18 33q0 18 14 18t14-18q-4 4.500-14 3.500q-10 1-14-3.500z" fill="${K}"/><path d="M27.500 41.500q4.500 3 9 0" ${LINE}"1.800" stroke="#fff"/><path d="M15.500 28q-2-20 16.500-20t16.500 20Q32 19.500 15.500 28z" fill="#f97316"/><path d="M17 23q14-11 28.500-5M20 15.500q9-5.500 19-2.500" ${LINE}"1.700" stroke="#fed7aa"/>`),
+                person('#ffb0cf', '#db2777', 0, ['#fef3c7', '#f6c453'], BLACK, long, part + bindi + smile),
+                person('#d9b8ff', '#7c3aed', 1, ['#fecdd3', '#e11d48'], BLACK, '<circle cx="32" cy="11" r="7.500" fill="url(#h)"/>', part + '<circle cx="40.500" cy="14.500" r="3.600" fill="#fb7185"/><circle cx="40.500" cy="14.500" r="1.300" fill="#fde047"/>' + bindi + smile),
+                person('#86e5ff', '#0284c7', 2, ['#ffffff', '#cbd5e1'], BROWN, long, part + specs + smile),
+                person('#c3cfde', '#475569', 0, ['#60a5fa', '#1e3a8a'], GREY, '', short + specs + tash('#eef2f7')),
                 // the green ones
-                `<rect width="64" height="64" fill="${g}"/><circle cx="21" cy="20" r="8" fill="#22c55e"/><circle cx="43" cy="20" r="8" fill="#22c55e"/><ellipse cx="32" cy="38" rx="21" ry="17" fill="#22c55e"/><circle cx="21" cy="19" r="4.500" fill="#fff"/><circle cx="43" cy="19" r="4.500" fill="#fff"/><circle cx="22" cy="20" r="2.300" fill="${K}"/><circle cx="42" cy="20" r="2.300" fill="${K}"/><path d="M19 39q13 11 26 0" fill="none" stroke="#14532d" stroke-width="2.200" stroke-linecap="round"/><circle cx="17" cy="38" r="2.600" fill="#86efac"/><circle cx="47" cy="38" r="2.600" fill="#86efac"/>`,
-                `<rect width="64" height="64" fill="${g}"/><path d="M32 16V9" stroke="#15803d" stroke-width="2.500"/><circle cx="32" cy="8" r="3" fill="#facc15"/><rect x="15" y="16" width="34" height="27" rx="8" fill="#16a34a"/><rect x="20" y="22" width="24" height="12" rx="6" fill="#052e16"/><circle cx="27" cy="28" r="2.800" fill="#a7f3d0"/><circle cx="37" cy="28" r="2.800" fill="#a7f3d0"/><path d="M27 38.500h10" stroke="#bbf7d0" stroke-width="2" stroke-linecap="round"/><path d="M13 64V54q0-7 7-7h24q7 0 7 7v10z" fill="#15803d"/><circle cx="32" cy="55" r="3" fill="#facc15"/>`,
-                `<rect width="64" height="64" fill="${g}"/><path d="M18 64q2-13 14-13t14 13z" fill="#15803d"/><path d="M32 10q19 0 19 18q0 11-19 23q-19-12-19-23q0-18 19-18z" fill="#4ade80"/><ellipse cx="24" cy="30" rx="4.500" ry="6.500" transform="rotate(-24 24 30)" fill="#052e16"/><ellipse cx="40" cy="30" rx="4.500" ry="6.500" transform="rotate(24 40 30)" fill="#052e16"/><circle cx="25.500" cy="27.500" r="1.500" fill="#fff"/><circle cx="38.500" cy="27.500" r="1.500" fill="#fff"/><path d="M28.500 42q3.500 2.500 7 0" fill="none" stroke="#14532d" stroke-width="1.800" stroke-linecap="round"/>`,
-                `<rect width="64" height="64" fill="${g}"/><path d="M14 64V32q0-20 18-20t18 20v32z" fill="#22c55e"/><path d="M22 64V38q0-8 10-8t10 8v26z" fill="#bef264"/><circle cx="24" cy="25" r="5" fill="#fff"/><circle cx="40" cy="25" r="5" fill="#fff"/><circle cx="25" cy="25" r="2.400" fill="${K}"/><circle cx="39" cy="25" r="2.400" fill="${K}"/><path d="M27 29q5-4 10 0q0 9-5 11q-5-2-5-11z" fill="#f97316"/><path d="M29 13q-1-6 4-8q-1 4 3 7z" fill="#15803d"/>`
+                pic('#d9f99d', '#4d9b0f', lg('s', '#5fe08a', '#15803d'), `<ellipse cx="32" cy="62" rx="22" ry="10" fill="#15803d"/><circle cx="20.500" cy="20" r="9.500" fill="url(#s)"/><circle cx="43.500" cy="20" r="9.500" fill="url(#s)"/><ellipse cx="32" cy="38.500" rx="23" ry="18" fill="url(#s)"/><circle cx="20.500" cy="19" r="6" fill="#fff"/><circle cx="43.500" cy="19" r="6" fill="#fff"/>${eye(21.5, 19.8, 3.4)}${eye(42.5, 19.8, 3.4)}<path d="M18.500 40h27q-3 11-13.500 11t-13.500-11z" fill="#7f1d1d"/><path d="M24.500 47.500q7.500-4 15 0q-3 3.500-7.500 3.500t-7.500-3.500z" fill="#fb7185"/><circle cx="29.500" cy="33.500" r=".9" fill="${G}"/><circle cx="34.500" cy="33.500" r=".9" fill="${G}"/><circle cx="15" cy="37" r="3" fill="#bbf7d0" opacity=".6"/><circle cx="49" cy="37" r="3" fill="#bbf7d0" opacity=".6"/>`),
+                pic('#a7f3d0', '#047857', lg('s', '#f0fdf4', '#86cfa4') + lg('t', '#4ade80', '#15803d'), `<path d="M32 15V8" stroke="#ecfdf5" stroke-width="2.600"/><circle cx="32" cy="7" r="3.600" fill="#fbbf24"/><rect x="8.500" y="24" width="7" height="13" rx="3.500" fill="url(#t)"/><rect x="48.500" y="24" width="7" height="13" rx="3.500" fill="url(#t)"/><rect x="13" y="14" width="38" height="31" rx="12" fill="url(#s)"/><rect x="18" y="20" width="28" height="18" rx="9" fill="${G}"/><circle cx="26" cy="28" r="3.200" fill="#4ade80"/><circle cx="38" cy="28" r="3.200" fill="#4ade80"/><path d="M28.500 33.500q3.500 2 7 0" ${LINE}"1.700" stroke="#4ade80"/><path d="M11 64v-7q0-9 9-9h24q9 0 9 9v7z" fill="url(#t)"/><circle cx="32" cy="57" r="3.600" fill="#fbbf24"/>`),
+                pic('#34507f', '#0a1a36', lg('s', '#bbf7a0', '#22a34a') + lg('t', '#a78bfa', '#5b21b6'), `<g fill="#fff"><circle cx="9" cy="15" r="1"/><circle cx="54" cy="12" r="1.300"/><circle cx="56" cy="35" r=".9"/><circle cx="8" cy="39" r="1.200"/></g><path d="M14 64q2-13 18-13t18 13z" fill="url(#t)"/><path d="M32 8q21 0 21 19.500q0 12-21 26q-21-14-21-26Q11 8 32 8z" fill="url(#s)"/><ellipse cx="22.800" cy="30" rx="5.600" ry="8" transform="rotate(-24 22.800 30)" fill="${G}"/><ellipse cx="41.200" cy="30" rx="5.600" ry="8" transform="rotate(24 41.200 30)" fill="${G}"/><circle cx="24.500" cy="26.500" r="2" fill="#fff"/><circle cx="39.500" cy="26.500" r="2" fill="#fff"/><path d="M27.500 43q4.500 3.500 9 0" ${LINE}"2" stroke="${G}"/>`),
+                pic('#fef08a', '#65a30d', lg('s', '#4ade80', '#15803d') + lg('t', '#fdba74', '#ea580c'), `<path d="M29 13q-3-7 4-11q-1 5 5 9z" fill="#15803d"/><path d="M12 64V33q0-22 20-22t20 22v31z" fill="url(#s)"/><path d="M21 64V43q0-9 11-9t11 9v21z" fill="#d9f99d"/><path d="M12 44q7 5 6 20h-6zM52 44q-7 5-6 20h6z" fill="#166534"/><circle cx="22.500" cy="25" r="6.600" fill="#fff"/><circle cx="41.500" cy="25" r="6.600" fill="#fff"/>${eye(23.8, 25.4, 3.3)}${eye(40.2, 25.4, 3.3)}<path d="M25.500 30.500q6.500-6 13 0q0 11-6.500 14q-6.500-3-6.500-14z" fill="url(#t)"/><path d="M26 33q6 3 12 0" ${LINE}"1.300" stroke="#9a3412"/>`)
             ].map(x => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' + x + '</svg>'));
         })();
         const pfSrc = p => /^av:\d+$/.test(p) ? PF_CARTOONS[p.slice(3) - 1] || '' : /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p) ? p : '';

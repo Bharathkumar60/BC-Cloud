@@ -104,10 +104,11 @@ class Look:
                  highlightthickness=0, relief="flat", overrelief="flat")
         draw(w, h)
 
-        def sized(e):
-            if abs(e.width - b._round[0]) > 6 or abs(e.height - b._round[1]) > 6:        # filled out by its row
-                b._round = (e.width, e.height)
-                draw(e.width, e.height)
+        def sized(e):                                # filled out by its row; never smaller than its text needs
+            now = max(w, e.width), max(h, e.height)
+            if now != b._round:
+                b._round = now
+                draw(*now)
         b.bind("<Configure>", sized, add="+")
 
     def soften(self, page, blue: str, boxes: bool = True) -> None:

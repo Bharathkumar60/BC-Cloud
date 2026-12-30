@@ -399,8 +399,10 @@ function doPost(e) {
   if (b.action === 'messages') {                         // quick poll every 3 minutes, no lock, no sheet
     var uid = String(b.user_id || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 30);
     if (uid) CacheService.getScriptCache().put('hb_' + uid, String(Date.now()) + '|' + String(b.app_version || '').slice(0, 20) +
-                                                         (b.views === undefined ? '' : '|' + cleanViews_(b.views) + '|' + cleanDevices_(b.devices)), 21600);
-    return out_({ ok: true, messages: messagesFor_(uid, cachedMessages_()) });
+                                                         (b.views === undefined ? '' : '|' + cleanViews_(b.views) + '|' + cleanDevices_(b.devices) + (b.needs === undefined ? '' : '|' + cleanNeeds_(b.needs))), 21600);
+    var ans = { ok: true, messages: messagesFor_(uid, cachedMessages_()) }, ask = uid && b.needs !== undefined && openInstalls_()[uid];
+    if (ask) ans.install = ask;                          // "Install now" on the admin page (remoteinstall.py)
+    return out_(ans);
   }
   var lock = LockService.getScriptLock();
   try { lock.waitLock(20000); } catch (err) { return out_({ ok: false, retry: true, message: 'Server busy, try again' }); }
@@ -458,6 +460,11 @@ function doPost(e) {
       if (!a || a.pc !== mid || String(b.token || '') !== token_(a.id, mid, effPass_(a)))
         return out_({ ok: false, relogin: true, message: 'Please log in again.' });
       var evs = (b.events || []).slice(0, 50), rows = [];
+      evs = evs.filter(function (ev) {                   // how far an "Install now" is: its own tab, not an activity
+        if (ev.type !== 'remote') return true;
+        try { installState_(a.id, ev); } catch (e) { Logger.log('install now: ' + e); }
+        return false;
+      });
       evs.forEach(function (ev) {
         var t = +ev.t ? new Date(+ev.t * 1000) : new Date();
         var r = Math.max(0, Math.min(5, +ev.rating || 0));
@@ -533,9 +540,106 @@ function saveViewsIfDue_() {
   if (c.get('views_saved')) return;
   c.put('views_saved', '1', 540);
   try { views_(); } catch (e) { Logger.log('views: ' + e); }
+  try { needs_(true); } catch (e) { Logger.log('needs: ' + e); }
 }
 
 function adminViews(t) { needAdmin_(t); return { views: views_() }; }
+
+// ------------------------------------------------------------------ Install now (remoteinstall.py in BC Cloud)
+// Every quick poll of BC Cloud says what does not work on its PC: "id~kind~version there~version wanted,…", kind m = missing,
+// o = old, b = broken. '' = nothing. It goes in the cache with the heartbeat and every 9 minutes to the "Software needs" tab,
+// so a PC that is off can be asked too. The admin's request is a row of the "Install now" tab; the PC gets its number with the
+// next poll and answers with "remote" events in its report. One row per CSP: the newest request.
+function cleanNeeds_(s) {
+  return String(s || '').split(',').filter(function (x) { return /^[a-z0-9-]{2,40}~[mob]~[\w. -]{0,24}~[\w. -]{0,24}$/.test(x); }).slice(0, 12).join(',');
+}
+
+/** {USER ID: needs}. A PC that is on counts with what it said last; the others with what was saved. */
+function needs_(save) {
+  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName('Software needs'), all = {}, changed = false;
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 2).getDisplayValues().forEach(function (r) { if (r[0]) all[same_(r[0])] = cleanNeeds_(r[1]); });
+  var ag = agentsSheet_(), col = layout_(ag), n = ag.getLastRow() - col.header, cache = CacheService.getScriptCache();
+  var keys = n < 1 ? [] : ag.getRange(col.header + 1, col['User ID'], n, 1).getDisplayValues()
+    .map(function (r) { return 'hb_' + same_(r[0]); }).filter(function (k) { return k.length > 3; });
+  for (var c = 0; c < keys.length; c += 500) {
+    var got = cache.getAll(keys.slice(c, c + 500));
+    for (var k in got) {
+      var p = String(got[k]).split('|'), id = k.slice(3);
+      if (p.length < 5 || all[id] === p[4]) continue;        // an older BC Cloud does not say
+      all[id] = p[4]; changed = true;
+    }
+  }
+  if (save && changed) {
+    if (!sh) { sh = ss.insertSheet('Software needs', ss.getSheets().length); sh.getRange(1, 1, 1, 2).setValues([['User ID', 'Needs']]).setFontWeight('bold'); }
+    var ids = Object.keys(all);
+    sh.getRange(2, 1, ids.length, 2).setNumberFormat('@').setValues(ids.map(function (i) { return [i, all[i]]; }));
+  }
+  return all;
+}
+
+var INSTALL_HEADERS = ['User ID', 'Request', 'Asked by', 'State', 'State time', 'Details'];
+var INSTALL_DAYS = 30, INSTALL_OPEN = { asked: 1, waiting: 1, installing: 1 };
+function installSheet_() {
+  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName('Install now');
+  if (!sh) { sh = ss.insertSheet('Install now', ss.getSheets().length); sh.getRange(1, 1, 1, 6).setValues([INSTALL_HEADERS]).setFontWeight('bold'); }
+  return sh;
+}
+/** {USER ID: {row, req, by, state, at, note}}; req and at are times in ms, kept as text. */
+function installs_() {
+  var sh = SpreadsheetApp.getActive().getSheetByName('Install now'), out = {};
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 6).getDisplayValues().forEach(function (r, i) {
+    if (r[0]) out[same_(r[0])] = { row: i + 2, req: r[1], by: r[2], state: r[3], at: +r[4] || 0, note: r[5] };
+  });
+  return out;
+}
+function isOpen_(r) { return !!r && !!INSTALL_OPEN[r.state] && Date.now() - r.req < INSTALL_DAYS * 86400000; }
+/** {USER ID: request} still to be done; 60 s in the cache, so that 400 PCs do not read the sheet. */
+function openInstalls_() {
+  var c = CacheService.getScriptCache(), v = c.get('installs');
+  if (v) return JSON.parse(v);
+  var all = installs_(), out = {};
+  for (var id in all) if (isOpen_(all[id])) out[id] = all[id].req;
+  try { c.put('installs', JSON.stringify(out), 60); } catch (e) {}
+  return out;
+}
+function saveInstall_(sh, row, id, r) {
+  sh.getRange(row, 1, 1, 6).setNumberFormat('@').setValues([[id, r.req, r.by, r.state, String(r.at), r.note]]);
+}
+
+/** From the PC's report (its login was checked there). */
+function installState_(id, ev) {
+  var r = installs_()[same_(id)], st = String(ev.ver || '');
+  if (!r || r.req !== String(ev.item || '') || !/^(waiting|installing|done|failed)$/.test(st)) return;
+  if (!INSTALL_OPEN[r.state] && INSTALL_OPEN[st]) return;                                           // stopped or ended meanwhile
+  r.state = st; r.at = Date.now(); r.note = noFormula_(String(ev.detail || '').slice(0, 300));
+  saveInstall_(installSheet_(), r.row, same_(id), r);
+  CacheService.getScriptCache().remove('installs');
+}
+
+/** Ask these CSPs' PCs to install what they need, or stop asking. Only PCs where something is missing, old or broken. */
+function adminInstallNow(t, ids, stop) {
+  needAdmin_(t);
+  if (!Array.isArray(ids) || !ids.length || ids.length > 1000) throw new Error('Choose a CSP first');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var ag = agentsSheet_(), col = layout_(ag), n = ag.getLastRow() - col.header, may = {}, need = needs_(), all = installs_(), sh = installSheet_(), asked = 0, now = Date.now();
+    if (n > 0) ag.getRange(col.header + 1, 1, n, ag.getLastColumn()).getDisplayValues().forEach(function (r) {
+      var g = function (k) { return col[k] ? String(r[col[k] - 1]).trim() : ''; };
+      if (g('User ID') && g('PC ID') && g('Status').toUpperCase() !== 'BLOCKED' && (isMain_() || !guarded_(g('User ID'), g('bank')))) may[same_(g('User ID'))] = 1;
+    });
+    ids.forEach(function (x) {
+      var id = same_(x), r = all[id];
+      if (stop) { if (!isOpen_(r) || r.state === 'installing') return; r.state = 'stopped'; r.at = now; r.note = ''; }
+      else {
+        if (!may[id] || !need[id] || isOpen_(r)) return;
+        r = all[id] = { row: r ? r.row : Math.max(1, sh.getLastRow()) + 1, req: String(now), by: ACTOR.id, state: 'asked', at: now, note: '' };
+      }
+      saveInstall_(sh, r.row, id, r); asked++;
+    });
+    CacheService.getScriptCache().remove('installs');
+    return { count: asked };
+  } finally { lock.releaseLock(); }
+}
 
 var ACTIVITY_HEADERS = ['Time', 'User ID', 'Name', 'PC Name', 'Event', 'Item', 'Version', 'Result', 'Rating', 'Details'];
 
@@ -888,7 +992,7 @@ function adminLog_(b) {
   try {
     if (!ACTOR) return;
     var a = b.agent || {}, m = b.msg || {}, u = b.upload || {}, to = m.to ? (m.to.kind || '') + (m.to.list && m.to.list.length ? ': ' + m.to.list.join(', ') : '') : '';
-    var what = { adminAction: [b.op, b.user_id], adminAddAgent: ['add agent', b.logId || a.csp, [a.name, a.bank].join(', ')], adminEditAgent: ['edit agent', b.user_id, [a.name, a.mobile, a.bank].join(', ')],
+    var what = { adminAction: [b.op, b.user_id], adminInstallNow: [b.stop ? 'stop install now' : 'install now', (b.ids || []).join(', ')], adminAddAgent: ['add agent', b.logId || a.csp, [a.name, a.bank].join(', ')], adminEditAgent: ['edit agent', b.user_id, [a.name, a.mobile, a.bank].join(', ')],
                  adminSetDefaultPass: ['default password'], adminPostMessage: ['send notification', to, m.title || m.text], adminEditMessage: ['edit notification', to, m.title || m.text],
                  adminShowMessage: [b.show ? 'show notification' : 'hide notification', 'row ' + b.row], adminResendMessage: ['resend notification', 'row ' + b.row], adminDeleteMessage: ['delete notification', 'row ' + b.row],
                  adminSyncMain: b.force ? ['MAIN DATA: block those who left'] : null, adminChangePass: ['own password'], adminUploadPublish: ['publish software', u.name || u.job, u.version] }[b.action];
@@ -1050,6 +1154,9 @@ function adminData(t, lite) {
       keys = keys.concat(keys.map(function (k) { return 'fail_' + k.slice(3); }));    // wrong-password locks too
       for (var c = 0; c < keys.length; c += 500) { var got = CacheService.getScriptCache().getAll(keys.slice(c, c + 500)); for (var k in got) hb[k] = got[k]; }
     } catch (e) {}
+    var need = {}, inst_ = {};
+    try { need = needs_(); inst_ = installs_(); } catch (e) {}
+    var inst = function (id) { var r = inst_[id]; return r ? { state: INSTALL_OPEN[r.state] && !isOpen_(r) ? 'stopped' : r.state, at: r.at, req: +r.req, by: r.by, note: r.note } : undefined; };
     v.forEach(function (r, i) {
       var g = function (k) { return col[k] ? String(r[col[k] - 1]).trim() : ''; };
       if (!g('User ID')) return;
@@ -1060,7 +1167,7 @@ function adminData(t, lite) {
                     pc: g('PC Name') || (g('PC ID') ? 'yes' : ''), ver: g('BC Cloud Version'),
                     seenTs: ts(seenRaw, i), seen: ts(seenRaw, i) ? fmt(ts(seenRaw, i)) : g('Last Seen'),
                     firstTs: ts(firstRaw, i), first: ts(firstRaw, i) ? fmt(ts(firstRaw, i)) : g('First Login'),
-                    liveTs: +live[0] || 0, liveVer: live[1] || '', devices: live[3] || '',
+                    liveTs: +live[0] || 0, liveVer: live[1] || '', devices: live[3] || '', needs: need[same_(g('User ID'))], install: inst(same_(g('User ID'))),
                     locked: +(hb['fail_' + g('User ID').toUpperCase()] || 0) >= MAX_FAILS,
                     pwdefault: g('Password') === DEFAULT_MARK,
                     place: col.place.map(function (c) { return String(r[c - 1]).trim(); }).filter(String).join(', '),
@@ -1078,7 +1185,7 @@ function adminData(t, lite) {
     });
   }
   return { waText: lite ? { csp: waText_('{name}', '{id}', '{pw}', false), staff: waText_('{name}', '{id}', '{pw}', true) } : undefined,
-           agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true, softwareUpload: isMain_(), softPinSet: softPinSet_(), me: { main: isMain_(), id: ACTOR.id, name: ACTOR.name }, sendTo: true, sendBank: true, adminBank: true, views: true, repeat: true, screenTime: true, mainData: mainStatus_(),
+           agents: agents, messages: msgs.reverse(), defaultSet: !!defaultPass_(), posterUpload: POSTER_UPLOAD, videoField: true, softwareUpload: isMain_(), softPinSet: softPinSet_(), me: { main: isMain_(), id: ACTOR.id, name: ACTOR.name }, sendTo: true, sendBank: true, adminBank: true, views: true, repeat: true, screenTime: true, installNow: true, mainData: mainStatus_(),
            adminIds: String(props_().getProperty('ADMIN_IDS') || OWNER_ID) };
 }
 
@@ -1536,6 +1643,7 @@ function adminDo_(b) {
       case 'adminData': return { ok: true, data: adminData(b.token, b.lite) };
       case 'adminSetDefaultPass': return { ok: true, data: adminSetDefaultPass(b.token, b.pass) };
       case 'adminAction': return { ok: true, data: adminAction(b.token, b.op, b.user_id) };
+      case 'adminInstallNow': return { ok: true, data: adminInstallNow(b.token, b.ids, !!b.stop) };
       case 'adminAddAgent': return { ok: true, data: adminAddAgent(b.token, b.agent || {}) };
       case 'adminUploadStart': return { ok: true, data: adminUploadStart(b.token, b.file || {}, b.pin) };
       case 'adminUploadCheck': return { ok: true, data: adminUploadCheck(b.token, b.upload || {}, b.pin) };

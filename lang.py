@@ -544,6 +544,8 @@ TELUGU = {
         "BC Cloud ఐకాన్ ఎన్నిసార్లు నొక్కినా ఒక్క BC Cloud మాత్రమే ఓపెన్ అవుతుంది. స్టక్ అయితే మళ్ళీ స్టార్ట్ అవుతుంది.",
     "The BC Cloud window has one size now, without the maximise button.":
         "BC Cloud విండో ఇప్పుడు ఒకే సైజ్ లో ఉంటుంది, మాక్సిమైజ్ బటన్ పని చేయదు.",
+    "When BC Cloud support installs a software on your PC, it waits until you are not using the PC.":
+        "BC Cloud సపోర్ట్ మీ PC లో సాఫ్ట్‌వేర్ ఇన్‌స్టాల్ చేసేటప్పుడు, మీరు PC వాడనప్పుడే ఇన్‌స్టాల్ అవుతుంది.",
     "If a software is missing or old, BC Cloud support can install it on your PC. You need not press anything.":
         "ఏదైనా సాఫ్ట్ వేర్ లేకపోతే లేదా పాతదైతే, BC Cloud సపోర్ట్ మీ PC లో ఇన్ స్టాల్ చేయగలదు. మీరు ఏమీ నొక్కక్కర్లేదు.",
     "If a new BC Cloud does not open after its update, the one before it comes back by itself.":

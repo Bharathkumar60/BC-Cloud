@@ -2,6 +2,9 @@
 "BC Cloud Version 1.0.21": the number only, no other names. A new release adds its lines on top; lang.py needs the
 Telugu of every line."""
 VERSIONS = (
+    ("1.0.39", (
+        "When BC Cloud support installs a software on your PC, it waits until you are not using the PC.",
+    )),
     ("1.0.38", (
         "Log out needs the admin's permission. Press Log out, and BC Cloud asks the admin. You do not need to log out every day.",
         "If the internet comes late after the PC starts, BC Cloud logs in by itself and does not ask for the password.",

@@ -1,0 +1,63 @@
+[Version]
+Signature="$WINDOWS NT$"
+Class=USB
+ClassGUID={36FC9E60-C465-11CF-8056-444553540000}
+provider=%COMPUPRINT%
+DriverVer=06/14/2011,6.0.9999.0
+DriverData=06/13/2011
+CatalogFile=Compuscn.cat
+
+
+[SourceDisksNames]
+1=%Disk_Description%,,,
+
+[SourceDisksFiles]
+Compuscn.sys = 1
+
+[Manufacturer]
+%MfgName%=Compuprint, NTamd64
+
+[Compuprint.NTamd64]
+%USB\VID_3509&PID_0140.DeviceDesc%=Compuscn.Dev, USB\VID_3509&PID_0140&MI_01
+%USB\VID_3509&PID_8B0D.DeviceDesc%=Compuscn.Dev, USB\VID_3509&PID_8B0D&MI_01
+
+[DestinationDirs]
+Compuscn.Files.Ext = 10,System32\Drivers
+
+[Compuscn.Dev]
+CopyFiles=Compuscn.Files.Ext
+
+[Compuscn.Dev.NT]
+CopyFiles=Compuscn.Files.Ext
+
+[Compuscn.Dev.NT.Services]
+Addservice = Compuscn, 0x00000002, Compuscn.AddService
+
+[Compuscn.AddService]
+DisplayName    = %Compuscn.SvcDesc%
+ServiceType    = 1                  ; SERVICE_KERNEL_DRIVER
+StartType      = 3                  ; SERVICE_DEMAND_START
+ErrorControl   = 1                  ; SERVICE_ERROR_NORMAL
+ServiceBinary  = %10%\System32\Drivers\Compuscn.sys
+AddReg         = Compuscn.AddReg
+LoadOrderGroup = Base
+
+[Compuscn.AddReg]
+HKR,,DevLoader,,*ntkern
+HKR,,NTMPDriver,,Compuscn.sys
+
+
+[Compuscn.Files.Ext]
+Compuscn.sys
+
+
+;---------------------------------------------------------------;
+
+[Strings]
+COMPUPRINT="COMPUPRINT"
+MfgName="COMPUPRINT"
+USB\Peripheral.DeviceDesc="COMPUPRINT USB SCANNER"
+Compuscn.SvcDesc="COMPUPRINT USB Scanner Driver"
+Disk_Description="Compuprint Installation disk"
+USB\VID_3509&PID_0140.DeviceDesc="Compuprint SP40"
+USB\VID_3509&PID_8B0D.DeviceDesc="Compuprint SP40 Plus"

@@ -112,14 +112,14 @@ if name:
 if mode == "periservices":
     now = peri()
     check("PeriServices: same files, settings, start-up, not restarted", now == was, now[:120])
-if mode == "update":                      # a package with a broken USB driver must not count as installed
+if mode == "update":                      # a package with an incomplete USB driver must not count as installed
     import shutil, zipfile
     ps("pnputil /enum-drivers | Select-String -Context 1,0 'compuscn.inf' | % { ($_.Context.PreContext[0] -split ':')[1].Trim() } | % { pnputil /delete-driver $_ /uninstall /force }")
     check("the USB driver is taken away for the next check", not usb_driver())
     d = Path("broken"); shutil.rmtree(d, True); zipfile.ZipFile(z).extractall(d)
-    (d / "usbdriver" / "compuscn.sys").write_bytes(b"broken")
-    r = subprocess.run(["powershell", "-NonInteractive", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(d / "install.ps1")], capture_output=True, text=True)
-    check("a USB driver that Windows refuses is reported as failed", r.returncode == 1 and not usb_driver(), f"{r.returncode} {r.stdout[-200:]}")
+    (d / "usbdriver" / "compuscn.sys").unlink()        # (a changed file makes Windows ask a question instead)
+    r = subprocess.run(["powershell", "-NonInteractive", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(d / "install.ps1")], capture_output=True, text=True, timeout=120)
+    check("a USB driver that does not go in is reported as failed", r.returncode == 1 and not usb_driver(), f"{r.returncode} {r.stdout[-200:]}")
 r = up.update_package(new, reinstall=True)
 check("a second time over it", r.ok and state(new) == "Up to date", r.message)
 r = up.uninstall_package(new)

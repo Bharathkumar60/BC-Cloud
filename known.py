@@ -177,12 +177,13 @@ def _idle() -> float:
 
 def _had_the_faulty_one() -> bool:
     """Was 25.9.46 on this PC, the version after which CSPs reported the finger? Its installation is in the log; and when
-    this version is the next one, its guard wrote that this one works (versions before it had no guard)."""
+    25.9.48 was the next one, its guard wrote that 25.9.48 works (versions before 25.9.46 had no guard). Never the number of a later
+    version here: the guard of 25.9.48 writes that line on every PC."""
     try:
         text = (up.LOGS / "bc_cloud.log").read_text("utf-8", "replace")
     except OSError:
         return False
-    return "self-update: 25.9.46 " in text or f"self-update: {up.APP_VERSION} works" in text
+    return "self-update: 25.9.46 " in text or "self-update: 25.9.48 works" in text
 
 
 def once(app, win, idle=_idle, wait=time.sleep) -> bool:

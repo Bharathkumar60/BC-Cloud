@@ -40,4 +40,15 @@ assert(!('install' in poll('C4', NEED))); assert.equal(row('C4').install.state, 
 s.admin('adminAction', { op: 'block', user_id: 'C1' }); poll('C1', NEED); assert.equal(ask(['C1']), 0);
 poll('C2', 'x|y,<b>~m~~1,ch341~z~~1,ch341~m~~3.8'); assert.equal(row('C2').needs, 'ch341~m~~3.8');
 assert(!s.api({ action: 'adminInstallNow', token: 't', ids: [] }).ok);
+// chosen software. This BC Cloud can choose (pick); an older one is asked only when it needs nothing else
+const TVS = 'tvs-speed40plus', pick = { items: [TVS] };
+poll('C2', ''); poll('C3', `${TVS}~o~1.2~1.3.0`); assert.equal(ask(['C2', 'C3', 'C5'], pick), 2); assert.equal(row('C2').install.items, TVS);
+assert(!('install' in poll('C2', '')));                                                    // old BC Cloud, does not need it: waits for the update
+assert(!('install' in poll('C2', 'periservices~o~1~2,' + TVS + '~o~1.2~1.3.0')));            // … nor when PeriServices would come along
+const p2 = poll('C2', '', { pick: 1 }); assert.equal(p2.only, TVS); assert(p2.install);
+const p3 = poll('C3', `${TVS}~o~1.2~1.3.0`); assert(p3.install);                            // it needs just that: also with 25.9.48
+assert.equal(ask(['C3'], pick), 0); assert.equal(ask(['C3'], { items: ['ch341'] }), 1);       // another one joins, with a new number
+assert.equal(poll('C3', '', { pick: 1 }).only, TVS + ',ch341'); assert.notEqual(poll('C3', '', { pick: 1 }).install, p3.install);
+assert.equal(ask(['C3']), 0); say('C3', poll('C3', '', { pick: 1 }).install, 'installing'); assert.equal(ask(['C3'], { items: ['l1rd'] }), 0);
+assert(!s.api({ action: 'adminInstallNow', token: 't', ids: ['C2'], items: ['<b>'] }).ok);
 console.log('install now tests: OK');

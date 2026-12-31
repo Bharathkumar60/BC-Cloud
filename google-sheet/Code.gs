@@ -401,7 +401,7 @@ function doPost(e) {
     if (uid) CacheService.getScriptCache().put('hb_' + uid, String(Date.now()) + '|' + String(b.app_version || '').slice(0, 20) +
                                                          (b.views === undefined ? '' : '|' + cleanViews_(b.views) + '|' + cleanDevices_(b.devices) + (b.needs === undefined ? '' : '|' + cleanNeeds_(b.needs))), 21600);
     var ans = { ok: true, messages: messagesFor_(uid, cachedMessages_()) }, ask = uid && b.needs !== undefined && openInstalls_()[uid];
-    if (ask) ans.install = ask;                          // "Install now" on the admin page (remoteinstall.py)
+    if (ask) installFor_(ans, ask.split('|'), b);        // "Install now" on the admin page (remoteinstall.py)
     return out_(ans);
   }
   var lock = LockService.getScriptLock();
@@ -623,33 +623,45 @@ function needs_(save) {
   return all;
 }
 
-var INSTALL_HEADERS = ['User ID', 'Request', 'Asked by', 'State', 'State time', 'Details'];
+// Software: the ids the admin chose, 'a,b'; empty = all that the PC needs
+var INSTALL_HEADERS = ['User ID', 'Request', 'Asked by', 'State', 'State time', 'Details', 'Software'];
 var INSTALL_DAYS = 30, INSTALL_OPEN = { asked: 1, waiting: 1, installing: 1 };
 function installSheet_() {
   var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName('Install now');
-  if (!sh) { sh = ss.insertSheet('Install now', ss.getSheets().length); sh.getRange(1, 1, 1, 6).setValues([INSTALL_HEADERS]).setFontWeight('bold'); }
+  if (!sh) { sh = ss.insertSheet('Install now', ss.getSheets().length); sh.getRange(1, 1, 1, 7).setValues([INSTALL_HEADERS]).setFontWeight('bold'); }
   return sh;
 }
-/** {USER ID: {row, req, by, state, at, note}}; req and at are times in ms, kept as text. */
+/** {USER ID: {row, req, by, state, at, note, items}}; req and at are times in ms, kept as text. */
 function installs_() {
   var sh = SpreadsheetApp.getActive().getSheetByName('Install now'), out = {};
-  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 6).getDisplayValues().forEach(function (r, i) {
-    if (r[0]) out[same_(r[0])] = { row: i + 2, req: r[1], by: r[2], state: r[3], at: +r[4] || 0, note: r[5] };
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 7).getDisplayValues().forEach(function (r, i) {
+    if (r[0]) out[same_(r[0])] = { row: i + 2, req: r[1], by: r[2], state: r[3], at: +r[4] || 0, note: r[5], items: cleanItems_(r[6]) };
   });
   return out;
 }
+function cleanItems_(v) {
+  return String(v || '').split(',').filter(function (x, i, a) { return /^[a-z0-9-]{2,40}$/.test(x) && a.indexOf(x) === i; }).slice(0, 20).join(',');
+}
+/** Adds the request to the answer of the quick poll. A BC Cloud before 25.9.50 cannot choose: it installs all that its PC needs. So it
+    gets a request for chosen software only when it needs nothing else; the others wait until BC Cloud has updated itself. */
+function installFor_(ans, ask, b) {
+  var items = ask[1] ? ask[1].split(',') : [], need = cleanNeeds_(b.needs).split(',').filter(String).map(function (x) { return x.split('~')[0]; });
+  if (items.length && !b.pick && (!need.length || need.some(function (n) { return items.indexOf(n) < 0; }))) return;
+  ans.install = ask[0];
+  if (items.length) ans.only = items.join(',');
+}
 function isOpen_(r) { return !!r && !!INSTALL_OPEN[r.state] && Date.now() - r.req < INSTALL_DAYS * 86400000; }
-/** {USER ID: request} still to be done; 60 s in the cache, so that 400 PCs do not read the sheet. */
+/** {USER ID: 'request|software'} still to be done; 60 s in the cache, so that 400 PCs do not read the sheet. */
 function openInstalls_() {
   var c = CacheService.getScriptCache(), v = c.get('installs');
   if (v) return JSON.parse(v);
   var all = installs_(), out = {};
-  for (var id in all) if (isOpen_(all[id])) out[id] = all[id].req;
+  for (var id in all) if (isOpen_(all[id])) out[id] = all[id].req + '|' + all[id].items;
   try { c.put('installs', JSON.stringify(out), 60); } catch (e) {}
   return out;
 }
 function saveInstall_(sh, row, id, r) {
-  sh.getRange(row, 1, 1, 6).setNumberFormat('@').setValues([[id, r.req, r.by, r.state, String(r.at), r.note]]);
+  sh.getRange(row, 1, 1, 7).setNumberFormat('@').setValues([[id, r.req, r.by, r.state, String(r.at), r.note, r.items]]);
 }
 
 /** From the PC's report (its login was checked there). */
@@ -662,10 +674,13 @@ function installState_(id, ev) {
   CacheService.getScriptCache().remove('installs');
 }
 
-/** Ask these CSPs' PCs to install what they need, or stop asking. Only PCs where something is missing, old or broken. */
-function adminInstallNow(t, ids, stop) {
+/** Ask these CSPs' PCs to install the chosen software (ids of the update list), or without any all that they need: then only PCs
+    where something is missing, old or broken. stop: do not ask any more. Chosen software joins a request that has not started. */
+function adminInstallNow(t, ids, stop, items) {
   needAdmin_(t);
   if (!Array.isArray(ids) || !ids.length || ids.length > 1000) throw new Error('Choose a CSP first');
+  var want = cleanItems_((items || []).join(','));
+  if (items && items.length && !want) throw new Error('Choose a software first');
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var ag = agentsSheet_(), col = layout_(ag), n = ag.getLastRow() - col.header, may = {}, need = needs_(), all = installs_(), sh = installSheet_(), asked = 0, now = Date.now();
@@ -677,8 +692,14 @@ function adminInstallNow(t, ids, stop) {
       var id = same_(x), r = all[id];
       if (stop) { if (!isOpen_(r) || r.state === 'installing') return; r.state = 'stopped'; r.at = now; r.note = ''; }
       else {
-        if (!may[id] || !need[id] || isOpen_(r)) return;
-        r = all[id] = { row: r ? r.row : Math.max(1, sh.getLastRow()) + 1, req: String(now), by: ACTOR.id, state: 'asked', at: now, note: '' };
+        if (!may[id] || (want ? need[id] === undefined : !need[id])) return;
+        var all_ = want;
+        if (isOpen_(r)) {
+          if (!want || !r.items || r.state === 'installing') return;
+          all_ = cleanItems_(r.items + ',' + want);
+          if (all_ === r.items) return;
+        }
+        r = all[id] = { row: r ? r.row : Math.max(1, sh.getLastRow()) + 1, req: String(now), by: ACTOR.id, state: 'asked', at: now, note: '', items: all_ };
       }
       saveInstall_(sh, r.row, id, r); asked++;
     });
@@ -1038,7 +1059,7 @@ function adminLog_(b) {
   try {
     if (!ACTOR) return;
     var a = b.agent || {}, m = b.msg || {}, u = b.upload || {}, to = m.to ? (m.to.kind || '') + (m.to.list && m.to.list.length ? ': ' + m.to.list.join(', ') : '') : '';
-    var what = { adminAction: [b.op, b.user_id], adminInstallNow: [b.stop ? 'stop install now' : 'install now', (b.ids || []).join(', ')], adminAddAgent: ['add agent', b.logId || a.csp, [a.name, a.bank].join(', ')], adminEditAgent: ['edit agent', b.user_id, [a.name, a.mobile, a.bank].join(', ')],
+    var what = { adminAction: [b.op, b.user_id], adminInstallNow: [b.stop ? 'stop install now' : 'install now', (b.ids || []).join(', '), (b.items || []).join(', ')], adminAddAgent: ['add agent', b.logId || a.csp, [a.name, a.bank].join(', ')], adminEditAgent: ['edit agent', b.user_id, [a.name, a.mobile, a.bank].join(', ')],
                  adminSetDefaultPass: ['default password'], adminPostMessage: ['send notification', to, m.title || m.text], adminEditMessage: ['edit notification', to, m.title || m.text],
                  adminShowMessage: [b.show ? 'show notification' : 'hide notification', 'row ' + b.row], adminResendMessage: ['resend notification', 'row ' + b.row], adminDeleteMessage: ['delete notification', 'row ' + b.row],
                  adminSyncMain: b.force ? ['MAIN DATA: block those who left'] : null, adminChangePass: ['own password'], adminLogout: [b.yes ? 'allow log out' : 'refuse log out', b.user_id], adminUploadPublish: ['publish software', u.name || u.job, u.version] }[b.action];
@@ -1202,7 +1223,7 @@ function adminData(t, lite) {
     } catch (e) {}
     var need = {}, inst_ = {};
     try { need = needs_(); inst_ = installs_(); } catch (e) {}
-    var inst = function (id) { var r = inst_[id]; return r ? { state: INSTALL_OPEN[r.state] && !isOpen_(r) ? 'stopped' : r.state, at: r.at, req: +r.req, by: r.by, note: r.note } : undefined; };
+    var inst = function (id) { var r = inst_[id]; return r ? { state: INSTALL_OPEN[r.state] && !isOpen_(r) ? 'stopped' : r.state, at: r.at, req: +r.req, by: r.by, note: r.note, items: r.items } : undefined; };
     v.forEach(function (r, i) {
       var g = function (k) { return col[k] ? String(r[col[k] - 1]).trim() : ''; };
       if (!g('User ID')) return;
@@ -1691,7 +1712,7 @@ function adminDo_(b) {
       case 'adminSetDefaultPass': return { ok: true, data: adminSetDefaultPass(b.token, b.pass) };
       case 'adminLogout': return { ok: true, data: adminLogout(b.token, b.user_id, b.yes === true) };
       case 'adminAction': return { ok: true, data: adminAction(b.token, b.op, b.user_id) };
-      case 'adminInstallNow': return { ok: true, data: adminInstallNow(b.token, b.ids, !!b.stop) };
+      case 'adminInstallNow': return { ok: true, data: adminInstallNow(b.token, b.ids, !!b.stop, b.items) };
       case 'adminAddAgent': return { ok: true, data: adminAddAgent(b.token, b.agent || {}) };
       case 'adminUploadStart': return { ok: true, data: adminUploadStart(b.token, b.file || {}, b.pin) };
       case 'adminUploadCheck': return { ok: true, data: adminUploadCheck(b.token, b.upload || {}, b.pin) };

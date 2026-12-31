@@ -1,7 +1,7 @@
 """Windows CI, after test_known.py (the real Morpho driver files are on the PC): a device with the Morpho's hardware name and no
 driver, as in Device Manager with a yellow mark. morphousb.py must see the error, switch it off and on, and put the driver in.
 There is no real Morpho here, so the driver itself may not start; what is checked is each step that Windows does for us."""
-import ctypes, logging, re, sys, uuid
+import ctypes, logging, re, sys, time, uuid
 from ctypes import wintypes as w
 from pathlib import Path
 
@@ -44,7 +44,11 @@ name = ctypes.create_unicode_buffer(300)
 s.SetupDiGetDeviceInstanceIdW(h, ctypes.byref(d), name, 300, None)
 check("a device without a driver is made", bool(ok), f"{name.value} {ctypes.get_last_error()}")
 mu._names = lambda: [name.value]
-first = mu.errors()
+mu._look_for_devices()
+for _ in range(20):                                          # Windows needs a moment for the new device
+    first = mu.errors()
+    if mu.broken(first): break
+    time.sleep(1)
 check("Windows' error is seen", mu.broken(first), first)
 cfg = mu._cfg()
 print("off:", cfg.CM_Disable_DevNode(mu._node(cfg, name.value), 0))

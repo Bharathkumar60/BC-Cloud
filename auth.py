@@ -232,11 +232,12 @@ device_report = ""                       # which devices are plugged in (devices
 
 needs_report: Optional[str] = None       # what is missing, old or broken here (remoteinstall.py), None = not looked yet
 install_request = ""                     # the admin pressed "Install now" for this PC: the number of the request
+install_only: tuple = ()                 # … and the software the admin chose; empty = all this PC needs
 
 
 def fetch_messages(url: str) -> list:
     """Quick poll for admin notices (no login check). Raises Offline / AuthError."""
-    global install_request
+    global install_request, install_only
     s = load()
     body = {"action": "messages"}
     if s:
@@ -246,7 +247,9 @@ def fetch_messages(url: str) -> list:
         body["devices"] = device_report
         if needs_report is not None:
             body["needs"] = needs_report
+            body["pick"] = 1                      # this BC Cloud can install only the software the admin chose
     d = _call(url, body)
+    install_only = tuple(x for x in str(d.get("only") or "").split(",") if x)[:20]
     install_request = str(d.get("install") or "")[:20]
     _remember_messages(d)
     return cached_messages()

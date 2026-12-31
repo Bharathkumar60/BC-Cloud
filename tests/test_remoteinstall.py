@@ -89,7 +89,7 @@ class Request(unittest.TestCase):
                   mock.patch.object(ri, "idle_seconds", lambda: self.idle)):
             p.start()
             self.addCleanup(p.stop)
-        self.open, self.idle = False, 0
+        self.open, self.idle = False, ri.IDLE_S
         self.r = ri.Remote(self.app, {})
 
     def end(self, ok=True, reboot=False):
@@ -106,6 +106,20 @@ class Request(unittest.TestCase):
         self.r.tick()
         self.assertEqual([e[1] for e in self.events], ["installing", "done"])
         self.assertEqual(len(self.app.calls), 1)
+
+    def test_only_the_software_the_admin_chose(self):
+        self.app.statuses = states(periservices="Update available", epson_plq50="Not installed")
+        with mock.patch.object(auth, "install_only", ("epson-plq50",)):      # a printer the CSP never picked
+            self.r.tick()
+        self.assertEqual(self.app.calls, [(["epson-plq50"], set(), False, True)])
+
+    def test_chosen_but_there_already_or_for_another_bank(self):
+        with mock.patch.object(auth, "install_only", ("l1rd",)):
+            self.r.tick()
+        with mock.patch.object(auth, "install_only", ("pnb-iwinnac",)), mock.patch.object(auth, "install_request", "2"):
+            self.r.tick()
+        self.assertEqual(self.app.calls, [])
+        self.assertEqual(self.events, [("1", "done", "It was installed already"), ("2", "failed", "This software is not for this bank")])
 
     def test_nothing_without_a_request(self):
         with mock.patch.object(auth, "install_request", ""):
@@ -131,8 +145,8 @@ class Request(unittest.TestCase):
             self.r.tick()
         self.assertEqual(self.app.calls, [])
 
-    def test_other_banks_wait_until_nobody_is_at_the_pc(self):
-        self.app.bank = "BOB"
+    def test_it_waits_until_nobody_is_at_the_pc(self):          # SBI too: some work in the normal browser
+        self.idle = 5
         self.r.tick()
         self.assertEqual(self.events, [("1", "waiting", "The CSP is using the PC")])
         self.idle = ri.IDLE_S

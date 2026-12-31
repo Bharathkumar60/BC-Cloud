@@ -1,10 +1,11 @@
 """Install now of the admin page: BC Cloud installs what this PC needs, and nobody has to press anything here.
 
 The quick poll (every 3 minutes, auth.py) tells the server what is missing, old or broken here, and brings back the number of a
-request when the admin pressed Install now. A PC where everything works has nothing to say and is never asked.
+request when the admin pressed Install now, with the software the admin chose or none = all this PC needs. Chosen software is
+installed also when the CSP never picked that device; nothing else is touched.
 
-* It waits while SBI Kiosk is open or opening. Other banks work in the normal browser, which BC Cloud cannot see: there it
-  waits until nobody has touched the PC for IDLE_S.
+* It waits while SBI Kiosk is open or opening. Banks also work in the normal browser (some SBI CSPs too), which BC Cloud cannot
+  see: it waits until nobody has touched the PC for IDLE_S.
 * It goes through App.run_install like every other installation, so one that was cut off goes on by itself (repair.py).
 * The CSP sees a small note in the corner. It never takes the keyboard.
 * Morpho and Mantra are never wiped (installhelp.ONCE): missing or old they are installed the normal way, damaged they are left
@@ -23,7 +24,6 @@ from tkinter import ttk
 import auth
 import installhelp
 import kiosk
-import kioskgate
 import notifystyles
 import repair
 import svcwatch as sw
@@ -51,6 +51,11 @@ def needs(packages: list[up.Package], statuses: dict, chosen: set | None, broken
         if kind:
             out.append((p, kind))
     return out
+
+
+def picked(packages: list[up.Package], statuses: dict, only: tuple, broken=()) -> list[tuple[up.Package, str]]:
+    """Of the software the admin chose, what is missing, old or broken here."""
+    return needs([p for p in packages if p.id in only], statuses, set(only), broken)
 
 
 def for_server(found: list, statuses: dict) -> str:
@@ -112,8 +117,10 @@ class Remote:
             self.broken, self._before = now & self._before, now
         auth.needs_report = for_server(self.found(), st)
 
-    def found(self) -> list[tuple[up.Package, str]]:
+    def found(self, only: tuple = ()) -> list[tuple[up.Package, str]]:
         app = self.app
+        if only:
+            return picked(app.packages(app.bank_key()), app.statuses, only, self.broken)
         return needs(app.packages(app.bank_key()), app.statuses, up.my_devices(), self.broken)
 
     # -------------------------------------------------------------- main thread
@@ -142,12 +149,12 @@ class Remote:
         app = self.app
         if kiosk.in_use() or kiosk._opening.locked() or time.monotonic() - kiosk._launched < kiosk.STARTING_S or app.gate.lock.locked():
             return "SBI Kiosk is open"
-        if not kioskgate.for_bank(app.bank_name()) and idle_seconds() < IDLE_S:
+        if idle_seconds() < IDLE_S:
             return "The CSP is using the PC"
         return ""
 
     def tick(self) -> None:
-        req, app = auth.install_request, self.app
+        req, only, app = auth.install_request, auth.install_only, self.app
         if not req or self.running or app.busy or app.locked() or not app.manifest or app.manifest.source != "online":
             return
         if self.mine.get("req") != req:
@@ -157,9 +164,14 @@ class Remote:
             return
         if app.updating():                   # the new BC Cloud comes first, it goes on after the restart
             return
-        found = self.found()
+        found = self.found(only)
         if not found:
-            self._say("done")
+            # after an installation the state is already "done" or "failed": here there was nothing to do from the start
+            have = {p.id for p in app.packages(app.bank_key()) if p.url}
+            if only and not have & set(only):
+                self._say("failed", "This software is not for this bank")
+            else:
+                self._say("done", "It was installed already" if only and not self.mine.get("tries") else "")
             return
         if self.mine.get("tries", 0) >= MAX_TRIES:
             self._say("failed", "The PC was switched off in the middle, again and again")

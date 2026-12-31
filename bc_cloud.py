@@ -1571,7 +1571,11 @@ class App(tk.Tk):
         if not url or not s:
             return
         try:
-            self.events.put(("auth", auth.verify(url, s), ""))
+            checked = auth.verify(url, s)
+            if self.session is None:                 # logged out while the server was asked: verify() saved the login again
+                auth.logout()
+                return
+            self.events.put(("auth", checked, ""))
         except auth.AuthError as e:
             if e.relogin:
                 auth.logout()

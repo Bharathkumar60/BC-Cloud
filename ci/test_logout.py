@@ -69,5 +69,6 @@ server["state"] = "y"; check("allowed: logged out", run_until(lambda: app.sessio
 check("the server is told", run_until(lambda: "done" in server["calls"]))
 s.admin = True; auth.save(s); app._on_auth(s, ""); run_until(lambda: app.overlay is None); server["calls"] = []
 bc.messagebox.askyesno = lambda *a, **k: True
-app.logout(); check("an admin ID logs out at once", app.session is None and not auth.load() and not server["calls"])
+app.logout(); check("an admin ID logs out at once", app.session is None and not auth.load() and not server["calls"],
+                      [app.session, auth.load(), server["calls"], app.lock_url])
 print("RESULT", "PASS" if ok else "FAIL"); sys.stdout.flush(); os._exit(0 if ok else 1)

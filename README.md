@@ -45,7 +45,8 @@ python tools/publish.py pnb-kiosk 3.2.0 PnbKioskSetup.msi --url <link> --name "P
 ```
 Add `--mandatory` to install it automatically without the agent clicking anything.
 
-New BC Cloud version: change `APP_VERSION` in `updater.py`, build, upload the exe to a release, then
+New BC Cloud version: write what changed on top of `config/versions.json` (English and Telugu; only the Admin page shows it,
+CSPs do not see it), change `APP_VERSION` in `updater.py`, build, upload the exe to a release, then
 `python tools/publish.py app 25.0.1 "dist\BC Cloud.exe" --url <link>`. Agents see an orange
 "Update BC Cloud" bar.
 

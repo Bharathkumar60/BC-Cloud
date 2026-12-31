@@ -333,6 +333,7 @@ details.am.up[open] .acts{top:auto;bottom:calc(100% + 4px)}}
       <button data-v="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</button>
       <button data-v="soft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Software</button>
       <button data-v="inst" id="nin" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 7v6M9.5 10.5L12 13l2.5-2.5M8 20h8"/></svg>Install software</button>
+      <button data-v="vers" id="nve" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.700L3 8M3 3v5h5M12 7v5l3 2"/></svg>Versions</button>
       <button data-v="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add agent</button>
       <button data-v="pass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Change password</button>
     </nav>
@@ -442,7 +443,7 @@ details.am.up[open] .acts{top:auto;bottom:calc(100% + 4px)}}
     </section>
 
     <section data-p="report" hidden>
-      <div class="top"><div><h1>Reports</h1><div class="muted">How agents use BC Cloud: opens, installs, uninstalls, their star rating and feedback.</div></div><div class="toolbar" style="margin:0"><button class="ghost" data-go="nrep" id="nrgo" hidden>Notification report</button><button class="ghost" id="rrefresh">Refresh</button></div></div>
+      <div class="top"><div><h1>Reports</h1><div class="muted">How agents use BC Cloud: opens, installs, uninstalls, their star rating and feedback.</div></div><div class="toolbar" style="margin:0"><button class="ghost" data-go="vers" id="vgo" hidden>Versions</button><button class="ghost" data-go="nrep" id="nrgo" hidden>Notification report</button><button class="ghost" id="rrefresh">Refresh</button></div></div>
       <div class="stats" id="rstats"></div>
       <div class="card" id="dvc" hidden><h2>Connected devices</h2><p class="muted" id="dvn"></p>
         <div id="dvt"></div>
@@ -482,6 +483,12 @@ details.am.up[open] .acts{top:auto;bottom:calc(100% + 4px)}}
         <p class="muted inst"><label><input type="checkbox" id="nsall"> Select all</label> <span id="nsn"></span></p>
         <div class="scroll"><table class="cl inst"><thead><tr><th style="width:44px"></th><th>CSP</th><th>On this PC</th><th>Last seen</th><th>Result</th></tr></thead><tbody id="nsb"></tbody></table></div><div id="nsm"></div>
       </div>
+    </section>
+
+    <section data-p="vers" hidden>
+      <div class="top"><div><h1>Versions</h1><div class="muted">What changed in each version of BC Cloud. Only you see this. CSPs see only their version number.</div></div>
+        <div class="seg" id="vlg" role="group" aria-label="Language"><button data-l="te">తెలుగు</button><button data-l="en">English</button></div></div>
+      <div id="vl" class="muted">Loading…</div>
     </section>
 
     <section data-p="soft" hidden>
@@ -656,7 +663,7 @@ let READY=false,LS=0,BUSY=0;      // LS: only the newest answer counts, one that
 function load(say,quiet){loadLatest();const my=++LS;BUSY++;return call('adminData',{lite:1}).then(d=>{if(my!==LS)return;keep(d);take(d,quiet);if(say)toast('Updated')})
   .catch(()=>{if(!READY)$('today').textContent='Could not load. Press Refresh.'}).finally(()=>{BUSY--})}
 let READAT=0;
-function take(d,quiet){READAT=Date.now();D=d;READY=true;(d.messages||[]).forEach(m=>{const[t,s]=unmark(m.title);m.title=t;m.style=s});(d.agents||[]).forEach(a=>{if(a.liveVer&&a.liveTs>(a.seenTs||0))a.ver=a.liveVer});$('dpb').textContent=d.defaultSet?'Change default password':'Save default password';$('dpst').innerHTML=d.defaultSet?'<b style="color:#1B7A4B">✓ Default password is saved.</b>':'<b style="color:#B3261E">✗ Default password is NOT saved yet. New agents cannot log in until you save it.</b>';const up=!!d.posterUpload;$('mpu').disabled=!up;$('mpu').textContent=up?'Upload poster from PC':'Upload from PC (waiting for Google Drive permission)';$('nrgo').hidden=!d.views;$('who').textContent=isMain()?'Logged in as admin':'Logged in as '+(d.me.name||d.me.id);document.querySelector('nav button[data-v="soft"]').hidden=!isMain();$('cpst').hidden=isMain();$('nin').hidden=$('aib').hidden=!d.installNow;drawOuts();drawAll(quiet);if(!document.querySelector('[data-p=notify]').hidden)loadViews()}
+function take(d,quiet){READAT=Date.now();D=d;READY=true;(d.messages||[]).forEach(m=>{const[t,s]=unmark(m.title);m.title=t;m.style=s});(d.agents||[]).forEach(a=>{if(a.liveVer&&a.liveTs>(a.seenTs||0))a.ver=a.liveVer});$('dpb').textContent=d.defaultSet?'Change default password':'Save default password';$('dpst').innerHTML=d.defaultSet?'<b style="color:#1B7A4B">✓ Default password is saved.</b>':'<b style="color:#B3261E">✗ Default password is NOT saved yet. New agents cannot log in until you save it.</b>';const up=!!d.posterUpload;$('mpu').disabled=!up;$('mpu').textContent=up?'Upload poster from PC':'Upload from PC (waiting for Google Drive permission)';$('nrgo').hidden=!d.views;$('who').textContent=isMain()?'Logged in as admin':'Logged in as '+(d.me.name||d.me.id);document.querySelector('nav button[data-v="soft"]').hidden=!isMain();$('cpst').hidden=isMain();$('nve').hidden=$('vgo').hidden=!isMain();if(VGO){VGO=false;if(isMain())show('vers')}$('nin').hidden=$('aib').hidden=!d.installNow;drawOuts();drawAll(quiet);if(!document.querySelector('[data-p=notify]').hidden)loadViews()}
 
 // Times: the server sends real timestamps (seenTs/firstTs); the text is only a fallback. Everything in Indian time.
 const IST=5.5*3600e3;
@@ -757,7 +764,16 @@ function drawCheck(d){const isNew=!d.current,own=!isNew&&SU&&SU.id===(d.pkg||SU.
     if(!await ask('Publish now?',`${isNew?$('sn').value:d.current.name} version ${v} goes to ${who}.`,'Publish'))return;
     $('spub').disabled=true;call('adminUploadPublish',{pin:SPIN,upload:{job:d.job,version:v,name:isNew?$('sn').value:'',bank:isNew?$('sb').value:own?own.own:'',testers:isNew?$('st').value:''}})
       .then(()=>{$('sres').innerHTML='';pollSoft(d.job,0)}).catch(e=>{$('spub').disabled=false;if(/PIN/.test(e.message))softLock(e.message)})}}
-function loadLatest(){fetch('https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/main/config/manifest-v2.json?'+Date.now()).then(r=>r.json()).then(m=>{const v=(m.app||{}).version||'';if(v&&(v!==GH.latest)){GH.latest=v;GH.display=(m.app||{}).display||'';if(READY)drawAll()}}).catch(()=>{})}
+// what changed in each version: for RD only, not for employees (isMain) and not in the CSPs' app
+let VL=null,VT='te',VGO=location.hash==='#versions';       // #versions: from the About page of RD's own BC Cloud
+try{VT=localStorage.getItem('bcvl')||VT}catch(e){}
+function drawVers(){document.querySelectorAll('#vlg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===VT));
+  if(!isMain())return $('vl').textContent='';
+  if(!VL)return void fetch('https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/main/config/versions.json?'+Date.now()).then(r=>r.json()).then(j=>{VL=j.versions;drawVers()}).catch(()=>{$('vl').textContent='Could not load the list. Open this page again.'});
+  const now=VL.findIndex(v=>v.version===GH.display),n=x=>csps().filter(a=>a.ver&&dv(a.ver)==='v'+x).length;
+  $('vl').className='';$('vl').innerHTML=VL.map((v,i)=>`<div class="card"><h2>BC Cloud ${esc(v.version)}${i===now?` <span class="tg" style="--b:#18794E">Newest · on ${n(v.version)} PCs</span>`:i<now?' <span class="tg" style="--b:#8A5A00">Not released yet</span>':''}</h2><ul style="margin:8px 0 0;padding-left:20px;line-height:1.6">${v[VT].map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}
+$('vlg').onclick=e=>{const b=e.target.closest('button');if(!b)return;VT=b.dataset.l;try{localStorage.setItem('bcvl',VT)}catch(x){}drawVers()};
+function loadLatest(){fetch('https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/main/config/manifest-v2.json?'+Date.now()).then(r=>r.json()).then(m=>{const v=(m.app||{}).version||'';if(v&&(v!==GH.latest)){VL=null;GH.latest=v;GH.display=(m.app||{}).display||'';if(READY)drawAll()}}).catch(()=>{})}
 // bank wise: the short name comes from the server (mainBank_ in Code.gs). A blank bank is its own group, never SBI
 const BANKS=['SBI','BOB','BOI','PNB','IDBI'],bankOf=a=>String(a.bank||'').trim().toUpperCase(),bankName=b=>b==='ADMIN'?'Admin':b||'No bank',bankCell=a=>bankOf(a)?esc(bankName(bankOf(a))):'<span style="color:#B3261E">No bank</span>';
 // Bank = Admin: an employee with full access in BC Cloud (Code.gs, isAdminBank_). Offered when the server knows it
@@ -903,7 +919,7 @@ document.addEventListener('input',e=>{if(/^(gq|q|rq|nrq)$/.test(e.target.id)&&do
 $('gq').addEventListener('input',()=>{NG=PG;drawGroup()});
 // only the page that is open is drawn; the others when they are opened. quiet: the refresh by the clock
 function drawAll(quiet){drawBanks();followEdit();drawView([...document.querySelectorAll('main section')].find(x=>!x.hidden).dataset.p,quiet)}
-function drawView(v,quiet){if(v==='home')drawHome();if(v==='report')drawDevs();if(v==='inst')drawNeeds();if(v==='agents'&&!(quiet&&document.querySelector('details.am[open]')))drawAgents();
+function drawView(v,quiet){if(v==='home')drawHome();if(v==='report')drawDevs();if(v==='inst')drawNeeds();if(v==='vers')drawVers();if(v==='agents'&&!(quiet&&document.querySelector('details.am[open]')))drawAgents();
   if(v==='notify'){drawMsgs();if(document.activeElement!==$('tos')){const y=$('too').scrollTop;drawTo();$('too').scrollTop=y}}}
 function drawHome(){
   const A=D.agents;

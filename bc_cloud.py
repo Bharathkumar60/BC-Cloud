@@ -29,7 +29,6 @@ import dashboard
 import rating
 import remoteinstall
 import repair
-import whatsnew
 import tools
 import auth
 import lockui
@@ -119,6 +118,7 @@ NAV = (("home", "Dashboard"), ("down", "Software"), ("chip", "Drivers"), ("mail"
 ABOUT = {"started": "", "users": "460+", "updates": 58}
 GROUP_ICONS = {"GPS device": "pin", "Passbook printer": "print", "Iris device": "globe", "Micro ATM": "chip", "Fingerprint device": "finger"}
 # Morpho RD service: is this serial number whitelisted and until when, and paying for the next period
+VERSIONS_URL = "https://bharathkumar60.github.io/BC-Cloud/admin.html#versions"      # opens after the admin login
 RD_VALIDITY_URL = "https://rdserviceonline.com/pages/172iserialvalidatenumber"
 RD_RENEW_URL = "https://rdserviceonline.com/products/rd-service-device-whitelisting"
 DEVICE_PAGES = {"GPS Device": ("ch341", "gps"), "Morpho RD": ("l1rd", "l1rd"),
@@ -240,7 +240,6 @@ class App(tk.Tk):
         self._fb_form: rating.Form | None = None
         self._fb_thanks = False
         self._just_installed = False
-        self.about_tab = "new"
         self.msg_win: tk.Toplevel | None = None
 
         self.check_rows: list | None = None          # System Check results, None = not checked yet
@@ -1267,15 +1266,13 @@ class App(tk.Tk):
             tk.Label(f, text=T(label), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(anchor="w", padx=12, pady=(10, 0))
             tk.Label(f, text=T(value), bg="white", fg=C["navy"], font=("Segoe UI", 12, "bold")).pack(
                 anchor="w", padx=12, pady=(0, 10))
-        tabs = tk.Frame(self.content, bg=C["bg"])
-        tabs.pack(fill="x", pady=(0, 8))
-        for key, label in (("new", "What is new"), ("story", "The story of BC Cloud")):
-            on = key == self.about_tab
-            self.button(tabs, label, lambda k=key: (setattr(self, "about_tab", k), self.show_about()), on, pad=16).pack(side="left", padx=(0, 8))
+        if self.is_admin():                                  # what came with each version is for RD only: the Admin page has the list
+            row = tk.Frame(self.content, bg=C["bg"])
+            row.pack(fill="x", pady=(0, 8))
+            self.button(row, "What changed in each version", lambda: webbrowser.open(VERSIONS_URL), True, pad=16).pack(side="left")
         story = self.card(pady=0, expand=True, fill="both")
-        if self.about_tab == "new":
-            self._whats_new(story)
-            return
+        tk.Label(story, text=T("The story of BC Cloud"), bg="white", fg=C["navy"], font=("Segoe UI Semibold", 12)).pack(
+            anchor="w", padx=18, pady=(12, 0))
         tk.Frame(story, bg="white", height=8).pack()
         for text in (T(f"BC Cloud was made by {DEVELOPER} for the people who run SBI BC points."),
                      T("Every new version of the fingerprint, PeriServices and printer software meant removing the old one "
@@ -1284,29 +1281,6 @@ class App(tk.Tk):
                        "message, so you can give your time to your customers.")):
             tk.Label(story, text=text, bg="white", fg=C["text"], font=("Segoe UI", 10), wraplength=620,
                      justify="left").pack(anchor="w", padx=18, pady=5)
-
-    def _whats_new(self, parent) -> None:
-        """Every version and what came with it; scrolls when the list gets long."""
-        t = tk.Text(parent, bg="white", bd=0, highlightthickness=0, wrap="word", height=1, width=1, cursor="arrow",
-                    padx=18, pady=8, font=("Segoe UI", 9), fg=C["muted"])
-        bar = look.Bar(parent, "white", C["frame"], t.yview)
-        t.configure(yscrollcommand=bar.set)
-        bar.pack(side="right", fill="y", padx=(0, 6), pady=10)
-        t.pack(side="left", fill="both", expand=True)
-        t.tag_configure("top", font=("Segoe UI Semibold", 13), foreground=C["blue"], spacing3=3)
-        t.tag_configure("name", font=("Segoe UI Semibold", 10), foreground=C["text"], spacing1=9, spacing3=1)
-        t.tag_configure("here", font=("Segoe UI Semibold", 8), foreground=C["green"], background=C["green_bg"])
-        t.tag_configure("new", font=("Segoe UI", 10), foreground=C["text"], lmargin1=4, lmargin2=20, spacing3=4)
-        t.tag_configure("old", lmargin1=4, lmargin2=18, spacing3=1)
-        for n, (version, lines) in enumerate(whatsnew.VERSIONS):
-            t.insert("end", T(f"BC Cloud Version {version}"), "name" if n else "top")
-            if version == up.DISPLAY_VERSION:
-                t.insert("end", "   ")
-                t.insert("end", f"  {T('On this PC')}  ", "here")
-            t.insert("end", "\n")
-            for line in lines:
-                t.insert("end", f"•  {T(line)}\n", "old" if n else "new")
-        t.configure(state="disabled")
 
     # ------------------------------------------------------------------ worker plumbing
     def _pump(self) -> None:

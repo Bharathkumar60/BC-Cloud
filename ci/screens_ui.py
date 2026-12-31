@@ -372,6 +372,15 @@ def install_window(code):
     app.install_win.destroy()
 
 
+def words(w):
+    """Every text inside a part of the window."""
+    try:
+        own = [w.cget("text")]
+    except Exception:  # noqa: BLE001 - a frame has no text
+        own = []
+    return own + [t for c in w.winfo_children() for t in words(c)]
+
+
 def run():
     for _ in range(100):                                 # the first check of the update list
         settle(0.1)
@@ -416,10 +425,6 @@ def run():
             if page == "Notifications" and lockui.unread(app.messages):
                 problems.append("opening Notifications did not mark them as read")
             shot(f"{code}-{page.lower().replace(' & ', '-').replace(' ', '-')}")
-        app.about_tab = "story"
-        app.route("About")
-        shot(f"{code}-about-story")
-        app.about_tab = "new"
         devices(f"{code}-my-devices", True)
         for size in (f"960x{bc_cloud.FULL_H}", "900x560"):
             app.geometry(size)
@@ -437,7 +442,6 @@ def run():
         fits("Device Tools")
         shot(f"{code}-device-tools-both")
         app.statuses["mantra-l1rd"] = up.Status(mantra, "", "Not installed")
-        app.about_tab = "story"
         app.route("About")
         settle(0.15)
         fits("About")
@@ -477,6 +481,13 @@ def run():
                 settle(0.3)
                 fits("Software")
                 shot(f"{code}-bank-idbi-software")
+            app.route("About")                       # the button to the list of changes is for the admin only
+            settle(0.15)
+            fits("About")
+            if (bc_cloud.T("What changed in each version") in words(app.content)) != admin:
+                problems.append(f"{bank}: What changed in each version, admin {admin}")
+            if bank in ("BOB", "admin-bob"):
+                shot(f"{code}-about-{bank.lower()}")
             app.route("Browser & Cookies")
             settle(0.15)
             fits("Browser & Cookies")
@@ -490,7 +501,6 @@ def run():
         app._bank_labels()
         if bc_cloud.C != bc_cloud.palette.SBI:
             problems.append("SBI is not blue again")
-        app.about_tab = "new"
         app.geometry(f"960x{bc_cloud.FULL_H}")
         settle()
     print("\n".join(problems) or "every page fits")

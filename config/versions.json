@@ -1,0 +1,184 @@
+{"versions": [
+  {"version": "1.0.39",
+   "en": [
+     "When BC Cloud support installs a software on your PC, it waits until you are not using the PC."],
+   "te": [
+     "BC Cloud సపోర్ట్ మీ PC లో సాఫ్ట్‌వేర్ ఇన్‌స్టాల్ చేసేటప్పుడు, మీరు PC వాడనప్పుడే ఇన్‌స్టాల్ అవుతుంది."]},
+  {"version": "1.0.38",
+   "en": [
+     "Log out needs the admin's permission. Press Log out, and BC Cloud asks the admin. You do not need to log out every day.",
+     "If the internet comes late after the PC starts, BC Cloud logs in by itself and does not ask for the password."],
+   "te": [
+     "లాగ్ అవుట్ కి అడ్మిన్ అనుమతి కావాలి. లాగ్ అవుట్ నొక్కితే BC Cloud అడ్మిన్ ని అడుగుతుంది. రోజూ లాగ్ అవుట్ అవసరం లేదు.",
+     "PC ఆన్ అయ్యాక ఇంటర్నెట్ ఆలస్యంగా వచ్చినా BC Cloud తనే లాగిన్ అవుతుంది, పాస్ వర్డ్ అడగదు."]},
+  {"version": "1.0.37",
+   "en": [
+     "BC Cloud has a new look on every page. The first page shows your devices, your software with its buttons, and the repair buttons at the top.",
+     "New page Shortcuts: open your bank page there, or put a lost icon back on the desktop.",
+     "Fix fingerprint also repairs the USB connection when the Morpho is plugged in but Windows does not connect it.",
+     "The installation window closes by itself when everything is installed.",
+     "If an installation stops in the middle (PC off, slow internet), BC Cloud goes on by itself when it opens again. It removes what is left and installs fresh.",
+     "If you click the BC Cloud icon many times, only one BC Cloud opens. If it is stuck, it starts again.",
+     "Fix fingerprint also works while the bank page is open.",
+     "After each update BC Cloud restarts the Morpho service once by itself, when nobody is using the PC.",
+     "New bank Kiosk icons on the desktop, in one style for all banks.",
+     "Bank of Baroda: if the Epson PLQ-35 passbook printer is not set correctly, BC Cloud shows the steps and checks the printer.",
+     "The BC Cloud window has one size now, without the maximise button.",
+     "If a software is missing or old, BC Cloud support can install it on your PC. You need not press anything.",
+     "If a new BC Cloud does not open after its update, the one before it comes back by itself."],
+   "te": [
+     "BC Cloud లో ప్రతి పేజీ కొత్త లుక్‌లో ఉంది. మీ డివైజ్‌లు, సాఫ్ట్‌వేర్, రిపేర్ బటన్లు అన్నీ మొదటి పేజీలోనే ఉన్నాయి.",
+     "కొత్త పేజీ షార్ట్‌కట్స్: బ్యాంక్ పేజీ అక్కడి నుంచి ఓపెన్ చేయవచ్చు, పోయిన ఐకాన్‌ని మళ్ళీ డెస్క్‌టాప్ మీద పెట్టుకోవచ్చు.",
+     "Morpho పెట్టి ఉన్నా Windows కనెక్ట్ చేయకపోతే, ఫింగర్ ఫిక్స్ నొక్కితే USB కనెక్షన్ కూడా సరి అవుతుంది.",
+     "అన్నీ ఇన్‌స్టాల్ అయ్యాక ఇన్‌స్టాల్ విండో తనంతట తానే మూసుకుంటుంది.",
+     "ఇన్ స్టాలేషన్ మధ్యలో ఆగిపోతే (PC ఆఫ్ అయినా, నెట్ స్లో అయినా), BC Cloud మళ్ళీ ఓపెన్ అయినప్పుడు తనంతట తానే కొనసాగిస్తుంది. మిగిలిన పాత ఫైళ్లు తీసేసి కొత్తగా ఇన్ స్టాల్ చేస్తుంది.",
+     "BC Cloud ఐకాన్ ఎన్నిసార్లు నొక్కినా ఒక్క BC Cloud మాత్రమే ఓపెన్ అవుతుంది. స్టక్ అయితే మళ్ళీ స్టార్ట్ అవుతుంది.",
+     "బ్యాంక్ పేజీ ఓపెన్ లో ఉన్నా ఫింగర్ ఫిక్స్ పనిచేస్తుంది.",
+     "ప్రతి అప్డేట్ తర్వాత, PC ఖాళీగా ఉన్నప్పుడు BC Cloud తనే Morpho సర్వీస్‌ని ఒక్కసారి రీస్టార్ట్ చేస్తుంది.",
+     "డెస్క్‌టాప్ మీద అన్ని బ్యాంకుల Kiosk కి ఒకే స్టైల్ లో కొత్త ఐకాన్స్.",
+     "బ్యాంక్ ఆఫ్ బరోడా: Epson PLQ-35 పాస్ బుక్ ప్రింటర్ సెట్టింగ్ సరిగ్గా లేకపోతే, BC Cloud స్టెప్స్ చూపించి ప్రింటర్ ని చెక్ చేస్తుంది.",
+     "BC Cloud విండో ఇప్పుడు ఒకే సైజ్ లో ఉంటుంది, మాక్సిమైజ్ బటన్ పని చేయదు.",
+     "ఏదైనా సాఫ్ట్ వేర్ లేకపోతే లేదా పాతదైతే, BC Cloud సపోర్ట్ మీ PC లో ఇన్ స్టాల్ చేయగలదు. మీరు ఏమీ నొక్కక్కర్లేదు.",
+     "అప్ డేట్ తర్వాత కొత్త BC Cloud ఓపెన్ అవ్వకపోతే, ముందున్న BC Cloud తనంతట తానే తిరిగి వస్తుంది."]},
+  {"version": "1.0.36",
+   "en": [
+     "The BC Cloud Website icon is no longer on the desktop. Open BC Cloud with its own icon."],
+   "te": [
+     "BC Cloud Website ఐకాన్ ఇక డెస్క్‌టాప్ మీద ఉండదు. BC Cloud ని దాని సొంత ఐకాన్ తోనే తెరవండి."]},
+  {"version": "1.0.35",
+   "en": [
+     "If you have not given stars yet, BC Cloud asks you once a day until you do."],
+   "te": [
+     "మీరు ఇంకా స్టార్లు ఇవ్వకపోతే, ఇచ్చేవరకు BC Cloud రోజుకి ఒకసారి అడుగుతుంది."]},
+  {"version": "1.0.34",
+   "en": [
+     "SBI: Device Tools has Fix fingerprint, for when the Morpho device is connected but the finger is not captured.",
+     "SBI: installing the Morpho software no longer leaves the old certificate file that stopped the finger capture."],
+   "te": [
+     "SBI: Morpho డివైజ్ కనెక్ట్ అయి ఉన్నా ఫింగర్ తీసుకోకపోతే Device Tools లో ఫింగర్ ఫిక్స్ బటన్ ఉంది.",
+     "SBI: Morpho సాఫ్ట్‌వేర్ ఇన్‌స్టాల్ చేసినప్పుడు ఫింగర్ క్యాప్చర్ ఆపేసే పాత సర్టిఫికేట్ ఫైల్ ఇక మిగలదు."]},
+  {"version": "1.0.33",
+   "en": [
+     "BC Cloud shows if your GPS, passbook printer and Micro ATM are connected or not.",
+     "Before installing, BC Cloud checks the internet, C: drive, restart and USB device. If it fails, it tries once more, tells you what to do and tells support why."],
+   "te": [
+     "GPS, పాస్ బుక్ ప్రింటర్, మైక్రో ATM కనెక్ట్ అయ్యాయో లేదో BC Cloud చూపిస్తుంది.",
+     "ఇన్ స్టాల్ కి ముందు ఇంటర్నెట్, C: డ్రైవ్, రీస్టార్ట్, USB డివైజ్ చెక్ చేస్తుంది. అవ్వకపోతే ఇంకోసారి ప్రయత్నించి, ఏమి చేయాలో మీకు, కారణం సపోర్ట్ కి చెబుతుంది."]},
+  {"version": "1.0.32",
+   "en": [
+     "The GPS driver installs on PCs with an old Windows 10 too, and where PowerShell scripts are blocked."],
+   "te": [
+     "పాత Windows 10 ఉన్న PC ల్లో, PowerShell స్క్రిప్ట్ లు బ్లాక్ అయిన PC ల్లో కూడా GPS డ్రైవర్ ఇన్ స్టాల్ అవుతుంది."]},
+  {"version": "1.0.31",
+   "en": [
+     "BC Cloud no longer reads the serial number of the Morpho device."],
+   "te": [
+     "BC Cloud ఇక Morpho పరికరం సీరియల్ నంబర్ చదవదు."]},
+  {"version": "1.0.30",
+   "en": [
+     "BOB: How to shows the exact button steps to set the Epson PLQ-35 printer to PR2 on USB."],
+   "te": [
+     "BOB: Epson PLQ-35 ప్రింటర్ ని USB లో PR2 కి మార్చే బటన్ స్టెప్స్ How to లో ఉన్నాయి."]},
+  {"version": "1.0.29",
+   "en": [
+     "Device Tools: Reinstall removes GPS, Morpho, Mantra or PeriServices completely, with the old folders on C:, and installs it fresh."],
+   "te": [
+     "డివైజ్ టూల్స్: 'మళ్ళీ ఇన్ స్టాల్' నొక్కితే GPS, Morpho, Mantra, PeriServices పాతవి C: లో ఉన్న ఫోల్డర్ల తో సహా పూర్తిగా తీసేసి, కొత్తగా ఇన్ స్టాల్ చేస్తుంది."]},
+  {"version": "1.0.28",
+   "en": [
+     "BOB: System Check tells if the passbook printer is ready, and How to shows the right printer setting (PR2)."],
+   "te": [
+     "BOB: పాస్ బుక్ ప్రింటర్ సిద్ధంగా ఉందో System Check చెప్తుంది. సరైన ప్రింటర్ సెట్టింగ్ (PR2) How to లో ఉంది."]},
+  {"version": "1.0.27",
+   "en": [
+     "SBI: if the fingerprint software does not work because Microsoft Visual C++ (Visual Basic) is missing, BC Cloud installs it by itself."],
+   "te": [
+     "SBI: Microsoft Visual C++ (Visual Basic) లేక ఫింగర్ ప్రింట్ సాఫ్ట్ వేర్ పని చేయకపోతే, BC Cloud దాన్ని తనంతట తానే ఇన్ స్టాల్ చేస్తుంది."]},
+  {"version": "1.0.26",
+   "en": [
+     "IDBI Kiosk and BOI Kiosk icons on the desktop, like SBI Kiosk.",
+     "PNB, IDBI: the ✓ of iWinNAC on the login page comes by itself. No more Advanced and Proceed."],
+   "te": [
+     "IDBI Kiosk, BOI Kiosk ఐకాన్ లు డెస్క్ టాప్ మీద వస్తాయి, SBI Kiosk లాగే.",
+     "PNB, IDBI: లాగిన్ పేజీలో iWinNAC ✓ తనంతట తానే వస్తుంది. Advanced, Proceed నొక్కనవసరం లేదు."]},
+  {"version": "1.0.25",
+   "en": [
+     "BC Cloud starts safely even when a cleaner empties the TEMP folder of the PC."],
+   "te": [
+     "PC లోని TEMP ఫోల్డర్ ని ఏదైనా క్లీనర్ ఖాళీ చేసినా BC Cloud సరిగ్గా తెరుచుకుంటుంది."]},
+  {"version": "1.0.24",
+   "en": [
+     "IDBI: the Software page has the i-locator phone app."],
+   "te": [
+     "IDBI: సాఫ్ట్ వేర్ పేజీలో i-locator ఫోన్ యాప్ ఉంది."]},
+  {"version": "1.0.23",
+   "en": [
+     "Each bank has its own version of the fingerprint and GPS software. An update for one bank does not touch the others.",
+     "Iris device has its own picture, and My devices fits on small screens."],
+   "te": [
+     "ఫింగర్ ప్రింట్, GPS సాఫ్ట్ వేర్ ప్రతి బ్యాంక్ కి వేరుగా ఉంటుంది. ఒక బ్యాంక్ అప్ డేట్ మిగతా బ్యాంక్ లను మార్చదు.",
+     "ఐరిస్ డివైజ్ కి సొంత బొమ్మ వచ్చింది. నా డివైజ్ లు చిన్న స్క్రీన్ లో కూడా పూర్తిగా కనిపిస్తుంది."]},
+  {"version": "1.0.22",
+   "en": [
+     "BC Cloud has the colours of your own bank.",
+     "Give stars to BC Cloud and tell us what is wrong. The new Feedback page is always in the menu.",
+     "Old notifications no longer pop up when the PC was off for days; they are under the bell."],
+   "te": [
+     "BC Cloud మీ బ్యాంక్ కలర్ లో కనిపిస్తుంది.",
+     "BC Cloud కి స్టార్స్ ఇవ్వండి, ఏదైనా సమస్య ఉంటే చెప్పండి. కొత్త Feedback పేజీ ఎప్పుడూ మెనూలో ఉంటుంది.",
+     "PC కొన్ని రోజులు ఆఫ్ లో ఉంటే పాత నోటిఫికేషన్లు స్క్రీన్ మీదకి రావు, బెల్ కింద ఉంటాయి."]},
+  {"version": "1.0.21",
+   "en": [
+     "BOB, BOI, PNB and IDBI are here too. You see only the software of your own bank.",
+     "The Dashboard shows if everything needed for login is ready on this PC.",
+     "BOB Kiosk and PNB Kiosk icons on the desktop, like SBI Kiosk.",
+     "How to install: the steps for BOB, BOI, PNB and IDBI software and the Epson PLQ-35 printer."],
+   "te": [
+     "BOB, BOI, PNB, IDBI కూడా వచ్చాయి. మీ బ్యాంక్ సాఫ్ట్ వేర్ మాత్రమే మీకు కనిపిస్తుంది.",
+     "లాగిన్ కి కావలసినవి ఈ PC లో ఉన్నాయో లేదో డాష్ బోర్డ్ లో కనిపిస్తుంది.",
+     "SBI Kiosk లాగే BOB Kiosk, PNB Kiosk ఐకాన్ లు డెస్క్ టాప్ మీద వస్తాయి.",
+     "ఎలా ఇన్ స్టాల్ చేయాలి: BOB, BOI, PNB, IDBI సాఫ్ట్ వేర్, Epson PLQ-35 ప్రింటర్ కి స్టెప్ లు."]},
+  {"version": "1.0.20",
+   "en": [
+     "The login page is a small window again, with the same new look.",
+     "If another installation is still running, BC Cloud waits and tries again instead of failing."],
+   "te": [
+     "లాగిన్ పేజీ మళ్ళీ చిన్న విండో లో వస్తుంది, చూడడానికి కొత్త డిజైన్ అలాగే ఉంది.",
+     "ఇంకో ఇన్ స్టాల్ నడుస్తుంటే BC Cloud ఆగి, మళ్ళీ ప్రయత్నిస్తుంది. ఫెయిల్ అవ్వదు."]},
+  {"version": "1.0.19",
+   "en": [
+     "Telugu / English button at the top, next to the bell. Change it at any time.",
+     "Profile page: your details, and your devices. Change a device there when you buy a new one.",
+     "SBI Kiosk opens only when the GPS driver, PeriServices and the fingerprint device are ready. BC Cloud helps you.",
+     "Profile shows the serial number of your Morpho device, with a Copy button.",
+     "Scrolling messages now have a Skip button after the text has run 2 times.",
+     "BC Cloud cannot be deleted by mistake, and a deleted desktop icon comes back by itself.",
+     "This page tells you what is new in every version."],
+   "te": [
+     "పైన బెల్ పక్కన తెలుగు / English బటన్. ఎప్పుడైనా మార్చుకోవచ్చు.",
+     "ప్రొఫైల్ పేజీ: మీ వివరాలు, మీ డివైజ్ లు. కొత్త డివైజ్ కొంటే అక్కడ మార్చుకోండి.",
+     "GPS డ్రైవర్, PeriServices, ఫింగర్ ప్రింట్ డివైజ్ సిద్ధంగా ఉంటేనే SBI Kiosk ఓపెన్ అవుతుంది. BC Cloud సహాయం చేస్తుంది.",
+     "మీ Morpho డివైజ్ సీరియల్ నంబర్ ప్రొఫైల్ లో కనిపిస్తుంది, పక్కన కాపీ బటన్ ఉంది.",
+     "స్క్రోలింగ్ మెసేజ్ 2 సార్లు తిరిగిన తర్వాత Skip బటన్ వస్తుంది.",
+     "BC Cloud పొరపాటున డిలీట్ అవ్వదు. డిలీట్ చేసిన డెస్క్ టాప్ ఐకాన్ దానంతట అదే మళ్ళీ వస్తుంది.",
+     "ప్రతి వెర్షన్ లో కొత్తగా ఏమి వచ్చిందో ఈ పేజీలో కనిపిస్తుంది."]},
+  {"version": "1.0.18",
+   "en": [
+     "New screens in Telugu and English, and the first login page again.",
+     "Fingerprint, passbook printer and Micro ATM side by side: one click each.",
+     "System Check really tests internet, services, fingerprint connection and GPS."],
+   "te": [
+     "తెలుగు, English లో కొత్త స్క్రీన్లు, మొదటి లాగిన్ పేజీ మళ్ళీ వచ్చింది.",
+     "ఫింగర్ ప్రింట్, పాస్ బుక్ ప్రింటర్, మైక్రో ATM పక్కపక్కన: ఒక్కో క్లిక్ చాలు.",
+     "సిస్టమ్ చెక్ ఇంటర్నెట్, సర్వీసులు, ఫింగర్ ప్రింట్ కనెక్షన్, GPS ని నిజంగా చెక్ చేస్తుంది."]},
+  {"version": "1.0.17",
+   "en": [
+     "Desktop shortcuts are there only while you are logged in."],
+   "te": [
+     "డెస్క్ టాప్ షార్ట్ కట్లు లాగిన్ లో ఉన్నప్పుడు మాత్రమే కనిపిస్తాయి."]},
+  {"version": "1.0.15",
+   "en": [
+     "PeriServices and the fingerprint service start again by themselves when they stop."],
+   "te": [
+     "PeriServices, ఫింగర్ ప్రింట్ సర్వీస్ ఆగిపోతే వాటంతట అవే మళ్ళీ స్టార్ట్ అవుతాయి."]}
+]}

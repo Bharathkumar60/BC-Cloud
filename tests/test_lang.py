@@ -1,5 +1,6 @@
 """Every text on the screens must have a Telugu translation."""
 import ast
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -69,11 +70,10 @@ class Telugu(unittest.TestCase):
         import lockui
         import plqsetup
         import rating
-        import whatsnew
         missing = []
         lang._now["lang"] = "te"
         every = list(used()) + [("NAV", 0, n) for _, n in bc_cloud.NAV] + [("status", 0, s) for s in bc_cloud.STATUS_TEXT.values()] + \
-            [("whatsnew", 0, t) for v in whatsnew.VERSIONS for t in v[1]] + [("notice", 0, t) for t in lockui.NoticeOverlay.LINES] + \
+            [("notice", 0, t) for t in lockui.NoticeOverlay.LINES] + \
             [("reason", 0, t) for t in rating.REASONS] + [("installhelp", 0, r[1]) for r in installhelp.REASONS.values()] + \
             [("printer setup", 0, t) for t in (*plqsetup.SAY.values(), *plqsetup.STEPS, "Checking the printer…", "Your request for help is sent to the BC Cloud admin.")] + \
             [("devices", 0, n) for n in devices.NAMES.values() if n not in ("Morpho", "Mantra")] + \
@@ -114,11 +114,24 @@ class Telugu(unittest.TestCase):
         self.assertEqual(lang.T("Settings"), "Settings")
 
 
-class WhatsNew(unittest.TestCase):
+class Versions(unittest.TestCase):
+    """What came with each version is for the admin only: config/versions.json, shown on the Admin page, never in the app."""
+    ROOT = Path(__file__).resolve().parents[1]
+    LIST = json.loads((ROOT / "config/versions.json").read_text("utf-8"))["versions"]
+
     def test_this_version_is_on_top(self):
         import updater
-        import whatsnew
-        self.assertEqual(whatsnew.VERSIONS[0][0], updater.DISPLAY_VERSION)
+        self.assertEqual(self.LIST[0]["version"], updater.DISPLAY_VERSION)
+
+    def test_every_line_has_telugu(self):
+        for v in self.LIST:
+            self.assertTrue(v["en"] and all(v["en"]) and all(v["te"]), v["version"])
+            self.assertEqual(len(v["en"]), len(v["te"]), v["version"])
+
+    def test_the_app_does_not_carry_the_list(self):
+        self.assertNotIn("versions.json", (self.ROOT / "BC_Cloud.spec").read_text("utf-8"))
+        app = "".join(f.read_text("utf-8") for f in self.ROOT.glob("*.py"))
+        self.assertEqual([t for v in self.LIST for t in v["en"] + v["te"] if t in app], [])
 
 
 class DeviceDots(unittest.TestCase):

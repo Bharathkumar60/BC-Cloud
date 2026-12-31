@@ -126,14 +126,6 @@ TELUGU = {
     "{} programs to install": "{} సాఫ్ట్‌వేర్ ఇన్‌స్టాల్ చేయాలి",
     "{} updates are ready": "{} అప్‌డేట్లు రెడీగా ఉన్నాయి",
     "Not connected: {}": "కనెక్ట్ కాలేదు: {}",
-    "BC Cloud has a new look on every page. The first page shows your devices, your software with its buttons, and the repair buttons at the top.":
-        "BC Cloud లో ప్రతి పేజీ కొత్త లుక్‌లో ఉంది. మీ డివైజ్‌లు, సాఫ్ట్‌వేర్, రిపేర్ బటన్లు అన్నీ మొదటి పేజీలోనే ఉన్నాయి.",
-    "New page Shortcuts: open your bank page there, or put a lost icon back on the desktop.":
-        "కొత్త పేజీ షార్ట్‌కట్స్: బ్యాంక్ పేజీ అక్కడి నుంచి ఓపెన్ చేయవచ్చు, పోయిన ఐకాన్‌ని మళ్ళీ డెస్క్‌టాప్ మీద పెట్టుకోవచ్చు.",
-    "Fix fingerprint also repairs the USB connection when the Morpho is plugged in but Windows does not connect it.":
-        "Morpho పెట్టి ఉన్నా Windows కనెక్ట్ చేయకపోతే, ఫింగర్ ఫిక్స్ నొక్కితే USB కనెక్షన్ కూడా సరి అవుతుంది.",
-    "The installation window closes by itself when everything is installed.":
-        "అన్నీ ఇన్‌స్టాల్ అయ్యాక ఇన్‌స్టాల్ విండో తనంతట తానే మూసుకుంటుంది.",
     # the new first page, Shortcuts
     "Welcome to BC Cloud": "BC Cloud కి స్వాగతం",
     "Restart PeriServices": "PeriServices రీస్టార్ట్",
@@ -159,19 +151,9 @@ TELUGU = {
     "Latest version": "కొత్త వెర్షన్",
     "BC Cloud (this app)": "BC Cloud (ఈ యాప్)",
     "Download": "డౌన్ లోడ్",
-    "IDBI Kiosk and BOI Kiosk icons on the desktop, like SBI Kiosk.":
-        "IDBI Kiosk, BOI Kiosk ఐకాన్ లు డెస్క్ టాప్ మీద వస్తాయి, SBI Kiosk లాగే.",
-    "PNB, IDBI: the ✓ of iWinNAC on the login page comes by itself. No more Advanced and Proceed.":
-        "PNB, IDBI: లాగిన్ పేజీలో iWinNAC ✓ తనంతట తానే వస్తుంది. Advanced, Proceed నొక్కనవసరం లేదు.",
     "phone app": "ఫోన్ యాప్",
     "For your Android phone, not for this PC. Remove the old i-locator from the phone first.":
         "ఇది మీ Android ఫోన్ కోసం, ఈ PC కోసం కాదు. ముందు ఫోన్ లో పాత i-locator తీసేయండి.",
-    "SBI: if the fingerprint software does not work because Microsoft Visual C++ (Visual Basic) is missing, BC Cloud installs it by itself.":
-        "SBI: Microsoft Visual C++ (Visual Basic) లేక ఫింగర్ ప్రింట్ సాఫ్ట్ వేర్ పని చేయకపోతే, BC Cloud దాన్ని తనంతట తానే ఇన్ స్టాల్ చేస్తుంది.",
-    "BC Cloud starts safely even when a cleaner empties the TEMP folder of the PC.":
-        "PC లోని TEMP ఫోల్డర్ ని ఏదైనా క్లీనర్ ఖాళీ చేసినా BC Cloud సరిగ్గా తెరుచుకుంటుంది.",
-    "IDBI: the Software page has the i-locator phone app.":
-        "IDBI: సాఫ్ట్ వేర్ పేజీలో i-locator ఫోన్ యాప్ ఉంది.",
     "Install and update from the Dashboard.": "ఇన్ స్టాల్, అప్ డేట్ డాష్ బోర్డ్ లో చేయండి.",
     "Open Dashboard": "డాష్ బోర్డ్ ఓపెన్",
     "Checking the software list…": "సాఫ్ట్ వేర్ లిస్ట్ చూస్తోంది…",
@@ -207,22 +189,6 @@ TELUGU = {
     "Morpho advanced repair": "Morpho అడ్వాన్స్ డ్ రిపేర్",
     "Only when Morpho L1 RD is being repaired. Not run during normal installation.":
         "Morpho L1 RD రిపేర్ చేసేటప్పుడు మాత్రమే వాడండి. మామూలు ఇన్ స్టాల్ లో ఇది జరగదు.",
-    "Log out needs the admin's permission. Press Log out, and BC Cloud asks the admin. You do not need to log out every day.":
-        "లాగ్ అవుట్ కి అడ్మిన్ అనుమతి కావాలి. లాగ్ అవుట్ నొక్కితే BC Cloud అడ్మిన్ ని అడుగుతుంది. రోజూ లాగ్ అవుట్ అవసరం లేదు.",
-    "If the internet comes late after the PC starts, BC Cloud logs in by itself and does not ask for the password.":
-        "PC ఆన్ అయ్యాక ఇంటర్నెట్ ఆలస్యంగా వచ్చినా BC Cloud తనే లాగిన్ అవుతుంది, పాస్ వర్డ్ అడగదు.",
-    "After each update BC Cloud restarts the Morpho service once by itself, when nobody is using the PC.":
-        "ప్రతి అప్డేట్ తర్వాత, PC ఖాళీగా ఉన్నప్పుడు BC Cloud తనే Morpho సర్వీస్‌ని ఒక్కసారి రీస్టార్ట్ చేస్తుంది.",
-    "Fix fingerprint also works while the bank page is open.":
-        "బ్యాంక్ పేజీ ఓపెన్ లో ఉన్నా ఫింగర్ ఫిక్స్ పనిచేస్తుంది.",
-    "New bank Kiosk icons on the desktop, in one style for all banks.":
-        "డెస్క్‌టాప్ మీద అన్ని బ్యాంకుల Kiosk కి ఒకే స్టైల్ లో కొత్త ఐకాన్స్.",
-    "Bank of Baroda: if the Epson PLQ-35 passbook printer is not set correctly, BC Cloud shows the steps and checks the printer.":
-        "బ్యాంక్ ఆఫ్ బరోడా: Epson PLQ-35 పాస్ బుక్ ప్రింటర్ సెట్టింగ్ సరిగ్గా లేకపోతే, BC Cloud స్టెప్స్ చూపించి ప్రింటర్ ని చెక్ చేస్తుంది.",
-    "SBI: Device Tools has Fix fingerprint, for when the Morpho device is connected but the finger is not captured.":
-        "SBI: Morpho డివైజ్ కనెక్ట్ అయి ఉన్నా ఫింగర్ తీసుకోకపోతే Device Tools లో ఫింగర్ ఫిక్స్ బటన్ ఉంది.",
-    "SBI: installing the Morpho software no longer leaves the old certificate file that stopped the finger capture.":
-        "SBI: Morpho సాఫ్ట్‌వేర్ ఇన్‌స్టాల్ చేసినప్పుడు ఫింగర్ క్యాప్చర్ ఆపేసే పాత సర్టిఫికేట్ ఫైల్ ఇక మిగలదు.",
     "Deep cleanup": "పూర్తి క్లీనప్",
     "Fix fingerprint": "ఫింగర్ ఫిక్స్",
     "Only when the Morpho device is connected but the finger is not captured.\n\nThe internet must be on. The device is registered again.\n\nContinue?":
@@ -319,14 +285,6 @@ TELUGU = {
         "వేరే ప్రోగ్రామ్ ప్రింటర్ వాడుతోంది. బ్యాంక్ పేజీ మూసి మళ్ళీ చెక్ చేయండి.",
     "Printer is not seen. Switch it on and connect the USB cable.":
         "ప్రింటర్ కనిపించడం లేదు. ఆన్ చేసి USB కేబుల్ కనెక్ట్ చేయండి.",
-    "The GPS driver installs on PCs with an old Windows 10 too, and where PowerShell scripts are blocked.":
-        "పాత Windows 10 ఉన్న PC ల్లో, PowerShell స్క్రిప్ట్ లు బ్లాక్ అయిన PC ల్లో కూడా GPS డ్రైవర్ ఇన్ స్టాల్ అవుతుంది.",
-    "BC Cloud no longer reads the serial number of the Morpho device.":
-        "BC Cloud ఇక Morpho పరికరం సీరియల్ నంబర్ చదవదు.",
-    "BOB: How to shows the exact button steps to set the Epson PLQ-35 printer to PR2 on USB.":
-        "BOB: Epson PLQ-35 ప్రింటర్ ని USB లో PR2 కి మార్చే బటన్ స్టెప్స్ How to లో ఉన్నాయి.",
-    "BOB: System Check tells if the passbook printer is ready, and How to shows the right printer setting (PR2).":
-        "BOB: పాస్ బుక్ ప్రింటర్ సిద్ధంగా ఉందో System Check చెప్తుంది. సరైన ప్రింటర్ సెట్టింగ్ (PR2) How to లో ఉంది.",
     "Print one test passbook from BOB Kiosk.": "BOB Kiosk నుండి ఒక పాస్ బుక్ టెస్ట్ ప్రింట్ తీయండి.",
     "For login:": "లాగిన్ కి:",
     "Not installed: {}": "ఇన్ స్టాల్ కాలేదు: {}",
@@ -383,60 +341,14 @@ TELUGU = {
         "PeriServices, ఫింగర్ ప్రింట్ సర్వీస్ ఆగిపోతే మళ్ళీ స్టార్ట్ చేస్తుంది.",
     "BC Cloud is protected, so it is not deleted by mistake. Only the admin can remove it from this PC.":
         "పొరపాటున డిలీట్ కాకుండా BC Cloud కి రక్షణ ఉంది. ఈ PC నుంచి తీసేయాలంటే అడ్మిన్ మాత్రమే తీయగలరు.",
-    "BC Cloud cannot be deleted by mistake, and a deleted desktop icon comes back by itself.":
-        "BC Cloud పొరపాటున డిలీట్ అవ్వదు. డిలీట్ చేసిన డెస్క్ టాప్ ఐకాన్ దానంతట అదే మళ్ళీ వస్తుంది.",
     "The desktop shortcuts work only while you are logged in.":
         "డెస్క్ టాప్ షార్ట్ కట్లు మీరు లాగిన్ లో ఉన్నప్పుడు మాత్రమే పనిచేస్తాయి.",
     "The admin can see your ID, this PC's name, the software BC Cloud installs, why an installation failed, which devices are connected and which messages were shown.":
         "మీ ID, ఈ PC పేరు, BC Cloud ఇన్ స్టాల్ చేసిన సాఫ్ట్ వేర్, ఇన్ స్టాల్ అవ్వకపోతే కారణం, ఏ డివైజ్ లు కనెక్ట్ అయ్యాయో, ఏ మెసేజ్ లు చూపించిందో అడ్మిన్ కి కనిపిస్తాయి.",
-    # what is new
-    "What is new": "కొత్తగా ఏమి వచ్చింది",
-    "On this PC": "ఈ PC లో ఉన్నది",
-    "SBI Kiosk opens only when the GPS driver, PeriServices and the fingerprint device are ready. BC Cloud helps you.":
-        "GPS డ్రైవర్, PeriServices, ఫింగర్ ప్రింట్ డివైజ్ సిద్ధంగా ఉంటేనే SBI Kiosk ఓపెన్ అవుతుంది. BC Cloud సహాయం చేస్తుంది.",
-    "Profile shows the serial number of your Morpho device, with a Copy button.":
-        "మీ Morpho డివైజ్ సీరియల్ నంబర్ ప్రొఫైల్ లో కనిపిస్తుంది, పక్కన కాపీ బటన్ ఉంది.",
-    "Scrolling messages now have a Skip button after the text has run 2 times.":
-        "స్క్రోలింగ్ మెసేజ్ 2 సార్లు తిరిగిన తర్వాత Skip బటన్ వస్తుంది.",
-    "Give stars to BC Cloud and tell us what is wrong. The new Feedback page is always in the menu.":
-        "BC Cloud కి స్టార్స్ ఇవ్వండి, ఏదైనా సమస్య ఉంటే చెప్పండి. కొత్త Feedback పేజీ ఎప్పుడూ మెనూలో ఉంటుంది.",
-    "Old notifications no longer pop up when the PC was off for days; they are under the bell.":
-        "PC కొన్ని రోజులు ఆఫ్ లో ఉంటే పాత నోటిఫికేషన్లు స్క్రీన్ మీదకి రావు, బెల్ కింద ఉంటాయి.",
-    "Each bank has its own version of the fingerprint and GPS software. An update for one bank does not touch the others.":
-        "ఫింగర్ ప్రింట్, GPS సాఫ్ట్ వేర్ ప్రతి బ్యాంక్ కి వేరుగా ఉంటుంది. ఒక బ్యాంక్ అప్ డేట్ మిగతా బ్యాంక్ లను మార్చదు.",
-    "Iris device has its own picture, and My devices fits on small screens.":
-        "ఐరిస్ డివైజ్ కి సొంత బొమ్మ వచ్చింది. నా డివైజ్ లు చిన్న స్క్రీన్ లో కూడా పూర్తిగా కనిపిస్తుంది.",
-    "BC Cloud has the colours of your own bank.": "BC Cloud మీ బ్యాంక్ కలర్ లో కనిపిస్తుంది.",
-    "BOB, BOI, PNB and IDBI are here too. You see only the software of your own bank.":
-        "BOB, BOI, PNB, IDBI కూడా వచ్చాయి. మీ బ్యాంక్ సాఫ్ట్ వేర్ మాత్రమే మీకు కనిపిస్తుంది.",
-    "The Dashboard shows if everything needed for login is ready on this PC.":
-        "లాగిన్ కి కావలసినవి ఈ PC లో ఉన్నాయో లేదో డాష్ బోర్డ్ లో కనిపిస్తుంది.",
-    "BOB Kiosk and PNB Kiosk icons on the desktop, like SBI Kiosk.":
-        "SBI Kiosk లాగే BOB Kiosk, PNB Kiosk ఐకాన్ లు డెస్క్ టాప్ మీద వస్తాయి.",
-    "How to install: the steps for BOB, BOI, PNB and IDBI software and the Epson PLQ-35 printer.":
-        "ఎలా ఇన్ స్టాల్ చేయాలి: BOB, BOI, PNB, IDBI సాఫ్ట్ వేర్, Epson PLQ-35 ప్రింటర్ కి స్టెప్ లు.",
-    "The login page is a small window again, with the same new look.":
-        "లాగిన్ పేజీ మళ్ళీ చిన్న విండో లో వస్తుంది, చూడడానికి కొత్త డిజైన్ అలాగే ఉంది.",
-    "If another installation is still running, BC Cloud waits and tries again instead of failing.":
-        "ఇంకో ఇన్ స్టాల్ నడుస్తుంటే BC Cloud ఆగి, మళ్ళీ ప్రయత్నిస్తుంది. ఫెయిల్ అవ్వదు.",
-    "Telugu / English button at the top, next to the bell. Change it at any time.":
-        "పైన బెల్ పక్కన తెలుగు / English బటన్. ఎప్పుడైనా మార్చుకోవచ్చు.",
-    "Profile page: your details, and your devices. Change a device there when you buy a new one.":
-        "ప్రొఫైల్ పేజీ: మీ వివరాలు, మీ డివైజ్ లు. కొత్త డివైజ్ కొంటే అక్కడ మార్చుకోండి.",
-    "This page tells you what is new in every version.": "ప్రతి వెర్షన్ లో కొత్తగా ఏమి వచ్చిందో ఈ పేజీలో కనిపిస్తుంది.",
-    "New screens in Telugu and English, and the first login page again.":
-        "తెలుగు, English లో కొత్త స్క్రీన్లు, మొదటి లాగిన్ పేజీ మళ్ళీ వచ్చింది.",
-    "Fingerprint, passbook printer and Micro ATM side by side: one click each.":
-        "ఫింగర్ ప్రింట్, పాస్ బుక్ ప్రింటర్, మైక్రో ATM పక్కపక్కన: ఒక్కో క్లిక్ చాలు.",
-    "System Check really tests internet, services, fingerprint connection and GPS.":
-        "సిస్టమ్ చెక్ ఇంటర్నెట్, సర్వీసులు, ఫింగర్ ప్రింట్ కనెక్షన్, GPS ని నిజంగా చెక్ చేస్తుంది.",
-    "Desktop shortcuts are there only while you are logged in.":
-        "డెస్క్ టాప్ షార్ట్ కట్లు లాగిన్ లో ఉన్నప్పుడు మాత్రమే కనిపిస్తాయి.",
-    "PeriServices and the fingerprint service start again by themselves when they stop.":
-        "PeriServices, ఫింగర్ ప్రింట్ సర్వీస్ ఆగిపోతే వాటంతట అవే మళ్ళీ స్టార్ట్ అవుతాయి.",
     "Check for updates": "అప్ డేట్లు చూడు",
     "Open Logs": "లాగ్స్ ఓపెన్",
     # about
+    "What changed in each version": "ఏ వెర్షన్ లో ఏమి మారింది",
     "The story of BC Cloud": "BC Cloud కథ",
     "BC Cloud was made by {} for the people who run SBI BC points.":
         "SBI BC పాయింట్లు నడిపేవారి కోసం BC Cloud ని {} తయారు చేశారు.",
@@ -466,7 +378,6 @@ TELUGU = {
     "November {}": "నవంబర్ {}",
     "December {}": "డిసెంబర్ {}",
     "BC Cloud Version {} · build {}": "BC Cloud వెర్షన్ {} · బిల్డ్ {}",
-    "BC Cloud Version {}": "BC Cloud వెర్షన్ {}",
     # login
     "Welcome back": "మళ్ళీ స్వాగతం",
     "Checking your login…": "మీ లాగిన్ చూస్తోంది…",
@@ -538,22 +449,6 @@ TELUGU = {
     "Tell us about a problem, or what you want in BC Cloud.": "ఏదైనా ప్రాబ్లమ్ ఉన్నా, BC Cloud లో ఏదైనా కావాలన్నా మాకు చెప్పండి.",
     "Stars for BC Cloud (if you want)": "BC Cloud కి స్టార్లు (ఇష్టమైతే)",
     "Thank you. Your feedback goes to the BC Cloud admin.": "ధన్యవాదాలు. మీ ఫీడ్ బ్యాక్ BC Cloud అడ్మిన్ కి వెళ్తుంది.",
-    "If an installation stops in the middle (PC off, slow internet), BC Cloud goes on by itself when it opens again. It removes what is left and installs fresh.":
-        "ఇన్ స్టాలేషన్ మధ్యలో ఆగిపోతే (PC ఆఫ్ అయినా, నెట్ స్లో అయినా), BC Cloud మళ్ళీ ఓపెన్ అయినప్పుడు తనంతట తానే కొనసాగిస్తుంది. మిగిలిన పాత ఫైళ్లు తీసేసి కొత్తగా ఇన్ స్టాల్ చేస్తుంది.",
-    "If you click the BC Cloud icon many times, only one BC Cloud opens. If it is stuck, it starts again.":
-        "BC Cloud ఐకాన్ ఎన్నిసార్లు నొక్కినా ఒక్క BC Cloud మాత్రమే ఓపెన్ అవుతుంది. స్టక్ అయితే మళ్ళీ స్టార్ట్ అవుతుంది.",
-    "The BC Cloud window has one size now, without the maximise button.":
-        "BC Cloud విండో ఇప్పుడు ఒకే సైజ్ లో ఉంటుంది, మాక్సిమైజ్ బటన్ పని చేయదు.",
-    "When BC Cloud support installs a software on your PC, it waits until you are not using the PC.":
-        "BC Cloud సపోర్ట్ మీ PC లో సాఫ్ట్‌వేర్ ఇన్‌స్టాల్ చేసేటప్పుడు, మీరు PC వాడనప్పుడే ఇన్‌స్టాల్ అవుతుంది.",
-    "If a software is missing or old, BC Cloud support can install it on your PC. You need not press anything.":
-        "ఏదైనా సాఫ్ట్ వేర్ లేకపోతే లేదా పాతదైతే, BC Cloud సపోర్ట్ మీ PC లో ఇన్ స్టాల్ చేయగలదు. మీరు ఏమీ నొక్కక్కర్లేదు.",
-    "If a new BC Cloud does not open after its update, the one before it comes back by itself.":
-        "అప్ డేట్ తర్వాత కొత్త BC Cloud ఓపెన్ అవ్వకపోతే, ముందున్న BC Cloud తనంతట తానే తిరిగి వస్తుంది.",
-    "The BC Cloud Website icon is no longer on the desktop. Open BC Cloud with its own icon.":
-        "BC Cloud Website ఐకాన్ ఇక డెస్క్‌టాప్ మీద ఉండదు. BC Cloud ని దాని సొంత ఐకాన్ తోనే తెరవండి.",
-    "If you have not given stars yet, BC Cloud asks you once a day until you do.":
-        "మీరు ఇంకా స్టార్లు ఇవ్వకపోతే, ఇచ్చేవరకు BC Cloud రోజుకి ఒకసారి అడుగుతుంది.",
     "Write again": "మళ్ళీ రాయండి",
     "Not now": "ఇప్పుడు వద్దు",
     # install and uninstall
@@ -626,10 +521,6 @@ TELUGU = {
     "This software is not ready to install yet.": "ఈ సాఫ్ట్ వేర్ ఇన్ స్టాల్ కి ఇంకా సిద్ధంగా లేదు.",
     "Restart the PC, then press Install again. BC Cloud support gets the reason by itself.":
         "PC రీస్టార్ట్ చేసి, మళ్ళీ 'ఇన్ స్టాల్' నొక్కండి. కారణం BC Cloud సపోర్ట్ కి తనే వెళ్తుంది.",
-    "BC Cloud shows if your GPS, passbook printer and Micro ATM are connected or not.":
-        "GPS, పాస్ బుక్ ప్రింటర్, మైక్రో ATM కనెక్ట్ అయ్యాయో లేదో BC Cloud చూపిస్తుంది.",
-    "Before installing, BC Cloud checks the internet, C: drive, restart and USB device. If it fails, it tries once more, tells you what to do and tells support why.":
-        "ఇన్ స్టాల్ కి ముందు ఇంటర్నెట్, C: డ్రైవ్, రీస్టార్ట్, USB డివైజ్ చెక్ చేస్తుంది. అవ్వకపోతే ఇంకోసారి ప్రయత్నించి, ఏమి చేయాలో మీకు, కారణం సపోర్ట్ కి చెబుతుంది.",
     "Installation completed with errors.": "కొన్ని ఇన్ స్టాల్ అవ్వలేదు.",
     "Installation completed successfully.": "ఇన్ స్టాల్ విజయవంతంగా పూర్తయింది.",
     "Restart required to finish one or more changes.": "పూర్తి కావడానికి PC రీస్టార్ట్ చేయాలి.",
@@ -662,8 +553,6 @@ TELUGU = {
         "కొత్త ఫైల్ డౌన్ లోడ్ అవ్వలేదు, కాబట్టి ఏదీ తీసేయలేదు. ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.",
     "The old one was removed, but the new one did not install. Restart the PC and press Install.":
         "పాతది తీసేసింది, కానీ కొత్తది ఇన్ స్టాల్ అవ్వలేదు. PC రీస్టార్ట్ చేసి 'ఇన్ స్టాల్' నొక్కండి.",
-    "Device Tools: Reinstall removes GPS, Morpho, Mantra or PeriServices completely, with the old folders on C:, and installs it fresh.":
-        "డివైజ్ టూల్స్: 'మళ్ళీ ఇన్ స్టాల్' నొక్కితే GPS, Morpho, Mantra, PeriServices పాతవి C: లో ఉన్న ఫోల్డర్ల తో సహా పూర్తిగా తీసేసి, కొత్తగా ఇన్ స్టాల్ చేస్తుంది.",
     "BC Cloud — Advanced Repair": "BC Cloud — అడ్వాన్స్ డ్ రిపేర్",
     "BC Cloud — Clear Complete": "BC Cloud — క్లియర్ పూర్తయింది",
     # tools

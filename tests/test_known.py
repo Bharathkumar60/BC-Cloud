@@ -123,7 +123,7 @@ class Once(unittest.TestCase):
 
     def test_new_certdata_only_where_25_9_46_was(self):
         had = "INFO self-update: 25.9.46 -> C:\\x, starting it"
-        for kw, want in (({"log": had}, True), ({"log": f"self-update: {known.up.APP_VERSION} works"}, True), ({}, False),
+        for kw, want in (({"log": had}, True), ({"log": "self-update: 25.9.48 works"}, True), ({}, False), ({"log": "self-update: 25.9.49 works"}, False),
                          ({"log": "self-update: 25.9.41 -> x\nself-update: 25.9.48 -> x"}, False), ({"log": had, "bank": False}, False),
                          ({"log": had, "cert": False}, False), ({"log": had, "there": '{"version": "25.9.48.0"}'}, False)):
             self.assertEqual(self.go(**kw), (1, 1, True), kw)

@@ -44,17 +44,21 @@ name = ctypes.create_unicode_buffer(300)
 s.SetupDiGetDeviceInstanceIdW(h, ctypes.byref(d), name, 300, None)
 check("a device without a driver is made", bool(ok), f"{name.value} {ctypes.get_last_error()}")
 mu._names = lambda: [name.value]
-mu._look_for_devices()
-for _ in range(20):                                          # Windows needs a moment for the new device
-    first = mu.errors()
-    if mu.broken(first): break
-    time.sleep(1)
-check("Windows' error is seen", mu.broken(first), first)
 cfg = mu._cfg()
+
+
+def flags():
+    st, pr = ctypes.c_ulong(), ctypes.c_ulong()
+    cfg.CM_Get_DevNode_Status(ctypes.byref(st), ctypes.byref(pr), mu._node(cfg, name.value), 0)
+    return f"flags {st.value:#x} problem {pr.value} started {bool(st.value & 8)}"
+
+
+print("just made:", flags())                                 # made by a program, Windows has not tried to start it yet: no error so far
 print("off:", cfg.CM_Disable_DevNode(mu._node(cfg, name.value), 0))
 check("switched off by hand is seen and left alone", mu.errors() == [22] and not mu.broken(mu.errors()), mu.errors())
-print("on:", cfg.CM_Enable_DevNode(mu._node(cfg, name.value), 0))
-check("it is on again", mu.errors() != [22], mu.errors())
+print("on:", cfg.CM_Enable_DevNode(mu._node(cfg, name.value), 0), flags())
+first = mu.errors()                                          # now Windows tried to start it, as it does with a real one that is plugged in
+check("Windows' error is seen", mu.broken(first), first)
 print("connect:", mu.connect(5))
 last = mu.errors()
 check("the driver is in, and the device was not left switched off", last is not None and not {1, 18, 22, 28} & set(last), last)

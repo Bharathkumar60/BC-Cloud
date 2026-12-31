@@ -98,7 +98,9 @@ ps("Add-Printer -Name 'Other Printer' -DriverName 'Microsoft Print To PDF' -Port
 prn, win = printers(), windows()
 t = time.monotonic(); r = up.update_package(new); took = time.monotonic() - t
 log = (Path(r"C:\ProgramData\BC Cloud\logs\tvs-printer.log"))
-print(log.read_text(errors="replace") if log.exists() else "no log")
+said = log.read_text(errors="replace") if log.exists() else "no log"
+print(said)
+check("the script knows that each driver went in", "(port driver ok: True, printer driver ok: True, USB driver ok: True)" in said)
 check("updated to 1.3", r.ok and state(new) == "Up to date" and usb_driver(), f"{r.message} | {took:.0f} s")
 check("printers and their ports stay", printers() == prn, printers())
 check("no window opened", windows() == win, windows())
@@ -110,6 +112,14 @@ if name:
 if mode == "periservices":
     now = peri()
     check("PeriServices: same files, settings, start-up, not restarted", now == was, now[:120])
+if mode == "update":                      # a package with a broken USB driver must not count as installed
+    import shutil, zipfile
+    ps("pnputil /enum-drivers | Select-String -Context 1,0 'compuscn.inf' | % { ($_.Context.PreContext[0] -split ':')[1].Trim() } | % { pnputil /delete-driver $_ /uninstall /force }")
+    check("the USB driver is taken away for the next check", not usb_driver())
+    d = Path("broken"); shutil.rmtree(d, True); zipfile.ZipFile(z).extractall(d)
+    (d / "usbdriver" / "compuscn.sys").write_bytes(b"broken")
+    r = subprocess.run(["powershell", "-NonInteractive", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(d / "install.ps1")], capture_output=True, text=True)
+    check("a USB driver that Windows refuses is reported as failed", r.returncode == 1 and not usb_driver(), f"{r.returncode} {r.stdout[-200:]}")
 r = up.update_package(new, reinstall=True)
 check("a second time over it", r.ok and state(new) == "Up to date", r.message)
 r = up.uninstall_package(new)

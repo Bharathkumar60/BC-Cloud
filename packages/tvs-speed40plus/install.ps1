@@ -29,7 +29,7 @@ try {
     function AddDriver($inf) {
         $out = & pnputil.exe /add-driver "$inf" /install 2>&1
         $rc = $LASTEXITCODE
-        Write-Output "pnputil $inf -> $rc"; $out | ForEach-Object { Write-Output "  $_" }
+        Write-Host "pnputil $inf -> $rc"; $out | ForEach-Object { Write-Host "  $_" }   # Write-Output would become part of the answer
         return ($rc -eq 0 -or $rc -eq 3010 -or $rc -eq 259)
     }
     $portOk = AddDriver (Join-Path $PSScriptRoot 'portdriver\MdComVirt.inf')

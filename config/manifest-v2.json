@@ -626,6 +626,7 @@
     "mode": "block",
     "off_for": [],
     "restart_l1": true,
+    "restart_peri": false,
     "ask_restart": false
   },
   "known_problems": {

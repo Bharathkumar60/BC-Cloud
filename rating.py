@@ -214,6 +214,7 @@ class Question(tk.Frame):
         switch(self).place(relx=1, x=-18, y=16, anchor="ne")
         box = tk.Frame(self, bg="white", highlightbackground=colors["line"], highlightthickness=1)
         box.place(relx=0.5, rely=0.5, anchor="center", width=600)
+        app.look.corners(box, 20, "white", colors["bg"], colors["line"])
         tk.Label(box, text=T("How is BC Cloud?"), bg="white", fg=colors["navy"], font=("Segoe UI Semibold", 17)).pack(
             pady=(20, 0))
         tk.Label(box, text=T("Tap a star. It helps us improve."), bg="white", fg=colors["muted"],

@@ -93,16 +93,20 @@ def fits(name):
         problems.append(f"{lang.current()} {name}: {c.winfo_reqwidth() - c.winfo_width()} px too wide")
     if name == "Dashboard" and app.dash:
         problems.extend(f"{lang.current()} Dashboard {app.bank_name()}: {t}" for t in app.dash.cut())
-    small = app.winfo_height() < 600
-    print(f"{lang.current()} {name} at {app.winfo_width()}x{app.winfo_height()}: needs {c.winfo_reqheight()}, "
-          f"the B is {'in no free corner' if app.bai.small else 'at the lower right'}")
-    if app.bai.small and not small:
-        problems.append(f"{lang.current()} {name}: no room for the B")
+    print(f"{lang.current()} {name} at {app.winfo_width()}x{app.winfo_height()}: needs {c.winfo_reqheight()} of {c.winfo_height()}")
+    for what in ("soft", "shortcuts"):
+        w = getattr(app, what, None)
+        if w and w.winfo_exists():
+            problems.extend(f"{lang.current()} {name}: {t}" for t in w.cut())
+    if bool(app.foot.winfo_ismapped()) != (app.winfo_height() >= bc_cloud.FULL_H):
+        problems.append(f"{lang.current()} {name}: the bar at the foot is {'there' if app.foot.winfo_ismapped() else 'missing'}")
+    if app.head.winfo_exists():
+        problems.extend(f"{lang.current()} {name}: {t}" for t in bc_cloud.dashboard.overlaps(app.head))
     for n, b in app.nav.items():
         if b.right > app.side.W - 12 - (16 if b.note else 0):
             problems.append(f"{lang.current()} menu {n}: too wide")
     side = app.side
-    if app.nav["About"].y + side.ROW > side.winfo_height() - 24 - 100 - 20:
+    if app.nav["About"].y + side.ROW > side.winfo_height() - 8:
         problems.append(f"{lang.current()} menu: too high")
     boxes = [(side.itemcget(i, "text"), side.bbox(i)) for i in side.find_all() if side.type(i) == "text"]
     if any(b[0] < 4 or b[2] > side.W - 4 for _, b in boxes):
@@ -118,16 +122,16 @@ def login_fits(what):
     o = app.overlay
     settle(0.2)
     right = o.uid.master.master.master.master
-    box, switch, help_ = right.winfo_children()[:3]
+    box, switch, help_ = [w for w in right.winfo_children() if w not in right._corners][:3]
     if (app.winfo_width(), app.winfo_height()) != o.SIZE:
         problems.append(f"{lang.current()} {what}: window is {app.winfo_width()}x{app.winfo_height()}")
     if box.winfo_y() < switch.winfo_y() + switch.winfo_height() or box.winfo_y() + box.winfo_height() > help_.winfo_y():
         problems.append(f"{lang.current()} {what}: the form is {box.winfo_height()} px high, too much")
-    if help_.winfo_y() + help_.winfo_height() > right.winfo_height() - 26:
+    if help_.winfo_y() + help_.winfo_height() > right.winfo_height() - 18:
         problems.append(f"{lang.current()} {what}: no room for the update line")
     texts = [o.side.bbox(i) for i in o.side.find_all() if o.side.type(i) == "text"]
     if any(b[2] > o.side.winfo_width() or b[3] > o.side.winfo_height() for b in texts) or \
-            any(a[3] > b[1] + 3 for a, b in zip(texts[2::2], texts[4::2])):
+            any(a[3] > b[1] + 3 for a, b in zip(texts, texts[1:])):
         problems.append(f"{lang.current()} {what}: text on the blue side does not fit")
 
 
@@ -334,7 +338,7 @@ def stars(code):
     finally:
         auth.queue_event = keep
         app.close_rating()
-        app.geometry("960x664")
+        app.geometry(f"960x{bc_cloud.FULL_H}")
         settle()
 
 
@@ -417,7 +421,7 @@ def run():
         shot(f"{code}-about-story")
         app.about_tab = "new"
         devices(f"{code}-my-devices", True)
-        for size in ("960x664", "900x560"):
+        for size in (f"960x{bc_cloud.FULL_H}", "900x560"):
             app.geometry(size)
             settle()
             for _, page in bc_cloud.NAV:
@@ -487,7 +491,7 @@ def run():
         if bc_cloud.C != bc_cloud.palette.SBI:
             problems.append("SBI is not blue again")
         app.about_tab = "new"
-        app.geometry("960x664")
+        app.geometry(f"960x{bc_cloud.FULL_H}")
         settle()
     print("\n".join(problems) or "every page fits")
 

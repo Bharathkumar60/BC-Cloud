@@ -1,11 +1,12 @@
-"""The first page: one sentence that says if this PC is ready, the devices right under it, then the Quick Links and the
-software: what is installed and what is not. When something does not work, the same place says what to do, with the button for it.
+"""The first page: "Welcome to BC Cloud" with one sentence that says if this PC is ready, the buttons that put things right, the
+devices, and the software list with its buttons. When something does not work, the button that helps is golden.
+Also the page Shortcuts, which looks the same.
 Only what was really asked is shown: until the first answer a device says "Looking…"."""
 from __future__ import annotations
 
 import threading
 import tkinter as tk
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import devices
 import howto
@@ -19,19 +20,17 @@ from lang import T
 ASK_EVERY_MS = 60_000                        # Morpho and the services, only while this page is open
 OK, BAD, WARN, WAIT = "ok", "bad", "warn", "wait"
 LINK_TEXT = {"BC Cloud": "Our website", "SBI BC Portal": "VLE login"}
-LINK_H, COLUMNS, ROW = 72, 3, 36              # px of a Quick Link; the software list
-CORNER = 78                                  # px at the right that stay free for the B
+ROW = 27                                     # px of a line of the software list
 PERI = ("periservices", "bob-periservices", "boi-periservices")
 
 
 @dataclass
 class Say:
-    """What the large box at the top says."""
+    """The line under "Welcome to BC Cloud"."""
     title: str
-    lines: list[str]
+    text: str = ""
     kind: str = OK
-    icon: str = "warn"
-    buttons: list[tuple] = field(default_factory=list)       # (text, command)
+    helps: str = ""                          # the button of the first page that puts it right: it is golden
 
 
 @dataclass
@@ -144,74 +143,183 @@ def cards(app, health: Health) -> list[Card]:
 def say(app, health: Health) -> Say:
     """The one sentence of the page. The first thing that is wrong counts: what is missing, then what does not run."""
     if not app.manifest or not app.statuses:
-        return Say("Looking at this PC…", ["This takes a few seconds."], WAIT)
+        return Say("Looking at this PC…", "This takes a few seconds.", WAIT)
     mine = app.my_packages()
     todo = [p for p in mine if app.statuses.get(p.id) and app.statuses[p.id].needs_action]
     new = [p for p in todo if app.statuses[p.id].state == "Not installed"]
-    names = lambda pk: ", ".join(p.name for p in pk[:3]) + ("…" if len(pk) > 3 else "")  # noqa: E731
-    see = ("See the list", lambda: app.route("Software", clicked=True))
+    names = lambda pk: ", ".join(p.name for p in pk)  # noqa: E731
     if new:
-        return Say(f"{len(new)} programs to install", [names(new), "BC Cloud installs everything by itself."], BAD, "down",
-                   [("Install now", app.install_all), see])
+        return Say(f"{len(new)} programs to install" if len(new) > 1 else "1 program to install", names(new), BAD, "install")
     by_hand = next((p for p in mine if not p.url and p.id in howto.STEPS and app.statuses.get(p.id)
                     and not app.statuses[p.id].installed), None)
     if by_hand:
-        return Say(f"{by_hand.name}: not installed", ["It has to be installed by hand. The steps are short."], BAD, "down",
-                   [("How to", lambda: howto.show(app, app.colours, by_hand)), see])
-    help_ = ("I need help", lambda: app.route("Feedback", clicked=True))
-    again = ("Look again", app.look_again)
+        return Say(f"{by_hand.name}: not installed", "Press How to in the list. The steps are short.", BAD)
     state = {c.name: c for c in cards(app, health)}
     peri, morpho = state.get("PeriServices"), state.get("Morpho")
     if peri and peri.kind == BAD:
-        return Say("PeriServices is not running", ["SBI Kiosk needs it." if app.bank_key() == "sbi" else "The bank page needs it.",
-                                                   "One press starts it again."], BAD, "gear",
-                   [("Restart service", lambda: app.run_tool(tools.restart_services, "periservices", then=app.look_again)), help_])
+        return Say("PeriServices is not running", "Press Restart PeriServices.", BAD, "peri")
     if morpho and morpho.kind == BAD:
+        fix = "finger" if any(b[0] == "finger" for b in app.repairs()) else "rd"
         if health.rd == rdstate.NO_ANSWER:
-            return Say("Morpho gives no answer", ["Its software is there but does not answer.", "Fix fingerprint starts it again."],
-                       BAD, "finger", [("Fix fingerprint", app.fix_fingerprint), again])
-        return Say("Morpho is not ready", ["1. Take its USB cable out and plug it in again.", "2. If that does not help, use another USB port."],
-                   BAD, "finger", [again, ("Fix fingerprint", app.fix_fingerprint)])
+            return Say("Morpho gives no answer", "Press Fix fingerprint." if fix == "finger" else "Press Restart RD.", BAD, fix)
+        return Say("Morpho is not ready", "Take its USB cable out and plug it in again.", BAD, fix)
     for dev in ("mantra", "gps"):
         if app.plugged.get(dev) is False and state.get(T(devices.NAMES[dev]), Card("", "", "", "", OK)).kind == BAD:
-            return Say(f"{T(devices.NAMES[dev])}: not connected", ["1. Take its USB cable out and plug it in again.",
-                                                                  "2. If that does not help, use another USB port."],
-                       BAD, "pin" if dev == "gps" else "finger", [again, help_])
+            return Say(f"{T(devices.NAMES[dev])}: not connected", "Take its USB cable out and plug it in again.", BAD)
     if todo:
-        return Say(f"{len(todo)} updates are ready", [names(todo), "You can go on with your work."], WARN, "down",
-                   [("Update", app.install_all), see])
+        return Say(f"{len(todo)} updates are ready" if len(todo) > 1 else "1 update is ready", names(todo), WARN, "install")
     off = [c.name for c in state.values() if c.kind == WARN]
     if off:
-        return Say("You can start your work", [f"Not connected: {', '.join(off)}"])
+        return Say("You can start your work", f"Not connected: {', '.join(off)}")
     if any(c.kind == WAIT for c in state.values()):
-        return Say("Looking at this PC…", ["This takes a few seconds."], WAIT)
-    return Say("Everything is ready", ["Devices and software are all fine.", "You can start your work."])
+        return Say("Looking at this PC…", "This takes a few seconds.", WAIT)
+    return Say("Everything is ready", "You can start your work.")
 
 
-class Dash(tk.Canvas):
-    def __init__(self, app, look: lk.Look, C: dict, health: Health, links) -> None:
-        super().__init__(app.content, bg=C["bg"], highlightthickness=0, width=200, height=200)
-        self.app, self.look, self.C, self.health, self.links = app, look, C, health, links
-        self.after_id = None
+def shorten(canvas, item, width: int) -> None:
+    """One line of text, ended with … when it is wider than this."""
+    text = canvas.itemcget(item, "text")
+    while len(text) > 3 and canvas.bbox(item)[2] - canvas.bbox(item)[0] > width:
+        text = text[:-1].rstrip()
+        canvas.itemconfig(item, text=text + "…")
+
+
+def overlaps(canvas) -> list[str]:
+    """For the tests: texts that leave the canvas or lie on each other."""
+    W, H = canvas.winfo_width(), canvas.winfo_height()
+    bad, boxes = [], [(canvas.itemcget(i, "text"), canvas.bbox(i)) for i in canvas.find_all() if canvas.type(i) == "text"]
+    for t, b in boxes:
+        if b[0] < 0 or b[2] > W or b[3] > H:
+            bad.append(f"'{t}' leaves its place")
+    for i, (t, b) in enumerate(boxes):
+        for t2, b2 in boxes[i + 1:]:
+            if min(b[2], b2[2]) - max(b[0], b2[0]) > 2 and min(b[3], b2[3]) - max(b[1], b2[1]) > 5:
+                bad.append(f"'{t}' and '{t2}' lie on each other")
+    return bad
+
+
+class SoftList(tk.Canvas):
+    """Every program of this PC in one box: version here, new version, state, and a button for each. On the first page and on
+    the page Software. It is as high as its rows; when there is less room, the mouse wheel moves the rows."""
+    TOP, HEAD = 38, 24
+
+    def __init__(self, parent, app, look: lk.Look, C: dict) -> None:
+        super().__init__(parent, bg=C["bg"], highlightthickness=0, width=200, height=100)
+        self.app, self.look, self.C = app, look, C
+        self.rows = app.software_rows()
+        self.buttons: dict[str, str] = {}        # package id -> what its button does
         self.size = (0, 0)
         self.bind("<Configure>", self._sized)
+        self.bind("<MouseWheel>", lambda e: self._move(-1 if e.delta > 0 else 1))
+
+    def wants(self) -> int:
+        return self.TOP + self.HEAD + max(1, len(self.rows)) * ROW + 6
 
     def _sized(self, e) -> None:
         if (e.width, e.height) != self.size:
             self.size = (e.width, e.height)
             self.draw()
 
-    # ------------------------------------------------------------------ drawing
-    def _text(self, x, y, text, size, colour, bold=False, width=0, **kw) -> int:
-        """Text from its top left corner. Returns the y of its lower edge."""
-        t = self.create_text(x, y, text=text, fill=colour, anchor="nw", width=width,
-                             font=("Segoe UI", size, "bold") if bold else ("Segoe UI", size), **kw)
-        return self.bbox(t)[3]
+    def _move(self, by: int) -> None:
+        self.app.soft_top += by
+        self.draw()
 
-    def _hot(self, tag, command, on=None, off=None) -> None:
-        self.tag_bind(tag, "<ButtonRelease-1>", lambda e: self.after_idle(command))
-        self.tag_bind(tag, "<Enter>", lambda e: (self.config(cursor="hand2"), on and on()))
-        self.tag_bind(tag, "<Leave>", lambda e: (self.config(cursor=""), off and off()))
+    def _toggle(self, ids: set) -> None:
+        if ids <= self.app.selected:
+            self.app.selected -= ids
+        else:
+            self.app.selected |= ids
+        self.draw()
+
+    def _tick(self, y: int, ids: set, tag: str) -> None:
+        C, on = self.C, bool(ids) and ids <= self.app.selected
+        self.create_image(24, y, image=self.look.box(14, 14, 4, C["blue"] if on else "#FFFFFF", "#FFFFFF" if tag != "all" else C["note"],
+                                                     "" if on else "#8FA0BC"), tags=tag)
+        if on:
+            self.create_image(24, y, image=self.look.icon("check", 11, "#FFFFFF"), tags=tag)
+
+    def draw(self) -> None:
+        W, H = self.size
+        if W < 300:
+            return
+        self.delete("all")
+        self.config(cursor="")
+        C, L, app = self.C, self.look, self.app
+        room = max(1, (H - self.TOP - self.HEAD - 6) // ROW)
+        app.soft_top = max(0, min(app.soft_top, len(self.rows) - room))
+        rows = self.rows
+        if len(rows) > room:                         # what needs a hand first, so that it is seen without the wheel
+            rows = sorted(rows, key=lambda r: ("bad", "upd", "", "ok").index(r.kind))
+        self.create_image(0, 0, image=L.box(W, H, 16, "#FFFFFF", C["bg"], C["line"]), anchor="nw")
+        t = self.create_text(15, 20, anchor="w", text=T("Software"), fill=C["text"], font=("Segoe UI", 11, "bold"))
+        t = self.create_text(self.bbox(t)[2] + 10, 20, anchor="w", text=T("Bank:"), fill=C["muted"], font=("Segoe UI", 9))
+        bank = self.create_text(self.bbox(t)[2] + 4, 20, anchor="w", text=app.bank_title(), fill=C["navy"], font=("Segoe UI", 9, "bold"))
+        x, font = W - 14, ("Segoe UI Semibold", 8)
+        for tag, text, fn, main in (("devices", "My devices", app.choose_devices, False), ("away", "Uninstall selected", app.uninstall_selected, False),
+                                    ("install", "Install selected", app.install_selected, True)):
+            x -= lk.pill(self, L, x, 20, T(text), font, 21, C["blue"] if main else "#FFFFFF", "white" if main else C["navy"], "#FFFFFF",
+                         "" if main else "#9DB3D3", C["blue2"] if main else C["tint"], fn, tag, "e") + 8
+        shorten(self, bank, x - self.bbox(bank)[0])
+        self.create_rectangle(1, self.TOP, W - 2, self.TOP + self.HEAD, fill=C["note"], outline="")
+        w = W - 104                                  # the columns, from the right: button, state, new version, version here
+        cols = (w - 138 - 94 - 104, w - 138 - 94, w - 138, w)
+        y = self.TOP + self.HEAD // 2
+        head = lambda x, t, a="w": self.create_text(x, y, text=T(t), anchor=a, fill=C["text"], font=("Segoe UI", 8, "bold"))  # noqa: E731
+        head(40, "Software / Device")
+        for x, t in zip(cols, ("Installed", "New version", "Status")):
+            head(x, t)
+        head(cols[3] + 45, "Action", "center")
+        self._tick(y, {r.pkg.id for r in rows}, "all")
+        lk.hot(self, "all", lambda: self._toggle({r.pkg.id for r in rows}))
+        self.buttons, self.top = {}, app.soft_top
+        look = {"ok": ("check", "green_text"), "upd": ("warn", "orange_text"), "bad": ("x", "red_text"), "": ("refresh", "muted")}
+        fills = {"Install": (C["blue"], "white", "", C["blue2"]), "Update": (lk.GOLD, lk.GOLD_TEXT, "", "#D9AA45")}
+        if not rows:
+            self.create_text(40, self.TOP + self.HEAD + ROW // 2, anchor="w", text=T("Checking the software list…"), fill=C["muted"], font=("Segoe UI", 9))
+        for i, row in enumerate(rows[self.top:self.top + room]):
+            pid, y = row.pkg.id, self.TOP + self.HEAD + i * ROW + ROW // 2
+            icon, col = look[row.kind]
+            if i:
+                self.create_line(1, y - ROW // 2, W - 1, y - ROW // 2, fill="#EDF2F8")
+            self._tick(y, {pid}, f"row{pid}")
+            t = self.create_text(40, y, anchor="w", text=row.pkg.name, fill=C["text"], font=("Segoe UI Semibold", 9), tags=f"row{pid}")
+            shorten(self, t, cols[0] - 48)
+            t = self.create_text(cols[0], y, anchor="w", text=T(row.here), fill=C["red_text"] if row.kind == "bad" else C["text"], font=("Segoe UI", 9))
+            shorten(self, t, cols[1] - cols[0] - 6)
+            t = self.create_text(cols[1], y, anchor="w", text=T(row.new), fill=C["orange_text"] if row.kind == "upd" else C["text"],
+                                 font=("Segoe UI", 9, "bold") if row.kind == "upd" else ("Segoe UI", 9))
+            shorten(self, t, cols[2] - cols[1] - 6)
+            self.create_image(cols[2] + 7, y, image=L.icon(icon, 14, C[col]))
+            t = self.create_text(cols[2] + 19, y, anchor="w", text=T(row.state), fill=C[col], font=("Segoe UI Semibold", 9))
+            shorten(self, t, cols[3] - cols[2] - 24)
+            lk.hot(self, f"row{pid}", lambda pid=pid: self._toggle({pid}))
+            if row.action:
+                fill, fg, line, over = fills.get(row.action, ("#FFFFFF", C["navy"], "#9DB3D3", C["tint"]))
+                lk.pill(self, L, cols[3] + 45, y, T(row.action), font, 20, fill, fg, "#FFFFFF", line, over,
+                        lambda r=row: app.software_action(r.pkg, r.action), f"act{pid}", "center", 74)
+                self.buttons[pid] = row.action
+        if len(rows) > room:                         # where the rows are now
+            h = H - self.TOP - self.HEAD - 12
+            top = self.TOP + self.HEAD + 3 + h * self.top // len(rows)
+            self.create_line(W - 6, top + 2, W - 6, top + h * room // len(rows) - 2, fill="#B9C6DA", width=4, capstyle="round")
+
+    cut = overlaps
+
+
+class Dash(tk.Canvas):
+    CARDS = 60                                   # height of the white box with the devices; 30 px of it lie on the navy one
+
+    def __init__(self, app, look: lk.Look, C: dict, health: Health) -> None:
+        super().__init__(app.content, bg=C["bg"], highlightthickness=0, width=200, height=200)
+        self.app, self.look, self.C, self.health = app, look, C, health
+        self.size = (0, 0)
+        self.list = SoftList(self, app, look, C)
+        self.bind("<Configure>", self._sized)
+
+    def _sized(self, e) -> None:
+        if (e.width, e.height) != self.size:
+            self.size = (e.width, e.height)
+            self.draw()
 
     def draw(self) -> None:
         W, H = self.size
@@ -221,121 +329,50 @@ class Dash(tk.Canvas):
         self.config(cursor="")
         C, L = self.C, self.look
         s, cs = say(self.app, self.health), cards(self.app, self.health)
-        self.said, self.shown, self.buttons = s, cs, {}
-        mine = [p for p in self.app.my_packages() if p.id in self.app.statuses]
-        rows = min(-(-len(mine) // COLUMNS), 3)
-        hero = max(188, min(232, H - (218 + rows * ROW)))
+        self.said, self.shown = s, cs
+        want = self.list.wants()
+        hero = 162 + max(0, min(24, H - (162 + 40 + want)))      # a short list: a little more air in the navy box
         self._hero(s, W, hero)
-        y = hero - 50                                # the devices lie over the lower edge of the navy box
-        w, h, n, gap = W - 28, 124, len(cs), 8
+        y, w, h = hero - 30, W - 28, self.CARDS
         self.create_image(14, y, image=self._ground(w, h, 14, W), anchor="nw")
-        cw = (w - 16 - gap * (max(n, 3) - 1)) // max(n, 3)
+        n, gap = max(len(cs), 3), 8
+        cw = (w - 14 - gap * (n - 1)) // n
         for i, c in enumerate(cs):
-            self._card(22 + i * (cw + gap), y + 8, cw, 108, c)
+            self._card(14 + 7 + i * (cw + gap), y + 7, cw, h - 14, c)
         if not cs:
-            self._text(34, y + 50, T("No device is chosen yet."), 10, C["muted"])
-        y += h + 14
-        self._links(W, y)
-        y += LINK_H + 8
-        if mine:
-            y = self._software(mine, W, H, y)
-        self.low = y
-
-    def _software(self, mine, W: int, H: int, y: int) -> int:
-        """Every program of this CSP: installed or not. What is missing comes first."""
-        C, L, st = self.C, self.look, self.app.statuses
-        good = sum(bool(st[p.id].installed) and not st[p.id].needs_action for p in mine)
-        t = self.create_text(4, y + 12, anchor="w", fill=C["text"], font=("Segoe UI", 11, "bold"),
-                             text=T(f"Software: {good} of {len(mine)} up to date"))
-        self.create_text(self.bbox(t)[2] + 14, y + 12, anchor="w", fill=C["navy"], font=("Segoe UI", 10, "bold underline"),
-                         text=T("See the list"), tags="list")
-        self._hot("list", lambda: self.app.route("Software", clicked=True))
-        y += 26
-
-        def look(p):
-            s = st[p.id]
-            if s.installed and s.needs_action:
-                return 1, "warn", "orange_text", T("Update Available")
-            if s.installed:
-                return 3, "check", "green_text", T("Installed") + ("" if s.installed == "?" else f" {s.installed}")
-            return (0, "x", "red_text", T("Not Installed")) if p.url else (2, "x", "muted", T("Not Installed"))
-        rows = max(1, min((H - y) // ROW, 3))
-        room = rows * COLUMNS
-        order = sorted(mine, key=lambda p: look(p)[0])
-        more = len(order) - room + 1 if len(order) > room else 0
-        cw = (W - CORNER) // COLUMNS                     # the lower right corner belongs to the B
-        self.software = {}
-        for i, p in enumerate(order[:room - 1] if more else order):
-            x, top = 2 + i % COLUMNS * cw, y + i // COLUMNS * ROW
-            _, icon, col, text = look(p)
-            self.software[p.id] = icon
-            self.create_image(x + 10, top + 11, image=L.icon(icon, 17, C[col]), tags="soft")
-            self._fit(x + 24, top + 9, p.name, cw - 30, ("Segoe UI Semibold", 9), C["text"])
-            self._fit(x + 24, top + 24, text, cw - 30, ("Segoe UI", 8), C[col])
-        if more:
-            x, top = 2 + (room - 1) % COLUMNS * cw, y + (rows - 1) * ROW
-            self.create_text(x + 24, top + 15, anchor="w", text=T(f"{more} more"), fill=C["navy"], tags="soft",
-                             font=("Segoe UI", 9, "bold underline"))
-        self._hot("soft", lambda: self.app.route("Software", clicked=True))
-        return y + rows * ROW
-
-    def _fit(self, x, y, text, width, font, colour) -> None:
-        """One line of the software list, shortened with … when it is too long."""
-        t = self.create_text(x, y, text=text, anchor="w", font=font, fill=colour, tags="soft")
-        while self.bbox(t)[2] - x > width and len(text) > 3:
-            text = text[:-1].rstrip()
-            self.itemconfig(t, text=text + "…")
+            self.create_text(34, y + h // 2, anchor="w", text=T("No device is chosen yet."), fill=C["muted"], font=("Segoe UI", 10))
+        y += h + 10
+        self.list.place(x=0, y=y, width=W, height=min(want, H - y))
 
     def _hero(self, s: Say, W: int, h: int) -> None:
         C, L, navy = self.C, self.look, self.C["navy"]
-        self.create_image(0, 0, image=L.box(W, h, 24, navy, C["bg"]), anchor="nw")
-        room = h - 58                                # the devices lie over the lower edge
-        x, wide = 24, W - 48
-        if s.buttons:
-            self.create_image(22, 20, image=L.box(48, 48, 15, "#FFFFFF", navy), anchor="nw")
-            self.create_image(46, 44, image=L.icon(s.icon, 28, C["red_text"] if s.kind == BAD else C["orange_text"]))
-            x, wide = 84, W - 108
-        elif W > 560:
-            ph = min(room + 6, 172)
-            self.create_image(W - 20, 6, image=L.picture("look_hero.png", round(ph * 1.089), ph), anchor="ne")
-            wide -= round(ph * 1.089)
-        y = 14 if s.buttons else 22
-        y = self._text(x, y, T(s.title), 17 if s.buttons else 21, "white", True, wide) + 1
-        for t in s.lines:
-            y = self._text(x, y, T(t), 9 if h < 200 else 10 if s.buttons else 12, "#D5DFF0", width=wide)
-        y = min(y + 7, room - 36)
-        for i, (text, command) in enumerate(s.buttons):
-            t = self.create_text(0, 0, text=T(text), font=("Segoe UI Semibold", 10), fill=lk.GOLD_TEXT if not i else "white",
-                                 anchor="w", tags=f"b{i}")
-            x0, _, x1, _ = self.bbox(t)
-            w = x1 - x0 + 40
-            look = (lk.GOLD, "#D9AA45", "") if not i else (navy, C["nav_box"], "#8FA5CB")
-            pics = [L.box(w, 34, 17, col, navy, look[2]) for col in look[:2]]
-            b = self.create_image(x, y, image=pics[0], anchor="nw", tags=f"b{i}")
-            self.coords(t, x + 20, y + 17)
-            self.tag_raise(t)
-            self._hot(f"b{i}", command, lambda b=b, p=pics: self.itemconfig(b, image=p[1]),
-                      lambda b=b, p=pics: self.itemconfig(b, image=p[0]))
-            self.buttons[text] = command
-            x += w + 10
-
-    def _links(self, W: int, y: int) -> None:
-        C, L = self.C, self.look
-        n, gap = len(self.links), 10
-        tw = min((W - gap * (n - 1)) // max(n, 1), 330)
-        for i, (pic, label, url) in enumerate(self.links):
-            x, tag = i * (tw + gap), f"link{i}"
-            base, hot = (C["tint"], C["tint2"]) if not i else ("#FFFFFF", C["soft"])
-            pics = [L.box(tw, LINK_H, 16, col, C["bg"], C["line"]) for col in (base, hot)]
-            b = self.create_image(x, y, image=pics[0], anchor="nw", tags=tag)
-            self.create_image(x + 12, y + 12, image=L.picture(pic, 48), anchor="nw", tags=tag)
-            self.create_text(x + 70, y + 27, text=label, fill=C["text"], anchor="w", tags=tag,
-                             font=("Segoe UI", 13 if not i else 11, "bold"))
-            self.create_text(x + 70, y + 48, text=T(LINK_TEXT.get(label, "Bank login")), fill=C["muted"], anchor="w", tags=tag,
-                             font=("Segoe UI", 9))
-            self.create_image(x + tw - 18, y + 36, image=L.icon("arrow", 16, C["navy"]), tags=tag)
-            self._hot(tag, lambda u=url: self.app.open_link(u), lambda b=b, p=pics: self.itemconfig(b, image=p[1]),
-                      lambda b=b, p=pics: self.itemconfig(b, image=p[0]))
+        self.create_image(0, 0, image=L.box(W, h, 22, navy, C["bg"]), anchor="nw")
+        air = (h - 162) // 3
+        pw = 98
+        self.create_image(W - 12, 12 + air, image=L.picture("look_hero.png", pw, 90), anchor="ne", tags="picture")
+        wide = W - 20 - pw - 24
+        self.create_text(20, 27 + air, anchor="w", text=T("Welcome to BC Cloud"), fill="white", font=("Segoe UI", 17, "bold"))
+        y = 52 + air * 3 // 2
+        t = self.create_text(20, y, anchor="w", text=T(s.title) + (":" if s.text else ""), fill="#F0C766" if s.kind in (BAD, WARN) else "white",
+                             font=("Segoe UI", 10, "bold"), tags="said")
+        shorten(self, t, wide)
+        x = self.bbox(t)[2] + 6
+        if s.text and wide - x > 40:
+            shorten(self, self.create_text(x, y, anchor="w", text=T(s.text), fill="#D5DFF0", font=("Segoe UI", 10), tags="said"), wide + 20 - x)
+        y += 35 + air // 2
+        todo = self.app.repairs()
+        for size, pad in ((9, 11), (9, 8), (8, 9), (8, 6)):      # the longest language still has to fit beside the picture
+            self.delete("tools")
+            x = 20
+            for key, icon, text, command in todo:
+                gold = key == s.helps
+                x += lk.pill(self, L, x, y, text, ("Segoe UI Semibold", size), 32, lk.GOLD if gold else C["nav_box"],
+                             lk.GOLD_TEXT if gold else "white", navy, "" if gold else "#48659A", "#D9AA45" if gold else C["nav_on"],
+                             command, f"do-{key}", "w", icon=icon, icon_fill=lk.GOLD_TEXT if gold else "#F0C766", pad=pad, extra="tools") + 6
+            if x - 6 <= wide + 26:
+                break
+        else:
+            self.delete("picture")
 
     def _ground(self, w, h, sh, W):
         C = self.C
@@ -344,16 +381,16 @@ class Dash(tk.Canvas):
             from PIL import Image, ImageDraw, ImageFilter
             s, H = 4, h + 2 * sh
             im = Image.new("RGB", (w, H), C["bg"])
-            m = Image.new("L", (w, H), 0)                        # the lower edge of the navy box (50 px reach down)
+            m = Image.new("L", (w, H), 0)                        # the lower edge of the navy box (30 px reach down)
             big = Image.new("L", (W * 2, 200 * 2), 0)
-            ImageDraw.Draw(big).rounded_rectangle([0, 0, W * 2 - 1, 400 - 1], 48, fill=255)
-            m.paste(big.resize((W, 200), Image.LANCZOS).crop((14, 150, 14 + w, 200)), (0, 0))
+            ImageDraw.Draw(big).rounded_rectangle([0, 0, W * 2 - 1, 400 - 1], 44, fill=255)
+            m.paste(big.resize((W, 200), Image.LANCZOS).crop((14, 170, 14 + w, 200)), (0, 0))
             im.paste(Image.new("RGB", (w, H), C["navy"]), (0, 0), m)
             m = Image.new("L", (w, H), 0)
-            ImageDraw.Draw(m).rounded_rectangle([6, 16, w - 7, h + 6], 22, fill=60)
+            ImageDraw.Draw(m).rounded_rectangle([4, 10, w - 5, h + 6], 18, fill=60)
             im.paste(Image.new("RGB", (w, H), "#12294F"), (0, 0), m.filter(ImageFilter.GaussianBlur(6)))
             m = Image.new("L", (w * s, h * s), 0)
-            ImageDraw.Draw(m).rounded_rectangle([0, 0, w * s - 1, h * s - 1], 22 * s, fill=255)
+            ImageDraw.Draw(m).rounded_rectangle([0, 0, w * s - 1, h * s - 1], 18 * s, fill=255)
             im.paste(Image.new("RGB", (w, h), "#FFFFFF"), (0, 0), m.resize((w, h), Image.LANCZOS))
             return im
         return self.look._keep(("ground", w, h, sh, W, C["navy"], C["bg"]), make)
@@ -363,34 +400,61 @@ class Dash(tk.Canvas):
         col, bg, mark, line = {OK: ("green_text", "white", "check", "line"), BAD: ("red_text", "red_bg", "x", "red_bg"),
                                WARN: ("orange_text", "orange_bg", "warn", "orange_bg"),
                                WAIT: ("muted", "white", "refresh", "line")}[c.kind]
-        bg, tag = C[bg], f"card{x}"
-        self.create_image(x, y, image=L.box(w, h, 16, bg, "#FFFFFF", C[line]), anchor="nw", tags=tag)
-        self.create_image(x + 12, y + 11, image=L.box(34, 34, 11, C["navy"], bg), anchor="nw", tags=tag)
-        self.create_image(x + 29, y + 28, image=L.icon(c.icon, 20, "#FFFFFF"), tags=tag)
-        self.create_image(x + w - 20, y + 27, image=L.icon(mark, 18, C[col]), tags=tag)
-        self.create_text(x + 13, y + 57, text=c.name, fill=C["text"], anchor="w", font=("Segoe UI", 9), tags=tag)
-        self.create_text(x + 13, y + 76, text=T(c.state), fill=C[col], anchor="w", font=("Segoe UI", 11, "bold"), tags=tag)
-        self.create_text(x + 13, y + 95, text=T(c.note), fill=C["muted"], anchor="w", font=("Segoe UI", 8), tags=tag)
-        self._hot(tag, lambda: self.app.route("Device Tools", clicked=True))
+        bg, tag, mid = C[bg], f"card{x}", y + h // 2
+        self.create_image(x, y, image=L.box(w, h, 12, bg, "#FFFFFF", C[line]), anchor="nw", tags=tag)
+        self.create_image(x + 22, mid, image=L.box(28, 28, 9, C["navy"], bg), tags=tag)
+        self.create_image(x + 22, mid, image=L.icon(c.icon, 17, "#FFFFFF"), tags=tag)
+        self.create_image(x + w - 16, mid, image=L.icon(mark, 15, C[col]), tags=tag)
+        for dy, text, size, bold, fill in ((-8, c.name, 8, False, C["text"]), (8, T(c.state), 9, True, C[col])):
+            t = self.create_text(x + 43, mid + dy, text=text, fill=fill, anchor="w", tags=tag, font=("Segoe UI", size, "bold") if bold else ("Segoe UI", size))
+            shorten(self, t, w - 43 - 27)
+        lk.hot(self, tag, lambda: self.app.route("Device Tools", clicked=True))
 
     def cut(self) -> list[str]:
-        """For the tests: texts that leave their box, or run into the next one."""
-        W, H = self.size
-        bad, boxes = [], [(self.itemcget(i, "text"), self.bbox(i)) for i in self.find_all() if self.type(i) == "text"]
-        for t, b in boxes:
-            if b[2] > W or b[3] > H:
-                bad.append(f"'{t}' leaves the page")
-        for i, (t, b) in enumerate(boxes):
-            for t2, b2 in boxes[i + 1:]:
-                if min(b[2], b2[2]) - max(b[0], b2[0]) > 2 and min(b[3], b2[3]) - max(b[1], b2[1]) > 5:
-                    bad.append(f"'{t}' and '{t2}' lie on each other")
-        for tag in [f"link{i}" for i in range(len(self.links))]:
-            texts = [self.bbox(i)[2] for i in self.find_withtag(tag) if self.type(i) == "text"]
-            arrow = self.bbox(self.find_withtag(tag)[-1])[0]
-            if max(texts) > arrow:
-                bad.append(f"{tag}: the text reaches the arrow")
-        for c in (i for i in self.find_all() if self.type(i) == "image" and self.gettags(i) and self.gettags(i)[0].startswith("card")):
-            tag, b = self.gettags(c)[0], self.bbox(c)
-            if b[2] - b[0] > 100 and any(self.bbox(i)[2] > b[2] - 4 for i in self.find_withtag(tag) if self.type(i) == "text"):
-                bad.append(f"{tag}: a text is wider than its card")
+        """For the tests: texts and buttons that do not fit."""
+        bad = overlaps(self) + self.list.cut()
+        edge = self.bbox("picture")[0] if self.find_withtag("picture") else self.size[0] - 10
+        if self.find_withtag("tools") and self.bbox("tools")[2] > edge:
+            bad.append("the buttons reach the picture")
         return bad
+
+
+class Shortcuts(tk.Canvas):
+    """The page Shortcuts: the bank's login pages and our website. The icons come to the desktop by themselves; one that got lost
+    comes back with "Add to desktop"."""
+    ROW = 76
+
+    def __init__(self, app, look: lk.Look, C: dict, links, on_desktop, add) -> None:
+        """links: (picture, name, address). on_desktop(name): True / False, None = this one never gets an icon."""
+        super().__init__(app.content, bg=C["bg"], highlightthickness=0, width=200, height=86 + len(links) * self.ROW + 4)
+        self.app, self.look, self.C, self.links, self.on_desktop, self.add = app, look, C, links, on_desktop, add
+        self.bind("<Configure>", lambda e: self.draw(e.width))
+
+    def draw(self, W: int) -> None:
+        if W < 300:
+            return
+        self.delete("all")
+        C, L = self.C, self.look
+        self.create_image(0, 0, image=L.box(W, 76, 22, C["navy"], C["bg"]), anchor="nw")
+        self.create_text(20, 27, anchor="w", text=T("Shortcuts"), fill="white", font=("Segoe UI", 16, "bold"))
+        self.create_text(20, 53, anchor="w", text=T("Open a page here, or put its icon on the desktop."), fill="#D5DFF0", font=("Segoe UI", 10))
+        self.create_image(0, 88, image=L.box(W, len(self.links) * self.ROW + 2, 16, "#FFFFFF", C["bg"], C["line"]), anchor="nw")
+        font = ("Segoe UI Semibold", 9)
+        for i, (pic, name, url) in enumerate(self.links):
+            y = 89 + i * self.ROW + self.ROW // 2
+            if i:
+                self.create_line(1, y - self.ROW // 2, W - 1, y - self.ROW // 2, fill="#EDF2F8")
+            self.create_image(18, y, image=L.picture(pic, 44), anchor="w")
+            self.create_text(76, y - 10, anchor="w", text=name, fill=C["text"], font=("Segoe UI", 11, "bold"))
+            self.create_text(76, y + 10, anchor="w", text=T(LINK_TEXT.get(name, "Bank login")), fill=C["muted"], font=("Segoe UI", 9))
+            x = W - 18 - lk.pill(self, L, W - 18, y, T("Open"), font, 28, C["blue"], "white", "#FFFFFF", "", C["blue2"],
+                                 lambda u=url: self.app.open_link(u), f"open{i}", "e", 84) - 14
+            there = self.on_desktop(name)
+            if there:
+                t = self.create_text(x, y, anchor="e", text=T("On the desktop"), fill=C["green_text"], font=font, tags=f"there{i}")
+                self.create_image(self.bbox(t)[0] - 12, y, image=L.icon("check", 15, C["green_text"]))
+            elif there is not None:
+                lk.pill(self, L, x, y, T("Add to desktop"), font, 28, "#FFFFFF", C["navy"], "#FFFFFF", "#9DB3D3", C["tint"],
+                        self.add, f"add{i}", "e", icon="down", icon_fill=C["navy"])
+
+    cut = overlaps

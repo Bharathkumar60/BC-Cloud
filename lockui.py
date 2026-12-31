@@ -14,6 +14,7 @@ import auth
 import msgviews
 import updater as up
 import lang
+import look
 from lang import T
 
 SEEN_FILE = up.ROOT / "messages_seen.json"
@@ -139,7 +140,7 @@ def language_switch(parent, bg: str, fg: str, on: str, choose) -> tk.Frame:
 
 
 class LoginOverlay(tk.Frame):
-    """Covers BC Cloud until the PC is logged in: a blue brand panel on the left, the login form on the right.
+    """Covers BC Cloud until the PC is logged in: a navy box on the left, the login form in a white one on the right.
     The window is SIZE while it is there (App._compact)."""
 
     SIZE = (660, 410)
@@ -148,39 +149,29 @@ class LoginOverlay(tk.Frame):
                 "Messages and posters from BC Cloud admin", "Your ID is locked to this PC for safety")
 
     def __init__(self, app, colors: dict, logo=None, logo_path=None):
-        super().__init__(app, bg=colors["navy"])
+        super().__init__(app, bg=colors["bg"])
         self.app, self.C = app, colors
         self.place(relx=0, rely=0, relwidth=1, relheight=1)
         self.lift()
         self._imgs = []
-        # left: brand panel drawn on a canvas (soft gradient + cloud shapes)
-        self.side = tk.Canvas(self, bg=colors["navy"], highlightthickness=0)
-        self.side.place(relx=0, rely=0, relwidth=0.46, relheight=1)
-        wl = white_logo(logo_path, 44) if logo_path else None
-        if wl:
-            self._imgs.append(wl)
-        self._white_logo = wl
+        self.side = tk.Canvas(self, bg=colors["bg"], highlightthickness=0)
+        self.side.place(relx=0, rely=0, x=10, y=10, relwidth=0.46, width=-10, relheight=1, height=-20)
+        self._white_logo = white_logo(logo_path, 40) if logo_path else None
         self.side.bind("<Configure>", self._draw_side)
-        # right: form
         right = tk.Frame(self, bg="white")
-        right.place(relx=0.46, rely=0, relwidth=0.54, relheight=1)
+        right.place(relx=0.46, rely=0, x=10, y=10, relwidth=0.54, width=-20, relheight=1, height=-20)
+        app.look.corners(right, 20, "white", colors["bg"], colors["line"])
         box = tk.Frame(right, bg="white")
-        box.place(relx=0.5, rely=0.5, anchor="center", y=-8, width=292)
-        try:
-            logo = tk.PhotoImage(file=str(logo_path)).subsample(3, 3)       # smaller than the one in the header
-            self._imgs.append(logo)
-        except tk.TclError:
-            pass
-        if logo:
-            tk.Label(box, image=logo, bg="white").pack(anchor="w", pady=(0, 8))
+        box.place(relx=0.5, rely=0.5, anchor="center", y=-6, width=284)
+        tk.Label(box, image=app.look.picture("look_logo.png", 130), bg="white").pack(anchor="w", pady=(0, 8))
         tk.Label(box, text=T("Welcome back"), bg="white", fg=colors["text"],
-                 font=("Segoe UI Semibold", 15)).pack(anchor="w")
+                 font=("Segoe UI", 15, "bold")).pack(anchor="w")
         self.info = tk.Label(box, text=T("Checking your login…"), bg="white", fg=colors["muted"], font=("Segoe UI", 9),
                              wraplength=290, justify="left")
         self.info.pack(anchor="w", pady=(0, 9))
         self.form = tk.Frame(box, bg="white")
-        self.uid = self._field(self.form, "User ID", "👤")
-        self.pw = self._field(self.form, "Password", "🔒", secret=True)
+        self.uid = self._field(self.form, "User ID", "user")
+        self.pw = self._field(self.form, "Password", "lock", secret=True)
         self.btn = tk.Button(self.form, text=T("Log in"), command=self.submit, bg=colors["blue"], fg="white",
                              activebackground=colors["blue2"], activeforeground="white", bd=0, relief="flat",
                              font=("Segoe UI Semibold", 10), cursor="hand2", pady=5)
@@ -189,8 +180,8 @@ class LoginOverlay(tk.Frame):
         self.uid.bind("<Return>", lambda e: self.pw.focus_set())
         # second step after a login with the default password: choose an own password
         self.form2 = tk.Frame(box, bg="white")
-        self.np1 = self._field(self.form2, "New password", "🔑", secret=True)
-        self.np2 = self._field(self.form2, "New password again", "🔑", secret=True)
+        self.np1 = self._field(self.form2, "New password", "lock", secret=True)
+        self.np2 = self._field(self.form2, "New password again", "lock", secret=True)
         self.btn2 = tk.Button(self.form2, text=T("Save password"), command=self.submit_new, bg=colors["blue"], fg="white",
                               activebackground=colors["blue2"], activeforeground="white", bd=0, relief="flat",
                               font=("Segoe UI Semibold", 10), cursor="hand2", pady=5)
@@ -199,10 +190,9 @@ class LoginOverlay(tk.Frame):
         self.np2.bind("<Return>", lambda e: self.submit_new())
         self._pending = None
         self._mode = ("checking", "")
-        language_switch(right, "white", colors["muted"], colors["blue"], app.set_language).place(
-            relx=1, x=-10, y=8, anchor="ne")
+        look.Switch(right, app.look, lang.LANGS, lang.current(), colors, app.set_language).place(relx=1, x=-12, y=10, anchor="ne")
         help_ = tk.Frame(right, bg="white")
-        help_.place(relx=0.5, rely=1, anchor="s", y=-29)          # the update line fits below it
+        help_.place(relx=0.5, rely=1, anchor="s", y=-20)          # the update line fits below it
         tk.Label(help_, text=T("Need a User ID or forgot your password? Contact BC Cloud support."),
                  bg="white", fg=colors["muted"], font=("Segoe UI", 7), wraplength=330).pack()
 
@@ -210,53 +200,47 @@ class LoginOverlay(tk.Frame):
         C = self.C
         tk.Label(parent, text=T(label), bg="white", fg=C["text"], font=("Segoe UI Semibold", 9)).pack(anchor="w")
         wrap = tk.Frame(parent, bg=C["bg"], highlightthickness=1, highlightbackground=C["line"], highlightcolor=C["blue"])
+        round_ = lambda line: (wrap.config(highlightbackground=line), self.app.look.corners(wrap, 10, C["bg"], "white", line))  # noqa: E731
         wrap.pack(fill="x", pady=(2, 8))
-        tk.Label(wrap, text=icon, bg=C["bg"], fg=C["muted"], font=("Segoe UI Emoji", 9)).pack(side="left", padx=(8, 2))
-        e = tk.Entry(wrap, font=("Segoe UI", 10), relief="flat", bd=0, bg=C["bg"], fg=C["text"],
+        tk.Label(wrap, image=self.app.look.icon(icon, 15, C["navy"]), bg=C["bg"]).pack(side="left", padx=(11, 3))
+        e = tk.Entry(wrap, font=("Segoe UI", 10), relief="flat", bd=0, highlightthickness=0, bg=C["bg"], fg=C["text"],
                      insertbackground=C["text"], show="•" if secret else "")
         e.pack(side="left", fill="x", expand=True, ipady=5, padx=(2, 8))
-        e.bind("<FocusIn>", lambda ev: wrap.config(highlightbackground=C["blue"], highlightthickness=2))
-        e.bind("<FocusOut>", lambda ev: wrap.config(highlightbackground=C["line"], highlightthickness=1))
+        e.bind("<FocusIn>", lambda ev: round_(C["blue"]))
+        e.bind("<FocusOut>", lambda ev: round_(C["line"]))
         if secret:
             eye = tk.Label(wrap, text=T("Show"), bg=C["bg"], fg=C["blue"], font=("Segoe UI Semibold", 9), cursor="hand2")
-            eye.pack(side="right", padx=10)
+            eye.pack(side="right", padx=12, before=e)
 
             def toggle(_ev=None):
                 hidden = e.cget("show") != ""
                 e.config(show="" if hidden else "•")
                 eye.config(text=T("Hide" if hidden else "Show"))
             eye.bind("<Button-1>", toggle)
+        round_(C["line"])
         return e
 
     def _draw_side(self, ev=None):
         c, C = self.side, self.C
         c.delete("all")
-        w, h = c.winfo_width(), c.winfo_height()
-        top, bot = (11, 42, 85), (24, 84, 156)          # the navy of the menu, a little lighter below
-        steps = 60
-        for i in range(steps):
-            t = i / (steps - 1)
-            col = "#%02x%02x%02x" % tuple(int(a + (b - a) * t) for a, b in zip(top, bot))
-            c.create_rectangle(0, h * i / steps, w, h * (i + 1) / steps + 1, fill=col, outline="")
-        # soft cloud shapes
-        for cx, cy, r, col in ((w * 0.88, h * 0.1, 60, "#1a4480"), (w * 0.1, h * 0.94, 80, "#2a66b0"),
-                               (w * 0.95, h * 0.8, 46, "#2f6db8")):
-            c.create_oval(cx - r, cy - r, cx + r, cy + r, fill=col, outline="")
-        x = 24
-        y = h * 0.22
+        w, h, L = c.winfo_width(), c.winfo_height(), self.app.look
+        if w < 100:
+            return
+        c.create_image(0, 0, image=L.box(w, h, 20, C["navy"], C["bg"]), anchor="nw")
+        x = 22
         if self._white_logo:
-            c.create_image(x, y, image=self._white_logo, anchor="w")
+            c.create_image(x, 42, image=self._white_logo, anchor="w")
         else:
-            c.create_text(x, y, text="BC Cloud", fill="white", font=("Segoe UI", 20, "bold"), anchor="w")
-        c.create_text(x, y + 36, text=T("Software & Device Management\nfor SBI BC points"), fill="white",
-                      font=("Segoe UI Semibold", 11), anchor="nw", width=w - 40)
-        yy = y + 96
+            c.create_text(x, 42, text="BC Cloud", fill="white", font=("Segoe UI", 20, "bold"), anchor="w")
+        c.create_text(x, 70, text=T("Software & Device Management\nfor SBI BC points"), fill="white",
+                      font=("Segoe UI Semibold", 11), anchor="nw", width=w - 36)
+        y = 132
         for f in self.FEATURES:
-            c.create_oval(x, yy + 3, x + 14, yy + 17, fill="#19B8E8", outline="")
-            c.create_text(x + 7, yy + 10, text="✓", fill="white", font=("Segoe UI", 7, "bold"))
-            c.create_text(x + 22, yy + 10, text=T(f), fill="#E3EEFF", font=("Segoe UI", 8), anchor="w", width=w - 52)
-            yy += 27
-        c.create_text(x, h - 20, text=T("Developed by Bharath Kumar"), fill="#BCD4F5", font=("Segoe UI", 8), anchor="w")
+            c.create_image(x + 8, y, image=L.icon("check", 15, "#F0C766"))
+            c.create_text(x + 24, y, text=T(f), fill="#D5DFF0", font=("Segoe UI", 8), anchor="w", width=w - x - 34)
+            y += 27
+        c.create_image(w - 12, h - 34, image=L.picture("look_hero.png", 131, 120), anchor="se")
+        c.create_text(x, h - 18, text=T("Developed by Bharath Kumar"), fill="#9DB0D0", font=("Segoe UI", 8), anchor="w")
 
     def keep(self) -> tuple:
         """What is on the page now, so that it survives a change of language."""
@@ -441,14 +425,15 @@ class NoticeOverlay(tk.Frame):
             relx=1, x=-18, y=16, anchor="ne")
         box = tk.Frame(self, bg="white", highlightbackground=colors["line"], highlightthickness=1)
         box.place(relx=0.5, rely=0.5, anchor="center", width=640)
-        tk.Label(box, text=T("Before you start"), bg="white", fg=colors["navy"], font=("Segoe UI Semibold", 17)).pack(
+        app.look.corners(box, 20, "white", colors["bg"], colors["line"])
+        tk.Label(box, text=T("Before you start"), bg="white", fg=colors["navy"], font=("Segoe UI", 16, "bold")).pack(
             anchor="w", padx=28, pady=(22, 0))
         tk.Label(box, text=T("Please read what BC Cloud does on this PC."), bg="white", fg=colors["muted"],
                  font=("Segoe UI", 10)).pack(anchor="w", padx=28, pady=(0, 10))
         for line in self.LINES:
             row = tk.Frame(box, bg="white")
             row.pack(fill="x", padx=28, pady=4)
-            tk.Label(row, text="✓", bg="white", fg=colors["green"], font=("Segoe UI", 12, "bold")).pack(side="left", anchor="n")
+            tk.Label(row, image=app.look.icon("check", 17, colors["green_text"]), bg="white").pack(side="left", anchor="n", pady=2)
             tk.Label(row, text=T(line), bg="white", fg=colors["text"], font=("Segoe UI", 10), wraplength=540,
                      justify="left").pack(side="left", padx=10)
         btns = tk.Frame(box, bg="white")
@@ -496,7 +481,7 @@ class MessageList(tk.Frame):
         self.app, self.C, self.text_width = app, colors, text_width
         self.images: list = []
         self.canvas = canvas = tk.Canvas(self, bg=colors["bg"], highlightthickness=0)
-        sb = tk.Scrollbar(self, orient="vertical", command=canvas.yview)
+        sb = look.Bar(self, colors["bg"], colors["frame"], canvas.yview)
         canvas.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")
         canvas.pack(fill="both", expand=True)
@@ -529,9 +514,11 @@ class MessageList(tk.Frame):
     def _card(self, m: dict, is_new: bool) -> None:
         C = self.C
         f = tk.Frame(self.inner, bg="white", highlightbackground=C["blue"] if is_new else C["line"], highlightthickness=1)
-        f.pack(fill="x", padx=14, pady=7)
+        f.pack(fill="x", padx=(0, 8), pady=(0, 8))
+        self.app.look.corners(f, 16, "white", C["bg"], C["blue"] if is_new else C["line"])
         head = tk.Frame(f, bg="white")
         head.pack(fill="x", padx=12, pady=(10, 0))
+        tk.Label(head, image=self.app.look.tile("mail", 28, C["navy"], "white"), bg="white", bd=0).pack(side="left", padx=(0, 10))
         tk.Label(head, text=m.get("title") or T("Message"), bg="white", fg=C["navy"],
                  font=("Segoe UI Semibold", 12)).pack(side="left")
         if is_new:

@@ -126,15 +126,33 @@ TELUGU = {
     "{} programs to install": "{} సాఫ్ట్‌వేర్ ఇన్‌స్టాల్ చేయాలి",
     "{} updates are ready": "{} అప్‌డేట్లు రెడీగా ఉన్నాయి",
     "Not connected: {}": "కనెక్ట్ కాలేదు: {}",
-    # the B at the lower right
-    "What works on this PC": "ఈ PC లో ఏది పనిచేస్తోంది",
-    "{} things work": "{} విషయాలు బాగున్నాయి",
-    "Finger not working?": "ఫింగర్ అవ్వట్లేదా?",
-    "Repair": "రిపేర్",
-    "BC Cloud has a new look. The first page says if everything is ready or what to do, and shows your devices, the Quick Links and which software is installed.":
-        "BC Cloud కొత్త లుక్‌లో ఉంది. అంతా రెడీనా, లేక ఏం చేయాలో మొదటి పేజీలోనే తెలుస్తుంది. మీ డివైజ్‌లు, క్విక్ లింక్స్, ఏ సాఫ్ట్‌వేర్ ఇన్‌స్టాల్ అయిందో కూడా అక్కడే కనిపిస్తాయి.",
-    "The B at the lower right shows what works on your PC and what does not.":
-        "కుడి వైపు కింద ఉన్న B నొక్కితే మీ PC లో ఏది పనిచేస్తోంది, ఏది లేదో చూపిస్తుంది.",
+    "BC Cloud has a new look on every page. The first page shows your devices, your software with its buttons, and the repair buttons at the top.":
+        "BC Cloud లో ప్రతి పేజీ కొత్త లుక్‌లో ఉంది. మీ డివైజ్‌లు, సాఫ్ట్‌వేర్, రిపేర్ బటన్లు అన్నీ మొదటి పేజీలోనే ఉన్నాయి.",
+    "New page Shortcuts: open your bank page there, or put a lost icon back on the desktop.":
+        "కొత్త పేజీ షార్ట్‌కట్స్: బ్యాంక్ పేజీ అక్కడి నుంచి ఓపెన్ చేయవచ్చు, పోయిన ఐకాన్‌ని మళ్ళీ డెస్క్‌టాప్ మీద పెట్టుకోవచ్చు.",
+    "If the Morpho is plugged in but Windows does not connect it, BC Cloud repairs the USB connection by itself.":
+        "Morpho పెట్టినా Windows కనెక్ట్ చేయకపోతే, BC Cloud ఆ USB కనెక్షన్‌ని తనంతట తానే సరిచేస్తుంది.",
+    "The installation window closes by itself when everything is installed.":
+        "అన్నీ ఇన్‌స్టాల్ అయ్యాక ఇన్‌స్టాల్ విండో తనంతట తానే మూసుకుంటుంది.",
+    # the new first page, Shortcuts
+    "Welcome to BC Cloud": "BC Cloud కి స్వాగతం",
+    "Restart PeriServices": "PeriServices రీస్టార్ట్",
+    "1 program to install": "1 సాఫ్ట్‌వేర్ ఇన్‌స్టాల్ చేయాలి",
+    "1 update is ready": "1 అప్‌డేట్ రెడీగా ఉంది",
+    "Press How to in the list. The steps are short.": "లిస్ట్‌లో How to నొక్కండి. కొన్ని స్టెప్స్ మాత్రమే.",
+    "Press Restart PeriServices.": "PeriServices రీస్టార్ట్ నొక్కండి.",
+    "Press Fix fingerprint.": "ఫింగర్ బటన్ నొక్కండి.",
+    "Press Restart RD.": "RD రీస్టార్ట్ నొక్కండి.",
+    "Take its USB cable out and plug it in again.": "USB వైర్ తీసి, మళ్ళీ పెట్టండి.",
+    "New version": "కొత్త వెర్షన్",
+    "Shortcuts": "షార్ట్‌కట్స్",
+    "Open a page here, or put its icon on the desktop.": "పేజీని ఇక్కడ ఓపెన్ చేయండి, లేదా ఐకాన్‌ని డెస్క్‌టాప్ మీద పెట్టండి.",
+    "On the desktop": "డెస్క్‌టాప్ మీద ఉంది",
+    "Open": "ఓపెన్",
+    "Add to desktop": "డెస్క్‌టాప్ మీద పెట్టు",
+    "The icon could not be put on the desktop. Try again in a minute.": "ఐకాన్ డెస్క్‌టాప్ మీదకి రాలేదు. ఒక నిమిషం ఆగి మళ్ళీ నొక్కండి.",
+    "Bank pages": "బ్యాంక్ పేజీలు",
+    "Open the page of your bank.": "మీ బ్యాంక్ పేజీ ఓపెన్ చేయండి.",
     # software
     "Every software for this PC and its version": "ఈ PC కి కావాల్సిన ప్రతి సాఫ్ట్ వేర్, దాని వెర్షన్",
     "Version on this PC": "ఈ PC లో వెర్షన్",

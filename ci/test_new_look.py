@@ -1,5 +1,5 @@
-"""CI on Windows, the real window: the first page says what is wrong and its buttons do the right thing, the Quick Links open
-their page, the four repairs and the B at the lower right work. Nothing is installed and no server is asked. Pictures in screens/."""
+"""CI on Windows, the real window: the first page says what is wrong and its buttons do the right thing, the
+software list, the page Shortcuts and the window of an installation work. Nothing is installed and no server is asked. Pictures in screens/."""
 import json
 import os
 import sys
@@ -54,7 +54,7 @@ up.save_my_devices({"l1rd", "morphoagent", "tvs-speed40plus"})
 
 
 def check(ok, text):
-    print(("PASS " if ok else "FAIL ") + text, flush=True)
+    print("PASS" if ok else "FAIL", text, flush=True)
     if not ok:
         failed.append(text)
 
@@ -105,24 +105,54 @@ def run():
     check(look() == "Everything is ready", f"all there: {app.dash.said.title}")
     check([c.kind for c in app.dash.shown] == ["ok"] * 4, f"four devices, all fine: {[(c.name, c.state) for c in app.dash.shown]}")
     shot("1-ready")
-    check(set(app.dash.software.values()) == {"check"} and len(app.dash.software) >= 5, f"the software is listed: {app.dash.software}")
-    seen = app.bai._frame(20)._PhotoImage__photo if hasattr(app.bai._frame(20), "_PhotoImage__photo") else app.bai._frame(20)
-    rgb = app.tk.call(seen, "get", 6, 42)
-    check(app.winfo_rgb(bc_cloud.C["bg"]) == app.winfo_rgb("#%02x%02x%02x" % tuple(int(v) for v in (rgb if isinstance(rgb, tuple) else str(rgb).split()))),
-          f"no orange light around the B: {rgb}")
-    # Quick Links
+    soft = lambda: app.dash.list  # noqa: E731
+    check(len(soft().rows) >= 5 and set(soft().buttons.values()) == {"Uninstall"}, f"the software is listed: {soft().buttons}")
+    check(app.dash.said.helps == "" and not any("BC Cloud" in r.pkg.name for r in soft().rows), "BC Cloud itself is not in the list")
+    # the buttons at the top, Install all next to Restart RD
     app.open_link = lambda url, normal=False: done.append(url)
-    for i, (_, label, url) in enumerate(bc_cloud.QUICK_LINKS):
-        press_tag(app.dash, f"link{i}")
-        check(done[-1:] == [url], f"Quick Link {label}")
-    # the menu and its four repairs
     app.run_tool = lambda fn, *a, **k: done.append((fn, *a))
-    app.fix_fingerprint = lambda: done.append("finger")
-    app.clear_cookies = lambda: done.append("cookies")
-    app._bank_labels()
-    for i, want in enumerate(("finger", (tools.restart_services, "periservices"), (tools.restart_services, "l1rd"), "cookies")):
-        press_tag(app.side, f"repair{i}")
-        check(done[-1:] == [want], f"repair {i}: {done[-1:]}")
+    app.fix_fingerprint, app.clear_cookies, keep_all = lambda: done.append("finger"), lambda: done.append("cookies"), app.install_all
+    app.install_all = lambda: done.append("install")
+    app.route("Dashboard")
+    pump(0.3)
+    check([r[0] for r in app.repairs()] == ["cookies", "finger", "peri", "rd", "install"], "five buttons in RD's order")
+    for key, want in (("cookies", "cookies"), ("finger", "finger"), ("peri", (tools.restart_services, "periservices")),
+                      ("rd", (tools.restart_services, "l1rd")), ("install", "install")):
+        press_tag(app.dash, f"do-{key}")
+        check(done[-1:] == [want], f"button {key}: {done[-1:]}")
+    # the list: tick boxes, the three buttons over it, a button in each line
+    app.install_selected, app.uninstall_selected, app.choose_devices = (lambda: done.append("sel"), lambda: done.append("unsel"), lambda: done.append("dev"))
+    app.run_uninstall, app.run_install = lambda p: done.append(("un", p.id)), lambda pk, *a, **k: done.append(("in", pk[0].id))
+    app.route("Dashboard")
+    pump(0.3)
+    for tag, want in (("install", "sel"), ("away", "unsel"), ("devices", "dev")):
+        press_tag(soft(), tag)
+        check(done[-1:] == [want], f"over the list, {tag}: {done[-1:]}")
+    press_tag(soft(), "rowl1rd")
+    check(app.selected == {"l1rd"}, f"a tick: {app.selected}")
+    press_tag(soft(), "all")
+    check(app.selected == {r.pkg.id for r in soft().rows}, "all ticked")
+    shot("1b-ticked")
+    press_tag(soft(), "all")
+    check(not app.selected, "none ticked")
+    press_tag(soft(), "actl1rd")
+    check(done[-1:] == [("un", "l1rd")], f"Uninstall: {done[-1:]}")
+    # Shortcuts
+    app.route("Shortcuts")
+    pump(0.4)
+    names = [x[1] for x in app.shortcuts.links]
+    check(names == ["SBI Kiosk", "SBI BC Portal", "BC Cloud"], names)
+    for i, (_, label, url) in enumerate(app.shortcuts.links):
+        press_tag(app.shortcuts, f"open{i}")
+        check(done[-1:] == [url], f"Shortcuts opens {label}")
+    check(app.shortcuts.find_withtag("add0") and app.shortcuts.find_withtag("add1") and not app.shortcuts.find_withtag("add2"),
+          "Add to desktop for the two bank pages, not for our website")
+    desk = set()
+    bc_cloud.desklinks.on_desktop, bc_cloud.make_quick_link_shortcuts = lambda n: n in desk, lambda: desk.update(("SBI Kiosk", "SBI BC Portal"))
+    press_tag(app.shortcuts, "add0")
+    pump(3, lambda: bool(app.shortcuts.find_withtag("there0")))
+    check(app.shortcuts.find_withtag("there0") and app.shortcuts.find_withtag("there1"), "a press puts them there")
+    shot("6-shortcuts")
     y = app.nav["Drivers"].y + 10
     press(app.side, 60, y)
     check(app.page == "Drivers" and app.nav["Drivers"].on and not app.nav["Dashboard"].on, "the menu opens a page")
@@ -134,20 +164,15 @@ def run():
     check(look() == "Morpho is not ready", f"no Morpho: {app.dash.said.title}")
     check({c.name: c.kind for c in app.dash.shown}["Morpho"] == "bad" and sum(c.kind == "bad" for c in app.dash.shown) == 2, "Morpho and GPS are red")
     shot("2-morpho")
-    n = len(asked)
-    press_tag(app.dash, "b0")
-    pump(1)
-    check(len(asked) > n, "Look again asks again")
+    check(app.dash.said.helps == "finger", "Fix fingerprint is the golden button")
     rd[0] = ""
     check(look() == "Morpho gives no answer", f"RD service silent: {app.dash.said.title}")
-    press_tag(app.dash, "b0")
-    check(done[-1:] == ["finger"], "its button is Fix fingerprint")
+    check(app.dash.said.helps == "finger", "its button is Fix fingerprint")
     rd[0] = "USED"
     check(look().endswith(": not connected"), f"a capture is running, GPS is out: {app.dash.said.title}")
     peri[0] = "Stopped"
     check(look() == "PeriServices is not running", app.dash.said.title)
-    press_tag(app.dash, "b0")
-    check(done[-1:] == [(tools.restart_services, "periservices")], "its button restarts PeriServices")
+    check(app.dash.said.helps == "peri", "its button restarts PeriServices")
     peri[0], rd[0] = "Running", "READY"
     off.clear()
     off.add("printer")
@@ -165,62 +190,57 @@ def run():
     pump(0.3)
     pump(20, lambda: not app.busy)
     check(look() == "2 programs to install", f"software is missing: {app.dash.said.title}")
-    check(list(app.dash.software.values())[:3] == ["x", "x", "check"], f"what is not installed comes first: {app.dash.software}")
+    check(soft().buttons.get("l1rd") == "Install" and app.dash.said.helps == "install", f"Install in its line, Install all is golden: {soft().buttons}")
     shot("4-install")
-    app.install_all = lambda: done.append("install")
-    app.route("Dashboard")
-    pump(0.3)
-    press_tag(app.dash, "b0")
-    check(done[-1:] == ["install"], "its button installs")
-    press_tag(app.dash, "list")
-    check(app.page == "Software", "See the list opens Software")
+    press_tag(soft(), "actl1rd")
+    check(done[-1:] == [("in", "l1rd")], f"it installs: {done[-1:]}")
+    app.route("Software")
+    pump(0.4)
+    check(app.soft.buttons.get("periservices") == "Install" and not app.soft.cut(), f"the page Software has the same list: {app.soft.cut()}")
     shot("5-software")
     gone.difference_update({"periservices", "l1rd"})
     app.check_now()
     pump(0.3)
     pump(20, lambda: not app.busy)
-    # the B
-    app.route("Dashboard")
-    look()
-    b = app.bai
-    right = app.winfo_rootx() + app.winfo_width() - b.winfo_rootx() - b.winfo_width()
-    low = app.winfo_rooty() + app.winfo_height() - b.winfo_rooty() - b.winfo_height()
-    check((right, low) == (6, 6), f"the B is 18 px from both edges ({right + 12}, {low + 12})")
-    first, seen = b.n, set()
-    pump(1.5, lambda: seen.add(b.n) and False)
-    check(len(seen) > 6, f"the dot moves: {len(seen)} pictures in 1.5 s")
-    check(b.panel is None, "it does not open by itself")
-    press(b, 40, 40)
-    pump(1.5)
-    check(bool(b.panel and b.panel.winfo_ismapped()), "a press opens it")
-    pump(15, lambda: not app.checking)
-    pump(0.5)
-    shot("6-bai")
-    p = b.panel
-    check(p.winfo_rooty() > app.winfo_rooty() + 5 and p.winfo_height() >= p.winfo_reqheight(), f"the panel fits: {p.winfo_height()} px high")
-    press(b, 40, 40)
-    pump(1.2)
-    check(b.panel is None and int(b["width"]) == 84, "a second press closes it")
+    # many programs in the lowest window: the wheel moves the list
     app.geometry("900x560")
+    mine = app.my_packages
+    app.my_packages = lambda: [p for p in app.packages() if p.url][:12]
+    app.route("Dashboard")
     pump(0.5)
-    b.toggle()
-    pump(1.5)
-    pump(15, lambda: not app.checking)
-    pump(0.5)
-    p = b.panel
-    check(p.winfo_rooty() > app.winfo_rooty() and p.winfo_height() >= p.winfo_reqheight(), f"also in the smallest window: {p.winfo_height()} px")
-    shot("7-bai-small")
+    n, first = len(soft().rows), list(soft().buttons)
+    check(n > len(first) >= 5, f"{len(first)} of {n} lines at once")
+    for _ in range(n):
+        soft().event_generate("<MouseWheel>", delta=-120, x=50, y=100)
+        pump(0.02)
+    last = list(soft().buttons)
+    check(set(first) | set(last) == {r.pkg.id for r in soft().rows} or n > 2 * len(first), "the wheel reaches the last one")
+    check(not app.dash.cut(), app.dash.cut())
+    shot("7-many")
+    app.my_packages, app.soft_top = mine, 0
+    # an installation that went well closes its window, one that failed does not
+    p = app.packages()[0]
+    for ok in (True, False):
+        app._open_install_window([p])
+        w = app.install_win
+        app._install_done([(p, bc_cloud.installhelp.Outcome(up.Result(ok, "x", code=0 if ok else 1), "" if ok else "failed", ""))])
+        app._just_installed = False
+        pump(3)
+        check(w.winfo_exists(), "the result can be read")
+        pump(4)
+        check(bool(w.winfo_exists()) != ok, f"installed {ok}: the window is {'there' if w.winfo_exists() else 'closed'}")
+    app.install_win.destroy()
     app.set_language("en")
-    pump(0.8)
-    check(app.bai.panel is None and app.bai.winfo_ismapped(), "another language: the B is there, closed")
-    app.geometry("960x664")
+    app.geometry(f"960x{bc_cloud.FULL_H}")
     look()
+    check(app.foot.winfo_ismapped(), "the bar with the maker and the version")
+    check(app.user_btn.cget("text").strip() == "BC10001 · Ravi Kumar", app.user_btn.cget("text"))
     shot("8-english")
     off.add("gps")
     look()
     shot("9-english-gps")
     # round buttons: as large as asked, and they do not grow by themselves
-    for page in ("Software", "Device Tools", "Profile"):
+    for page in ("Device Tools", "Profile"):
         app.route(page)
         pump(0.5)
         every = lambda w: [w] * hasattr(w, "_round") + [x for c in w.winfo_children() for x in every(c)]  # noqa: E731
@@ -239,7 +259,7 @@ def run():
     check(len(app.look._made) - pictures < 90, f"pictures are kept and not made again: {pictures} -> {len(app.look._made)}")
     for lang_ in ("en", "te"):                               # nothing is cut, whatever is wrong
         app.set_language(lang_)
-        for size in ("960x664", "900x560"):
+        for size in (f"960x{bc_cloud.FULL_H}", "900x560"):
             app.geometry(size)
             for rd[0], peri[0], away in (("READY", "Running", set()), ("NOTREADY", "Running", {"gps"}), ("", "Running", set()),
                                          ("READY", "Stopped", {"printer"}), ("READY", "Running", {"gps"}), ("READY", "Running", {"printer"})):

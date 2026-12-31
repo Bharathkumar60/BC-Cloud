@@ -3,8 +3,10 @@
 Telugu of every line."""
 VERSIONS = (
     ("1.0.37", (
-        "BC Cloud has a new look. The first page says if everything is ready or what to do, and shows your devices, the Quick Links and which software is installed.",
-        "The B at the lower right shows what works on your PC and what does not.",
+        "BC Cloud has a new look on every page. The first page shows your devices, your software with its buttons, and the repair buttons at the top.",
+        "New page Shortcuts: open your bank page there, or put a lost icon back on the desktop.",
+        "If the Morpho is plugged in but Windows does not connect it, BC Cloud repairs the USB connection by itself.",
+        "The installation window closes by itself when everything is installed.",
         "If an installation stops in the middle (PC off, slow internet), BC Cloud goes on by itself when it opens again. It removes what is left and installs fresh.",
         "If you click the BC Cloud icon many times, only one BC Cloud opens. If it is stuck, it starts again.",
         "SBI Kiosk opens at once when PeriServices and Morpho are ready. If not, BC Cloud asks before it restarts them.",

@@ -42,7 +42,7 @@ import installguard
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.9.44"        # build version: the number updates compare (always goes up)
+APP_VERSION = "25.9.45"        # build version: the number updates compare (always goes up)
 DISPLAY_VERSION = "1.0.37"    # version shown to agents (restarted at 1.0.0 after the trials)
 
 # Change these two lines if the repository moves.
@@ -260,9 +260,32 @@ def apply_bank(m: "Manifest", bank: str) -> bool:
     return changed
 
 
+_tester = ""                                 # the User ID on this PC: self-update reads the list again and needs it
+
+
+def apply_app_test(m: "Manifest", uid: str) -> bool:
+    """A new BC Cloud for a few User IDs only, before everyone gets it. In the update list, next to "app":
+    "app_test": {"testers": ["ID"], "version", "display", "url", "sha256"}. Everyone else, and a list with a mistake in it, stays
+    with "app". (BC Cloud before 25.9.45 does not know this entry.)"""
+    t = (m.raw or {}).get("app_test")
+    if not uid or not isinstance(t, dict) or not isinstance(t.get("testers"), list):
+        return False
+    if uid not in {str(x).strip().upper() for x in t["testers"]}:
+        return False
+    url, sha, version = (str(t.get(k) or "") for k in ("url", "sha256", "version"))
+    if not url.startswith("https://") or not re.fullmatch(r"[0-9a-fA-F]{64}", sha) or not re.fullmatch(r"\d+(\.\d+)+", version):
+        return False
+    if compare_versions(version, str((m.app or {}).get("version") or "0")) <= 0:
+        return False                         # everyone has that one or a newer one already
+    m.app = {k: v for k, v in t.items() if k != "testers"}
+    return True
+
+
 def apply_testers(m: "Manifest", user_id: str) -> None:
     """A package on trial (testers list) shows as 'coming soon' for everyone else."""
-    uid = (user_id or "").strip().upper()
+    global _tester
+    uid = _tester = (user_id or "").strip().upper()
+    apply_app_test(m, uid)
     for p in m.packages:
         if not p.testers:
             continue
@@ -1575,6 +1598,7 @@ def _download_app(m: Manifest) -> tuple[Optional[dict], Optional[Path]]:
     last: Exception | None = None
     for attempt in range(2):
         fresh = load_manifest()
+        apply_app_test(fresh, _tester)
         if fresh.source == "online" and fresh.app.get("version"):
             a = fresh.app
             if compare_versions(APP_VERSION, a["version"]) >= 0:

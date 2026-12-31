@@ -6,7 +6,7 @@ import tkinter as tk
 from pathlib import Path
 
 ICONS = ("home", "down", "chip", "mail", "tool", "globe", "check", "user", "star", "gear", "info", "finger", "refresh",
-         "print", "pin", "broom", "warn", "bell", "x", "arrow")          # the order in look_icons.png, 96 px each
+         "print", "pin", "broom", "warn", "bell", "x", "arrow", "link", "lock", "out")          # the order in look_icons.png, 96 px each
 GOLD, GOLD_TEXT = "#C9982E", "#221800"
 
 
@@ -60,6 +60,20 @@ class Look:
             return im
         return self._keep(("icon", name, size, colour), make)
 
+    def tile(self, name: str, size: int, fill: str, ground: str, colour: str = "#FFFFFF"):
+        """An icon in a small square with round corners."""
+        def make():
+            from PIL import Image, ImageDraw
+            m = Image.new("L", (size * 4, size * 4), 0)
+            ImageDraw.Draw(m).rounded_rectangle([0, 0, size * 4 - 1, size * 4 - 1], size * 4 // 3, fill=255)
+            im = Image.new("RGB", (size, size), ground)
+            im.paste(Image.new("RGB", (size, size), fill), (0, 0), m.resize((size, size), Image.LANCZOS))
+            i, n = ICONS.index(name) * 96, round(size * 0.62)
+            a = self._open("look_icons.png").crop((i, 0, i + 96, 96)).convert("L").resize((n, n), Image.LANCZOS)
+            im.paste(Image.new("RGB", (n, n), colour), ((size - n) // 2, (size - n) // 2), a)
+            return im
+        return self._keep(("tile", name, size, fill, ground, colour), make)
+
     def picture(self, name: str, width: int, height: int = 0):
         """A picture file, made smaller to this width."""
         def make():
@@ -92,7 +106,7 @@ class Look:
             c.place(relx=i % 2, rely=i // 2, anchor=("nw", "ne", "sw", "se")[i], bordermode="outside")
             w._corners.append(c)
 
-    def button(self, b: tk.Button, ground: str, line: str = "", r: int = 9) -> None:
+    def button(self, b: tk.Button, ground: str, line: str = "", r: int = 15) -> None:
         """Makes a flat button round. Its box is a picture behind the text and not pictures over its corners: on Windows a
         button paints over what lies on it each time it is pressed or uncovered."""
         fill, w, h = str(b["bg"]), b.winfo_reqwidth(), b.winfo_reqheight()
@@ -166,16 +180,91 @@ class Switch(tk.Canvas):
         self.bind("<Button-1>", lambda e: next((self.after_idle(choose, c) for c, _, tx, w in texts if tx <= e.x < tx + w), None))
 
 
+def hot(canvas: tk.Canvas, tag: str, command, on=None, off=None) -> None:
+    """What is drawn with this tag works like a button."""
+    canvas.tag_bind(tag, "<ButtonRelease-1>", lambda e: canvas.after_idle(command))
+    canvas.tag_bind(tag, "<Enter>", lambda e: (canvas.config(cursor="hand2"), on and on()))
+    canvas.tag_bind(tag, "<Leave>", lambda e: (canvas.config(cursor=""), off and off()))
+
+
+def pill(canvas: tk.Canvas, look: Look, x: int, y: int, text: str, font, h: int, fill: str, fg: str, ground: str, line: str, over: str,
+         command, tag: str, anchor: str = "w", width: int = 0, icon: str = "", icon_fill: str = "", pad: int = 11, extra: str = "") -> int:
+    """A round button drawn on a canvas; x, y = the middle of its left side, right side or centre (anchor). Returns its width."""
+    tags = (tag, extra) if extra else (tag,)
+    t = canvas.create_text(0, 0, text=text, font=font, fill=fg, anchor="w", tags=tags)
+    x0, _, x1, _ = canvas.bbox(t)
+    inner = x1 - x0 + (20 if icon else 0)
+    w = max(width, inner + 2 * pad)
+    left = {"w": x, "e": x - w, "center": x - w // 2}[anchor]
+    pics = [look.box(w, h, h // 2, col, ground, line) for col in (fill, over)]
+    b = canvas.create_image(left, y - h // 2, image=pics[0], anchor="nw", tags=tags)
+    start = left + (w - inner) // 2
+    if icon:
+        canvas.create_image(start + 7, y, image=look.icon(icon, 15, icon_fill or fg), tags=tags)
+        start += 20
+    canvas.coords(t, start, y)
+    canvas.tag_raise(t)
+    hot(canvas, tag, command, lambda: canvas.itemconfig(b, image=pics[1]), lambda: canvas.itemconfig(b, image=pics[0]))
+    return w
+
+
+class Bar(tk.Canvas):
+    """A thin scroll bar with round ends. It is only there when there is something to scroll."""
+
+    def __init__(self, parent, bg: str, colour: str, move) -> None:
+        super().__init__(parent, bg=bg, highlightthickness=0, width=10, cursor="hand2")
+        self.colour, self.move, self.at, self.grip = colour, move, (0.0, 1.0), 0.0
+        self.bind("<Configure>", lambda e: self.draw())
+        self.bind("<Button-1>", self._press)
+        self.bind("<B1-Motion>", lambda e: self.move("moveto", max(0, e.y / max(1, self.winfo_height()) - self.grip)))
+
+    def _press(self, e) -> None:
+        y, (lo, hi) = e.y / max(1, self.winfo_height()), self.at
+        self.grip = y - lo if lo <= y <= hi else (hi - lo) / 2
+        self.move("moveto", max(0, y - self.grip))
+
+    def set(self, lo, hi) -> None:
+        self.at = float(lo), float(hi)
+        self.draw()
+
+    def draw(self) -> None:
+        self.delete("all")
+        lo, hi = self.at
+        h = self.winfo_height()
+        if hi - lo < 0.999 and h > 20:
+            self.create_line(5, 5 + lo * (h - 10), 5, 5 + hi * (h - 10), fill=self.colour, width=5, capstyle="round")
+
+
+class Foot(tk.Canvas):
+    """The bar at the foot of the window: who made BC Cloud, and its version in a light colour."""
+    H = 28
+
+    def __init__(self, parent, look: Look, C: dict, maker: str, version: str) -> None:
+        super().__init__(parent, bg=C["bg"], highlightthickness=0, height=self.H, width=200)
+        self.look, self.C, self.texts = look, C, (maker, version)
+        self.bind("<Configure>", lambda e: self.draw(e.width))
+
+    def draw(self, W: int) -> None:
+        self.delete("all")
+        if W < 100:
+            return
+        self.create_image(0, 0, image=self.look.box(W, self.H, self.H // 2, self.C["navy"], self.C["bg"]), anchor="nw")
+        a = self.create_text(0, self.H // 2, anchor="w", text=self.texts[0], fill="white", font=("Segoe UI Semibold", 9))
+        b = self.create_text(0, self.H // 2, anchor="w", text=self.texts[1], fill="#9DB0D0", font=("Segoe UI", 9))
+        wa, wb = (self.bbox(i)[2] - self.bbox(i)[0] for i in (a, b))
+        x = (W - wa - wb - 14) // 2
+        self.coords(a, x, self.H // 2)
+        self.coords(b, x + wa + 14, self.H // 2)
+
+
 class Side(tk.Canvas):
-    """The menu on the left: one navy for every bank, with four quick repairs at its foot."""
+    """The menu on the left: one navy for every bank."""
     W, ROW = 190, 28
 
-    def __init__(self, parent, look: Look, C: dict, foot: str) -> None:
+    def __init__(self, parent, look: Look, C: dict) -> None:
         super().__init__(parent, width=self.W, bg=C["bg"], highlightthickness=0)
-        self.look, self.C, self.foot = look, C, foot
+        self.look, self.C = look, C
         self.items: list[Item] = []
-        self.repairs: list[tuple] = []           # (icon, text, command)
-        self.title = ""
         self.bind("<Configure>", lambda e: self.draw(e.height))
 
     def add(self, icon: str, text: str, command) -> "Item":
@@ -187,26 +276,10 @@ class Side(tk.Canvas):
         if h < 100:
             return
         self.delete("all")
-        C, navy = self.C, self.C["navy"]
-        self.create_image(0, 0, image=self.look.box(self.W, h, 22, navy, C["bg"]), anchor="nw")
+        self.create_image(0, 0, image=self.look.box(self.W, h, 18, self.C["navy"], self.C["bg"]), anchor="nw")
         for i, it in enumerate(self.items):
             it.y = 9 + i * self.ROW
             it.draw()
-        y = h - 24
-        self.create_text(self.W // 2, y + 8, text=self.foot, fill=C["nav_text"], font=("Segoe UI", 8))
-        rows = (len(self.repairs) + 1) // 2
-        y -= rows * 50
-        self.create_text(14, y - 11, text=self.title, fill="white", font=("Segoe UI Semibold", 9), anchor="w")
-        w = (self.W - 22 - 6) // 2
-        for i, (icon, text, command) in enumerate(self.repairs):
-            x0, y0, tag = 11 + (i % 2) * (w + 6), y + (i // 2) * 50, f"repair{i}"
-            box = self.create_image(x0, y0, image=self.look.box(w, 45, 12, C["nav_box"], navy), anchor="nw", tags=tag)
-            self.create_image(x0 + w // 2, y0 + 14, image=self.look.icon(icon, 17, "#F0C766"), tags=tag)
-            self.create_text(x0 + w // 2, y0 + 32, text=text, fill="white", font=("Segoe UI Semibold", 8), tags=tag)
-            self.tag_bind(tag, "<ButtonRelease-1>", lambda e, c=command: self.after_idle(c))
-            for ev, col in (("<Enter>", C["nav_on"]), ("<Leave>", C["nav_box"])):
-                self.tag_bind(tag, ev, lambda e, b=box, col=col, hand=ev == "<Enter>": (
-                    self.itemconfig(b, image=self.look.box(w, 45, 12, col, navy)), self.config(cursor="hand2" if hand else "")))
 
 
 class Item:

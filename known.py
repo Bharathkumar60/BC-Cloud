@@ -22,6 +22,7 @@ import auth
 import consoles
 import kiosk
 import morphocert
+import morphousb
 import rdstate
 import svcwatch as sw
 import updater as up
@@ -165,6 +166,15 @@ def finger_help() -> tuple[str, str]:
     before = rdstate.state()
     if before == "READY" and time.monotonic() - _restarted < 15 * 60:
         return "ready", ""
+    if before in ("NOTREADY", rdstate.NO_ANSWER):        # plugged in, but Windows has not connected it?
+        try:
+            seen = morphousb.errors()
+            if morphousb.broken(seen):
+                morphousb.connect()
+            elif seen and not any(seen) and before == "NOTREADY":
+                morphousb.reset()
+        except Exception as e:  # noqa: BLE001
+            up.log.warning("Morpho USB: %s", e)
     now = restart_rd()
     _restarted = time.monotonic()
     auth.queue_event("repair", "Fix fingerprint", "", now == "READY", f"Morpho before: {before or 'no answer'}, after: {now or 'no answer'}")
@@ -198,9 +208,12 @@ def start(app) -> None:
         app.events.put(("call", app.flush_report))
 
     silent = Silent(morpho_runs)
+    lost = morphousb.Lost(morpho_runs, restart_rd)
     KEEPER = Keeper([Problem("black-windows", "Black Morpho windows", lambda: bool(consoles.visible()), consoles.fix),
                      Problem("rd-silent", "Morpho RD service gave no answer", silent.found, silent.repair,
-                             every=Silent.ASK_EVERY_S, again=30 * 60)],
+                             every=Silent.ASK_EVERY_S, again=30 * 60),
+                     Problem("morpho-usb", "Morpho was plugged in but not connected", lost.found, lost.repair,
+                             every=morphousb.Lost.ASK_EVERY_S, again=10 * 60)],
                     on, lambda: not app.busy and not morphocert.working.is_set() and not win.msi_running()
                     and not kiosk._opening.locked(), tell)
 

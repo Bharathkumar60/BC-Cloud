@@ -51,6 +51,10 @@ def _marker() -> Path:
     return LINKS / f"session-{os.environ.get('COMPUTERNAME', 'PC')}.ok"
 
 
+def on_desktop(name: str) -> bool:
+    return (PUBLIC_DESKTOP / f"{name}.lnk").exists()
+
+
 def _unlink(p: Path) -> None:
     try:
         p.unlink(missing_ok=True)

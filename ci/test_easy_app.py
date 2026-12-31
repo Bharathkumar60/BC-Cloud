@@ -164,7 +164,7 @@ def run():
 
     def go():
         done = threading.Event()
-        threading.Thread(target=lambda: (app.ask_kiosk.before([])({}), done.set()), daemon=True).start()
+        threading.Thread(target=lambda: (app.ask_kiosk.before([])({"ask_restart": True}), done.set()), daemon=True).start()
         return done
     box = lambda: app.ask_kiosk.box  # noqa: E731
     button = lambda i: box().winfo_children()[-1].winfo_children()[i].invoke()  # noqa: E731

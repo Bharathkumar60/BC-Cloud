@@ -1385,7 +1385,7 @@ class App(tk.Tk):
         if not cfg:
             return cfg
         return dict(cfg, restart_l1=bool(cfg.get("restart_l1")) and not set(started) - {kiosk.PERI},
-                    restart_peri=cfg.get("restart_peri") is not False and kiosk.PERI not in started)
+                    restart_peri=cfg.get("restart_peri") is True and kiosk.PERI not in started)
 
     # ------------------------------------------------------------------ desktop icons (desklinks.py)
     def _open_icon(self, key: str) -> None:

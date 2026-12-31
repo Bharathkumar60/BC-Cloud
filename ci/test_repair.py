@@ -31,6 +31,7 @@ def wait(cond, secs, step=0.3):
 
 up.setup_logging()
 RAW = json.loads((ROOT / "config/manifest-v2.json").read_text("utf-8"))
+RAW["kiosk_window"].update(restart_l1=True, restart_peri=True)      # switched off in the live list, tested all the same
 M = up.parse_manifest(RAW, "online")
 up.apply_bank(M, "sbi")
 PK = {p.id: p for p in M.packages}

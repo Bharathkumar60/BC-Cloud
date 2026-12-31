@@ -187,9 +187,9 @@ class CleanStart(Base):
     def test_restart_can_be_switched_off(self):
         self.assertEqual(self.open({"restart_l1": True, "restart_peri": False})[1:], (1, 0))
         m = mock.Mock(raw={"kiosk_window": {"restart_l1": True}})
+        self.assertFalse(kiosk.settings(m, "x")["restart_peri"])           # as up to 1.0.36
+        m.raw["kiosk_window"]["restart_peri"] = True
         self.assertTrue(kiosk.settings(m, "x")["restart_peri"])
-        m.raw["kiosk_window"]["restart_peri"] = False
-        self.assertFalse(kiosk.settings(m, "x")["restart_peri"])
 
 
 if __name__ == "__main__":

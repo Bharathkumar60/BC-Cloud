@@ -47,10 +47,17 @@ class Problem:
     told: dict = field(default_factory=dict)
 
 
+# Asks the RD service over and over, also while a finger is being taken. Off until a real Morpho has shown that this does not
+# disturb the capture: CSPs reported the finger on 31 Dec 2026, half an hour after 1.0.37 came out.
+OFF_BY_ITSELF = {"rd-silent"}
+
+
 def allowed(raw: dict | None, pid: str, user_id: str) -> bool:
-    """The switch in the update list. Without one, or with one that makes no sense, the entry is on."""
+    """The switch in the update list. Without one, or with one that makes no sense, the entry is on (OFF_BY_ITSELF: off)."""
     all_ = (raw or {}).get("known_problems")
     s = all_.get(pid) if isinstance(all_, dict) else None
+    if pid in OFF_BY_ITSELF and not (isinstance(s, dict) and s.get("on") is True):
+        return False
     if not isinstance(s, dict):
         return True
     only = s.get("only")

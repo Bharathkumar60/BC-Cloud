@@ -12,55 +12,48 @@ import updater as up  # noqa: E402
 
 class Lost(unittest.TestCase):
     def setUp(self):
-        self.t, self.now, self.says, self.uses, self.restarts = 0.0, [0], "READY", True, 0
+        self.now, self.says, self.uses, self.restarts, self.asked = [0], "READY", True, 0, 0
 
         def restart():
             self.restarts += 1
             return "READY"
-        self.l = mu.Lost(lambda: self.uses, restart, lambda: self.now, lambda: self.says, lambda: self.t)
+
+        def ask():
+            self.asked += 1
+            return self.says
+        self.l = mu.Lost(lambda: self.uses, restart, lambda: self.now, ask)
         p = mock.patch.object(mu.tools, "MORPHO_USB_OFF", Path(tempfile.mkdtemp()) / "off")
         p.start()
         self.addCleanup(p.stop)
 
-    def look(self, secs=0):
-        self.t += secs
-        return self.l.found()
-
     def test_what_works_or_is_not_there_is_left_alone(self):
-        self.assertFalse(self.look() or self.look(600))
-        self.now, self.says = None, "NOTREADY"                   # no Morpho is plugged in
-        self.assertFalse(self.look() or self.look(600))
+        self.assertFalse(self.l.found())
+        self.says = "NOTREADY"
+        self.assertFalse(self.l.found())
+        self.assertEqual(self.asked, 0)                          # looking never asks the RD service
+        self.now = None                                          # no Morpho is plugged in
+        self.assertFalse(self.l.found())
         self.now, self.uses = [28], False                        # this PC does not work with a Morpho
-        self.assertFalse(self.look())
+        self.assertFalse(self.l.found())
 
     def test_error_in_windows(self):
         self.now = [28]
-        self.assertTrue(self.look())
+        self.assertTrue(self.l.found())
         with mock.patch.object(mu, "connect", return_value=True):
             self.assertTrue(self.l.repair())
-        self.assertEqual(self.restarts, 0)                       # READY at once: the service is not restarted
-        with mock.patch.object(mu, "connect", return_value=False):
-            self.look()
-            self.assertFalse(self.l.repair())
-
-    def test_not_ready_needs_time(self):
-        self.says = "NOTREADY"
-        self.assertFalse(self.look() or self.look(60))
-        self.says = "USED"
-        self.assertFalse(self.look(30))                          # the time starts again
-        self.says = "NOTREADY"
-        self.assertFalse(self.look(30) or self.look(100))
-        self.assertTrue(self.look(30))
-        with mock.patch.object(mu, "reset") as r:
+            self.assertEqual(self.restarts, 0)                   # READY at once: the service is not restarted
+            self.says = "NOTREADY"
             self.assertTrue(self.l.repair())
-        self.assertTrue(r.called and self.restarts == 1)
+            self.assertEqual(self.restarts, 1)
+        with mock.patch.object(mu, "connect", return_value=False):
+            self.assertFalse(self.l.repair())
 
     def test_switched_off_by_hand(self):
         self.now = [mu.DISABLED]
-        self.assertFalse(self.look() or mu.broken(self.now))
+        self.assertFalse(self.l.found())
         self.now = [28]
         mu.tools.MORPHO_USB_OFF.write_text("1")
-        self.assertFalse(self.look())
+        self.assertFalse(self.l.found())
 
 
 class Steps(unittest.TestCase):

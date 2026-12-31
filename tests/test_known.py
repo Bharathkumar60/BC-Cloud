@@ -29,6 +29,8 @@ class Switch(unittest.TestCase):
         on = known.allowed
         self.assertTrue(on({}, "a", "X") and on(None, "a", "X") and on({"known_problems": {"a": "rm -rf"}}, "a", "X"))
         self.assertFalse(on({"known_problems": {"a": {"on": False}}}, "a", "X"))
+        for raw, want in ({}, False), ({"known_problems": {"rd-silent": {}}}, False), ({"known_problems": {"rd-silent": {"on": True}}}, True):
+            self.assertEqual(on(raw, "rd-silent", "X"), want)              # it asks the RD service: only when the list says so
         only = {"known_problems": {"a": {"only": ["1a68z559"]}}}
         self.assertTrue(on(only, "a", "1A68Z559") and on(only, "b", "X"))
         self.assertFalse(on(only, "a", "X"))

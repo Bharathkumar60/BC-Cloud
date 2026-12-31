@@ -1,8 +1,8 @@
 """The Morpho is plugged in, but Windows has not really connected it. RD's way by hand: Device Manager, the device in the USB list, look
 for changes, repair the driver; then the Morpho is there. The same steps here, by themselves (known.py) and with Fix fingerprint.
 
-* Found: Windows shows an error at the plugged-in Morpho, or the Morpho RD service says NOTREADY for NOT_READY_S although the
-  device is plugged in.
+* Found: Windows shows an error at the plugged-in Morpho. The RD service is not asked by itself (known.OFF_BY_ITSELF): when
+  only the service does not see the device, the CSP presses Fix fingerprint.
 * Repair, one step after the other until it is connected: look for new devices, switch the device off and on, put its driver
   in again (only the maker's own files that are on this PC already), restart the RD service.
 
@@ -22,7 +22,6 @@ import rdstate
 import tools
 import updater as up
 
-NOT_READY_S = 120                            # after plugging in, the RD service needs up to a minute by itself
 DISABLED = 22                                # Windows' error number for "switched off by hand"
 INF = "usbbiodriver.inf"
 FOLDERS = (Path(r"C:\Morpho\MorphoSmart USB Driver"),
@@ -125,35 +124,16 @@ class Lost:
     """The check of known.py. used() = this PC works with a Morpho (its RD service is installed and runs)."""
     ASK_EVERY_S = 15
 
-    def __init__(self, used, restart, look=errors, ask=rdstate.state, clock=time.monotonic) -> None:
-        self.used, self.restart, self.look, self.ask, self.clock = used, restart, look, ask, clock
-        self.since: "float | None" = None
-        self.error = False
+    def __init__(self, used, restart, look=errors, ask=rdstate.state) -> None:
+        self.used, self.restart, self.look, self.ask = used, restart, look, ask
 
     def found(self) -> bool:
-        self.error = False
-        now = self.look() if self.used() and not tools.MORPHO_USB_OFF.exists() else None
-        if now is None or DISABLED in now:
-            self.since = None
-            return False
-        if any(now):
-            self.since, self.error = None, True
-            return True
-        if self.ask() != "NOTREADY":
-            self.since = None
-            return False
-        if self.since is None:
-            self.since = self.clock()
-        return self.clock() - self.since >= NOT_READY_S
+        return self.used() and not tools.MORPHO_USB_OFF.exists() and broken(self.look())
 
     def repair(self) -> bool:
-        up.log.info("Morpho is plugged in but not connected (%s)", "error in Windows" if self.error else "RD service: NOTREADY")
-        self.since = None
-        if self.error:
-            if not connect():
-                return False
-            if self.ask() in ("READY", "USED"):
-                return True
-        else:
-            reset()
+        up.log.info("Morpho is plugged in but not connected (error in Windows)")
+        if not connect():
+            return False
+        if self.ask() in ("READY", "USED"):
+            return True
         return self.restart() in ("READY", "USED")

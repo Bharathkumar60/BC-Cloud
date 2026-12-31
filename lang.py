@@ -209,8 +209,8 @@ TELUGU = {
         "Morpho L1 RD రిపేర్ చేసేటప్పుడు మాత్రమే వాడండి. మామూలు ఇన్ స్టాల్ లో ఇది జరగదు.",
     "The black Morpho windows that stay on the screen go away by themselves. The fingerprint software goes on working.":
         "స్క్రీన్ మీద ఉండిపోయే నల్ల Morpho విండోలు తనంతట తానే పోతాయి. ఫింగర్ సాఫ్ట్‌వేర్ పనిచేస్తూనే ఉంటుంది.",
-    "If the Morpho software gives no answer, BC Cloud restarts it by itself. Fix fingerprint also works while the bank page is open.":
-        "Morpho సాఫ్ట్‌వేర్ జవాబు ఇవ్వకపోతే BC Cloud దాన్ని తనంతట తానే రీస్టార్ట్ చేస్తుంది. బ్యాంక్ పేజీ ఓపెన్ లో ఉన్నా ఫింగర్ ఫిక్స్ పనిచేస్తుంది.",
+    "Fix fingerprint also works while the bank page is open.":
+        "బ్యాంక్ పేజీ ఓపెన్ లో ఉన్నా ఫింగర్ ఫిక్స్ పనిచేస్తుంది.",
     "New bank Kiosk icons on the desktop, in one style for all banks.":
         "డెస్క్‌టాప్ మీద అన్ని బ్యాంకుల Kiosk కి ఒకే స్టైల్ లో కొత్త ఐకాన్స్.",
     "Bank of Baroda: if the Epson PLQ-35 passbook printer is not set correctly, BC Cloud shows the steps and checks the printer.":
@@ -538,8 +538,6 @@ TELUGU = {
         "ఇన్ స్టాలేషన్ మధ్యలో ఆగిపోతే (PC ఆఫ్ అయినా, నెట్ స్లో అయినా), BC Cloud మళ్ళీ ఓపెన్ అయినప్పుడు తనంతట తానే కొనసాగిస్తుంది. మిగిలిన పాత ఫైళ్లు తీసేసి కొత్తగా ఇన్ స్టాల్ చేస్తుంది.",
     "If you click the BC Cloud icon many times, only one BC Cloud opens. If it is stuck, it starts again.":
         "BC Cloud ఐకాన్ ఎన్నిసార్లు నొక్కినా ఒక్క BC Cloud మాత్రమే ఓపెన్ అవుతుంది. స్టక్ అయితే మళ్ళీ స్టార్ట్ అవుతుంది.",
-    "SBI Kiosk opens at once when PeriServices and Morpho are ready. If not, BC Cloud asks before it restarts them.":
-        "PeriServices, Morpho రెడీగా ఉంటే SBI Kiosk వెంటనే ఓపెన్ అవుతుంది. లేకపోతే రీస్టార్ట్ చేయాలా అని BC Cloud అడుగుతుంది.",
     "The BC Cloud window has one size now, without the maximise button.":
         "BC Cloud విండో ఇప్పుడు ఒకే సైజ్ లో ఉంటుంది, మాక్సిమైజ్ బటన్ పని చేయదు.",
     "If a software is missing or old, BC Cloud support can install it on your PC. You need not press anything.":

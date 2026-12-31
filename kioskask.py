@@ -1,6 +1,9 @@
 """Before SBI Kiosk opens: are PeriServices and the Morpho ready? If they are, it opens at once and nothing is restarted.
 Only if one is not ready, the CSP is asked whether to restart them (RD's choice, 30 Dec 2026).
 
+Off unless the update list says "ask_restart": true: "ready" does not prove that a finger is taken, and up to 1.0.36 the restart at
+every opening gave a fresh service each time (31 Dec 2026).
+
 It never keeps SBI Kiosk from opening: every question ends by itself, and every window has a button that opens it now."""
 from __future__ import annotations
 
@@ -55,7 +58,7 @@ class Ask:
     def before(self, started: list[str]):
         """For kiosk.handle_open(before=…)."""
         def run(cfg: dict) -> None:
-            if cfg.get("ask_restart") is False:                  # switched off in the update list: as it was before
+            if not cfg.get("ask_restart"):       # as up to 1.0.36, unless the update list switches the question on
                 kiosk.restart_services(cfg)
                 return
             try:

@@ -471,7 +471,7 @@ class App(tk.Tk):
     # ------------------------------------------------------------------ is everything ready? (dashboard.py)
     def _health_tick(self) -> None:
         if self.page == "Dashboard" and not self.locked() and not self.busy and self.winfo_viewable():
-            self.health.ask()
+            self.health.ask(morpho=False)
         self.after(dashboard.ASK_EVERY_MS, self._health_tick)
 
     def _health_changed(self) -> None:
@@ -1928,7 +1928,7 @@ class App(tk.Tk):
         self._bank_labels()
         self._header_room()
         pending = self._show_pending()
-        self.after(200, self.health.ask)
+        self.after(200, lambda: self.health.ask(morpho=False))
         if up.app_update_available(m):
             auto = getattr(sys, "frozen", False) and auto_update_allowed(m.app["version"])
             self.show_update_card(up.display_version(m.app), auto)

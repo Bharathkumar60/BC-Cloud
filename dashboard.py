@@ -51,7 +51,9 @@ class Health:
         self.peri: "bool | None" = None      # PeriServices runs; None = not asked, or not on this PC
         self.asking = False
 
-    def ask(self) -> None:
+    def ask(self, morpho: bool = True) -> None:
+        """morpho=False: only the services. The RD service itself is asked when somebody looks, never again and again: it is
+        not known whether that disturbs a finger that is being taken (other banks' pages cannot be seen from here)."""
         if self.asking or not self.app.statuses:
             return
         self.asking = True
@@ -62,7 +64,8 @@ class Health:
             rd, peri = self.rd, self.peri
             try:
                 if not kiosk.in_use():
-                    rd = rdstate.state(5) if "l1rd" in mine else None
+                    if morpho or rd is None or "l1rd" not in mine:
+                        rd = rdstate.state(5) if "l1rd" in mine else None
                     if mine & set(PERI):
                         found = tools.service_state("periservices")
                         peri = all(s == "Running" for _, s in found) if found else None

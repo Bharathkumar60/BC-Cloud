@@ -13,7 +13,7 @@ import updater as up
 import consoles, known, morphocert, rdstate, runtimes as rt, svcwatch as sw
 
 up.log.addHandler(logging.StreamHandler(sys.stdout)); up.log.setLevel(logging.INFO)
-raw = json.loads(Path("config/manifest-v2.json").read_text("utf-8")); raw.pop("auth_url", None); raw["app"] = {}
+raw = json.loads(Path("config/manifest-v2.json").read_text("utf-8")); raw.pop("auth_url", None); raw["known_problems"] = {"rd-silent": {"on": True}}; raw["app"] = {}
 bad = []
 
 

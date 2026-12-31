@@ -203,7 +203,7 @@ class Question(unittest.TestCase):
 
     def run_(self, started=(), **cfg):
         t = time.monotonic()
-        self.ask.before(list(started))(cfg)
+        self.ask.before(list(started))({"ask_restart": True, **cfg})
         self.assertLess(time.monotonic() - t, 6)
 
     def test_all_is_well_no_question_no_restart(self):
@@ -260,6 +260,7 @@ class Question(unittest.TestCase):
         self.morpho = "NOTREADY"
         self.run_(ask_restart=False, restart_l1=True)
         self.assertEqual((self.shown, self.restarts), ([], [(True, None)]))
+        self.assertFalse(kiosk.settings(mock.Mock(raw={"kiosk_window": {"restart_l1": True}}), "x")["ask_restart"])     # off by itself
 
 
 if __name__ == "__main__":

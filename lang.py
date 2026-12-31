@@ -207,6 +207,10 @@ TELUGU = {
     "Morpho advanced repair": "Morpho అడ్వాన్స్ డ్ రిపేర్",
     "Only when Morpho L1 RD is being repaired. Not run during normal installation.":
         "Morpho L1 RD రిపేర్ చేసేటప్పుడు మాత్రమే వాడండి. మామూలు ఇన్ స్టాల్ లో ఇది జరగదు.",
+    "Log out needs the admin's permission. Press Log out, and BC Cloud asks the admin. You do not need to log out every day.":
+        "లాగ్ అవుట్ కి అడ్మిన్ అనుమతి కావాలి. లాగ్ అవుట్ నొక్కితే BC Cloud అడ్మిన్ ని అడుగుతుంది. రోజూ లాగ్ అవుట్ అవసరం లేదు.",
+    "If the internet comes late after the PC starts, BC Cloud logs in by itself and does not ask for the password.":
+        "PC ఆన్ అయ్యాక ఇంటర్నెట్ ఆలస్యంగా వచ్చినా BC Cloud తనే లాగిన్ అవుతుంది, పాస్ వర్డ్ అడగదు.",
     "After each update BC Cloud restarts the Morpho service once by itself, when nobody is using the PC.":
         "ప్రతి అప్డేట్ తర్వాత, PC ఖాళీగా ఉన్నప్పుడు BC Cloud తనే Morpho సర్వీస్‌ని ఒక్కసారి రీస్టార్ట్ చేస్తుంది.",
     "Fix fingerprint also works while the bank page is open.":

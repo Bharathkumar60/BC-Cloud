@@ -1,8 +1,6 @@
 name: Build BC Cloud.exe
 on:
   workflow_dispatch:
-  push:
-    tags: ["app-v*"]
 permissions:
   contents: write
 jobs:

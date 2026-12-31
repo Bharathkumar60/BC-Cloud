@@ -124,6 +124,7 @@ else:
     check("still running", pids())
     if not NEW_V.startswith("25.9.2"):
         check("new version unpacks in its own folder", copies(RUN))
+    wait(lambda: not list(DIR.glob("*.old")), 150)       # the old copy watches the new one for a while, then it goes
     check("no files left behind", not list(DIR.glob("*.old")) and not list(DIR.glob("*.update")), os.listdir(DIR))
     if BUSY:
         check("the swap waited for the other start", "waited" in log())

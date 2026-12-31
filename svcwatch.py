@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import ctypes
 import os
+import re
 import threading
 import time
 
@@ -43,6 +44,7 @@ MORPHO = ("l1rd", "morphoagent")
 STOPPED, START_PENDING, RUNNING = 1, 2, 4
 DISABLED = 4
 ERROR_ALREADY_RUNNING = 1056
+NO_SUCH_SERVICE = 1060
 
 
 def wanted_services(manifest, statuses: dict, chosen: set | None) -> list[tuple[str, str]]:
@@ -62,6 +64,15 @@ def wanted_services(manifest, statuses: dict, chosen: set | None) -> list[tuple[
                 continue
         out += [(p.id, n) for n in names]
     return out
+
+
+def program_missing(command: str) -> bool:
+    """The command line of a service: is its .exe not there? Only for a plain path on a drive; else it is not known."""
+    m = re.match(r'^\s*(?:"([A-Za-z]:\\[^"]+?\.exe)"|([A-Za-z]:\\.+?\.exe)(?=\s|$))', os.path.expandvars(command), re.I)
+    if not m:
+        return False
+    exe = m.group(1) or m.group(2)
+    return os.path.exists(exe[:3]) and not os.path.exists(exe)
 
 
 # ---------------------------------------------------------------------- Windows service control
@@ -123,6 +134,18 @@ class Windows:
                 return 0
             return ctypes.cast(buf, ctypes.POINTER(self._config)).contents.start
         return self._with_service(name, 0x0001, query) == DISABLED    # SERVICE_QUERY_CONFIG
+
+    def gone(self, name: str) -> bool:
+        """The service is not in Windows, or the program it runs is not on the disk. What cannot be read is not gone."""
+        def query(h):
+            need = self._dword()
+            self.a.QueryServiceConfigW(h, None, 0, ctypes.byref(need))
+            buf = ctypes.create_string_buffer(need.value or 8192)
+            if not self.a.QueryServiceConfigW(h, buf, len(buf), ctypes.byref(need)):
+                return 0
+            c = ctypes.cast(buf, ctypes.POINTER(self._config)).contents
+            return int(program_missing(c.path or ""))
+        return self._with_service(name, 0x0001, query) in (1, -NO_SUCH_SERVICE)
 
     def start(self, name: str) -> int:
         """0 = Windows accepted the start, else the Windows error code (5 = no administrator rights)."""

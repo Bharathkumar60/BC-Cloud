@@ -83,6 +83,76 @@ TELUGU = {
     "Major Updates": "ముఖ్యమైన అప్ డేట్లు",
     "Everything is on the latest GitHub release": "అన్నీ కొత్త వెర్షన్ లో ఉన్నాయి",
     "BC Cloud • Developed by {}": "BC Cloud • తయారు చేసినవారు: {}",
+    # dashboard: one sentence, Quick Links, devices
+    "Fix finger": "ఫింగర్ ఫిక్స్",
+    "Check PC": "PC చెక్",
+    "Restart Peri": "Peri రీస్టార్ట్",
+    "Restart RD": "RD రీస్టార్ట్",
+    "Clear cookies": "కుకీలు క్లియర్",
+    "Updates": "అప్‌డేట్లు",
+    "Quick repair": "త్వరిత రిపేర్",
+    "Install all": "అన్నీ ఇన్‌స్టాల్",
+    "Everything is ready": "అంతా రెడీ",
+    "Devices and software are all fine.": "డివైజ్‌లు, సాఫ్ట్‌వేర్ అన్నీ బాగున్నాయి.",
+    "You can start your work.": "మీ పని మొదలుపెట్టవచ్చు.",
+    "You can start your work": "మీ పని మొదలుపెట్టవచ్చు",
+    "Looking at this PC…": "ఈ PC ని చూస్తోంది…",
+    "This takes a few seconds.": "కొన్ని సెకన్లు పడుతుంది.",
+    "Your devices": "మీ డివైజ్‌లు",
+    "No device is chosen yet.": "ఇంకా ఏ డివైజ్ ఎంచుకోలేదు.",
+    "{} more": "ఇంకా {}",
+    "Software: {} of {} up to date": "సాఫ్ట్‌వేర్: {} / {} అప్‌డేట్‌గా ఉన్నాయి",
+    "See the list": "లిస్ట్ చూడండి",
+    "Our website": "మన వెబ్‌సైట్",
+    "VLE login": "VLE లాగిన్",
+    "Bank login": "బ్యాంక్ లాగిన్",
+    "Install its software": "సాఫ్ట్‌వేర్ ఇన్‌స్టాల్ చేయండి",
+    "Check the USB cable": "USB వైర్ చూడండి",
+    "Working": "పని చేస్తోంది",
+    "BC Cloud installs everything by itself.": "BC Cloud అన్నీ తనే ఇన్‌స్టాల్ చేస్తుంది.",
+    "It has to be installed by hand. The steps are short.": "దీన్ని మీరే ఇన్‌స్టాల్ చేయాలి. కొన్ని స్టెప్స్ మాత్రమే.",
+    "{}: not installed": "{}: ఇన్‌స్టాల్ కాలేదు",
+    "{}: not connected": "{}: కనెక్ట్ కాలేదు",
+    "PeriServices is not running": "PeriServices ఆగిపోయింది",
+    "SBI Kiosk needs it.": "SBI Kiosk కి ఇది కావాలి.",
+    "The bank page needs it.": "బ్యాంక్ పేజీకి ఇది కావాలి.",
+    "One press starts it again.": "ఒక్కసారి నొక్కితే మళ్ళీ మొదలవుతుంది.",
+    "Morpho gives no answer": "Morpho జవాబు ఇవ్వట్లేదు",
+    "Its software is there but does not answer.": "సాఫ్ట్‌వేర్ ఉంది కానీ జవాబు ఇవ్వట్లేదు.",
+    "Fix fingerprint starts it again.": "ఫింగర్ ఫిక్స్ నొక్కితే మళ్ళీ మొదలవుతుంది.",
+    "Morpho is not ready": "Morpho రెడీగా లేదు",
+    "1. Take its USB cable out and plug it in again.": "1. USB వైర్ తీసి, మళ్ళీ పెట్టండి.",
+    "2. If that does not help, use another USB port.": "2. అవ్వకపోతే వేరే USB పోర్ట్‌లో పెట్టండి.",
+    "{} programs to install": "{} సాఫ్ట్‌వేర్ ఇన్‌స్టాల్ చేయాలి",
+    "{} updates are ready": "{} అప్‌డేట్లు రెడీగా ఉన్నాయి",
+    "Not connected: {}": "కనెక్ట్ కాలేదు: {}",
+    "BC Cloud has a new look on every page. The first page shows your devices, your software with its buttons, and the repair buttons at the top.":
+        "BC Cloud లో ప్రతి పేజీ కొత్త లుక్‌లో ఉంది. మీ డివైజ్‌లు, సాఫ్ట్‌వేర్, రిపేర్ బటన్లు అన్నీ మొదటి పేజీలోనే ఉన్నాయి.",
+    "New page Shortcuts: open your bank page there, or put a lost icon back on the desktop.":
+        "కొత్త పేజీ షార్ట్‌కట్స్: బ్యాంక్ పేజీ అక్కడి నుంచి ఓపెన్ చేయవచ్చు, పోయిన ఐకాన్‌ని మళ్ళీ డెస్క్‌టాప్ మీద పెట్టుకోవచ్చు.",
+    "If the Morpho is plugged in but Windows does not connect it, BC Cloud repairs the USB connection by itself.":
+        "Morpho పెట్టినా Windows కనెక్ట్ చేయకపోతే, BC Cloud ఆ USB కనెక్షన్‌ని తనంతట తానే సరిచేస్తుంది.",
+    "The installation window closes by itself when everything is installed.":
+        "అన్నీ ఇన్‌స్టాల్ అయ్యాక ఇన్‌స్టాల్ విండో తనంతట తానే మూసుకుంటుంది.",
+    # the new first page, Shortcuts
+    "Welcome to BC Cloud": "BC Cloud కి స్వాగతం",
+    "Restart PeriServices": "PeriServices రీస్టార్ట్",
+    "1 program to install": "1 సాఫ్ట్‌వేర్ ఇన్‌స్టాల్ చేయాలి",
+    "1 update is ready": "1 అప్‌డేట్ రెడీగా ఉంది",
+    "Press How to in the list. The steps are short.": "లిస్ట్‌లో How to నొక్కండి. కొన్ని స్టెప్స్ మాత్రమే.",
+    "Press Restart PeriServices.": "PeriServices రీస్టార్ట్ నొక్కండి.",
+    "Press Fix fingerprint.": "ఫింగర్ బటన్ నొక్కండి.",
+    "Press Restart RD.": "RD రీస్టార్ట్ నొక్కండి.",
+    "Take its USB cable out and plug it in again.": "USB వైర్ తీసి, మళ్ళీ పెట్టండి.",
+    "New version": "కొత్త వెర్షన్",
+    "Shortcuts": "షార్ట్‌కట్స్",
+    "Open a page here, or put its icon on the desktop.": "పేజీని ఇక్కడ ఓపెన్ చేయండి, లేదా ఐకాన్‌ని డెస్క్‌టాప్ మీద పెట్టండి.",
+    "On the desktop": "డెస్క్‌టాప్ మీద ఉంది",
+    "Open": "ఓపెన్",
+    "Add to desktop": "డెస్క్‌టాప్ మీద పెట్టు",
+    "The icon could not be put on the desktop. Try again in a minute.": "ఐకాన్ డెస్క్‌టాప్ మీదకి రాలేదు. ఒక నిమిషం ఆగి మళ్ళీ నొక్కండి.",
+    "Bank pages": "బ్యాంక్ పేజీలు",
+    "Open the page of your bank.": "మీ బ్యాంక్ పేజీ ఓపెన్ చేయండి.",
     # software
     "Every software for this PC and its version": "ఈ PC కి కావాల్సిన ప్రతి సాఫ్ట్ వేర్, దాని వెర్షన్",
     "Version on this PC": "ఈ PC లో వెర్షన్",
@@ -137,6 +207,14 @@ TELUGU = {
     "Morpho advanced repair": "Morpho అడ్వాన్స్ డ్ రిపేర్",
     "Only when Morpho L1 RD is being repaired. Not run during normal installation.":
         "Morpho L1 RD రిపేర్ చేసేటప్పుడు మాత్రమే వాడండి. మామూలు ఇన్ స్టాల్ లో ఇది జరగదు.",
+    "The black Morpho windows that stay on the screen go away by themselves. The fingerprint software goes on working.":
+        "స్క్రీన్ మీద ఉండిపోయే నల్ల Morpho విండోలు తనంతట తానే పోతాయి. ఫింగర్ సాఫ్ట్‌వేర్ పనిచేస్తూనే ఉంటుంది.",
+    "If the Morpho software gives no answer, BC Cloud restarts it by itself. Fix fingerprint also works while the bank page is open.":
+        "Morpho సాఫ్ట్‌వేర్ జవాబు ఇవ్వకపోతే BC Cloud దాన్ని తనంతట తానే రీస్టార్ట్ చేస్తుంది. బ్యాంక్ పేజీ ఓపెన్ లో ఉన్నా ఫింగర్ ఫిక్స్ పనిచేస్తుంది.",
+    "New bank Kiosk icons on the desktop, in one style for all banks.":
+        "డెస్క్‌టాప్ మీద అన్ని బ్యాంకుల Kiosk కి ఒకే స్టైల్ లో కొత్త ఐకాన్స్.",
+    "Bank of Baroda: if the Epson PLQ-35 passbook printer is not set correctly, BC Cloud shows the steps and checks the printer.":
+        "బ్యాంక్ ఆఫ్ బరోడా: Epson PLQ-35 పాస్ బుక్ ప్రింటర్ సెట్టింగ్ సరిగ్గా లేకపోతే, BC Cloud స్టెప్స్ చూపించి ప్రింటర్ ని చెక్ చేస్తుంది.",
     "SBI: Device Tools has Fix fingerprint, for when the Morpho device is connected but the finger is not captured.":
         "SBI: Morpho డివైజ్ కనెక్ట్ అయి ఉన్నా ఫింగర్ తీసుకోకపోతే Device Tools లో ఫింగర్ ఫిక్స్ బటన్ ఉంది.",
     "SBI: installing the Morpho software no longer leaves the old certificate file that stopped the finger capture.":
@@ -147,6 +225,14 @@ TELUGU = {
         "Morpho డివైజ్ కనెక్ట్ అయి ఉన్నా ఫింగర్ తీసుకోకపోతేనే ఇది వాడండి.\n\nఇంటర్నెట్ ఆన్ లో ఉండాలి. డివైజ్ మళ్ళీ రిజిస్టర్ అవుతుంది.\n\nకొనసాగించాలా?",
     "Now take the Morpho device out, plug it in again and wait 2 minutes with the internet on. Then open SBI Kiosk and try the finger.":
         "ఇప్పుడు Morpho డివైజ్ తీసి మళ్ళీ పెట్టండి, ఇంటర్నెట్ ఆన్ ఉంచి 2 నిమిషాలు ఆగండి. తర్వాత SBI Kiosk ఓపెన్ చేసి ఫింగర్ పెట్టండి.",
+    "Checking Morpho...": "Morpho చెక్ అవుతోంది...",
+    "Morpho is ready.": "Morpho రెడీగా ఉంది.",
+    "Put the finger again. If the amount was already submitted, check that transaction first.":
+        "మళ్ళీ ఫింగర్ పెట్టండి. అమౌంట్ ఇప్పటికే సబ్మిట్ చేసి ఉంటే, ముందు ఆ ట్రాన్సాక్షన్ అయిందో లేదో చూడండి.",
+    "If the finger is still not captured, press Fix fingerprint again.":
+        "ఫింగర్ ఇంకా తీసుకోకపోతే, మళ్ళీ ఫింగర్ ఫిక్స్ నొక్కండి.",
+    "Morpho is not ready. Take its USB cable out, plug it in again, wait 1 minute and put the finger again.":
+        "Morpho రెడీగా లేదు. దాని USB కేబుల్ తీసి మళ్ళీ పెట్టండి, 1 నిమిషం ఆగి ఫింగర్ పెట్టండి.",
     "Close the SBI Kiosk window first, then press Fix fingerprint again.":
         "ముందు SBI Kiosk విండో మూసేసి, మళ్ళీ ఫింగర్ ఫిక్స్ నొక్కండి.",
     "Morpho L1 RD Service is not installed on this PC.": "ఈ PC లో Morpho L1 RD Service ఇన్‌స్టాల్ కాలేదు.",
@@ -214,6 +300,17 @@ TELUGU = {
     "Connected and set to PR2": "కనెక్ట్ అయింది, PR2 లో ఉంది",
     "The printer is not set to PR2. The passbook page will show PERI_INIT_FAILED.":
         "ప్రింటర్ PR2 లో లేదు. పాస్ బుక్ పేజీలో PERI_INIT_FAILED వస్తుంది.",
+    "Set the passbook printer once": "పాస్ బుక్ ప్రింటర్ సెట్టింగ్ ఒక్కసారి చేయండి",
+    "BC Cloud cannot do this setting. Please do it with the buttons of the Epson PLQ-35 printer. Without it, passbooks do not print.":
+        "ఈ సెట్టింగ్ BC Cloud చేయలేదు. Epson PLQ-35 ప్రింటర్ మీద ఉన్న బటన్లతో మీరే చేయాలి. ఇది లేకపోతే పాస్ బుక్ ప్రింట్ అవ్వదు.",
+    "I did it": "చేశాను",
+    "I need help": "సహాయం కావాలి",
+    "Checking the printer…": "ప్రింటర్ చెక్ చేస్తున్నాం…",
+    "✓ The printer is set correctly. Print one test passbook from BOB Kiosk.":
+        "✓ ప్రింటర్ సెట్టింగ్ కరెక్ట్ గా ఉంది. BOB Kiosk నుండి ఒక పాస్ బుక్ టెస్ట్ ప్రింట్ తీయండి.",
+    "The printer is not on PR2 yet. Do the steps again: Single, USB, PR2. Then switch the printer off and on.":
+        "ప్రింటర్ ఇంకా PR2 లోకి రాలేదు. స్టెప్స్ మళ్ళీ చేయండి: Single, USB, PR2. తర్వాత ప్రింటర్ ఆఫ్ చేసి ఆన్ చేయండి.",
+    "Your request for help is sent to the BC Cloud admin.": "మీ సహాయం రిక్వెస్ట్ BC Cloud అడ్మిన్ కి పంపాం.",
     "Another program is using the printer. Close the bank page and check again.":
         "వేరే ప్రోగ్రామ్ ప్రింటర్ వాడుతోంది. బ్యాంక్ పేజీ మూసి మళ్ళీ చెక్ చేయండి.",
     "Printer is not seen. Switch it on and connect the USB cable.":
@@ -437,6 +534,18 @@ TELUGU = {
     "Tell us about a problem, or what you want in BC Cloud.": "ఏదైనా ప్రాబ్లమ్ ఉన్నా, BC Cloud లో ఏదైనా కావాలన్నా మాకు చెప్పండి.",
     "Stars for BC Cloud (if you want)": "BC Cloud కి స్టార్లు (ఇష్టమైతే)",
     "Thank you. Your feedback goes to the BC Cloud admin.": "ధన్యవాదాలు. మీ ఫీడ్ బ్యాక్ BC Cloud అడ్మిన్ కి వెళ్తుంది.",
+    "If an installation stops in the middle (PC off, slow internet), BC Cloud goes on by itself when it opens again. It removes what is left and installs fresh.":
+        "ఇన్ స్టాలేషన్ మధ్యలో ఆగిపోతే (PC ఆఫ్ అయినా, నెట్ స్లో అయినా), BC Cloud మళ్ళీ ఓపెన్ అయినప్పుడు తనంతట తానే కొనసాగిస్తుంది. మిగిలిన పాత ఫైళ్లు తీసేసి కొత్తగా ఇన్ స్టాల్ చేస్తుంది.",
+    "If you click the BC Cloud icon many times, only one BC Cloud opens. If it is stuck, it starts again.":
+        "BC Cloud ఐకాన్ ఎన్నిసార్లు నొక్కినా ఒక్క BC Cloud మాత్రమే ఓపెన్ అవుతుంది. స్టక్ అయితే మళ్ళీ స్టార్ట్ అవుతుంది.",
+    "SBI Kiosk opens at once when PeriServices and Morpho are ready. If not, BC Cloud asks before it restarts them.":
+        "PeriServices, Morpho రెడీగా ఉంటే SBI Kiosk వెంటనే ఓపెన్ అవుతుంది. లేకపోతే రీస్టార్ట్ చేయాలా అని BC Cloud అడుగుతుంది.",
+    "The BC Cloud window has one size now, without the maximise button.":
+        "BC Cloud విండో ఇప్పుడు ఒకే సైజ్ లో ఉంటుంది, మాక్సిమైజ్ బటన్ పని చేయదు.",
+    "If a software is missing or old, BC Cloud support can install it on your PC. You need not press anything.":
+        "ఏదైనా సాఫ్ట్ వేర్ లేకపోతే లేదా పాతదైతే, BC Cloud సపోర్ట్ మీ PC లో ఇన్ స్టాల్ చేయగలదు. మీరు ఏమీ నొక్కక్కర్లేదు.",
+    "If a new BC Cloud does not open after its update, the one before it comes back by itself.":
+        "అప్ డేట్ తర్వాత కొత్త BC Cloud ఓపెన్ అవ్వకపోతే, ముందున్న BC Cloud తనంతట తానే తిరిగి వస్తుంది.",
     "The BC Cloud Website icon is no longer on the desktop. Open BC Cloud with its own icon.":
         "BC Cloud Website ఐకాన్ ఇక డెస్క్‌టాప్ మీద ఉండదు. BC Cloud ని దాని సొంత ఐకాన్ తోనే తెరవండి.",
     "If you have not given stars yet, BC Cloud asks you once a day until you do.":
@@ -455,6 +564,27 @@ TELUGU = {
     "Working…": "జరుగుతోంది…",
     "✓ Verified": "✓ పూర్తయింది",
     "✗ Failed": "✗ అవ్వలేదు",
+    "Installing {}": "{} ఇన్ స్టాల్ అవుతోంది",
+    "You need not press anything. Do not switch off the PC until it ends.": "మీరు ఏమీ నొక్కక్కర్లేదు. అయ్యే వరకు PC ఆపకండి.",
+    "Restart the PC once when your work is finished.": "మీ పని అయ్యాక PC ని ఒకసారి రీస్టార్ట్ చేయండి.",
+    "You can go on with your work.": "మీ పని కొనసాగించవచ్చు.",
+    "Did not install": "ఇన్ స్టాల్ అవ్వలేదు",
+    "BC Cloud support was told. You need not do anything.": "BC Cloud సపోర్ట్ కి తెలిసింది. మీరు ఏమీ చేయక్కర్లేదు.",
+    "Restart PeriServices and Morpho?": "PeriServices, Morpho రీస్టార్ట్ చేయాలా?",
+    "Restart PeriServices?": "PeriServices రీస్టార్ట్ చేయాలా?",
+    "What is shown in red is not ready. The restart takes up to half a minute.": "ఎర్రగా కనిపించేది రెడీగా లేదు. రీస్టార్ట్ కి అర నిమిషం వరకు పట్టవచ్చు.",
+    "Restarting…": "రీస్టార్ట్ అవుతోంది…",
+    "SBI Kiosk opens by itself when everything is ready.": "రెడీ అవ్వగానే SBI Kiosk తనంతట తానే ఓపెన్ అవుతుంది.",
+    "Morpho is still not ready": "Morpho ఇంకా రెడీ కాలేదు",
+    "PeriServices is still not ready": "PeriServices ఇంకా రెడీ కాలేదు",
+    "Pull out the USB cable of the Morpho and plug it in again. SBI Kiosk opens when it is ready.": "Morpho USB వైర్ తీసి, మళ్ళీ పెట్టండి. రెడీ అవ్వగానే SBI Kiosk ఓపెన్ అవుతుంది.",
+    "Restart the PC when your work is finished. If it stays like this, tell BC Cloud support.": "మీ పని అయ్యాక PC ని రీస్టార్ట్ చేయండి. అయినా ఇలాగే ఉంటే BC Cloud సపోర్ట్ కి చెప్పండి.",
+    "Not ready": "రెడీగా లేదు",
+    "Looking…": "చూస్తోంది…",
+    "Yes, restart": "అవును, రీస్టార్ట్",
+    "No, open now": "వద్దు, వెంటనే ఓపెన్",
+    "Open now": "అలాగే ఓపెన్ చేయి",
+    "Look again": "మళ్ళీ చూడు",
     "Installing {} of {}: {}": "{} / {} ఇన్ స్టాల్ అవుతోంది: {}",
     "Downloading from GitHub… {} / {} MB": "డౌన్ లోడ్ అవుతోంది… {} / {} MB",
     "Checking installed version…": "ఉన్న వెర్షన్ చూస్తోంది…",
@@ -473,6 +603,8 @@ TELUGU = {
     "Windows is waiting for a restart. Restart the PC first, then install.":
         "Windows రీస్టార్ట్ కోసం ఆగి ఉంది. ముందు PC రీస్టార్ట్ చేసి, తర్వాత ఇన్ స్టాల్ చేయండి.",
     "It goes on by itself in 1 minute.": "1 నిమిషంలో తనే ఇన్ స్టాల్ మొదలుపెడుతుంది.",
+    "Did not install. Removing what is left of it, then installing fresh…": "ఇన్ స్టాల్ అవ్వలేదు. మిగిలిన పాత ఫైళ్లు తీసేసి మళ్ళీ కొత్తగా ఇన్ స్టాల్ చేస్తోంది…",
+    "Waiting for another installation to finish…": "ఇంకో ఇన్ స్టాలేషన్ పూర్తయ్యే వరకు ఆగుతోంది…",
     "Did not install. Trying once more…": "ఇన్ స్టాల్ అవ్వలేదు. ఇంకోసారి ప్రయత్నిస్తోంది…",
     "No internet. Check the cable or Wi-Fi, then press Install again.":
         "ఇంటర్నెట్ లేదు. కేబుల్ లేదా Wi-Fi చూసి, మళ్ళీ 'ఇన్ స్టాల్' నొక్కండి.",

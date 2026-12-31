@@ -152,7 +152,7 @@ def run():
     click()
     s = pump(lambda: opened, 60)
     check(s, f"both started, then opened after {s} s")
-    check(opened == [True] and win.state(PERI) == sw.RUNNING and win.state(RD) == sw.RUNNING, "both run")
+    check(len(opened) == 1 and set(opened[0]) == {PERI, RD} and win.state(PERI) == sw.RUNNING and win.state(RD) == sw.RUNNING, "both run")
     check(pump(lambda: box() is None, 3), "the window is gone")       # closed by the main loop
     # 5. set to Disabled in Windows
     sc("config", PERI, "start=", "disabled")

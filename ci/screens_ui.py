@@ -84,18 +84,33 @@ def shot(name, w=None):
 
 def fits(name):
     """In the smallest window: the page, the header and the menu need no more room than they have.
-    (Notifications scrolls. The Dashboard has always lost its last lines there.)"""
+    (Notifications scrolls. The Dashboard draws itself: Dash.cut() tells what does not fit.)"""
+    app._finish_page()
     c = app.content
     if name not in ("Notifications", "Dashboard") and c.winfo_reqheight() > c.winfo_height() + 1:
         problems.append(f"{lang.current()} {name}: {c.winfo_reqheight() - c.winfo_height()} px too high")
     if c.winfo_reqwidth() > c.winfo_width() + 1:
         problems.append(f"{lang.current()} {name}: {c.winfo_reqwidth() - c.winfo_width()} px too wide")
+    if name == "Dashboard" and app.dash:
+        problems.extend(f"{lang.current()} Dashboard {app.bank_name()}: {t}" for t in app.dash.cut())
+    print(f"{lang.current()} {name} at {app.winfo_width()}x{app.winfo_height()}: needs {c.winfo_reqheight()} of {c.winfo_height()}")
+    for what in ("soft", "shortcuts"):
+        w = getattr(app, what, None)
+        if w and w.winfo_exists():
+            problems.extend(f"{lang.current()} {name}: {t}" for t in w.cut())
+    if bool(app.foot.winfo_ismapped()) != (app.winfo_height() >= bc_cloud.FULL_H):
+        problems.append(f"{lang.current()} {name}: the bar at the foot is {'there' if app.foot.winfo_ismapped() else 'missing'}")
+    if app.head.winfo_exists():
+        problems.extend(f"{lang.current()} {name}: {t}" for t in bc_cloud.dashboard.overlaps(app.head))
     for n, b in app.nav.items():
-        if b.winfo_reqwidth() > b.winfo_width():
+        if b.right > app.side.W - 12 - (16 if b.note else 0):
             problems.append(f"{lang.current()} menu {n}: too wide")
-    last = app.nav["About"]
-    if last.winfo_y() + last.winfo_height() > last.master.winfo_height() - 40:
+    side = app.side
+    if app.nav["About"].y + side.ROW > side.winfo_height() - 8:
         problems.append(f"{lang.current()} menu: too high")
+    boxes = [(side.itemcget(i, "text"), side.bbox(i)) for i in side.find_all() if side.type(i) == "text"]
+    if any(b[0] < 4 or b[2] > side.W - 4 for _, b in boxes):
+        problems.append(f"{lang.current()} menu: a text is too wide: {boxes}")
     kids = [k for k in app.header.winfo_children() if k.winfo_ismapped()]
     for a in kids:
         if a.winfo_width() + 1 < a.winfo_reqwidth():
@@ -107,16 +122,16 @@ def login_fits(what):
     o = app.overlay
     settle(0.2)
     right = o.uid.master.master.master.master
-    box, switch, help_ = right.winfo_children()[:3]
+    box, switch, help_ = [w for w in right.winfo_children() if w not in right._corners][:3]
     if (app.winfo_width(), app.winfo_height()) != o.SIZE:
         problems.append(f"{lang.current()} {what}: window is {app.winfo_width()}x{app.winfo_height()}")
     if box.winfo_y() < switch.winfo_y() + switch.winfo_height() or box.winfo_y() + box.winfo_height() > help_.winfo_y():
         problems.append(f"{lang.current()} {what}: the form is {box.winfo_height()} px high, too much")
-    if help_.winfo_y() + help_.winfo_height() > right.winfo_height() - 26:
+    if help_.winfo_y() + help_.winfo_height() > right.winfo_height() - 18:
         problems.append(f"{lang.current()} {what}: no room for the update line")
     texts = [o.side.bbox(i) for i in o.side.find_all() if o.side.type(i) == "text"]
     if any(b[2] > o.side.winfo_width() or b[3] > o.side.winfo_height() for b in texts) or \
-            any(a[3] > b[1] + 3 for a, b in zip(texts[2::2], texts[4::2])):
+            any(a[3] > b[1] + 3 for a, b in zip(texts, texts[1:])):
         problems.append(f"{lang.current()} {what}: text on the blue side does not fit")
 
 
@@ -135,6 +150,95 @@ def devices(name, first):
     app.after(500, snap)
     opts = [p for p in app.packages("all") if not p.required and p.group]
     lockui.choose_devices(app, bc_cloud.C, opts, {"l1rd", "morphoagent"}, first)
+
+
+def printer(code):
+    """BOB: the passbook printer is set by hand. Asked only when the printer says it is not on PR2, and checked."""
+    p, look, events = bc_cloud.plqsetup, bc_cloud.plqprinter, []
+    keep = auth.queue_event, p.look, p.check, bc_cloud.kiosk.in_use, app.focus_displayof
+    auth.queue_event = lambda kind, item="", version="", ok=True, detail="", rating=0: events.append((kind, ok, detail))
+    answer = [look.NOT_FOUND]
+    p.look = p.check = lambda *a: answer[0]
+    app.focus_displayof = lambda: app
+    had = app.statuses.get(p.PACKAGE)
+
+    def tick():
+        app._plq_next = 0
+        app._plq_tick()
+        settle(0.8)
+
+    def bad(what):
+        problems.append(f"{code} printer: {what}")
+    try:
+        p.FILE.unlink(missing_ok=True)
+        p._memory.clear()
+        pkg = next(x for x in app.packages("all") if x.id == p.PACKAGE)
+        app.statuses[p.PACKAGE] = up.Status(pkg, "1.0.1.0", "Up to date")
+        for got in (look.NOT_FOUND, look.IN_USE):
+            answer[0] = got
+            tick()
+            if app.plq or events:
+                bad(f"asked when the printer is {got}")
+        answer[0] = look.NOT_PR2
+        bank, app.session.bank = app.session.bank, "SBI"
+        tick()
+        if app.plq:
+            bad("asked an SBI agent")
+        app.session.bank = bank
+        app.geometry("900x560")
+        tick()
+        if not app.plq or events != [("printer", False, f"Printer: {look.NOT_PR2}")]:
+            bad(f"not asked: {events}")
+            return
+        shot(f"{code}-printer")
+        app.plq.yes.invoke()
+        settle(0.8)
+        if not app.plq or p.done():
+            bad("believed the button")
+        box = app.plq.box
+        if box.winfo_height() > app.winfo_height() - 60:
+            bad(f"the card is {box.winfo_height()} px high, too much")
+        if box.winfo_width() < box.winfo_reqwidth() - 1 and any(
+                b.winfo_width() + 1 < b.winfo_reqwidth() for b in (app.plq.yes, app.plq.help, app.plq.close)):
+            bad("a button is cut")
+        shot(f"{code}-printer-not-yet")
+        app.plq.help.invoke()
+        settle(0.2)
+        if events[-1][0] != "feedback":
+            bad("help was not sent")
+        app.set_language("en" if code == "te" else "te")
+        app.set_language(code)
+        if not app.plq:
+            bad("gone after another language")
+        app.plq.close.invoke()
+        tick()
+        if app.plq:
+            bad("came back on the same day")
+        p._save(t=time.time() - 2 * 86400)
+        tick()
+        if not app.plq:
+            bad("not asked on the next day")
+            return
+        answer[0] = look.READY
+        app.plq.yes.invoke()
+        settle(0.8)
+        if not p.done() or not events[-1][1]:
+            bad("the right setting was not kept")
+        shot(f"{code}-printer-ok")
+        app.plq.close.invoke()
+        p._save(t=0)
+        answer[0] = look.NOT_PR2
+        tick()
+        if app.plq:
+            bad("came back after it was right")
+    finally:
+        app._plq_close()
+        auth.queue_event, p.look, p.check, bc_cloud.kiosk.in_use, app.focus_displayof = keep
+        app.statuses.pop(p.PACKAGE)
+        if had:
+            app.statuses[p.PACKAGE] = had
+        p.FILE.unlink(missing_ok=True)
+        p._memory.clear()
 
 
 def stars(code):
@@ -234,7 +338,7 @@ def stars(code):
     finally:
         auth.queue_event = keep
         app.close_rating()
-        app.geometry("960x620")
+        app.geometry(f"960x{bc_cloud.FULL_H}")
         settle()
 
 
@@ -317,12 +421,15 @@ def run():
         shot(f"{code}-about-story")
         app.about_tab = "new"
         devices(f"{code}-my-devices", True)
-        app.geometry("900x560")
-        settle()
-        for _, page in bc_cloud.NAV:
-            app.route(page)
-            settle(0.15)
-            fits(page)
+        for size in (f"960x{bc_cloud.FULL_H}", "900x560"):
+            app.geometry(size)
+            settle()
+            for _, page in bc_cloud.NAV:
+                app.route(page)
+                settle(0.15)
+                fits(page)
+                if size == "900x560":
+                    shot(f"{code}-small-{page.lower().replace(' & ', '-').replace(' ', '-')}")
         mantra = next(p for p in app.manifest.packages if p.id == "mantra-l1rd")     # Morpho and Mantra on one PC
         app.statuses["mantra-l1rd"] = up.Status(mantra, "1.5.2", "Up to date")
         app.route("Device Tools")
@@ -356,8 +463,10 @@ def run():
                 problems.append(f"{bank}: SBI's software is shown")
             elif app.bank_btn.winfo_manager():
                 problems.append(f"{bank}: a CSP sees the admin's bank list")
+            if bank == "BOB":
+                printer(code)
             own = bc_cloud.palette.of(app.bank_key())
-            if bc_cloud.C != own or app.side_lbl.master.cget("bg") != own["navy"]:
+            if bc_cloud.C != own or app.side.C["navy"] != "#0B2A55" or app.cget("bg") != own["bg"]:
                 problems.append(f"{bank}: not in the colours of the bank")
             app.route("Dashboard")
             settle(0.3)
@@ -379,10 +488,10 @@ def run():
         bc_cloud.ADMIN_BANK_FILE.unlink(missing_ok=True)
         app.session = auth.Session("t", "BC10001", "Ravi Kumar", "SBI")
         app._bank_labels()
-        if app.side_lbl.master.cget("bg") != bc_cloud.palette.SBI["navy"]:
+        if bc_cloud.C != bc_cloud.palette.SBI:
             problems.append("SBI is not blue again")
         app.about_tab = "new"
-        app.geometry("960x620")
+        app.geometry(f"960x{bc_cloud.FULL_H}")
         settle()
     print("\n".join(problems) or "every page fits")
 
@@ -400,5 +509,5 @@ def main():
 
 
 app.after(1000, main)
-app.after(90000, lambda: (print("SCREENS TIMEOUT"), os._exit(1)))
+app.after(150000, lambda: (print("SCREENS TIMEOUT"), os._exit(1)))
 app.mainloop()

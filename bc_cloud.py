@@ -18,12 +18,17 @@ import threading
 import time
 import webbrowser
 from pathlib import Path
+from typing import NamedTuple
 import tkinter as tk
 from tkinter import ttk, messagebox
 
 import updater as up
 import palette
+import look
+import dashboard
 import rating
+import remoteinstall
+import repair
 import whatsnew
 import tools
 import auth
@@ -42,14 +47,20 @@ import svcwatch
 import runtimes
 import iwinnac
 import morphocert
+import kioskask
 import kioskgate
+import known
 import howto
 import devices
+import plqprinter
+import plqsetup
 
 DEVELOPER = "Bharath Kumar"
+FULL_H = 604                                 # height of the window; on a lower screen the bar at the foot is left out
 CHECK_EVERY_MS = 10 * 60 * 1000              # re-check the update list (new BC Cloud, drivers) every 10 minutes
 VERIFY_EVERY_S = 60 * 60                     # full login re-check with the server at most once an hour
 MESSAGES_EVERY_MS = 3 * 60 * 1000            # look for new admin messages every 3 minutes
+CLOSE_AFTER_MS = 5000                        # the window of an installation that went well closes by itself
 PLUG_CHECK_MS = 15000                        # was a device plugged in or out?
 REPEAT_CHECK_MS = 5000                       # is a repeating message due again?
 
@@ -99,13 +110,13 @@ ADMIN_BANK_FILE = up.ROOT / "admin_bank.json"      # the bank RD looks at (only 
 NO_DESKTOP_ICON = ("link_bc.png",)
 
 C = dict(palette.SBI)                              # changed in place to the colours of the bank (App._follow_bank)
-NAV = (("⌂", "Dashboard"), ("⇩", "Software"), ("▣", "Drivers"), ("✉", "Notifications"), ("⚒", "Device Tools"),
-       ("◎", "Browser & Cookies"), ("✓", "System Check"), ("☻", "Profile"), ("★", "Feedback"),
-       ("⚙", "Settings"), ("ⓘ", "About"))
+NAV = (("home", "Dashboard"), ("down", "Software"), ("chip", "Drivers"), ("mail", "Notifications"), ("tool", "Device Tools"),
+       ("globe", "Browser & Cookies"), ("check", "System Check"), ("user", "Profile"), ("link", "Shortcuts"), ("star", "Feedback"),
+       ("gear", "Settings"), ("info", "About"))          # icon (look.py), page
 # About page, when the update list has no "about" of its own (the list can change these without a new BC Cloud)
 # "started" is empty until the maker confirms the date: its box is then left out
 ABOUT = {"started": "", "users": "460+", "updates": 58}
-GROUP_ICONS = {"GPS device": "⌖", "Passbook printer": "⎙", "Iris device": "◎", "Micro ATM": "▤", "Fingerprint device": "◉"}
+GROUP_ICONS = {"GPS device": "pin", "Passbook printer": "print", "Iris device": "globe", "Micro ATM": "chip", "Fingerprint device": "finger"}
 # Morpho RD service: is this serial number whitelisted and until when, and paying for the next period
 RD_VALIDITY_URL = "https://rdserviceonline.com/pages/172iserialvalidatenumber"
 RD_RENEW_URL = "https://rdserviceonline.com/products/rd-service-device-whitelisting"
@@ -166,6 +177,16 @@ def load_image(name: str, shrink: int = 1):
         return None
 
 
+class SoftRow(NamedTuple):
+    """One line of the software list (dashboard.SoftList)."""
+    pkg: up.Package
+    here: str
+    new: str
+    state: str
+    kind: str                                # ok / upd / bad, "" = not known yet
+    action: str
+
+
 class App(tk.Tk):
     def __init__(self, hidden: bool = False) -> None:
         super().__init__()
@@ -177,23 +198,28 @@ class App(tk.Tk):
         self.icon = load_image("link_bc.png")
         set_window_icon(self)
         self.update_idletasks()
-        w, h = 960, min(620, max(560, self.winfo_screenheight() - 90))
+        w, h = 960, min(FULL_H, max(560, self.winfo_screenheight() - 90))
         x = max(0, (self.winfo_screenwidth() - w) // 2)
-        y = max(0, (self.winfo_screenheight() - h) // 2)
+        y = max(0, min((self.winfo_screenheight() - h) // 2, self.winfo_screenheight() - h - 80))   # above the taskbar
         self.geometry(f"{w}x{h}+{x}+{y}")
-        self.minsize(900, 560)
+        self.resizable(False, False)                  # one size, no maximise: every page is made for it
         self.configure(bg=C["bg"])
         self.logo = load_image("bc_cloud_logo.png", 2)
-        self.link_imgs = {f: load_image(f, 2) for f, _, _ in ALL_LINKS}
+        self.colours = C
+        self.look = look.Look(self, resource_path("look_icons.png").parent)
+        self.health = dashboard.Health(self, self._health_changed)
+        self.dash: dashboard.Dash | None = None
 
         self.log_path = up.setup_logging()
         self.events: "queue.Queue[tuple]" = queue.Queue()
         self.busy = False
         self.manifest: up.Manifest | None = None
         self.statuses: dict[str, up.Status] = {}
+        self.damaged: list[str] = []                 # ids of software that is installed but cannot work (repair.py)
         self.login_have: dict[str, bool] = {}        # LOGIN_NEEDS id -> is it on this PC
         self.page = "Dashboard"
-        self.selected: set[str] = set()              # package ids ticked on the dashboard
+        self.selected: set[str] = set()              # package ids ticked in the software list
+        self.soft_top = 0                            # its first row on the screen
         self.bank = tk.StringVar(value="sbi")
         self._bank_for = "sbi"                       # the bank self.bank was last set for
         self.install_win: tk.Toplevel | None = None
@@ -206,6 +232,8 @@ class App(tk.Tk):
         self.overlay: lockui.LoginOverlay | None = None
         self.notice: lockui.NoticeOverlay | None = None    # "I agree", once on every PC
         self.rate: rating.Question | None = None     # the star rating over the window
+        self.plq: plqsetup.Question | None = None    # BOB: set the PLQ-35 printer by hand
+        self._plq_busy, self._plq_next = False, 0.0
         self._rate_draft: dict = {}
         self._fb_draft: dict = {}                    # the Feedback page: what is typed and not sent yet
         self._fb_form: rating.Form | None = None
@@ -221,11 +249,14 @@ class App(tk.Tk):
 
         self.gate = kioskgate.Gate(self, C, lambda: kioskgate.for_bank(self.bank_name()) and not self.is_admin() and
                                    (load_kiosk_cfg() or {}).get("need_services") is not False)
+        self.ask_kiosk = kioskask.Ask(self, C)       # restart PeriServices and Morpho? only when one is not ready
+        self.remote = remoteinstall.Remote(self, C)  # "Install now" of the admin page
         self.plugged: dict[str, bool] = {}           # devices.look()
         self._follow_bank()                          # the colours of the saved login, before anything is drawn
         self._styles()
         self._shell()
         self.after(3000, self._plug_tick)
+        self.after(4000, self._health_tick)
         self.refresh_bell()
         if self.lock_url:
             self.show_login(checking=True)
@@ -244,10 +275,16 @@ class App(tk.Tk):
             self.after(5000, self._kiosk_tick)
         svcwatch.start(self)                         # starts stopped PeriServices / RD services again
         morphocert.start(self)                       # Morpho: old certdata, only if the update list says so
+        known.start(self)                            # known problems: found and cleared by themselves
+        failed = up.take_failed_update()             # the last update did not start and this one was put back
+        if failed:
+            auth.queue_event("repair", "BC Cloud update", str(failed.get("version", "")), False, f"Old BC Cloud put back: {failed.get('why', '')}")
         runtimes.start(self)                         # Microsoft Visual C++, where bank software fails without it
         iwinnac.start(self)                          # PNB, IDBI: the ✓ of iWinNAC on the login page
+        self.remote.start()
         self.after(1000, self._watch_show_flag)
         self.after(60000, self._rate_from_tray)
+        self.after(45000, self._plq_tick)
         self._beat = time.time()
         threading.Thread(target=self._message_watchdog, daemon=True, name="message-watchdog").start()
         self.after(5000, self._sweep_message_screen)
@@ -358,76 +395,95 @@ class App(tk.Tk):
     def _styles(self) -> None:
         s = ttk.Style(self)
         s.theme_use("clam")
-        s.configure("Horizontal.TProgressbar", troughcolor=C["tint2"], background=C["blue"], borderwidth=0, thickness=8)
+        s.configure("Horizontal.TProgressbar", troughcolor=C["tint2"], background=C["blue"], borderwidth=0, thickness=8,
+                    bordercolor=C["tint2"], lightcolor=C["blue"], darkcolor=C["blue"])
         s.configure("Treeview", rowheight=26, font=("Segoe UI", 9), background="white", fieldbackground="white",
-                    foreground=C["text"], borderwidth=0)
+                    foreground=C["text"], borderwidth=0, bordercolor="white", lightcolor="white", darkcolor="white")
         s.configure("Treeview.Heading", font=("Segoe UI Semibold", 9), background=C["note"],
                     foreground=C["text"], relief="flat")
         s.map("Treeview", background=[("selected", C["tint2"])], foreground=[("selected", C["text"])])
 
     def _shell(self) -> None:
-        self.header = header = tk.Frame(self, bg=C["white"], height=64, highlightbackground=C["line"], highlightthickness=1)
-        header.pack(fill="x")
+        self.configure(bg=C["bg"])
+        self.header = header = tk.Frame(self, bg="white", height=54)
+        header.pack(fill="x", padx=10, pady=(10, 0))
         header.pack_propagate(False)
-        if self.logo:
-            tk.Label(header, image=self.logo, bg=C["white"]).pack(side="left", padx=(14, 5), pady=2)
-        else:
-            tk.Label(header, text="BC Cloud", bg="white", fg=C["blue"], font=("Segoe UI", 25, "bold")).pack(
-                side="left", padx=14)
-        self.head_line = tk.Frame(header, bg=C["line"], width=1, height=34)
-        self.head_line.pack(side="left", padx=10)
+        tk.Label(header, image=self.look.picture("look_logo.png", 164), bg="white").pack(side="left", padx=(18, 14))
         self.bank_btn = tk.Menubutton(header, bg=C["blue"], fg="white", activebackground=C["blue2"], activeforeground="white",
                                       font=("Segoe UI Semibold", 11), padx=12, pady=5, cursor="hand2", relief="flat", bd=0)
         self.bank_btn["menu"] = tk.Menu(self.bank_btn, tearoff=0, font=("Segoe UI", 11), bg="white", fg=C["text"],
                                         activebackground=C["blue"], activeforeground="white")
-        self.about_lbl = about = tk.Label(header, bg="white", fg=C["text"], justify="left", font=("Segoe UI", 10))
-        about.pack(side="left", padx=4)
+        self.look.corners(self.bank_btn, 9, C["blue"], "white")
         header.bind("<Configure>", lambda e: self._header_room())
-        tk.Button(header, text="↻", command=self.check_now, bg="white", fg=C["blue"], bd=0,
-                  font=("Segoe UI", 16), cursor="hand2", activebackground="white").pack(side="right", padx=(8, 14))
-        self.version_lbl = tk.Label(header, text="v " + up.DISPLAY_VERSION, bg="white", fg=C["blue"],
-                                    font=("Segoe UI Semibold", 10))
-        self.version_lbl.pack(side="right", padx=(0, 18))
-        self.bell_btn = tk.Button(header, text="🔔", command=lambda: (self.open_messages(), self.poll_messages()), bg="white", fg=C["navy"], bd=0,
-                                  font=("Segoe UI Emoji", 13), cursor="hand2", activebackground="white")
-        self.bell_btn.pack(side="right", padx=(0, 8))
-        self.lang_sw = lockui.language_switch(header, C["tint"], C["navy"], C["blue"], self.set_language)
+
+        def small(icon, command, **kw):
+            return tk.Button(header, image=self.look.icon(icon, 20, C["navy"]), command=command, bg="white", fg=C["red_text"], bd=0,
+                             activebackground="white", relief="flat", highlightthickness=0, cursor="hand2", **kw)
+        small("refresh", self.check_now).pack(side="right", padx=(6, 18))
+        self.bell_btn = small("bell", lambda: (self.open_messages(), self.poll_messages()), compound="left",
+                              font=("Segoe UI Semibold", 9))
+        self.bell_btn.pack(side="right", padx=6)
+        self.lang_sw = look.Switch(header, self.look, lang.LANGS, lang.current(), C, self.set_language)
         self.lang_sw.pack(side="right", padx=(0, 6))
-        self.user_btn = tk.Button(header, text="", command=lambda: self.route("Profile", clicked=True), bg="white", fg=C["navy"], bd=0,
-                                  font=("Segoe UI Semibold", 9), cursor="hand2", activebackground="white")
-        self.pw_btn = tk.Button(header, text=T("🔑 Change password"), command=self.change_password, bg=C["tint"],
-                                fg=C["blue"], bd=0, font=("Segoe UI Semibold", 9), cursor="hand2", padx=8, pady=3,
-                                activebackground=C["tint2"])
-        self.top_status = tk.Label(header, text="● " + T("Ready"), bg=C["green_bg"], fg=C["green"],
-                                   font=("Segoe UI Semibold", 9), padx=10, pady=4)
-        self.top_status.pack(side="right", padx=10)
+        self.user_btn = small("user", lambda: self.route("Profile", clicked=True), compound="left", font=("Segoe UI Semibold", 9))
+        self.user_btn.config(fg=C["navy"], image=self.look.icon("user", 16, C["navy"]))
+        self.top_status = look.Pill(header, self.look, ("Segoe UI Semibold", 9))
+        self.top_status.pack(side="right", padx=(8, 10))
+        self.look.corners(header, 18, "white", C["bg"])
 
-        body = tk.Frame(self, bg=C["bg"])
+        self.foot = look.Foot(self, self.look, C, f"{T('Developed by')} {DEVELOPER}", T(f"Version {up.DISPLAY_VERSION}"))
+        self.body = body = tk.Frame(self, bg=C["bg"])
         body.pack(fill="both", expand=True)
-        self.body = body
-        side = tk.Frame(body, bg=C["navy"], width=200)
-        side.pack(side="left", fill="y")
-        side.pack_propagate(False)
-        tk.Label(side, text="BC CLOUD", bg=C["navy"], fg="white", font=("Segoe UI", 13, "bold")).pack(
-            anchor="w", padx=11, pady=(10, 0))
-        self.side_lbl = tk.Label(side, bg=C["navy"], fg=C["nav_text"], font=("Segoe UI", 7, "bold"))
-        self.side_lbl.pack(anchor="w", padx=12, pady=(0, 6))
-        self._bank_labels()
-        self.nav: dict[str, tk.Button] = {}
-        for icon, name in NAV:
-            b = tk.Button(side, text=f" {icon}  {T(name)}", anchor="w", command=lambda n=name: self.route(n, clicked=True),
-                          bg=C["navy"], fg="white", activebackground=C["nav_on"], activeforeground="white", bd=0,
-                          relief="flat", highlightthickness=0,
-                          padx=10, pady=1, font=("Segoe UI", 11), cursor="hand2")
-            b.pack(fill="x", padx=6, pady=0)
-            self.nav[name] = b
-        tk.Frame(side, bg=C["navy"]).pack(fill="both", expand=True)
-        tk.Frame(side, bg=C["nav_line"], height=1).pack(fill="x", padx=12)
-        tk.Label(side, text=T("Developed by"), bg=C["navy"], fg=C["nav_text"], font=("Segoe UI", 7)).pack(pady=(6, 0))
-        tk.Label(side, text=DEVELOPER, bg=C["navy"], fg="white", font=("Segoe UI Semibold", 9)).pack(pady=(0, 6))
-
+        self.side = side = look.Side(body, self.look, C)
+        side.pack(side="left", fill="y", padx=(10, 0), pady=10)
+        self.nav: dict[str, look.Item] = {
+            name: side.add(icon, T(name), lambda n=name: self.route(n, clicked=True)) for icon, name in NAV}
         self.content = tk.Frame(body, bg=C["bg"])
-        self.content.pack(side="right", fill="both", expand=True, padx=14, pady=10)
+        self.content.pack(side="right", fill="both", expand=True, padx=(12, 10), pady=10)
+        self._bank_labels()
+        body.bind("<Configure>", lambda e: self._foot_room())
+        self._foot_room()
+
+    def _foot_room(self) -> None:
+        """The bar at the foot, where the window is high enough for it."""
+        h = self.winfo_height()
+        there = bool(self.foot.winfo_manager())
+        if h > 100 and (h >= FULL_H) != there:
+            if there:
+                self.foot.pack_forget()
+            else:
+                self.foot.pack(side="bottom", fill="x", padx=10, pady=(0, 10), before=self.body)
+
+    def repairs(self) -> list[tuple]:
+        """The buttons at the top of the first page: what this bank's PC really has. (key, icon, text, command)"""
+        ids = up_ids(self.my_packages())
+        rd = next((i for i in ("l1rd", "mantra-l1rd") if i in ids), "")
+        out = [("cookies", "broom", T("Clear cookies"), self.clear_cookies)]
+        if rd == "l1rd" and morphocert.for_this_bank():
+            out.append(("finger", "finger", T("Fix fingerprint"), self.fix_fingerprint))
+        if any(i.endswith("periservices") for i in ids):
+            out.append(("peri", "gear", T("Restart PeriServices"),
+                        lambda: self.run_tool(tools.restart_services, "periservices", then=self.look_again)))
+        if rd:
+            out.append(("rd", "refresh", T("Restart RD"), lambda: self.run_tool(tools.restart_services, rd, then=self.look_again)))
+        return out + [("install", "down", T("Install all"), self.install_all)]
+
+    # ------------------------------------------------------------------ is everything ready? (dashboard.py)
+    def _health_tick(self) -> None:
+        if self.page == "Dashboard" and not self.locked() and not self.busy and self.winfo_viewable():
+            self.health.ask()
+        self.after(dashboard.ASK_EVERY_MS, self._health_tick)
+
+    def _health_changed(self) -> None:
+        if self.page == "Dashboard":
+            self.route("Dashboard")
+
+    def look_again(self) -> None:
+        """The button "Look again": the devices and services once more, now."""
+        self.health.rd = self.health.peri = None
+        self.plugged = devices.look(up_ids(self.my_packages()))
+        self.health.ask()
+        self._health_changed()
 
     def bank_name(self) -> str:
         """The bank of the logged-in KO code, as the login server gives it (SBI until someone logs in).
@@ -499,8 +555,6 @@ class App(tk.Tk):
     def _bank_labels(self) -> None:
         self._follow_bank()
         self._bank_picker()
-        self.about_lbl.config(text=T(f"Software & Device\nManagement for {self.bank_name()} BC"))
-        self.side_lbl.config(text=T(f"{self.bank_name()} BC POINT SUPPORT"))
 
     def _bank_picker(self) -> None:
         """Only for the admin: the bank to look at, in the top bar next to the logo, on every page."""
@@ -513,30 +567,28 @@ class App(tk.Tk):
             menu.add_command(label=("✓  " if b["id"] == self.bank_key() else "     ") + b.get("name", b["id"]),
                              command=lambda i=b["id"]: self.after_idle(self.pick_bank, i))
         self.bank_btn.config(text=f"{T('Bank:')} {self.bank_title()}  ▾")
-        self.bank_btn.pack(side="left", padx=(0, 8), after=self.head_line)
+        self.bank_btn.pack(side="left", padx=(0, 8))
 
     def _header_room(self) -> None:
-        """A narrow window: the line about BC Cloud goes first, then Change password (also in Profile),
-        then the version number (also in Settings and About)."""
+        """A long status and the admin's bank list: then the KO code leaves the top bar (it is also in Profile)."""
         def need():
             total = 0
             for w in self.header.winfo_children():
-                if w.winfo_manager():
+                if w.winfo_manager() == "pack":
                     pad = w.pack_info()["padx"]
                     total += w.winfo_reqwidth() + (sum(pad) if isinstance(pad, tuple) else 2 * int(pad))
             return total + 4
         width = self.header.winfo_width()
         if width < 100:                                # not on the screen yet
             return
-        if not self.about_lbl.winfo_manager():
-            self.about_lbl.pack(side="left", padx=4)
-        if self.session and self.user_btn.winfo_manager() and not self.pw_btn.winfo_manager():
-            self.pw_btn.pack(side="right", padx=(0, 6), after=self.user_btn)
-        if not self.version_lbl.winfo_manager():
-            self.version_lbl.pack(side="right", padx=(0, 18), before=self.bell_btn)
-        for w in (self.about_lbl, self.pw_btn, self.version_lbl):
-            if need() > width:
-                w.pack_forget()
+        if self.session and not self.user_btn.winfo_manager():
+            self.user_btn.pack(side="right", padx=(0, 10), after=self.lang_sw)
+        if self.session:
+            self._user_text()
+            if need() > width:                         # first the name goes, then the whole button
+                self._user_text(False)
+        if need() > width:
+            self.user_btn.pack_forget()
 
     def _rd_links(self, parent, port: bool = False) -> None:
         """Small, at the Morpho device: is its RD service still valid, and paying for the next period."""
@@ -560,12 +612,12 @@ class App(tk.Tk):
         box.pack(**pack)
         for d in both:
             on = self.plugged[d]
-            text = "● " + T("Connected" if on else "Not connected") if len(both) == 1 else f"{'✓' if on else '✕'} {T(devices.NAMES[d])}"
-            tk.Label(box, text=text, bg=parent["bg"], fg=C["green" if on else "red"], font=("Segoe UI Semibold", 9),
-                     wraplength=wrap, justify="left").pack(anchor="w")
+            t = self.mark(box, ("Connected" if on else "Not connected") if len(both) == 1 else devices.NAMES[d], "ok" if on else "bad", 9)
+            t.config(wraplength=wrap, justify="left")
+            t.pack(anchor="w")
 
     def _plug_tick(self) -> None:
-        plugged = devices.look({p.id for p in self.my_packages()})
+        plugged = devices.look(up_ids(self.my_packages()))
         auth.device_report = devices.for_server(plugged)
         if plugged != self.plugged:
             self.plugged = plugged
@@ -582,8 +634,8 @@ class App(tk.Tk):
 
     def _draw_again(self) -> None:
         """The whole window once more, after another language or another bank's colours."""
-        self.header.destroy()
-        self.body.destroy()
+        for w in (self.header, self.body, self.foot):
+            w.destroy()
         self._shell()
         self.set_status(*self._status)
         self._show_user()
@@ -598,22 +650,36 @@ class App(tk.Tk):
             self._show_notice()
         if self.rate:
             self.ask_rating()
+        if self.plq:
+            self._plq_ask()
         if self.update_card is not None:
             self.show_update_card(*self._upd_args)
 
     def clear(self) -> None:
         for w in self.content.winfo_children():
             w.destroy()
+        self.dash = None
+        self.after_idle(self._finish_page)
+
+    def _finish_page(self) -> None:
+        """After a page is drawn: round corners."""
+        if not self.content.winfo_exists():
+            return
+        self.look.soften(self.content, C["blue"])
+        for w in (self.overlay, self.notice, self.rate, self.plq):
+            if w:
+                self.look.soften(w, palette.SBI["blue"] if w is self.overlay else C["blue"], boxes=False)
 
     def route(self, name: str, clicked: bool = False) -> None:
         """clicked: the agent opened the page (not a refresh by BC Cloud itself)."""
         self.page = name
         self._clicked = clicked
         for n, b in self.nav.items():
-            b.config(bg=C["nav_on"] if n == name else C["navy"])
+            if b.on != (n == name):
+                b.set(on=n == name)
         pages = {"Dashboard": self.show_dashboard, "Device Tools": self.show_device_tools, "Software": self.show_software,
                  "Drivers": self.show_drivers, "Kiosk Portals": self.show_kiosk_portals,
-                 "Community": self.show_community, "Browser & Cookies": self.show_browser_tools,
+                 "Community": self.show_community, "Browser & Cookies": self.show_browser_tools, "Shortcuts": self.show_shortcuts,
                  "System Check": self.show_system, "Updates": self.show_updates, "Settings": self.show_settings,
                  "Notifications": self.show_notifications, "Profile": self.show_profile, "Feedback": self.show_feedback, "About": self.show_about}
         if name in DEVICE_PAGES:
@@ -621,15 +687,43 @@ class App(tk.Tk):
         else:
             pages.get(name, self.show_dashboard)()
 
-    def heading(self, title: str, sub: str) -> None:
-        tk.Label(self.content, text=T(title), bg=C["bg"], fg=C["text"], font=("Segoe UI", 19, "bold")).pack(anchor="w")
-        tk.Label(self.content, text=T(sub), bg=C["bg"], fg=C["muted"], font=("Segoe UI", 10)).pack(anchor="w", pady=(1, 7))
+    def heading(self, title: str, sub: str, *buttons) -> None:
+        """The navy box at the top of every page. buttons: (text, command, golden), from the right."""
+        c = tk.Canvas(self.content, bg=C["bg"], highlightthickness=0, height=62, width=200)
+        c.pack(fill="x", pady=(0, 8))
 
-    def button(self, parent, text, command, primary=True, width=None):
-        return tk.Button(parent, text=T(text), command=command, bg=C["blue"] if primary else "white",
+        def draw(e):
+            c.delete("all")
+            c.create_image(0, 0, image=self.look.box(e.width, 62, 20, C["navy"], C["bg"]), anchor="nw")
+            x = e.width - 16
+            for i, (text, command, gold) in enumerate(buttons):
+                x -= look.pill(c, self.look, x, 31, text, ("Segoe UI Semibold", 9), 30, look.GOLD if gold else C["nav_box"],
+                               look.GOLD_TEXT if gold else "white", C["navy"], "" if gold else "#48659A", "#D9AA45" if gold else C["nav_on"],
+                               command, f"b{i}", "e") + 8
+            c.create_text(20, 22, anchor="w", text=T(title), fill="white", font=("Segoe UI", 15, "bold"))
+            t = c.create_text(20, 45, anchor="w", text=T(sub), fill="#D5DFF0", font=("Segoe UI", 9))
+            dashboard.shorten(c, t, x - 24)
+        c.bind("<Configure>", draw)
+        self.head = c
+
+    def badge(self, parent, icon: str, size: int = 28) -> tk.Label:
+        """A line icon in a small navy square, as on the first page."""
+        f = tk.Label(parent, image=self.look.tile(icon, size, C["navy"], parent["bg"]), bg=parent["bg"], bd=0)
+        return f
+
+    def mark(self, parent, text: str, kind: str, size: int = 8) -> tk.Label:
+        """A state in words with its little icon. kind: ok / upd / bad / "" """
+        icon, col = {"ok": ("check", "green_text"), "upd": ("warn", "orange_text"), "bad": ("x", "red_text")}.get(kind, ("refresh", "muted"))
+        return tk.Label(parent, text=" " + T(text), image=self.look.icon(icon, size + 5, C[col]), compound="left", bg=parent["bg"],
+                        fg=C[col], font=("Segoe UI Semibold", size))
+
+    def button(self, parent, text, command, primary=True, width=None, pad=10):
+        b = tk.Button(parent, text=T(text), command=command, bg=C["blue"] if primary else "white",
                          fg="white" if primary else C["blue"], activebackground=C["blue2"], activeforeground="white",
                          highlightbackground=C["blue"], highlightthickness=0 if primary else 1, bd=0,
-                         relief="flat", padx=10, pady=5, font=("Segoe UI Semibold", 9), cursor="hand2", width=width)
+                         relief="flat", padx=pad, pady=5, font=("Segoe UI Semibold", 9), cursor="hand2", width=width)
+        self.look.button(b, parent["bg"], "" if primary else C["blue"])
+        return b
 
     def card(self, parent=None, **pack):
         f = tk.Frame(parent or self.content, bg="white", highlightbackground=C["line"], highlightthickness=1)
@@ -637,9 +731,9 @@ class App(tk.Tk):
         return f
 
     def set_status(self, text: str, kind: str = "green") -> None:
-        bg = {"green": "green_bg", "orange": "orange_bg", "red": "red_bg"}.get(kind, "orange_bg")
+        kind = kind if kind in ("green", "red") else "orange"
         self._status = (text, kind)
-        self.top_status.config(text="● " + " · ".join(T(t) for t in text.split(" · ")), bg=C[bg], fg=C.get(kind, C["orange"]))
+        self.top_status.set(" · ".join(T(t) for t in text.split(" · ")), C[kind + "_bg"], C[kind + "_text"])
         self._header_room()
 
     # ------------------------------------------------------------------ data helpers
@@ -684,202 +778,62 @@ class App(tk.Tk):
     # ------------------------------------------------------------------ dashboard
     def show_dashboard(self) -> None:
         self.clear()
-        self.heading("Dashboard", "BC Cloud • Software, driver and device management")
-        hero = tk.Frame(self.content, bg=C["hero"], highlightbackground=C["hero_line"], highlightthickness=1)
-        hero.pack(fill="x", pady=(0, 8))
-        if self.plugged:
-            line = tk.Frame(hero, bg=C["hero"])
-            line.pack(side="bottom", anchor="w", padx=12, pady=(0, 7))
-            for on, title, col in ((True, "Connected:", "green"), (False, "Not connected:", "red")):
-                names = [T(devices.NAMES[d]) for d, x in self.plugged.items() if x == on]
-                if names:
-                    tk.Label(line, text=f"● {T(title)} {', '.join(names)}", bg=C["hero"], fg=C[col],
-                             font=("Segoe UI Semibold", 9)).pack(side="left", padx=(0, 14))
-        left = tk.Frame(hero, bg=C["hero"])
-        left.pack(side="left", fill="both", expand=True, padx=12, pady=9)
-        tk.Label(left, text=T("Welcome to BC Cloud"), bg=C["hero"], fg=C["hero_text"], font=("Segoe UI", 16, "bold")).pack(
-            anchor="w")
-        needs = self.login_needs()
-        if needs:
-            line = tk.Frame(left, bg=C["hero"])
-            line.pack(anchor="w", pady=(3, 0))
-            tk.Label(line, text=T("For login:"), bg=C["hero"], fg=C["text"], font=("Segoe UI", 9)).pack(side="left")
-            for n, ok in needs:
-                tk.Label(line, text=f"{'✓' if ok else '✕'} {short_name(n)}", bg=C["hero"], fg=C["green" if ok else "red"],
-                         font=("Segoe UI Semibold", 9)).pack(side="left", padx=(6, 0))
-        else:
-            tk.Label(left, text=T("Detect • Compare • Download • Install • Repair"), bg=C["hero"], fg=C["text"],
-                     font=("Segoe UI", 9)).pack(anchor="w", pady=(3, 0))
-        actions = tk.Frame(hero, bg=C["hero"])
-        actions.pack(side="right", padx=6, pady=8)
-        self.button(actions, "CHECK UPDATES", self.check_now, True).pack(side="left", padx=3)
-        self.install_all_btn = self.button(actions, "INSTALL ALL", self.install_all, True)
-        self.install_all_btn.pack(side="left", padx=3)
-        self.button(actions, "CLEAR COOKIES", self.clear_cookies, False).pack(side="left", padx=3)
+        self.dash = dashboard.Dash(self, self.look, C, self.health)
+        self.dash.pack(fill="both", expand=True)
 
-        cards = tk.Frame(self.content, bg=C["bg"])
-        cards.pack(fill="x", pady=(0, 8))
-        pk = self.my_packages()
-        states = [self.statuses[p.id].state for p in pk if p.id in self.statuses]
-        stats = [(sum(s in ("Up to date", "Newer than server") for s in states), "Installed", "green", "✓"),
-                 (1 if self.busy and self.install_win else 0, "Installing", "blue", "⇩"),
-                 (states.count("Update available"), "Update Available", "orange", "↻"),
-                 (sum(s == "Not installed" and p.required for p, s in
-                      ((p, self.statuses[p.id].state) for p in pk if p.id in self.statuses)), "Not Installed", "red", "!")]
-        for i, (num, label, kind, icon) in enumerate(stats):
-            f = tk.Frame(cards, bg="white", highlightbackground=C["line"], highlightthickness=1)
-            f.grid(row=0, column=i, padx=(0, 8) if i < 3 else 0, sticky="nsew")
-            cards.grid_columnconfigure(i, weight=1)
-            ibg = {"green": C["green_bg"], "blue": C["tint"], "orange": C["orange_bg"], "red": C["red_bg"]}[kind]
-            tk.Label(f, text=icon, bg=ibg, fg=C[kind], font=("Segoe UI", 16, "bold"), width=2).pack(
-                side="left", padx=8, pady=8)
-            tx = tk.Frame(f, bg="white")
-            tx.pack(side="left", pady=4)
-            tk.Label(tx, text=str(num), bg="white", fg=C[kind], font=("Segoe UI", 16, "bold")).pack(anchor="w")
-            tk.Label(tx, text=T(label), bg="white", fg=C["text"], font=("Segoe UI Semibold", 7)).pack(anchor="w")
-
-        box = self.card(fill="x", pady=0)
-        top = tk.Frame(box, bg="white")
-        top.pack(fill="x")
-        tk.Label(top, text=T("Software & Device Status"), bg="white", fg=C["text"],
-                 font=("Segoe UI Semibold", 9)).pack(side="left", padx=8, pady=(6, 3))
-        tk.Label(top, text=self.bank_title(), bg="white", fg=C["text"], font=("Segoe UI Semibold", 9)).pack(
-            side="right", padx=(2, 8))                 # by KO code; the admin picks another one in the top bar
-        tk.Label(top, text=T("Bank:"), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(side="right")
-        sel_btns = tk.Frame(top, bg="white")
-        sel_btns.pack(side="right", padx=(0, 14))
-        self.button(sel_btns, "My devices", self.choose_devices, False).pack(side="left", padx=3, pady=(4, 1))
-        self.button(sel_btns, "Install selected", self.install_selected, True).pack(side="left", padx=3, pady=(4, 1))
-        self.button(sel_btns, "Uninstall selected", self.uninstall_selected, False).pack(side="left", padx=3, pady=(4, 1))
-
-        cols = ("sel", "software", "current", "latest", "status", "action")
-        tree = ttk.Treeview(box, columns=cols, show="headings", height=max(5, min(8, len(pk))))
-        for c, t, w, a, s in (("sel", "☐", 34, "center", False), ("software", "Software / Device", 200, "w", True), ("current", "Installed", 120, "center", False),
-                              ("latest", "Latest", 95, "center", False), ("status", "Status", 115, "center", False),
-                              ("action", "Action", 80, "center", False)):
-            tree.heading(c, text=T(t))
-            tree.column(c, width=w, anchor=a, stretch=s)
-        tree.tag_configure("ok", foreground=C["green"])
-        tree.tag_configure("upd", foreground=C["orange"])
-        tree.tag_configure("miss", foreground=C["red"])
-        tree.pack(fill="both", expand=True, padx=6, pady=(0, 5))
-        rows: dict[str, up.Package] = {}
-        acts: dict[str, str] = {}                    # row -> Install / Update / Uninstall, whatever the language
-        for p in pk:
+    # ------------------------------------------------------------------ other pages
+    def software_rows(self) -> list["SoftRow"]:
+        """What this PC needs, the version here and the new one, and what the button of each line does."""
+        out = []
+        for p in self.my_packages():
             st = self.status_text(p)
             action = {"Up to date": "Uninstall", "Update Available": "Update", "Not Installed": "Install"}.get(st, "")
             if not p.url and p.id in howto.STEPS:
                 action = "How to"
-            tag = {"Up to date": "ok", "Update Available": "upd", "Not Installed": "miss"}.get(st, "")
-            mark = "☑" if p.id in self.selected else "☐"
-            iid = tree.insert("", "end", values=(mark, p.name, T(self.installed_text(p)), p.version or T("Any"), T(st), T(action)),
-                              tags=(tag,))
-            rows[iid] = p
-            acts[iid] = action
+            kind = {"Up to date": "ok", "Update Available": "upd", "Not Installed": "bad"}.get(st, "")
+            out.append(SoftRow(p, self.installed_text(p), p.version or "Any", st, kind, action))
+        return out
 
-        def set_head():
-            ids = {p.id for p in rows.values()}
-            tree.heading("sel", text="☑" if ids and ids <= self.selected else "☐", command=toggle_all)
+    def software_action(self, p: up.Package, action: str) -> None:
+        if action in ("Install", "Update"):
+            self.run_install([p])
+        elif action == "Uninstall":
+            self.run_uninstall(p)
+        elif action == "How to":
+            howto.show(self, C, p)
 
-        def toggle_all():
-            ids = {p.id for p in rows.values()}
-            if ids <= self.selected:
-                self.selected -= ids
-            else:
-                self.selected |= ids
-            for iid, p in rows.items():
-                tree.set(iid, "sel", "☑" if p.id in self.selected else "☐")
-            set_head()
-        set_head()
-
-        def action_click(event):
-            col = tree.identify_column(event.x)
-            iid = tree.identify_row(event.y)
-            p = rows.get(iid)
-            if not p:
-                return
-            if col in ("#1", "#2"):                  # tick box (or the name) selects the row
-                self.selected ^= {p.id}
-                tree.set(iid, "sel", "☑" if p.id in self.selected else "☐")
-                set_head()
-                return
-            if col != "#6":
-                return
-            act = acts.get(iid)
-            if act in ("Install", "Update"):
-                self.run_install([p])
-            elif act == "Uninstall":
-                self.run_uninstall(p)
-            elif act == "How to":
-                howto.show(self, C, p)
-        tree.bind("<Button-1>", action_click)
-
-        ql = self.card(pady=(6, 0))
-        tk.Label(ql, text=T("Quick Links"), bg="white", fg=C["text"], font=("Segoe UI Semibold", 9)).pack(
-            anchor="w", padx=8, pady=(6, 4))
-        row = tk.Frame(ql, bg="white")
-        row.pack(fill="x", padx=8, pady=(0, 7))
-        for fn, label, url in bank_links(self.bank_key()):
-            c = tk.Frame(row, bg=C["soft"], highlightbackground=C["line"], highlightthickness=1, cursor="hand2")
-            c.pack(side="left", fill="x", expand=True, padx=4)
-            img = self.link_imgs.get(fn)
-            ic = tk.Label(c, image=img, bg=C["soft"], cursor="hand2") if img else \
-                tk.Label(c, text=label[:1], bg=C["soft"], fg=C["blue"], font=("Segoe UI", 14, "bold"))
-            ic.pack(side="left", padx=8, pady=5)
-            tx = tk.Label(c, text=label, bg=C["soft"], fg=C["text"], font=("Segoe UI Semibold", 8), cursor="hand2")
-            tx.pack(side="left", padx=(0, 7))
-            for w in (c, ic, tx):
-                w.bind("<Button-1>", lambda e, u=url: self.open_link(u))
-
-        bottom = tk.Frame(self.content, bg=C["bg"])
-        bottom.pack(fill="x", pady=(5, 0))
-        lf = tk.Frame(bottom, bg=C["note"], highlightbackground=C["note_line"], highlightthickness=1)
-        lf.pack(side="left", fill="x", expand=True)
-        tk.Label(lf, text=T("Major Updates"), bg=C["note"], fg=C["text"], font=("Segoe UI Semibold", 8)).pack(
-            side="left", padx=8, pady=3)
-        upd = [p for p in pk if self.status_text(p) == "Update Available"]
-        note = ", ".join(f"{p.name} {p.version}" for p in upd) if upd else T("Everything is on the latest GitHub release")
-        note = note if len(note) <= 70 else note[:68] + "…"
-        tk.Label(lf, text=note, bg=C["note"], fg=C["muted"], font=("Segoe UI", 7)).pack(side="left", padx=4)
-        tk.Label(bottom, text=T(f"BC Cloud • Developed by {DEVELOPER}"), bg=C["bg"], fg=C["muted"],
-                 font=("Segoe UI Semibold", 7)).pack(side="right", padx=(8, 0))
-
-    # ------------------------------------------------------------------ other pages
-    def show_software(self) -> None:
-        """Only the list: each software, the version on this PC and the latest one."""
+    def show_shortcuts(self) -> None:
+        """The bank's login pages and our website. The icons come to the desktop by themselves (desklinks.py)."""
         self.clear()
-        self.heading("Software", "Every software for this PC and its version")
-        box = self.card(pady=0)
-        cols = ("name", "here", "latest", "status")
-        items = [p for p in self.packages() if p.category != "Driver"]
-        tree = ttk.Treeview(box, columns=cols, show="headings", height=max(6, len(items) + 1), selectmode="none")
-        for c, t, w, a in (("name", "Software", 230, "w"), ("here", "Version on this PC", 150, "center"),
-                           ("latest", "Latest version", 130, "center"), ("status", "Status", 130, "center")):
-            tree.heading(c, text=T(t), anchor=a)
-            tree.column(c, width=w, anchor=a, stretch=c == "name")
-        for tag, col in (("ok", "green"), ("upd", "orange"), ("miss", "red"), ("none", "muted")):
-            tree.tag_configure(tag, foreground=C[col])
-        newest = up.display_version(self.manifest.app) if self.manifest and self.manifest.app else up.DISPLAY_VERSION
-        old = bool(self.manifest and up.app_update_available(self.manifest))
-        tree.insert("", "end", values=(T("BC Cloud (this app)"), up.DISPLAY_VERSION, newest if old else up.DISPLAY_VERSION,
-                                       T("Update Available" if old else "Up to date")), tags=("upd" if old else "ok",))
-        for p in items:
-            st = self.status_text(p)
-            tag = {"Up to date": "ok", "Update Available": "upd", "Not Installed": "miss"}.get(st, "none")
-            if st == "Not Installed" and p not in self.my_packages():
-                tag = "none"                             # a device this agent does not have: not a problem
-            tree.insert("", "end", values=(p.name, T(self.installed_text(p)), p.version or "-", T(st)), tags=(tag,))
-        tree.pack(fill="x", padx=6, pady=6)
-        if not self.manifest:
-            tk.Label(self.content, text=T("Checking the software list…"), bg=C["bg"], fg=C["muted"],
-                     font=("Segoe UI", 9)).pack(anchor="w", pady=(8, 0))
-        row = tk.Frame(self.content, bg=C["bg"])
-        row.pack(anchor="w", pady=(10, 0))
-        self.button(row, "Open Dashboard", lambda: self.route("Dashboard"), True).pack(side="left")
-        tk.Label(row, text=T("Install and update from the Dashboard."), bg=C["bg"], fg=C["muted"],
-                 font=("Segoe UI", 9)).pack(side="left", padx=10)
+        links = bank_links(self.bank_key())
+        self.shortcuts = dashboard.Shortcuts(
+            self, self.look, C, [x for x in links if x[0] not in NO_DESKTOP_ICON] + [x for x in links if x[0] in NO_DESKTOP_ICON],
+            lambda name: None if name in {x[1] for x in links if x[0] in NO_DESKTOP_ICON} else desklinks.on_desktop(name), self.add_icons)
+        self.shortcuts.pack(fill="x")
+
+    def add_icons(self) -> None:
+        """The button "Add to desktop": the icons that are missing are made again now."""
+        def work():
+            make_quick_link_shortcuts()
+            self.events.put(("call", self._icons_added))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _icons_added(self) -> None:
+        if self.page == "Shortcuts":
+            self.route("Shortcuts")
+        if not all(desklinks.on_desktop(name) for png, name, _ in bank_links(self.bank_key()) if png not in NO_DESKTOP_ICON):
+            messagebox.showwarning("BC Cloud", T("The icon could not be put on the desktop. Try again in a minute."))
+
+    def show_software(self) -> None:
+        """What this PC needs, the version here and the latest one; install, update and uninstall."""
+        self.clear()
+        self.heading("Software", "Every software for this PC and its version", (T("Install all"), self.install_all, True))
+        box = self.soft = dashboard.SoftList(self.content, self, self.look, C)
+        phone = 72 if PHONE_APPS.get(self.bank_key()) else 0
+        box.config(height=min(box.wants(), max(200, self.content.winfo_height() - 70 - phone)))
+        box.pack(fill="x")
         for name, url in PHONE_APPS.get(self.bank_key(), ()):
-            f = self.card(pady=(12, 0))
+            f = self.card(pady=(8, 0))
             self.button(f, "Download", lambda u=url: self.open_link(u), False).pack(side="right", padx=10, pady=8)
             tk.Label(f, text=f"{name} · {T('phone app')}", bg="white", fg=C["text"],
                      font=("Segoe UI Semibold", 9)).pack(anchor="w", padx=10, pady=(8, 0))
@@ -903,11 +857,10 @@ class App(tk.Tk):
             grid.grid_columnconfigure(i, weight=1, uniform="drv")
             col = tk.Frame(grid, bg="white", highlightbackground=C["line"], highlightthickness=1)
             col.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 8, 0))
-            head = tk.Frame(col, bg=C["tint"])
-            head.pack(fill="x")
-            tk.Label(head, text=GROUP_ICONS.get(g, "▣"), bg=C["tint"], fg=C["blue"], font=("Segoe UI Symbol", 15)).pack(
-                side="left", padx=(12, 6), pady=6)
-            tk.Label(head, text=T(g), bg=C["tint"], fg=C["text"], font=("Segoe UI Semibold", 10)).pack(side="left")
+            head = tk.Frame(col, bg="white")
+            head.pack(fill="x", padx=12, pady=(10, 2))
+            self.badge(head, GROUP_ICONS.get(g, "chip")).pack(side="left", padx=(0, 8))
+            tk.Label(head, text=T(g), bg="white", fg=C["text"], font=("Segoe UI", 10, "bold")).pack(side="left")
             self._plug_line(col, items, anchor="w", padx=12, pady=(6, 0))
             for n, p in enumerate(sorted(items, key=lambda p: not p.url)):
                 if n:
@@ -921,13 +874,13 @@ class App(tk.Tk):
                  justify="left").pack(anchor="w")
         st = self.status_text(p)
         if not p.url and not (self.statuses.get(p.id) and self.statuses[p.id].installed):
-            tk.Label(f, text=T("Coming soon"), bg=C["line"], fg=C["muted"], padx=8, pady=2,
-                     font=("Segoe UI Semibold", 8)).pack(anchor="w", pady=(6, 0))
+            soon = look.Pill(f, self.look, ("Segoe UI Semibold", 8), 22, 10)
+            soon.set(T("Coming soon"), C["tint"], C["muted"])
+            soon.pack(anchor="w", pady=(6, 0))
             return
         if p.version:
             tk.Label(f, text=T(f"Version {p.version}"), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(anchor="w")
-        col = {"Up to date": "green", "Update Available": "orange"}.get(st, "muted")
-        tk.Label(f, text="● " + T(st), bg="white", fg=C[col], font=("Segoe UI Semibold", 8)).pack(anchor="w", pady=(2, 0))
+        self.mark(f, st, {"Up to date": "ok", "Update Available": "upd", "Not Installed": "bad"}.get(st, "")).pack(anchor="w", pady=(2, 0))
         if p.url and st in ("Not Installed", "Update Available"):
             self.button(f, "Install" if st == "Not Installed" else "Update", lambda: self.run_install([p]), True).pack(
                 anchor="w", pady=(8, 0))
@@ -1013,9 +966,9 @@ class App(tk.Tk):
             grid.grid_columnconfigure(i % 2, weight=1, uniform="dev")
             head = tk.Frame(f, bg="white")
             head.pack(fill="x", padx=12, pady=(4 if tight else 10, 2))
-            tk.Label(head, text=T(name), bg="white", fg=C["text"], font=("Segoe UI Semibold", 11)).pack(side="left")
-            tk.Label(head, text=T("● Installed" if detected else "● Not detected"), bg="white",
-                     fg=C["green"] if detected else C["red"], font=("Segoe UI Semibold", 8)).pack(side="right")
+            self.badge(head, {"ch341": "pin", "periservices": "gear"}.get(pid, "finger"), 22 if tight else 28).pack(side="left", padx=(0, 8))
+            tk.Label(head, text=T(name), bg="white", fg=C["text"], font=("Segoe UI", 10, "bold")).pack(side="left")
+            self.mark(head, "Installed" if detected else "Not detected", "ok" if detected else "bad").pack(side="right")
             ver = self.installed_text(pkg) if pkg and detected else "—"
             svc = tools.service_state(svc_key)
             info = T(f"Version {ver}") + ("   ·   " + ", ".join(f"{n}: {T(s_)}" for n, s_ in svc) if svc else "")
@@ -1034,9 +987,7 @@ class App(tk.Tk):
                             False).pack(side="left", padx=(0, 6))
             if pid == "l1rd":
                 if sbi:
-                    fix = self.button(row, "Fix fingerprint", self.fix_fingerprint, True)
-                    fix.config(padx=2)                       # three buttons just fit in the card in Telugu
-                    fix.pack(side="left")
+                    self.button(row, "Fix fingerprint", self.fix_fingerprint, True, pad=3).pack(side="left")    # three just fit in Telugu
                 else:
                     self.button(row, "Allow port 11100", lambda: self.run_tool(tools.allow_morpho_port),
                                 False).pack(side="left")
@@ -1112,13 +1063,20 @@ class App(tk.Tk):
     def show_browser_tools(self) -> None:
         self.clear()
         self.heading("Browser & Cookies", "BC Cloud browser cleanup and Kiosk shortcuts")
-        f = self.card()
-        tk.Label(f, text=T("Clears Windows TEMP and the cookies & cache of Google Chrome and Microsoft Edge.\n"
-                 "Chrome and Edge will be closed first."), bg="white", fg=C["muted"], justify="left",
-                 font=("Segoe UI", 9)).pack(anchor="w", padx=14, pady=(12, 8))
-        self.button(f, "Clear Cookies & Cache", self.clear_cookies, True).pack(anchor="w", padx=14, pady=(0, 14))
-        row = tk.Frame(self.content, bg=C["bg"])
-        row.pack(anchor="w", pady=8)
+        def box(icon, title, text):
+            f = self.card(pady=(0, 8))
+            self.badge(f, icon, 40).pack(side="left", anchor="n", padx=(16, 14), pady=16)
+            body = tk.Frame(f, bg="white")
+            body.pack(side="left", fill="x", expand=True, pady=(12, 14))
+            tk.Label(body, text=T(title), bg="white", fg=C["text"], font=("Segoe UI", 11, "bold")).pack(anchor="w")
+            tk.Label(body, text=T(text), bg="white", fg=C["muted"], justify="left", font=("Segoe UI", 9)).pack(anchor="w", pady=(0, 8))
+            row = tk.Frame(body, bg="white")
+            row.pack(anchor="w")
+            return row
+        row = box("broom", "Clear Cookies & Cache", "Clears Windows TEMP and the cookies & cache of Google Chrome and Microsoft Edge.\n"
+                  "Chrome and Edge will be closed first.")
+        self.button(row, "Clear cookies", self.clear_cookies, True).pack(anchor="w")
+        row = box("globe", "Bank pages", "Open the page of your bank.")
         if self.bank_key() != "sbi":
             for _, label, url in bank_links(self.bank_key()):
                 self.button(row, label, lambda u=url: self.open_link(u), False).pack(side="left", padx=(0, 8))
@@ -1133,38 +1091,36 @@ class App(tk.Tk):
     def show_system(self) -> None:
         """A real check of this PC (checks.py): internet, clock, disk, services, GPS."""
         self.clear()
-        self.heading("System Check", "One click tells you what works on this PC and what does not")
+        self.heading("System Check", "One click tells you what works on this PC and what does not",
+                     *([] if self.checking else [(T("Check again"), self.run_checks, True)]))
         rows = self.check_rows
         top = tk.Frame(self.content, bg=C["bg"])
         top.pack(fill="x", pady=(0, 6))
         if self.checking or rows is None:
-            text, bg, fg = "Checking this PC…", C["orange_bg"], C["orange"]
+            text, bg, fg = "Checking this PC…", C["orange_bg"], C["orange_text"]
         else:
             n = sum(r["state"] != "ok" for r in rows)
             text = "Everything is working" if not n else f"{n} thing needs attention" if n == 1 else \
                 f"{n} things need attention"
-            bg, fg = (C["orange_bg"], C["orange"]) if n else (C["green_bg"], C["green"])
-        tk.Label(top, text=T(text), bg=bg, fg=fg, font=("Segoe UI Semibold", 11), padx=14, pady=7).pack(side="left")
-        b = self.button(top, "Check again", self.run_checks, True)
-        b.pack(side="right")
-        if self.checking:
-            b.config(state="disabled")
+            bg, fg = (C["orange_bg"], C["orange_text"]) if n else (C["green_bg"], C["green_text"])
+        said = look.Pill(top, self.look, ("Segoe UI Semibold", 10), 30, 16)
+        said.set(T(text), bg, fg)
+        said.pack(side="left")
         box = self.card(pady=0)
-        look = {"ok": ("✓", "green"), "warn": ("!", "orange"), "bad": ("✕", "red")}
+        marks = {"ok": ("check", "green"), "warn": ("warn", "orange"), "bad": ("x", "red")}
         for i, r in enumerate(rows or []):
             if i:
                 tk.Frame(box, bg=C["line"], height=1).pack(fill="x", padx=12)
             f = tk.Frame(box, bg="white")
             f.pack(fill="x", padx=12, pady=5)
-            mark, col = look[r["state"]]
-            tk.Label(f, text=mark, bg=C[col + "_bg"], fg=C[col], font=("Segoe UI", 10, "bold"), width=3).pack(
-                side="left", padx=(0, 10))
+            mark, col = marks[r["state"]]
+            tk.Label(f, image=self.look.tile(mark, 22, C[col + "_bg"], "white", C[col + "_text"]), bg="white", bd=0).pack(side="left", padx=(0, 10))
             tk.Label(f, text=T(r["name"]), bg="white", fg=C["text"], font=("Segoe UI Semibold", 9), anchor="w",
-                     width=32).pack(side="left")
-            tk.Label(f, text=T(r["detail"]), bg="white", fg=C["muted"] if r["state"] == "ok" else C[col],
-                     font=("Segoe UI", 9), wraplength=255, justify="left").pack(side="left")
+                     width=34).pack(side="left")
+            tk.Label(f, text=T(r["detail"]), bg="white", fg=C["muted"] if r["state"] == "ok" else C[col + "_text"],
+                     font=("Segoe UI", 9), wraplength=250, justify="left").pack(side="left")
             if r["state"] != "ok" and r["fix"] == "dashboard":
-                self.button(f, "Open Dashboard", lambda: self.route("Dashboard"), False).pack(side="right")
+                self.button(f, "Install", lambda: self.route("Software"), False).pack(side="right")
             elif r["state"] != "ok" and r["fix"].startswith("service:"):
                 self.button(f, "Start service", lambda k=r["fix"][8:]: self.run_tool(
                     tools.restart_services, k, then=self.run_checks), False).pack(side="right")
@@ -1175,7 +1131,9 @@ class App(tk.Tk):
         if rows is None and self.manifest:
             self.run_checks()
 
-    def run_checks(self) -> None:
+    def run_checks(self, fresh: bool = False) -> None:
+        if fresh and not self.checking:
+            self.check_rows = None
         if self.checking or not self.manifest:
             return
         self.checking = True
@@ -1216,44 +1174,40 @@ class App(tk.Tk):
 
     def show_settings(self) -> None:
         self.clear()
-        self.heading("Settings", "BC Cloud preferences")
+        self.heading("Settings", "BC Cloud preferences", (T("Check for updates"), self.check_now, True), (T("Open Logs"), self.open_log, False))
         latest = up.display_version(self.manifest.app) if self.manifest and self.manifest.app else "-"
-        f = self.card(pady=3)
-        tk.Label(f, text=T("Language"), bg="white", fg=C["text"], font=("Segoe UI Semibold", 10)).pack(
-            side="left", padx=12, pady=8)
-        lockui.language_switch(f, "white", C["muted"], C["blue"], self.set_language).pack(side="right", padx=12)
-        for a, b in (("BC Cloud version", f"{up.DISPLAY_VERSION}  (latest {latest})"),
-                     ("Build version", up.APP_VERSION),
-                     ("Automatic updates", "On · BC Cloud updates itself"),
-                     ("Update check", "Every 10 minutes, also when closed (icon by the clock)"), ("Logs folder", str(up.LOGS))):
-            f = self.card(pady=3)
-            tk.Label(f, text=T(a), bg="white", fg=C["text"], font=("Segoe UI Semibold", 10)).pack(side="left", padx=12, pady=8)
-            tk.Label(f, text=T(b), bg="white", fg=C["muted"]).pack(side="right", padx=12)
-        row = tk.Frame(self.content, bg=C["bg"])
-        row.pack(anchor="w", pady=8)
-        self.button(row, "Check for updates", self.check_now, True).pack(side="left", padx=(0, 8))
-        self.button(row, "Open Logs", self.open_log, False).pack(side="left")
+        box = self.card(pady=0)
+        rows = [("globe", "Language", None), ("info", "BC Cloud version", f"{up.DISPLAY_VERSION}  (latest {latest})"),
+                ("chip", "Build version", up.APP_VERSION), ("down", "Automatic updates", "On · BC Cloud updates itself"),
+                ("refresh", "Update check", "Every 10 minutes, also when closed (icon by the clock)"), ("tool", "Logs folder", str(up.LOGS))]
+        for i, (icon, a, b) in enumerate(rows):
+            if i:
+                tk.Frame(box, bg=C["line"], height=1).pack(fill="x", padx=14)
+            f = tk.Frame(box, bg="white")
+            f.pack(fill="x", padx=14, pady=9)
+            self.badge(f, icon).pack(side="left", padx=(0, 12))
+            tk.Label(f, text=T(a), bg="white", fg=C["text"], font=("Segoe UI Semibold", 10)).pack(side="left")
+            if b is None:
+                look.Switch(f, self.look, lang.LANGS, lang.current(), C, self.set_language).pack(side="right")
+            else:
+                tk.Label(f, text=T(b), bg="white", fg=C["muted"], font=("Segoe UI", 9)).pack(side="right")
 
     def show_profile(self) -> None:
         """Who is logged in, and the devices of this BC point (changed here when a new one is bought)."""
         self.clear()
-        self.heading("Profile", "Your details and your devices")
         s = self.session
+        self.heading("Profile", "Your details and your devices",
+                     *([(T("Log out"), self.logout, False), (T("Change password"), self.change_password, False)] if s else []))
         top = self.card(pady=0)
-        face = tk.Canvas(top, width=64, height=64, bg="white", highlightthickness=0)
-        face.create_oval(3, 3, 61, 61, fill=C["blue"], outline="")
-        face.create_text(32, 32, text=((s.name or s.user_id) if s else "?")[:1].upper(), fill="white",
-                         font=("Segoe UI Semibold", 22))
-        face.pack(side="left", padx=(16, 12), pady=8)
+        face = tk.Label(top, image=self.look.box(52, 52, 16, C["navy"], "white"), text=((s.name or s.user_id) if s else "?")[:1].upper(),
+                        compound="center", bg="white", fg="white", font=("Segoe UI", 19, "bold"), bd=0)
+        face.pack(side="left", padx=(16, 14), pady=10)
         who = tk.Frame(top, bg="white")
         who.pack(side="left", fill="x", expand=True)
         tk.Label(who, text=(s.name or s.user_id) if s else T("Not logged in"), bg="white", fg=C["text"], anchor="w",
                  font=("Segoe UI Semibold", 15)).pack(fill="x")
         tk.Label(who, text=f"{T('KO code')} {s.user_id}  ·  {self.bank_name()}" if s else "", bg="white", fg=C["muted"], anchor="w",
                  font=("Segoe UI", 10)).pack(fill="x")
-        if s:
-            self.button(top, "Log out", self.logout, False).pack(side="right", padx=(0, 14))
-            self.button(top, "Change password", self.change_password, False).pack(side="right", padx=8)
         facts = [("Phone number", s.mobile), ("District", s.district),
                  ("Region", s.region), ("This PC", auth.pc_name())] if s else []
         info = self.card(pady=6)
@@ -1263,8 +1217,8 @@ class App(tk.Tk):
             info.grid_columnconfigure(i, weight=1, uniform="fact")
             tk.Label(box, text=T(label), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(anchor="w")
             tk.Label(box, text=value, bg="white", fg=C["text"], font=("Segoe UI Semibold", 11)).pack(anchor="w")
-        tk.Label(self.content, text=T("My devices"), bg=C["bg"], fg=C["text"], font=("Segoe UI Semibold", 13)).pack(
-            anchor="w", pady=(4, 4))
+        tk.Label(self.content, text=T("My devices"), bg=C["bg"], fg=C["text"], font=("Segoe UI", 11, "bold")).pack(
+            anchor="w", padx=4, pady=(2, 4))
         row = tk.Frame(self.content, bg=C["bg"])
         row.pack(fill="x")
         self._device_pics = []
@@ -1277,13 +1231,13 @@ class App(tk.Tk):
             f = tk.Frame(row, bg="white", highlightbackground=C["line"], highlightthickness=1)
             f.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 8, 0))
             row.grid_columnconfigure(i, weight=1, uniform="device")
-            pic = lockui.device_picture(group, 56, self)
+            pic = lockui.device_picture(group, 52, self)
             if pic:
                 self._device_pics.append(pic)
                 top = tk.Frame(f, bg="white")                # connected or not stands next to the picture: no room below
-                top.pack(anchor="w", fill="x", padx=14, pady=(10, 0))
+                top.pack(anchor="w", fill="x", padx=(12, 8), pady=(10, 0))
                 tk.Label(top, image=pic, bg="white").pack(side="left")
-                self._plug_line(top, items, 70 if len(groups) > 3 else 120, side="left", padx=(6, 0))
+                self._plug_line(top, items, 70 if len(groups) > 3 else 120, side="left", padx=(2, 0))
             tk.Label(f, text=T(group), bg="white", fg=C["muted"], font=("Segoe UI", 9)).pack(anchor="w", padx=14, pady=(4, 0))
             now = lockui.picked_device(lockui.device_choices(items), chosen) if chosen is not None else ""
             if group == lockui.FINGERPRINT and now == "Not available":
@@ -1300,18 +1254,9 @@ class App(tk.Tk):
         extra = self.manifest.raw.get("about") if self.manifest else None
         if isinstance(extra, dict):
             facts.update({k: v for k, v in extra.items() if k in facts and v})
-        band = tk.Frame(self.content, bg=C["navy"])
-        band.pack(fill="x")
-        self._about_logo = lockui.white_logo(resource_path("bc_cloud_logo.png"), 56)
-        if self._about_logo:
-            tk.Label(band, image=self._about_logo, bg=C["navy"]).pack(side="left", padx=20, pady=14)
-        else:
-            tk.Label(band, text="BC Cloud", bg=C["navy"], fg="white", font=("Segoe UI", 24, "bold")).pack(
-                side="left", padx=20, pady=12)
-        tk.Label(band, text=T(f"BC Cloud Version {up.DISPLAY_VERSION} · build {up.APP_VERSION}"), bg=C["navy"], fg=C["nav_text"],
-                 font=("Segoe UI", 9)).pack(side="right", padx=20)
+        self.heading("About", f"BC Cloud Version {up.DISPLAY_VERSION} · build {up.APP_VERSION}")
         cards = tk.Frame(self.content, bg=C["bg"])
-        cards.pack(fill="x", pady=8)
+        cards.pack(fill="x", pady=(0, 8))
         boxes = [("Made by", DEVELOPER), ("Started", str(facts["started"])), ("Users", f"{facts['users']} CSPs"),
                  ("Updates so far", str(facts["updates"]))]
         for i, (label, value) in enumerate(b for b in boxes if b[1]):
@@ -1319,15 +1264,13 @@ class App(tk.Tk):
             f.grid(row=0, column=i, padx=(0 if i == 0 else 8, 0), sticky="nsew")
             cards.grid_columnconfigure(i, weight=1, uniform="fact")
             tk.Label(f, text=T(label), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(anchor="w", padx=12, pady=(10, 0))
-            tk.Label(f, text=T(value), bg="white", fg=C["blue"], font=("Segoe UI Semibold", 13)).pack(
+            tk.Label(f, text=T(value), bg="white", fg=C["navy"], font=("Segoe UI", 12, "bold")).pack(
                 anchor="w", padx=12, pady=(0, 10))
         tabs = tk.Frame(self.content, bg=C["bg"])
-        tabs.pack(fill="x", pady=(2, 0))
+        tabs.pack(fill="x", pady=(0, 8))
         for key, label in (("new", "What is new"), ("story", "The story of BC Cloud")):
             on = key == self.about_tab
-            tk.Button(tabs, text=T(label), command=lambda k=key: (setattr(self, "about_tab", k), self.show_about()),
-                      bg="white" if on else C["bg"], fg=C["blue"] if on else C["muted"], activebackground="white", bd=0,
-                      relief="flat", padx=16, pady=7, cursor="hand2", font=("Segoe UI Semibold", 11)).pack(side="left")
+            self.button(tabs, label, lambda k=key: (setattr(self, "about_tab", k), self.show_about()), on, pad=16).pack(side="left", padx=(0, 8))
         story = self.card(pady=0, expand=True, fill="both")
         if self.about_tab == "new":
             self._whats_new(story)
@@ -1345,9 +1288,9 @@ class App(tk.Tk):
         """Every version and what came with it; scrolls when the list gets long."""
         t = tk.Text(parent, bg="white", bd=0, highlightthickness=0, wrap="word", height=1, width=1, cursor="arrow",
                     padx=18, pady=8, font=("Segoe UI", 9), fg=C["muted"])
-        bar = ttk.Scrollbar(parent, command=t.yview)
+        bar = look.Bar(parent, "white", C["frame"], t.yview)
         t.configure(yscrollcommand=bar.set)
-        bar.pack(side="right", fill="y")
+        bar.pack(side="right", fill="y", padx=(0, 6), pady=10)
         t.pack(side="left", fill="both", expand=True)
         t.tag_configure("top", font=("Segoe UI Semibold", 13), foreground=C["blue"], spacing3=3)
         t.tag_configure("name", font=("Segoe UI Semibold", 10), foreground=C["text"], spacing1=9, spacing3=1)
@@ -1370,10 +1313,7 @@ class App(tk.Tk):
         self._beat = now                                     # for the message watchdog (every 0.1 s when healthy)
         if now - getattr(self, "_alive_t", 0) > 30:          # "I am not frozen" mark for the watchdog
             self._alive_t = now
-            try:
-                ALIVE_FILE.write_text(f"{now:.0f} {os.getpid()}")
-            except OSError:
-                pass
+            mark_alive()
         try:
             while True:
                 kind, *args = self.events.get_nowait()
@@ -1427,28 +1367,32 @@ class App(tk.Tk):
         else:
             webbrowser.open(url)
 
-    def _open_page(self, url: str, normal: bool, started: bool) -> None:
+    def _open_page(self, url: str, normal: bool, started: list[str]) -> None:
         if normal:
             webbrowser.open(url)
             return
         if os.name == "nt" and load_kiosk_cfg() and url.rstrip("/") == load_kiosk_cfg()["url"].rstrip("/"):
             if desklinks.saved("sbikiosk"):
                 self.set_status("Opening SBI Kiosk…", "orange")
-                threading.Thread(target=desklinks.open_key, args=("sbikiosk", self._kiosk_cfg(started)),
+                threading.Thread(target=desklinks.open_key, args=("sbikiosk", self._kiosk_cfg(started), self.ask_kiosk.before(started)),
                                  daemon=True).start()
                 return
         webbrowser.open(url)
 
-    def _kiosk_cfg(self, started: bool) -> dict | None:
-        """The kiosk settings; an RD service that was started a moment ago is not restarted again."""
+    def _kiosk_cfg(self, started: list[str]) -> dict | None:
+        """The kiosk settings; a service that was started a moment ago is not restarted again."""
         cfg = load_kiosk_cfg()
-        return dict(cfg, restart_l1=False) if cfg and started else cfg
+        if not cfg:
+            return cfg
+        return dict(cfg, restart_l1=bool(cfg.get("restart_l1")) and not set(started) - {kiosk.PERI},
+                    restart_peri=cfg.get("restart_peri") is not False and kiosk.PERI not in started)
 
     # ------------------------------------------------------------------ desktop icons (desklinks.py)
     def _open_icon(self, key: str) -> None:
         """Worker thread: a desktop icon was clicked and a CSP is logged in."""
         if key == "sbikiosk":
-            self.gate.open(lambda started: desklinks.open_key(key, self._kiosk_cfg(started)))
+            self.gate.open(lambda started: desklinks.open_key(key, self._kiosk_cfg(started),
+                                                                      self.ask_kiosk.before(started)))
         else:
             desklinks.open_key(key, load_kiosk_cfg())
 
@@ -1496,6 +1440,8 @@ class App(tk.Tk):
                 up.log.warning("desktop icons: %s", e)
         statuses = {p.id: up.package_status(p, apps) for p in m.packages}
         self.login_have = login_have(m, statuses)
+        self.damaged = repair.look(m, statuses, up.my_devices())
+        repair.tidy()
         self.events.put(("checked", m, statuses))
 
     # ------------------------------------------------------------------ login (User ID + password + PC lock)
@@ -1527,6 +1473,10 @@ class App(tk.Tk):
         url = self.lock_url
 
         def work():
+            try:
+                self.remote.look()
+            except Exception as e:  # noqa: BLE001 - the messages must come anyway
+                up.log.warning("install now: %s", e)
             try:
                 auth.fetch_messages(url)
             except (auth.Offline, auth.AuthError):
@@ -1641,6 +1591,7 @@ class App(tk.Tk):
         self.overlay.lift()
         if self.update_card is not None:
             self.update_card.lift()
+        self.after_idle(self._finish_page)
         if checking:
             self.overlay.checking()
         else:
@@ -1649,23 +1600,14 @@ class App(tk.Tk):
     def _compact(self, on: bool) -> None:
         """The login page is a small window in the middle of the screen; after the login the full window comes back."""
         if on:
-            self._was_max = self.state() == "zoomed"
-            if self._was_max:
-                self.state("normal")
             self.update_idletasks()
             self._full_geo = self.geometry()
             w, h = lockui.LoginOverlay.SIZE
-            self.minsize(w, h)
             self.geometry(f"{w}x{h}+{(self.winfo_screenwidth() - w) // 2}+{(self.winfo_screenheight() - h) // 2}")
-            self.resizable(False, False)
             self.title("BC Cloud · Login")
         else:
-            self.resizable(True, True)
             self.geometry(self._full_geo)
-            self.minsize(900, 560)
             self.title("BC Cloud")
-            if self._was_max and not self.hidden:
-                self.state("zoomed")
 
     def _on_auth(self, session, message: str) -> None:
         self._set_auth(session, message)
@@ -1693,6 +1635,7 @@ class App(tk.Tk):
             self.overlay.destroy()
             self.overlay = None
             self._compact(False)
+            self.after(300, self.health.ask)
             self.route(self.page)
             if self.update_card is not None:
                 self.show_update_card(*self._upd_args)           # back to the full card
@@ -1723,14 +1666,22 @@ class App(tk.Tk):
             self.notice = None
             self.after(200, self.first_questions)
         self.notice = lockui.NoticeOverlay(self, C, done)
+        self._finish_page()
 
     def _show_user(self) -> None:
         self._bank_labels()
         if self.session:
-            self.user_btn.config(text=f"👤 {self.session.user_id}")          # opens Profile
+            self._user_text()                                                # opens Profile
             self.user_btn.pack(side="right", padx=(0, 10), after=self.lang_sw)
-            self.pw_btn.pack(side="right", padx=(0, 6), after=self.user_btn)
         self._header_room()
+
+    def _user_text(self, name: bool = True) -> None:
+        """The KO code and the name of the BC, the name cut short so that everything else in the bar keeps its place."""
+        s = self.session
+        who = " ".join((s.name or "").split()) if name else ""
+        if who.upper() == s.user_id.upper():
+            who = ""
+        self.user_btn.config(text=f" {s.user_id}" + (f" · {who if len(who) <= 18 else who[:17].rstrip() + '…'}" if who else ""))
 
     def flush_report(self) -> None:
         url, s_ = self.lock_url, self.session
@@ -1739,7 +1690,8 @@ class App(tk.Tk):
 
     def _rate_if_due(self) -> None:
         """The star rating when it is time for it, but never over an installation or another question."""
-        if self.locked() or self.overlay or self.hidden or self.notice or self.rate or self.is_admin() or not self.session:
+        if self.locked() or self.overlay or self.hidden or self.notice or self.rate or self.plq or \
+                self.is_admin() or not self.session:
             return
         if not rating.due(self.session.user_id, self._just_installed, since=lockui.agreed_at()):
             return
@@ -1758,7 +1710,7 @@ class App(tk.Tk):
         day, only when the desktop is in front: never over the bank's page, an installation or a message."""
         self.after(60000, self._rate_from_tray)
         s = self.session
-        if not self.hidden or not s or self.locked() or self.overlay or self.notice or self.is_admin() or self.busy or \
+        if not self.hidden or not s or self.locked() or self.overlay or self.notice or self.plq or self.is_admin() or self.busy or \
                 up.my_devices() is None or not lockui.agreed() or not rating.no_stars(s.user_id) or \
                 not rating.due(s.user_id, self._just_installed, since=lockui.agreed_at()) or \
                 (self.install_win and self.install_win.winfo_exists()) or self.tk.call("grab", "current") or \
@@ -1766,6 +1718,96 @@ class App(tk.Tk):
             return
         self.show_window()
         self._ask_now()
+
+    # ------------------------------------------------------------- BOB: the PR2 setting of the PLQ-35 (plqsetup.py)
+    def _plq_free(self) -> bool:
+        """A BOB agent with this printer's software, nothing else on the screen, and nobody working on the bank's page:
+        asking the printer takes it for a moment."""
+        st = self.statuses.get(plqsetup.PACKAGE)
+        return bool(self.session and self.manifest and not self.is_admin() and self.bank_key() == "bob" and st and st.installed
+                    and not (self.locked() or self.overlay or self.notice or self.rate or self.plq or self.busy or self._plq_busy)
+                    and not (self.install_win and self.install_win.winfo_exists()) and not self.tk.call("grab", "current")
+                    and up.my_devices() is not None and lockui.agreed()
+                    and ((not self.hidden and self.focus_displayof() is not None) or rating.desk_free()))
+
+    def _plq_tick(self) -> None:
+        self.after(60000, self._plq_tick)
+        if time.monotonic() < self._plq_next or not plqsetup.due() or not self._plq_free():
+            return
+        self._plq_busy, self._plq_next = True, time.monotonic() + 600    # printer off or in use: again in 10 minutes
+
+        def work():
+            got = ""
+            try:
+                got = plqsetup.look()
+            except Exception as e:  # noqa: BLE001
+                up.log.warning("printer setup: %s", e)
+            self.events.put(("call", self._plq_looked, got))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _plq_looked(self, got: str) -> None:
+        self._plq_busy = False
+        if got == plqprinter.READY:
+            plqsetup.set_done()
+            self._plq_report(got)
+        elif got == plqprinter.NOT_PR2 and self._plq_free():
+            plqsetup.asked()
+            self._plq_report(got)
+            if self.hidden:
+                self.show_window()
+            self._plq_ask()
+
+    def _plq_ask(self) -> None:
+        if self.plq:
+            self.plq.destroy()
+        self.plq = plqsetup.Question(self, C, self._plq_did, self._plq_help, self._plq_close, lambda parent:
+                                     lockui.language_switch(parent, C["bg"], C["muted"], C["blue"], self.set_language))
+        self._finish_page()
+
+    def _plq_close(self) -> None:
+        if self.plq:
+            self.plq.destroy()
+            self.plq = None
+
+    def _plq_did(self) -> None:
+        """ "I did it": the printer is asked, the answer decides."""
+        if not self.plq or self._plq_busy:
+            return
+        self._plq_busy = True
+        self.plq.tell("Checking the printer…", "orange", busy=True)
+
+        def work():
+            got = plqprinter.NOT_FOUND
+            try:
+                got = plqsetup.check()
+            except Exception as e:  # noqa: BLE001
+                up.log.warning("printer setup: %s", e)
+            self.events.put(("call", self._plq_checked, got))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _plq_checked(self, got: str) -> None:
+        self._plq_busy = False
+        if got == plqprinter.READY:
+            plqsetup.set_done()
+        self._plq_report(got, "CSP pressed I did it. ")
+        if self.plq:
+            if got == plqprinter.READY:
+                self.plq.finished()
+            else:
+                self.plq.tell(plqsetup.SAY[got], "red")
+
+    def _plq_help(self) -> None:
+        auth.queue_event("feedback", "BC Cloud", up.APP_VERSION, detail="Needs help: Epson PLQ-35 printer setting "
+                         "(I/F mode Single, Interface USB, Software PR2)")
+        self.flush_report()
+        if self.plq:
+            self.plq.help.config(state="disabled")
+            self.plq.tell("Your request for help is sent to the BC Cloud admin.", "green")
+
+    def _plq_report(self, got: str, how: str = "") -> None:
+        """Admin page, Reports: is the printer of this agent set right?"""
+        auth.queue_event("printer", "Epson PLQ-35 setting", "PR2", got == plqprinter.READY, f"{how}Printer: {got}")
+        self.flush_report()
 
     def _rate_soon(self) -> None:
         """Look again in a moment (one timer at a time)."""
@@ -1782,6 +1824,7 @@ class App(tk.Tk):
             self.rate.destroy()
         self.rate = rating.Question(self, C, self._rate_draft, self._rated, lambda parent: lockui.language_switch(
             parent, C["bg"], C["muted"], C["blue"], self.set_language))
+        self._finish_page()
 
     def close_rating(self) -> None:
         if self.rate:
@@ -1813,7 +1856,7 @@ class App(tk.Tk):
         f = self.card()
         if self._fb_thanks:
             self._fb_form = None
-            tk.Label(f, text="✓ " + T("Thank you. Your feedback goes to the BC Cloud admin."), bg="white", fg=C["green"],
+            tk.Label(f, text="✓ " + T("Thank you. Your feedback goes to the BC Cloud admin."), bg="white", fg=C["green_text"],
                      font=("Segoe UI Semibold", 12), wraplength=640, justify="left").pack(anchor="w", padx=18, pady=(18, 10))
             self.button(f, "Write again", lambda: self.route("Feedback", clicked=True), False).pack(
                 anchor="w", padx=18, pady=(0, 18))
@@ -1835,11 +1878,11 @@ class App(tk.Tk):
             auth.logout()
             self.session = None
             self.user_btn.pack_forget()
-            self.pw_btn.pack_forget()
             if self.notice:
                 self.notice.destroy()
                 self.notice = None
             self.close_rating()
+            self._plq_close()
             self._fb_draft.clear()
             self._just_installed = False
             self.show_login("")
@@ -1853,8 +1896,8 @@ class App(tk.Tk):
     # ------------------------------------------------------------------ bell / messages
     def refresh_bell(self) -> None:
         n = len(lockui.unread(self.messages))
-        self.bell_btn.config(text=f"🔔 {n}" if n else "🔔", fg=C["red"] if n else C["navy"])
-        self.nav["Notifications"].config(text=f" ✉  {T('Notifications')}" + (f"  ({n})" if n else ""))
+        self.bell_btn.config(text=f" {n}" if n else "")
+        self.nav["Notifications"].set(note=str(n) if n else "")
 
     def open_messages(self) -> None:
         if self.locked():
@@ -1885,6 +1928,7 @@ class App(tk.Tk):
         self._bank_labels()
         self._header_room()
         pending = self._show_pending()
+        self.after(200, self.health.ask)
         if up.app_update_available(m):
             auto = getattr(sys, "frozen", False) and auto_update_allowed(m.app["version"])
             self.show_update_card(up.display_version(m.app), auto)
@@ -1897,6 +1941,8 @@ class App(tk.Tk):
         self._rate_soon()                                # also in a window that stays open for days
         if up.my_devices() is None and not self.locked() and not self.hidden and not getattr(self, "_asked_devices", False):
             self.after(700, self.first_questions)
+            return
+        if self._put_right():
             return
         if getattr(self, "auto_install_all", False) and pending:
             self.auto_install_all = False
@@ -1921,6 +1967,37 @@ class App(tk.Tk):
                 self.show_window()
             self.after(600, lambda: self.run_install(mandatory, ask=False))
 
+    def _put_right(self) -> bool:
+        """Installations that were cut off go on, damaged software is installed fresh (repair.py). True = it starts now.
+        Not without internet, and not while an SBI Kiosk window is open: that comes at a later check."""
+        if self.locked() or self.manifest.source != "online" or kiosk.in_use():
+            return False
+        own = self.packages(self.bank_key())
+        todo, fresh, gave_up = repair.plan(own, self.statuses)
+        for p in gave_up:
+            up.log.error("%s: cut off again and again, not started by itself any more", p.id)
+            auth.queue_event("install", p.name, p.version, False, "Cut off again and again (PC off or BC Cloud ended)")
+        for p in own:
+            if p.id not in self.damaged or p in todo or not p.url:
+                continue
+            repair.note_repair(p.id)
+            again = p.id in installhelp.FRESH
+            up.log.warning("%s is installed, but its service or program is gone%s", p.id, ": installing it fresh" if again else "")
+            auth.queue_event("install", p.name, p.version, False, "Installed, but its service or program is gone" +
+                             (" · BC Cloud installs it fresh now" if again else " · press Reinstall on Device Tools"))
+            if again:
+                todo.append(p)
+                fresh.add(p.id)
+        self.damaged = []
+        self.flush_report()
+        if not todo:
+            return False
+        up.log.info("putting right: %s", ", ".join(p.id + (" (fresh)" if p.id in fresh else "") for p in todo))
+        if self.hidden:
+            self.show_window()
+        self.after(600, lambda: self.run_install(todo, force=fresh, ask=False))
+        return True
+
     # ------------------------------------------------------------------ install / uninstall
     def install_all(self) -> None:
         pkgs = [p for p in self.my_packages() if self.statuses.get(p.id) and self.statuses[p.id].needs_action]
@@ -1929,7 +2006,9 @@ class App(tk.Tk):
             return
         self.run_install(pkgs)
 
-    def run_install(self, pkgs: list[up.Package], force: bool = False, ask: bool = True) -> None:
+    def run_install(self, pkgs: list[up.Package], force: "bool | set[str]" = False, ask: bool = True,
+                    quiet: bool = False) -> None:
+        """quiet: asked for by the admin (remoteinstall.py): a small note in the corner in place of the window."""
         if self.locked():
             self.show_login("Log in first.")
             return
@@ -1947,8 +2026,16 @@ class App(tk.Tk):
                                        "Older versions are removed automatically first.\n"
                                        "Please close the bank kiosk and browser windows.\n\nContinue?")):
                 return
-        self._open_install_window(pkgs)
+        if quiet:
+            self.install_win = None
+        else:
+            self._open_install_window(pkgs)
         self._worker(self._install, pkgs, force)
+
+    def updating(self) -> bool:
+        """A new BC Cloud is about to install itself."""
+        return bool(getattr(sys, "frozen", False) and self.manifest and up.app_update_available(self.manifest)
+                    and auto_update_allowed(self.manifest.app["version"]))
 
     def run_reinstall(self, pkgs: list[up.Package]) -> None:
         """Device Tools: take the old software off completely, with its folders on C:, and install it fresh."""
@@ -1969,8 +2056,7 @@ class App(tk.Tk):
         w.geometry(f"560x{200 + 34 * len(pkgs)}+{self.winfo_x() + 170}+{self.winfo_y() + 90}")
         w.transient(self)
         w.resizable(False, False)
-        if self.logo:
-            tk.Label(w, image=self.logo, bg="white").pack(anchor="w", padx=14, pady=(8, 0))
+        tk.Label(w, image=self.look.picture("look_logo.png", 130), bg="white").pack(anchor="w", padx=16, pady=(14, 8))
         self.iw_title = tk.Label(w, text=T("Preparing..."), bg="white", fg=C["text"], font=("Segoe UI Semibold", 11))
         self.iw_title.pack(anchor="w", padx=16)
         self.iw_detail = tk.Label(w, text="", bg="white", fg=C["muted"], font=("Segoe UI", 9), wraplength=520,
@@ -2044,13 +2130,19 @@ class App(tk.Tk):
             self.events.put(("call", self._iw_ask, restart, missing, go))
             go.wait(65)
 
-    def _install(self, pkgs: list[up.Package], force: bool) -> None:
+    def _install(self, pkgs: list[up.Package], force) -> None:
+        """force: True = all of them fresh; a set of package ids = only those (repair.py)."""
         results = []
         self.events.put(("status", "Installing...", "orange"))
+        cut = {k for k, v in repair.left().items() if v.get("phase") == "changing"}
+        ended = bool(cut) and repair.settle(lambda msg: self.events.put(("call", self._iw, "detail", msg + "…")))
+        fresh = {p.id for p in pkgs} if force is True else set(force or ())
+        repair.begin(pkgs, fresh)
         self._look_first(pkgs)
         for i, p in enumerate(pkgs):
             self.events.put(("call", self._iw, "title", f"Installing {i + 1} of {len(pkgs)}: {p.name}"))
             self.events.put(("call", self._iw, "row", p.id, "Working…", "blue"))
+            self.events.put(("call", self.remote.note.step, p.name))
 
             def report(msg, p=p):
                 self.events.put(("call", self._iw, "detail", msg + "…"))
@@ -2058,10 +2150,16 @@ class App(tk.Tk):
             def progress(done, total, p=p):
                 if total:
                     self.events.put(("call", self._iw, "bar", done * 100 / total))
+                    self.events.put(("call", self.remote.note.progress, done * 100 / total))
                     self.events.put(("call", self._iw, "detail",
                                      f"Downloading from GitHub… {done / 1e6:.1f} / {total / 1e6:.1f} MB"))
 
-            o = installhelp.install(p, report, progress, reinstall=force)
+            if ended and force is not True and p.id in cut and not up.package_status(p).needs_action:
+                o = installhelp.Outcome(up.Result(True, "Installed"))      # the setup of before came to its end by itself
+            else:
+                o = installhelp.install(p, report, progress, reinstall=p.id in fresh,
+                                        changing=lambda p=p: repair.changing(p.id))
+            repair.finished(p.id, o.reason)
             r = o.result
             results.append((p, o))
             auth.queue_event("install", p.name, p.version, r.ok, o.detail)
@@ -2083,7 +2181,11 @@ class App(tk.Tk):
     def _install_done(self, results, force: bool = False) -> None:
         failed = [(p, o) for p, o in results if not o.result.ok]
         self.gate.installed()
-        if any(o.result.ok for _, o in results):
+        quiet = self.remote.running                      # asked for by the admin: no stars for the CSP after it
+        self.remote.finished(results)
+        if any(o.result.ok and p.id == plqsetup.PACKAGE for p, o in results):
+            plqsetup.installed_again()
+        if not quiet and any(o.result.ok for _, o in results):
             self._just_installed = True
             self._rate_soon()                            # when the window of the installation is closed
         reboot = any(o.result.reboot or "Restart the PC" in o.advice for _, o in results)
@@ -2107,6 +2209,8 @@ class App(tk.Tk):
                             lambda: subprocess.run(["shutdown", "/r", "/t", "5"], check=False), True).pack(
                     side="right", padx=8)
             self._iw("fit")
+            if not failed and not reboot:                # everything is there: nobody has to press Close
+                self.after(CLOSE_AFTER_MS, lambda w=self.install_win: w.winfo_exists() and w.destroy())
 
     def _ticked(self) -> list[up.Package]:
         return [p for p in self.my_packages() if p.id in self.selected]
@@ -2133,6 +2237,7 @@ class App(tk.Tk):
             for i, p in enumerate(pk):
                 self.events.put(("status", f"Removing {i + 1}/{len(pk)}: {p.name}...", "orange"))
                 r = up.uninstall_package(p)
+                repair.finished(p.id)
                 auth.queue_event("uninstall", p.name, p.version, r.ok, "" if r.ok else r.message)
                 self.events.put(("call", self._refresh_one, p.id, up.package_status(p)))
                 if not r.ok:
@@ -2151,6 +2256,7 @@ class App(tk.Tk):
         def work():
             self.events.put(("status", f"Removing {p.name}...", "orange"))
             r = up.uninstall_package(p)
+            repair.finished(p.id)
             auth.queue_event("uninstall", p.name, p.version, r.ok, "" if r.ok else r.message)
             self.flush_report()
             self.events.put(("call", self._refresh_one, p.id, up.package_status(p)))
@@ -2177,6 +2283,17 @@ class App(tk.Tk):
         self._worker(work)
 
     def fix_fingerprint(self) -> None:
+        """First what is safe while the bank page is open; the certificate only when that did not help."""
+        def work():
+            self.events.put(("status", "Checking Morpho...", "orange"))
+            what, msg = known.finger_help()
+            self.refresh_after = True
+            self.events.put(("call", (lambda: self.after(400, self._renew_certificate)) if what == "ready" else
+                             lambda: (messagebox.showinfo if what == "done" else messagebox.showwarning)("BC Cloud", T(msg))))
+            self.events.put(("call", self.flush_report))
+        self._worker(work)
+
+    def _renew_certificate(self) -> None:
         if messagebox.askyesno("BC Cloud", T("Only when the Morpho device is connected but the finger is not captured.\n\n"
                                              "The internet must be on. The device is registered again.\n\nContinue?")):
             self.run_tool(morphocert.fix)
@@ -2294,16 +2411,23 @@ NOTIFY_FILE = up.ROOT / "notified.json"
 SHOW_FLAG = up.ROOT / "show_window.flag"
 ALIVE_FILE = up.ROOT / "alive.txt"           # written every 30 s by a working BC Cloud window
 FROZEN_AFTER_S = 20 * 60                     # longer than any normal wait (dialogs, installs)
+STUCK_AFTER_S = 120                          # the CSP clicks the icon, no window comes, and no mark for so long: stuck
 
 
 def _mutex(create: bool) -> bool:
-    """create=True: mark the main window as open. create=False: is it open?"""
+    """create=True: become the one BC Cloud of this Windows user; False = there is one already. create=False: is there one?"""
     if os.name != "nt":
-        return False
+        return create
     import ctypes
     k32 = ctypes.windll.kernel32
     if create:
-        App._mutex_handle = k32.CreateMutexW(None, False, MAIN_MUTEX)
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.CreateMutexW.restype = ctypes.c_void_p
+        h = k32.CreateMutexW(None, False, MAIN_MUTEX)
+        if h and ctypes.get_last_error() == 183:         # ERROR_ALREADY_EXISTS: another start was a moment faster
+            k32.CloseHandle(ctypes.c_void_p(h))
+            return False
+        App._mutex_handle = h
         return True
     h = k32.OpenMutexW(0x00100000, False, MAIN_MUTEX)    # SYNCHRONIZE
     if h:
@@ -2393,9 +2517,8 @@ def login_have(m: up.Manifest, statuses: dict) -> dict[str, bool]:
     return out
 
 
-def short_name(name: str) -> str:
-    """"BOB PeriServices" -> "PeriServices": the bank is known, the line at the top is short."""
-    return "GPS" if name.startswith("GPS") else "RD Service" if name.startswith("Fingerprint") else name.split()[-1]
+def up_ids(pkgs: list[up.Package]) -> set[str]:
+    return {p.id for p in pkgs}
 
 
 def make_quick_link_shortcuts() -> None:
@@ -2446,14 +2569,15 @@ AUTO_UPDATE_FILE = up.ROOT / "auto_update.json"
 
 
 def auto_update_allowed(version: str) -> bool:
-    """Update by itself, but not over and over: at most 3 tries for one version, 20 minutes apart."""
+    """Update by itself, but not over and over: 3 tries for one version 20 minutes apart, then one every 6 hours (with a
+    slow internet the download goes on where it stopped)."""
     try:
         d = json.loads(AUTO_UPDATE_FILE.read_text("utf-8"))
     except (OSError, ValueError):
         return True
     if d.get("version") != version:
         return True
-    return d.get("tries", 0) < 3 and time.time() - d.get("at", 0) > 20 * 60
+    return abs(time.time() - d.get("at", 0)) > (20 * 60 if d.get("tries", 0) < 3 else 6 * 3600)
 
 
 def note_auto_update(version: str) -> None:
@@ -2513,7 +2637,14 @@ def register_background_check() -> None:
             up.log.warning("schtasks %s: %s", name, e)
 
 
-def kill_if_frozen() -> bool:
+def mark_alive() -> None:
+    try:
+        ALIVE_FILE.write_text(f"{time.time():.0f} {os.getpid()}")
+    except OSError:
+        pass
+
+
+def kill_if_frozen(limit: float = FROZEN_AFTER_S, tree: bool = True) -> bool:
     """Watchdog, run by the 10-minute task: a BC Cloud that has not marked itself alive for 20 minutes
     is frozen. End it, so this start can take over. True if one was ended."""
     if os.name != "nt":
@@ -2521,10 +2652,10 @@ def kill_if_frozen() -> bool:
     try:
         t, pid = ALIVE_FILE.read_text().split()[:2]
         age = time.time() - float(t)
-        if age <= FROZEN_AFTER_S or int(pid) == os.getpid():
-            return False
+        if age <= limit or int(pid) not in up._other_pids(Path(sys.executable).name):     # an old mark: that number may be
+            return False                                                                  # another program by now
         up.log.warning("BC Cloud (pid %s) frozen for %.0f s: restarting it", pid, age)
-        subprocess.run(["taskkill", "/F", "/T", "/PID", pid], capture_output=True, timeout=30,
+        subprocess.run(["taskkill", "/F", *(["/T"] if tree else []), "/PID", pid], capture_output=True, timeout=30,
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=False)
         time.sleep(3)
         return True
@@ -2532,7 +2663,42 @@ def kill_if_frozen() -> bool:
         return False
 
 
+def ask_running_one(wait_s: float = 15) -> bool:
+    """The icon was clicked while BC Cloud runs: ask that one for its window. False = it was stuck and has been ended.
+    A working BC Cloud looks for the flag every 0.7 s; an installation does not stop it, that runs beside the window."""
+    try:
+        SHOW_FLAG.write_text("1")
+    except OSError:
+        return True
+    end = time.time() + wait_s
+    while time.time() < end:
+        if not SHOW_FLAG.exists():
+            return True
+        time.sleep(0.3)
+    if not kill_if_frozen(STUCK_AFTER_S):
+        return True
+    SHOW_FLAG.unlink(missing_ok=True)
+    return False
+
+
+def take_over() -> bool:
+    """After an update: wait until the old BC Cloud has ended, so that there are never two. False = another one, started
+    by a click in the meantime, is already running."""
+    end = time.time() + 60
+    while not _mutex(True):
+        if time.time() > end:
+            if not kill_if_frozen(45, tree=False):       # this new one was started by it: not the whole tree
+                return False
+            end = time.time() + 20
+        time.sleep(0.5)
+    return True
+
+
 if __name__ == "__main__":
+    if up.GUARD_ARG in sys.argv:                  # the old copy after an update: is the new one working?
+        up.setup_logging()
+        up.guard_update(sys.argv[sys.argv.index(up.GUARD_ARG) + 1:], ALIVE_FILE)
+        sys.exit(0)
     after_update = "--after-update" in sys.argv
     in_background = "--background" in sys.argv or "--tray" in sys.argv   # started by Windows, not by the agent
     if after_update:
@@ -2545,18 +2711,23 @@ if __name__ == "__main__":
             sys.exit(0)
     if not after_update and _mutex(False) and in_background:
         kill_if_frozen()
-    if not after_update and _mutex(False):
-        # BC Cloud is already running (maybe only as the clock icon)
-        if not in_background:
-            try:
-                SHOW_FLAG.write_text("1")          # ask it to show its window
-            except OSError:
-                pass
-        sys.exit(0)
+    if after_update:
+        if not take_over():
+            sys.exit(0)
+    else:
+        for _ in range(5):                         # a stuck one that was ended needs a moment to be gone
+            if _mutex(True):
+                break
+            # BC Cloud is already running (maybe only as the clock icon)
+            if in_background or ask_running_one():
+                sys.exit(0)
+            time.sleep(1)
+        else:
+            sys.exit(0)
     if in_background:
         up.log.info("started in the background (icon by the clock)")
+    mark_alive()                                   # before the window is built: a second click must not take it for stuck
     set_app_id()
-    _mutex(True)
     threading.Thread(target=up.clean_run_dir, daemon=True).start()
     app = App(hidden=in_background)
     if "--install-all" in sys.argv:

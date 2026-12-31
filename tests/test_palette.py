@@ -25,17 +25,20 @@ class Palette(unittest.TestCase):
 
     def test_readable(self):
         for bank, c in palette.BANKS.items():
-            if bank == "sbi":                                # today's blue stays as it is
-                continue
             for text, back in (("white", "navy"), ("white", "nav_on"), ("white", "blue"), ("white", "blue2"),
                                ("blue", "white"), ("blue", "tint"), ("navy", "tint"), ("hero_text", "hero"),
-                               ("text", "hero"), ("text", "note"), ("nav_text", "navy")):
+                               ("text", "hero"), ("text", "note"), ("nav_text", "navy"),
+                               ("white", "nav_box"), ("green_text", "white"), ("red_text", "red_bg"),
+                               ("orange_text", "orange_bg"), ("muted", "white"), ("muted", "red_bg")):
                 need = 3 if text == "nav_text" else 4.2 if back == "tint" else 4.5
                 self.assertGreaterEqual(contrast(c[text], c[back]), need, f"{bank}: {text} on {back}")
 
     def test_every_bank_looks_different(self):
-        looks = [(c["navy"], c["blue"], c["nav_on"]) for c in palette.BANKS.values()]
+        looks = [c["blue"] for c in palette.BANKS.values()]
         self.assertEqual(len(set(looks)), len(looks))
+
+    def test_one_menu_for_every_bank(self):
+        self.assertEqual({(c["navy"], c["nav_on"], c["nav_box"]) for c in palette.BANKS.values()}, {("#0B2A55", "#18549C", "#1F3D6B")})
 
     def test_unknown_bank(self):
         self.assertIs(palette.of("other"), palette.SBI)

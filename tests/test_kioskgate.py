@@ -23,17 +23,20 @@ MORPHO_IDS = {"l1rd", "morphoagent"}
 
 
 class Win:
-    def __init__(self, **states):
-        self.states = states
+    def __init__(self, lost=(), **states):
+        self.states, self.lost = states, lost
+
+    def gone(self, name):
+        return name in self.lost
 
     def state(self, name):
         return self.states.get(name, 0)
 
 
-def look(chosen=None, installed=("ch341",), pkgs=PKGS, **states):
+def look(chosen=None, installed=("ch341",), pkgs=PKGS, lost=(), **states):
     rd = [n for n in states if n not in (PERI, AGENT)]
     return [(n.state, [p.id for p in n.pkgs], n.services) for n in
-            kg.needs(pkgs, chosen, lambda p: p.id in installed, Win(**states), rd)]
+            kg.needs(pkgs, chosen, lambda p: p.id in installed, Win(lost, **states), rd)]
 
 
 ASK = ("ask", [], [])
@@ -56,6 +59,11 @@ class Needs(unittest.TestCase):
         self.assertEqual(look(MORPHO_IDS, **{PERI: sw.STOPPED, MORPHO: sw.STOPPED, AGENT: sw.STOPPED}),
                          [("stopped", ["periservices"], [PERI]), ("stopped", ["l1rd"], [MORPHO]),
                           ("stopped", ["morphoagent"], [AGENT])])
+
+    def test_installed_but_the_service_is_gone(self):
+        got = look({"mantra-l1rd"}, installed=("ch341", "periservices", "mantra-l1rd"), lost=(PERI, MANTRA, "MantraMIS100V2AVDM"))
+        self.assertEqual(got, [("stopped", ["periservices"], []), ("stopped", ["mantra-l1rd"], [])])
+        self.assertEqual(look({"mantra-l1rd"}, installed=("ch341", "periservices", "mantra-l1rd")), [])      # cannot be read
 
     def test_no_fingerprint_device_does_not_open(self):
         for chosen in (None, set(), {"tvs-speed40plus"}):

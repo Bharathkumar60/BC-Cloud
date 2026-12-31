@@ -77,6 +77,16 @@ def renew() -> list[str]:
         working.clear()
 
 
+def restart() -> None:
+    """Stop and start the RD service; certdata stays as it is."""
+    working.set()
+    try:
+        _stop_service()
+        up.run(["sc.exe", "start", SERVICE], 60)
+    finally:
+        working.clear()
+
+
 def after_install() -> None:
     """Called by updater.py before it starts the service of a fresh L1 RD installation."""
     if not for_this_bank() or not is_setup_copy():

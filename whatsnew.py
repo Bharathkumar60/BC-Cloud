@@ -2,6 +2,22 @@
 "BC Cloud Version 1.0.21": the number only, no other names. A new release adds its lines on top; lang.py needs the
 Telugu of every line."""
 VERSIONS = (
+    ("1.0.37", (
+        "BC Cloud has a new look on every page. The first page shows your devices, your software with its buttons, and the repair buttons at the top.",
+        "New page Shortcuts: open your bank page there, or put a lost icon back on the desktop.",
+        "If the Morpho is plugged in but Windows does not connect it, BC Cloud repairs the USB connection by itself.",
+        "The installation window closes by itself when everything is installed.",
+        "If an installation stops in the middle (PC off, slow internet), BC Cloud goes on by itself when it opens again. It removes what is left and installs fresh.",
+        "If you click the BC Cloud icon many times, only one BC Cloud opens. If it is stuck, it starts again.",
+        "SBI Kiosk opens at once when PeriServices and Morpho are ready. If not, BC Cloud asks before it restarts them.",
+        "The black Morpho windows that stay on the screen go away by themselves. The fingerprint software goes on working.",
+        "If the Morpho software gives no answer, BC Cloud restarts it by itself. Fix fingerprint also works while the bank page is open.",
+        "New bank Kiosk icons on the desktop, in one style for all banks.",
+        "Bank of Baroda: if the Epson PLQ-35 passbook printer is not set correctly, BC Cloud shows the steps and checks the printer.",
+        "The BC Cloud window has one size now, without the maximise button.",
+        "If a software is missing or old, BC Cloud support can install it on your PC. You need not press anything.",
+        "If a new BC Cloud does not open after its update, the one before it comes back by itself.",
+    )),
     ("1.0.36", (
         "The BC Cloud Website icon is no longer on the desktop. Open BC Cloud with its own icon.",
     )),

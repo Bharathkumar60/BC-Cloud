@@ -42,8 +42,8 @@ import installguard
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.9.41"        # build version: the number updates compare (always goes up)
-DISPLAY_VERSION = "1.0.36"    # version shown to agents (restarted at 1.0.0 after the trials)
+APP_VERSION = "25.9.46"        # build version: the number updates compare (always goes up)
+DISPLAY_VERSION = "1.0.37"    # version shown to agents (restarted at 1.0.0 after the trials)
 
 # Change these two lines if the repository moves.
 GITHUB_REPO = "Bharathkumar60/BC-Cloud"
@@ -260,9 +260,32 @@ def apply_bank(m: "Manifest", bank: str) -> bool:
     return changed
 
 
+_tester = ""                                 # the User ID on this PC: self-update reads the list again and needs it
+
+
+def apply_app_test(m: "Manifest", uid: str) -> bool:
+    """A new BC Cloud for a few User IDs only, before everyone gets it. In the update list, next to "app":
+    "app_test": {"testers": ["ID"], "version", "display", "url", "sha256"}. Everyone else, and a list with a mistake in it, stays
+    with "app". (BC Cloud before 25.9.45 does not know this entry.)"""
+    t = (m.raw or {}).get("app_test")
+    if not uid or not isinstance(t, dict) or not isinstance(t.get("testers"), list):
+        return False
+    if uid not in {str(x).strip().upper() for x in t["testers"]}:
+        return False
+    url, sha, version = (str(t.get(k) or "") for k in ("url", "sha256", "version"))
+    if not url.startswith("https://") or not re.fullmatch(r"[0-9a-fA-F]{64}", sha) or not re.fullmatch(r"\d+(\.\d+)+", version):
+        return False
+    if compare_versions(version, str((m.app or {}).get("version") or "0")) <= 0:
+        return False                         # everyone has that one or a newer one already
+    m.app = {k: v for k, v in t.items() if k != "testers"}
+    return True
+
+
 def apply_testers(m: "Manifest", user_id: str) -> None:
     """A package on trial (testers list) shows as 'coming soon' for everyone else."""
-    uid = (user_id or "").strip().upper()
+    global _tester
+    uid = _tester = (user_id or "").strip().upper()
+    apply_app_test(m, uid)
     for p in m.packages:
         if not p.testers:
             continue
@@ -805,6 +828,7 @@ def download(pkg: Package, progress: Callable[[int, int], None] = lambda a, b: N
     part = dest.with_name(dest.name + ".part")
     last_err: Exception | None = None
     for attempt in range(3):
+        went_on = part.exists()                  # a half download from before
         try:
             try:
                 total, ranges = _probe(pkg.url)
@@ -826,8 +850,8 @@ def download(pkg: Package, progress: Callable[[int, int], None] = lambda a, b: N
         except Exception as e:  # noqa: BLE001
             last_err = e
             log.warning("download %s attempt %d failed: %s", pkg.id, attempt + 1, e)
-            if "SHA-256" in str(e):
-                break
+            if "SHA-256" in str(e) and not went_on:
+                break                            # (the PC went off while it was written: once more from the start)
             time.sleep(3 * (attempt + 1))
     raise RuntimeError(f"Download failed: {last_err}")
 
@@ -906,6 +930,15 @@ def msi_strip_selfreg(msi: Path) -> bool:
         return False
 
 
+def put_service_back(pkg: Package) -> None:
+    """The uninstall of PeriServices stops with 1603 when its service is gone from Windows, and then it can be neither
+    removed nor installed. An empty service with that name lets it finish; the uninstall or remove_leftovers() deletes it."""
+    for svc in pkg.delete_services:
+        if IS_WINDOWS and not service_exists(svc):
+            log.info("%s is gone: putting an empty one there for the uninstall", svc)
+            run(["sc.exe", "create", svc, "binPath=", r"C:\Windows\System32\cmd.exe", "start=", "demand"], 30)
+
+
 def remove_app(app: "InstalledApp", pkg: Package) -> int:
     """Run one uninstall (MSI with a log). For strip_selfreg packages the cached MSI is fixed first,
     so its uninstall does not stop at the same self-registration error."""
@@ -927,6 +960,7 @@ def remove_app(app: "InstalledApp", pkg: Package) -> int:
                 except OSError as e:
                     log.warning("backup %s: %s", cached, e)
                 msi_strip_selfreg(cached)
+        put_service_back(pkg)
     rc = run_waiting(cmd, UNINSTALL_TIMEOUT)
     if rc == 1603 and code:
         time.sleep(5)
@@ -1004,6 +1038,23 @@ def delete_service(name: str) -> None:
     run(["sc.exe", "stop", name], 60)
     time.sleep(2)
     run(["sc.exe", "delete", name], 60)
+
+
+def programs_in(folder: Path) -> list[str]:
+    """Names of the programs that run from inside this folder."""
+    if not IS_WINDOWS or not folder.is_dir():
+        return []
+    env = child_env()
+    env["BCC_DIR"] = str(folder).rstrip("\\") + "\\"
+    try:
+        r = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
+                            "Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($env:BCC_DIR,'OrdinalIgnoreCase') } | "
+                            "ForEach-Object { $_.Name }"], capture_output=True, text=True, errors="replace",
+                           stdin=subprocess.DEVNULL, timeout=60, env=env, creationflags=NO_WINDOW, check=False)
+    except (OSError, subprocess.SubprocessError) as e:
+        log.warning("programs in %s: %s", folder, e)
+        return []
+    return r.stdout.split("\n")[:-1] if r.stdout.strip() else []
 
 
 def close_programs_in(folder: Path) -> None:
@@ -1214,14 +1265,20 @@ def run(cmd: list[str], timeout: int, cwd: Optional[Path] = None, output: Option
         if output:
             output.parent.mkdir(parents=True, exist_ok=True)
             out = open(output, "ab")
-        p = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=out or subprocess.DEVNULL,
-                           stderr=subprocess.STDOUT if out else subprocess.DEVNULL, cwd=cwd,
-                           timeout=timeout, creationflags=NO_WINDOW, check=False, env=child_env())
+        p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=out or subprocess.DEVNULL,
+                             stderr=subprocess.STDOUT if out else subprocess.DEVNULL, cwd=cwd,
+                             creationflags=NO_WINDOW, env=child_env())
+        try:
+            p.wait(timeout)
+        except subprocess.TimeoutExpired:
+            log.error("timed out after %ss", timeout)
+            if IS_WINDOWS:                       # with what it started: a setup's second half would go on alone
+                subprocess.run(["taskkill.exe", "/F", "/T", "/PID", str(p.pid)], capture_output=True, timeout=30,
+                               creationflags=NO_WINDOW, check=False)
+            p.kill()
+            return -1
         log.info("exit %s", p.returncode)
         return p.returncode
-    except subprocess.TimeoutExpired:
-        log.error("timed out after %ss", timeout)
-        return -1
     finally:
         if out:
             out.close()
@@ -1364,10 +1421,12 @@ REMOVED_NOT_INSTALLED = "The old one was removed, but the new one did not instal
 
 def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
                    progress: Callable[[int, int], None] = lambda a, b: None,
-                   require_hash: bool = True, reinstall: bool = False) -> Result:
+                   require_hash: bool = True, reinstall: bool = False,
+                   changing: Callable[[], None] = lambda: None) -> Result:
     """Download, verify, uninstall old, install new, verify.  Never raises.
     reinstall: also when it is up to date, and everything the old one leaves behind (CLEAN) goes too. Nothing is
-    removed before the new file is on the PC and verified."""
+    removed before the new file is on the PC and verified.
+    changing: called when the file is there and the first change to the PC comes next (repair.py)."""
     removed = False
     try:
         report("Checking installed version")
@@ -1387,6 +1446,7 @@ def update_package(pkg: Package, report: Callable[[str], None] = lambda s: None,
             return Result(False, "The new file could not be downloaded, so nothing was removed. Check the internet "
                                  "and try again.")
 
+        changing()
         report("Stopping related services")
         stop_things(pkg)
         keep_printer_files(pkg)
@@ -1538,6 +1598,7 @@ def _download_app(m: Manifest) -> tuple[Optional[dict], Optional[Path]]:
     last: Exception | None = None
     for attempt in range(2):
         fresh = load_manifest()
+        apply_app_test(fresh, _tester)
         if fresh.source == "online" and fresh.app.get("version"):
             a = fresh.app
             if compare_versions(APP_VERSION, a["version"]) >= 0:
@@ -1661,13 +1722,98 @@ def self_update(m: Manifest, report: Callable[[str], None] = lambda s: None,
             _remove(ready)
             return Result(False, f"Could not copy the new BC Cloud ({e})")
     log.info("self-update: %s -> %s, starting it", a["version"], cur)
+    begin = time.time()
     try:
         subprocess.Popen([str(cur), *relaunch_args.split(), "--after-update"], close_fds=True, env=child_env(),
                          cwd=str(cur.parent))
-    except OSError as e:
+    except OSError as e:                               # the guard below puts the old one back
         log.warning("self-update: start failed: %s", e)
-        return Result(True, "Updated. Open BC Cloud again.")
+    try:                                               # the old copy stays a few minutes and watches the new one
+        subprocess.Popen([str(old), GUARD_ARG, str(cur), a["version"], f"{begin:.0f}"], close_fds=True, env=child_env(),
+                         cwd=str(cur.parent))
+    except OSError as e:
+        log.warning("self-update: guard not started: %s", e)
     return Result(True, "Restarting into the new version")
+
+
+GUARD_ARG = "--guard-update"
+UPDATE_FAILED = ROOT / "update-failed.json"
+
+
+def _pids_of(exe_name: str) -> Optional[set[int]]:
+    """Running programs with this exe name. None = Windows gave no answer."""
+    try:
+        r = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {exe_name}", "/FO", "CSV", "/NH"], capture_output=True,
+                           text=True, errors="replace", timeout=20, creationflags=NO_WINDOW, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return None if r.returncode else {int(x) for x in re.findall(r'^"[^"]*","(\d+)"', r.stdout or "", re.M)}
+
+
+def watch_new_exe(cur: Path, begin: float, alive_file: Path, limit: float = 300, pids=_pids_of, clock=time.time,
+                  sleep=time.sleep) -> str:
+    """After an update: does the new BC Cloud really work? "" = its window runs (it marks itself alive once when it starts
+    and again when the window is there). Else why not: the file is gone (an antivirus), it ended, or it never got ready."""
+    marks: set[str] = set()
+    gone = ended = 0
+    end = clock() + limit
+    while clock() < end:
+        try:
+            mark = alive_file.read_text()
+            if float(mark.split()[0]) >= begin:
+                marks.add(mark)
+        except (OSError, ValueError, IndexError):
+            pass
+        if len(marks) >= 2:
+            return ""
+        gone = 0 if cur.exists() else gone + 1
+        running = pids(cur.name)
+        ended = ended + 1 if running is not None and not running else 0
+        if gone >= 3:
+            return "the new file was removed"
+        if ended >= 3:
+            return "the new BC Cloud did not stay open"
+        sleep(3)
+    return "the new BC Cloud did not get ready"
+
+
+def guard_update(args: list[str], alive_file: Path) -> bool:
+    """Runs in the old copy ('BC Cloud.old') after an update. True = the old BC Cloud had to be put back."""
+    cur, version, begin = Path(args[0]), args[1], float(args[2])
+    me = Path(sys.executable)
+    why = watch_new_exe(cur, begin, alive_file)
+    if not why:
+        log.info("self-update: %s works", version)
+        return False
+    log.warning("self-update: %s: %s. Putting the old BC Cloud back", version, why)
+    for pid in _pids_of(cur.name) or ():
+        subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True, timeout=30, creationflags=NO_WINDOW,
+                       check=False)
+    try:
+        UPDATE_FAILED.write_text(json.dumps({"version": version, "why": why}), "utf-8")
+    except OSError:
+        pass
+    with installguard.unlocked(cur.parent):
+        try:
+            _replace_retry(me, cur)                    # works while this copy is running
+        except OSError as e:
+            log.warning("self-update: cannot put the old one back: %s", e)
+            return False
+    try:
+        subprocess.Popen([str(cur), "--tray", "--after-update"], close_fds=True, env=child_env(), cwd=str(cur.parent))
+    except OSError as e:
+        log.warning("self-update: the old one does not start: %s", e)
+    return True
+
+
+def take_failed_update() -> dict:
+    """What the guard wrote, once: BC Cloud tells it to the Admin page."""
+    try:
+        d = json.loads(UPDATE_FAILED.read_text("utf-8"))
+        UPDATE_FAILED.unlink()
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
 
 
 def cleanup_after_update() -> None:
@@ -1675,17 +1821,14 @@ def cleanup_after_update() -> None:
     if not getattr(sys, "frozen", False):
         return
     cur = Path(sys.executable)
-    left = list(cur.parent.glob(cur.stem + "*.old"))
-    if not left:
-        return
-    with installguard.unlocked(cur.parent):
-        for f in left:
-            for _ in range(10):
-                try:
-                    f.unlink(missing_ok=True)
-                    break
-                except OSError:
-                    time.sleep(1)
+    for _ in range(30):                                # the old copy runs a few minutes more, as the guard of the update
+        left = list(cur.parent.glob(cur.stem + "*.old"))
+        if not left:
+            return
+        with installguard.unlocked(cur.parent):
+            for f in left:
+                _remove(f)
+        time.sleep(15)
 
 
 def wait_until_removed(pkg: Package, app: InstalledApp, timeout: int = 300) -> bool:

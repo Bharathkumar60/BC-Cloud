@@ -1,5 +1,7 @@
 """Known problems (known.py), the black Morpho windows (consoles.py) and the question to the RD service (rdstate.py)."""
+import json
 import sys
+import tempfile
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -29,8 +31,8 @@ class Switch(unittest.TestCase):
         on = known.allowed
         self.assertTrue(on({}, "a", "X") and on(None, "a", "X") and on({"known_problems": {"a": "rm -rf"}}, "a", "X"))
         self.assertFalse(on({"known_problems": {"a": {"on": False}}}, "a", "X"))
-        for raw, want in ({}, False), ({"known_problems": {"rd-silent": {}}}, False), ({"known_problems": {"rd-silent": {"on": True}}}, True):
-            self.assertEqual(on(raw, "rd-silent", "X"), want)              # it asks the RD service: only when the list says so
+        for raw, want in ({}, False), ({"known_problems": {"black-windows": {}}}, False), ({"known_problems": {"black-windows": {"on": True}}}, True):
+            self.assertEqual(on(raw, "black-windows", "X"), want)          # only when the list says so
         only = {"known_problems": {"a": {"only": ["1a68z559"]}}}
         self.assertTrue(on(only, "a", "1A68Z559") and on(only, "b", "X"))
         self.assertFalse(on(only, "a", "X"))
@@ -77,25 +79,43 @@ class Keeper(unittest.TestCase):
         self.assertEqual(self.repairs, 1)
 
 
-class SilentService(unittest.TestCase):
-    def setUp(self):
-        self.t, self.says, self.runs = 0.0, "READY", True
-        self.s = known.Silent(lambda: self.runs, lambda: self.says, lambda: self.t)
+class Once(unittest.TestCase):
+    """The RD service is restarted one time after the update, and only when nobody works."""
 
-    def found(self, says, secs):
-        self.says, out = says, False
-        for _ in range(int(secs / 30)):
-            self.t += 30
-            out = self.s.found()
-        return out
+    def go(self, idle=(100,), says=("READY",), opened=(False,), used=True, there=""):
+        f = Path(tempfile.mkdtemp()) / "once"
+        if there:
+            f.write_text(there)
+        app = mock.Mock(busy=False)
+        win = mock.Mock()
+        win.state.return_value, win.msi_running.return_value = known.sw.RUNNING, False
+        seq = lambda v: mock.Mock(side_effect=list(v) + [v[-1]] * 20)  # noqa: E731
+        waits = mock.Mock(side_effect=[None] * 10 + [SystemExit])
+        with mock.patch.object(known, "ONCE_FILE", f), mock.patch.object(known.rdstate, "state", seq(says)), \
+                mock.patch.object(known.kiosk, "in_use", seq(opened)), mock.patch.object(known.auth, "queue_event"), \
+                mock.patch.object(known.up, "my_devices", return_value=set()), mock.patch.object(known.up, "ROOT", f.parent), \
+                mock.patch.object(known.sw, "wanted_services", return_value=[("l1rd", known.morphocert.SERVICE)] if used else []), \
+                mock.patch.object(known, "restart_rd", return_value="READY") as r:
+            try:
+                known.once(app, win, seq(idle), waits)
+            except SystemExit:
+                pass
+            return r.call_count, waits.call_count, f.exists()
 
-    def test_silent(self):
-        self.assertFalse(self.found("", 3600))                  # it never answered here: left alone
-        self.assertFalse(self.found("READY", 60) or self.found("USED", 600) or self.found("NOTREADY", 600))
-        self.assertFalse(self.found("", 90))                    # one capture is never cut off
-        self.assertTrue(self.found("", 90))
-        self.runs = False
-        self.assertFalse(self.found("", 600))                   # stopped: that is svcwatch's work
+    def test_once(self):
+        self.assertEqual(self.go(), (1, 1, True))
+        self.assertEqual(self.go(there=json.dumps({"version": known.up.APP_VERSION})), (0, 0, True))
+        for old in ('{"version": "1.2"}', "[]", "x"):                # the next update, or a damaged file
+            self.assertEqual(self.go(there=old), (1, 1, True))
+
+    def test_waits_for_a_quiet_moment(self):
+        self.assertEqual(self.go(idle=(0, 5, 59, 60)), (1, 4, True))
+        self.assertEqual(self.go(says=("USED", "USED", "READY")), (1, 3, True))
+        self.assertEqual(self.go(opened=(True, False)), (1, 2, True))
+        self.assertEqual(self.go(idle=(0,)), (0, 11, False))
+
+    def test_not_without_a_morpho(self):
+        self.assertEqual(self.go(used=False), (0, 11, False))
 
 
 class FingerHelp(unittest.TestCase):

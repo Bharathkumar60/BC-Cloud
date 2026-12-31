@@ -5,13 +5,16 @@ finds the problem two looks in a row; what works is never touched. After MAX_FAI
 day and tells the admin. A new kind of problem needs a new entry here, so a new BC Cloud.
 
 The update list can only switch an entry (no release needed), it can never bring a command, a path or a script:
-    "known_problems": {"black-windows": {"on": false}, "rd-silent": {"only": ["1A68Z559"]}}
+    "known_problems": {"black-windows": {"on": true, "only": ["1A68Z559"]}}
 
 Repairs that live elsewhere: stopped services (svcwatch.py), missing Visual C++ (runtimes.py), installations that were cut
-off and damaged software (repair.py). Never here by themselves: anything that touches Morpho's certdata (RD, 24 Dec 2026).
+off and damaged software (repair.py). Nothing here asks the Morpho RD service over and over: CSPs reported the finger on 31 Dec
+2026, half an hour after a version that did so. Never here by themselves: anything that touches Morpho's certdata (RD, 24 Dec 2026).
 """
 from __future__ import annotations
 
+import ctypes
+import json
 import os
 import threading
 import time
@@ -47,9 +50,8 @@ class Problem:
     told: dict = field(default_factory=dict)
 
 
-# Asks the RD service over and over, also while a finger is being taken. Off until a real Morpho has shown that this does not
-# disturb the capture: CSPs reported the finger on 31 Dec 2026, half an hour after 1.0.37 came out.
-OFF_BY_ITSELF = {"rd-silent"}
+# Off until the update list switches them on.
+OFF_BY_ITSELF = {"black-windows"}
 
 
 def allowed(raw: dict | None, pid: str, user_id: str) -> bool:
@@ -107,41 +109,7 @@ class Keeper:
         return done
 
 
-# ------------------------------------------------------------------ Morpho does not answer
-class Silent:
-    """The RD service "runs" but gives no answer any more, for SILENT_S on end. Only when it did answer before, so a PC
-    where it cannot be asked is left alone. A capture ends after 10 to 20 seconds, so it is never cut off by this."""
-    ASK_EVERY_S, SILENT_S, STUCK_S = 30, 120, 180
-
-    def __init__(self, running, ask=rdstate.state, clock=time.monotonic) -> None:
-        self.running, self.ask, self.clock = running, ask, clock
-        self.answered, self.since, self.used, self.noted, self.last = False, None, None, False, ""
-
-    def found(self) -> bool:
-        now = self.clock()
-        if not self.running():
-            self.since = self.used = None
-            return False
-        self.last = self.ask()
-        if self.last:
-            self.answered, self.since = True, None
-            if self.last != "USED":
-                self.used, self.noted = None, False
-            elif self.used is None:
-                self.used = now
-            elif now - self.used >= self.STUCK_S and not self.noted:
-                self.noted = True            # looked at only, until it is known from real devices what this means
-                up.log.warning("Morpho says USED for %d s", now - self.used)
-            return False
-        if self.since is None:
-            self.since = now
-        return self.answered and now - self.since >= self.SILENT_S
-
-    def repair(self) -> bool:
-        self.since = None
-        return restart_rd() != rdstate.NO_ANSWER
-
-
+# ------------------------------------------------------------------ the Morpho RD service
 def restart_rd(wait: float = 75) -> str:
     """Restart the Morpho RD service. The bank page stays open. Returns what it says afterwards."""
     morphocert.restart()
@@ -192,6 +160,50 @@ def finger_help() -> tuple[str, str]:
     return "cable", "Morpho is not ready. Take its USB cable out, plug it in again, wait 1 minute and put the finger again."
 
 
+# ------------------------------------------------------------------ once after each update of BC Cloud
+ONCE_FILE = up.ROOT / "morpho-restarted.json"
+IDLE_S = 60
+
+
+def _idle() -> float:
+    """Seconds since the last key or mouse movement."""
+    class Info(ctypes.Structure):
+        _fields_ = [("size", ctypes.c_uint), ("tick", ctypes.c_uint)]
+    i = Info(ctypes.sizeof(Info))
+    if not ctypes.windll.user32.GetLastInputInfo(ctypes.byref(i)):
+        return 0
+    return ((ctypes.windll.kernel32.GetTickCount() - i.tick) & 0xFFFFFFFF) / 1000
+
+
+def once(app, win, idle=_idle, wait=time.sleep) -> bool:
+    """RD, 31 Dec 2026: the first press of Fix fingerprint, by itself, one time after each update of BC Cloud. It only
+    restarts the Morpho RD service, certdata stays. Only when nobody has used the PC for a minute, no SBI Kiosk is open and no finger is being taken."""
+    try:
+        if json.loads(ONCE_FILE.read_text("utf-8"))["version"] == up.APP_VERSION:
+            return False
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    while True:
+        wait(15)
+        try:
+            if not app.manifest or not app.statuses or app.busy or morphocert.working.is_set() or kiosk._opening.locked():
+                continue
+            used = {n for _, n in sw.wanted_services(app.manifest, app.statuses, up.my_devices())}
+            if morphocert.SERVICE not in used or win.state(morphocert.SERVICE) != sw.RUNNING:
+                continue                         # a stopped one gets a fresh start from svcwatch.py
+            if idle() < IDLE_S or win.msi_running() or kiosk.in_use() or rdstate.state(5) == "USED":
+                continue
+            up.ROOT.mkdir(parents=True, exist_ok=True)
+            ONCE_FILE.write_text(json.dumps({"version": up.APP_VERSION}), "utf-8")      # first: never twice for one version
+            now = restart_rd()
+            auth.queue_event("repair", "Fix fingerprint", "", now == "READY", f"By itself after the update: {now or 'no answer'}")
+            app.events.put(("call", app.flush_report))
+            return True
+        except Exception as e:  # noqa: BLE001 - must never disturb BC Cloud
+            up.log.warning("morpho restart: %s", e)
+            return False
+
+
 # ------------------------------------------------------------------ start
 KEEPER: Keeper | None = None
 
@@ -202,10 +214,7 @@ def start(app) -> None:
     if not IS_WINDOWS or KEEPER:
         return
     win = sw.Windows()
-
-    def morpho_runs() -> bool:
-        used = {n for _, n in sw.wanted_services(app.manifest, app.statuses, up.my_devices())}
-        return morphocert.SERVICE in used and win.state(morphocert.SERVICE) == sw.RUNNING
+    threading.Thread(target=once, args=(app, win), daemon=True, name="morpho-once").start()
 
     def on(pid: str) -> bool:
         return bool(app.manifest) and allowed(app.manifest.raw, pid, app.session.user_id if app.session else "")
@@ -214,13 +223,7 @@ def start(app) -> None:
         auth.queue_event("repair", p.name, "", ok, "BC Cloud repaired it by itself" if ok else "BC Cloud could not repair it")
         app.events.put(("call", app.flush_report))
 
-    silent = Silent(morpho_runs)
-    lost = morphousb.Lost(morpho_runs, restart_rd)
-    KEEPER = Keeper([Problem("black-windows", "Black Morpho windows", lambda: bool(consoles.visible()), consoles.fix),
-                     Problem("rd-silent", "Morpho RD service gave no answer", silent.found, silent.repair,
-                             every=Silent.ASK_EVERY_S, again=30 * 60),
-                     Problem("morpho-usb", "Morpho was plugged in but not connected", lost.found, lost.repair,
-                             every=morphousb.Lost.ASK_EVERY_S, again=10 * 60)],
+    KEEPER = Keeper([Problem("black-windows", "Black Morpho windows", lambda: bool(consoles.visible()), consoles.fix)],
                     on, lambda: not app.busy and not morphocert.working.is_set() and not win.msi_running()
                     and not kiosk._opening.locked(), tell)
 

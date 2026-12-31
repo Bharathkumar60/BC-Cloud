@@ -1,7 +1,7 @@
 """Windows CI: the real BC Cloud window with the real Morpho L1 RD service and MorphoAgent (no fingerprint device).
 1. Windows Terminal is the default terminal: the black windows stay open. BC Cloud must clear them, both programs go on,
    and they stay away when the services start again.
-2. The RD service is frozen, so it gives no answer: BC Cloud must restart it. The same with the button Fix fingerprint.
+2. After the update the RD service is restarted one time, when nobody works; never again. The button Fix fingerprint restarts a frozen one.
 3. A PC without these problems is not touched."""
 import ctypes, json, os, subprocess, sys, time, winreg
 from pathlib import Path
@@ -13,7 +13,7 @@ import updater as up
 import consoles, known, morphocert, rdstate, runtimes as rt, svcwatch as sw
 
 up.log.addHandler(logging.StreamHandler(sys.stdout)); up.log.setLevel(logging.INFO)
-raw = json.loads(Path("config/manifest-v2.json").read_text("utf-8")); raw.pop("auth_url", None); raw["known_problems"] = {"rd-silent": {"on": True}}; raw["app"] = {}
+raw = json.loads(Path("config/manifest-v2.json").read_text("utf-8")); raw.pop("auth_url", None); raw["known_problems"] = {"black-windows": {"on": True}}; raw["app"] = {}
 bad = []
 
 
@@ -60,7 +60,7 @@ for i in ("l1rd", "morphoagent"): print(i, up.update_package(next(p for p in m.p
 import auth, bc_cloud
 bc_cloud.up.load_manifest = lambda *a, **k: up.parse_manifest(json.loads(json.dumps(raw)), "online")
 up.save_my_devices(["l1rd", "morphoagent"], ["Fingerprint device"])
-known.Silent.ASK_EVERY_S, known.Silent.SILENT_S = 5, 20
+known.ONCE_FILE.unlink(missing_ok=True); idle = [0.0]; known._idle = lambda: idle[0]; known.once.__defaults__ = (known._idle, time.sleep)
 app = bc_cloud.App(); app.first_questions = lambda *a: None; app.lock_url = ""
 events = []; auth.queue_event = lambda *a, **k: events.append(a)
 S = auth.Session("t", "ZZTEST", "Test", "SBI")
@@ -92,12 +92,14 @@ services_again(); pump(20)
 check("they stay away when the services start again", not consoles.visible() and all(pids().values()), consoles.visible())
 check("one line for the admin", [e[1:4] for e in events if e[0] == "repair"] == [("Black Morpho windows", "", True)], events)
 
-# ---- 2 no answer
-pump(30); before = pids(); freeze(); t = time.time()
-check("frozen: no answer", rdstate.state(3) == "")
-pump(240, lambda: pids()["RDServiceL1.exe"] not in ([], before["RDServiceL1.exe"]) and rdstate.state(3) != "")
-check("BC Cloud restarted the silent RD service", rdstate.state() != "", f"{time.time() - t:.0f} s, {before} -> {pids()}")
-pump(60, lambda: not morphocert.working.is_set())
+# ---- 2 one restart after the update
+before = pids(); pump(40)
+check("somebody works at the PC: not restarted", pids() == before and not known.ONCE_FILE.exists(), pids())
+idle[0] = 100.0; t = time.time()
+pump(150, lambda: known.ONCE_FILE.exists() and not morphocert.working.is_set() and pids()["RDServiceL1.exe"] not in ([], before["RDServiceL1.exe"]) and rdstate.state(3) != "")
+check("quiet: restarted, MorphoAgent goes on", pids()["RDServiceL1.exe"] != before["RDServiceL1.exe"] and pids()["MorphoAgent.exe"] == before["MorphoAgent.exe"] and rdstate.state() != "", f"{time.time() - t:.0f} s, {before} -> {pids()}")
+before = pids(); pump(60)
+check("never a second time", pids() == before, (before, pids()))
 known.KEEPER.free = lambda: False; freeze(); t = time.time()
 what = known.finger_help()
 check("Fix fingerprint restarts it too, and says that no device is there", what[0] == "cable" and rdstate.state() != "", f"{time.time() - t:.0f} s {what}")

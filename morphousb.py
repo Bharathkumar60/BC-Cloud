@@ -1,8 +1,6 @@
 """The Morpho is plugged in, but Windows has not really connected it. RD's way by hand: Device Manager, the device in the USB list, look
-for changes, repair the driver; then the Morpho is there. The same steps here, by themselves (known.py) and with Fix fingerprint.
+for changes, repair the driver; then the Morpho is there. The same steps here, only with the button Fix fingerprint (known.py).
 
-* Found: Windows shows an error at the plugged-in Morpho. The RD service is not asked by itself (known.OFF_BY_ITSELF): when
-  only the service does not see the device, the CSP presses Fix fingerprint.
 * Repair, one step after the other until it is connected: look for new devices, switch the device off and on, put its driver
   in again (only the maker's own files that are on this PC already), restart the RD service.
 
@@ -18,8 +16,6 @@ from pathlib import Path
 
 import device_serial
 import devices
-import rdstate
-import tools
 import updater as up
 
 DISABLED = 22                                # Windows' error number for "switched off by hand"
@@ -118,22 +114,3 @@ def connect(wait: float = 12) -> bool:
 def reset() -> None:
     """Windows shows no error, but the RD service does not see the device: switch it off and on once."""
     _off_and_on()
-
-
-class Lost:
-    """The check of known.py. used() = this PC works with a Morpho (its RD service is installed and runs)."""
-    ASK_EVERY_S = 15
-
-    def __init__(self, used, restart, look=errors, ask=rdstate.state) -> None:
-        self.used, self.restart, self.look, self.ask = used, restart, look, ask
-
-    def found(self) -> bool:
-        return self.used() and not tools.MORPHO_USB_OFF.exists() and broken(self.look())
-
-    def repair(self) -> bool:
-        up.log.info("Morpho is plugged in but not connected (error in Windows)")
-        if not connect():
-            return False
-        if self.ask() in ("READY", "USED"):
-            return True
-        return self.restart() in ("READY", "USED")

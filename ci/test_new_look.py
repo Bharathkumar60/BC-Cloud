@@ -15,7 +15,7 @@ os.environ["PROGRAMDATA"] = tempfile.mkdtemp()
 import updater as up  # noqa: E402
 up.load_manifest = lambda *a, **k: up.parse_manifest(json.loads((ROOT / "config/manifest-v2.json").read_text("utf-8")), "online")
 up.app_update_available = lambda m: False
-gone, off, rd, peri = {"mantra-l1rd", "mantra-iris", "ingenico-move2500"}, set(), ["READY"], ["Running"]
+gone, off, rd, peri = {"mantra-l1rd", "mantra-iris", "ingenico-move2500"}, set(), ["Running"], ["Running"]
 
 
 def status(p, apps=None):
@@ -35,7 +35,7 @@ import tools  # noqa: E402
 asked = []
 devices.look = lambda ids, *a: {d: d not in off for d in devices.NAMES if d in {devices.OF.get(i) for i in ids} - devices.OFF}
 rdstate.state = lambda timeout=8: asked.append(1) or rd[0]
-tools.service_state = lambda key: [("PinpadService", peri[0])] if key == "periservices" else [("Idemia_L1RD_Service", "Running")]
+tools.service_state = lambda key: [("PinpadService", peri[0])] if key == "periservices" else [("Idemia_L1RD_Service", rd[0])]
 checks.internet = lambda: [checks._row("Internet", "ok", "Connected"), checks._row("Date and time", "ok", "Correct")]
 import bc_cloud  # noqa: E402
 import svcwatch  # noqa: E402
@@ -159,32 +159,24 @@ def run():
     app.route("Dashboard")
     pump(0.3)
     # what is wrong comes first
-    rd[0] = "NOTREADY"
+    rd[0] = "Stopped"
     off.add("gps")
-    check(look() == "Morpho is not ready", f"no Morpho: {app.dash.said.title}")
+    check(look() == "Morpho is not running", f"RD service stopped: {app.dash.said.title}")
     check({c.name: c.kind for c in app.dash.shown}["Morpho"] == "bad" and sum(c.kind == "bad" for c in app.dash.shown) == 2, "Morpho and GPS are red")
     shot("2-morpho")
-    check(app.dash.said.helps == "finger", "Fix fingerprint is the golden button")
-    rd[0] = ""
-    check(look() == "Morpho gives no answer", f"RD service silent: {app.dash.said.title}")
-    check(app.dash.said.helps == "finger", "its button is Fix fingerprint")
-    rd[0] = "USED"
-    check(look().endswith(": not connected"), f"a capture is running, GPS is out: {app.dash.said.title}")
+    check(app.dash.said.helps == "rd", "Restart RD is the golden button")
+    rd[0] = "Running"
+    check(look().endswith(": not connected"), f"GPS is out: {app.dash.said.title}")
     peri[0] = "Stopped"
     check(look() == "PeriServices is not running", app.dash.said.title)
     check(app.dash.said.helps == "peri", "its button restarts PeriServices")
-    peri[0], rd[0] = "Running", "READY"
+    peri[0] = "Running"
     off.clear()
     off.add("printer")
     check(look() == "You can start your work", f"only the printer is off: {app.dash.said.title}")
     shot("3-printer-off")
     off.clear()
-    kiosk_open, kiosk.in_use = kiosk.in_use, lambda: True
-    n = len(asked)
-    app.health.ask()
-    pump(1)
-    check(len(asked) == n, "Morpho is not asked while the bank page is open")
-    kiosk.in_use = kiosk_open
+    check(not asked, "the Morpho RD service is never asked by the window")
     gone.update({"periservices", "l1rd"})
     app.check_now()
     pump(0.3)
@@ -261,8 +253,8 @@ def run():
         app.set_language(lang_)
         for size in (f"960x{bc_cloud.FULL_H}", "900x560"):
             app.geometry(size)
-            for rd[0], peri[0], away in (("READY", "Running", set()), ("NOTREADY", "Running", {"gps"}), ("", "Running", set()),
-                                         ("READY", "Stopped", {"printer"}), ("READY", "Running", {"gps"}), ("READY", "Running", {"printer"})):
+            for rd[0], peri[0], away in (("Running", "Running", set()), ("Stopped", "Running", {"gps"}), ("Stopped", "Stopped", set()),
+                                         ("Running", "Stopped", {"printer"}), ("Running", "Running", {"gps"}), ("Running", "Running", {"printer"})):
                 off.clear()
                 off.update(away)
                 title = look()

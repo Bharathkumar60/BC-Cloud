@@ -12,7 +12,6 @@ import devices
 import howto
 import kiosk
 import look as lk
-import rdstate
 import tools
 import updater as up
 from lang import T
@@ -43,17 +42,16 @@ class Card:
 
 
 class Health:
-    """Asks the Morpho RD service and Windows, in a thread of its own. It only reads. Not while the bank page is open."""
+    """Asks Windows which services run, in a thread of its own. The Morpho RD service itself is never asked from here: a finger may
+    be on the device just then (31 Dec 2026)."""
 
     def __init__(self, app, changed) -> None:
         self.app, self.changed = app, changed
-        self.rd: "str | None" = None         # rdstate.state(); None = not asked yet
+        self.rd: "bool | None" = None        # the Morpho RD service runs; None = not looked yet, or not on this PC
         self.peri: "bool | None" = None      # PeriServices runs; None = not asked, or not on this PC
         self.asking = False
 
-    def ask(self, morpho: bool = True) -> None:
-        """morpho=False: only the services. The RD service itself is asked when somebody looks, never again and again: it is
-        not known whether that disturbs a finger that is being taken (other banks' pages cannot be seen from here)."""
+    def ask(self) -> None:
         if self.asking or not self.app.statuses:
             return
         self.asking = True
@@ -61,16 +59,14 @@ class Health:
         mine = {p.id for p in self.app.my_packages()} & have
 
         def work():
+            def runs(pid: str) -> "bool | None":
+                found = tools.service_state(pid)
+                return all(s == "Running" for _, s in found) if found else None
             rd, peri = self.rd, self.peri
             try:
                 if not kiosk.in_use():
-                    if morpho or rd is None or "l1rd" not in mine:
-                        rd = rdstate.state(5) if "l1rd" in mine else None
-                    if mine & set(PERI):
-                        found = tools.service_state("periservices")
-                        peri = all(s == "Running" for _, s in found) if found else None
-                    else:
-                        peri = None
+                    rd = runs("l1rd") if "l1rd" in mine else None
+                    peri = runs("periservices") if mine & set(PERI) else None
             except Exception as e:  # noqa: BLE001
                 up.log.warning("dashboard: %s", e)
             self.app.events.put(("call", self._done, rd, peri))
@@ -107,10 +103,10 @@ def cards(app, health: Health) -> list[Card]:
         c = software("l1rd")
         if c is None and health.rd is None:
             c = Card("", "", "Looking…", version("l1rd"), WAIT)
-        elif c is None and health.rd in ("READY", "USED"):
-            c = Card("", "", "Ready", version("l1rd"), OK)
+        elif c is None and health.rd:
+            c = Card("", "", "Working", version("l1rd"), OK)
         elif c is None:
-            c = Card("", "", "Not ready", "Check the USB cable", BAD)
+            c = Card("", "", "Stopped", "", BAD)
         add("finger", "Morpho", c)
 
     def plug(dev, icon, pids, bad) -> None:
@@ -162,10 +158,7 @@ def say(app, health: Health) -> Say:
     if peri and peri.kind == BAD:
         return Say("PeriServices is not running", "Press Restart PeriServices.", BAD, "peri")
     if morpho and morpho.kind == BAD:
-        fix = "finger" if any(b[0] == "finger" for b in app.repairs()) else "rd"
-        if health.rd == rdstate.NO_ANSWER:
-            return Say("Morpho gives no answer", "Press Fix fingerprint." if fix == "finger" else "Press Restart RD.", BAD, fix)
-        return Say("Morpho is not ready", "Take its USB cable out and plug it in again.", BAD, fix)
+        return Say("Morpho is not running", "Press Restart RD.", BAD, "rd")
     for dev in ("mantra", "gps"):
         if app.plugged.get(dev) is False and state.get(T(devices.NAMES[dev]), Card("", "", "", "", OK)).kind == BAD:
             return Say(f"{T(devices.NAMES[dev])}: not connected", "Take its USB cable out and plug it in again.", BAD)

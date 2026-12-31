@@ -1,6 +1,6 @@
 """CI on Windows: a CSP can log out only when the admin allows it; an admin ID logs out at once; a PC that starts before
 the internet is there logs in by itself later. The server is a stand-in. Pictures go to screens/."""
-import os, sys, tempfile, time
+import os, sys, tempfile, time, traceback
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ["PROGRAMDATA"] = tempfile.mkdtemp()
@@ -11,6 +11,7 @@ from PIL import ImageGrab
 import tkinter as tk
 OUT = Path("screens"); OUT.mkdir(exist_ok=True)
 ok = True
+sys.excepthook = lambda *e: (traceback.print_exception(*e), sys.stderr.flush(), os._exit(1))      # the window's threads would keep it open
 def check(name, good, info=""):
     global ok
     ok &= bool(good); print("PASS" if good else "FAIL", name, "" if good else info, flush=True)
@@ -38,7 +39,8 @@ def run_until(cond, secs=15):
 def dialog():
     return next((w for w in app.winfo_children() if isinstance(w, tk.Toplevel) and w.title() == lang.T("Log out")), None)
 def texts(w):
-    return [w.cget("text")] * isinstance(w, (tk.Label, tk.Button)) * w.winfo_ismapped() + [t for c in w.winfo_children() for t in texts(c)]
+    own = [w.cget("text")] if isinstance(w, (tk.Label, tk.Button)) and w.winfo_ismapped() else []
+    return own + [t for c in w.winfo_children() for t in texts(c)]
 def press(text):
     def find(w):
         if isinstance(w, tk.Button) and w.cget("text") == lang.T(text): return w

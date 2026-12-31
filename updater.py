@@ -42,7 +42,7 @@ import installguard
 # ---------------------------------------------------------------------------
 
 APP_NAME = "BC Cloud"
-APP_VERSION = "25.9.43"        # build version: the number updates compare (always goes up)
+APP_VERSION = "25.9.44"        # build version: the number updates compare (always goes up)
 DISPLAY_VERSION = "1.0.37"    # version shown to agents (restarted at 1.0.0 after the trials)
 
 # Change these two lines if the repository moves.

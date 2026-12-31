@@ -105,6 +105,11 @@ def run():
     check(look() == "Everything is ready", f"all there: {app.dash.said.title}")
     check([c.kind for c in app.dash.shown] == ["ok"] * 4, f"four devices, all fine: {[(c.name, c.state) for c in app.dash.shown]}")
     shot("1-ready")
+    check(set(app.dash.software.values()) == {"check"} and len(app.dash.software) >= 5, f"the software is listed: {app.dash.software}")
+    seen = app.bai._frame(20)._PhotoImage__photo if hasattr(app.bai._frame(20), "_PhotoImage__photo") else app.bai._frame(20)
+    rgb = app.tk.call(seen, "get", 6, 42)
+    check(app.winfo_rgb(bc_cloud.C["bg"]) == app.winfo_rgb("#%02x%02x%02x" % tuple(int(v) for v in (rgb if isinstance(rgb, tuple) else str(rgb).split()))),
+          f"no orange light around the B: {rgb}")
     # Quick Links
     app.open_link = lambda url, normal=False: done.append(url)
     for i, (_, label, url) in enumerate(bc_cloud.QUICK_LINKS):
@@ -160,6 +165,7 @@ def run():
     pump(0.3)
     pump(20, lambda: not app.busy)
     check(look() == "2 programs to install", f"software is missing: {app.dash.said.title}")
+    check(list(app.dash.software.values())[:3] == ["x", "x", "check"], f"what is not installed comes first: {app.dash.software}")
     shot("4-install")
     app.install_all = lambda: done.append("install")
     app.route("Dashboard")
@@ -182,7 +188,7 @@ def run():
     check((right, low) == (6, 6), f"the B is 18 px from both edges ({right + 12}, {low + 12})")
     first, seen = b.n, set()
     pump(1.5, lambda: seen.add(b.n) and False)
-    check(len(seen) > 6, f"it glows: {len(seen)} pictures in 1.5 s")
+    check(len(seen) > 6, f"the dot moves: {len(seen)} pictures in 1.5 s")
     check(b.panel is None, "it does not open by itself")
     press(b, 40, 40)
     pump(1.5)

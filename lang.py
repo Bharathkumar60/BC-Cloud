@@ -100,6 +100,7 @@ TELUGU = {
     "This takes a few seconds.": "కొన్ని సెకన్లు పడుతుంది.",
     "Your devices": "మీ డివైజ్‌లు",
     "No device is chosen yet.": "ఇంకా ఏ డివైజ్ ఎంచుకోలేదు.",
+    "{} more": "ఇంకా {}",
     "Software: {} of {} up to date": "సాఫ్ట్‌వేర్: {} / {} అప్‌డేట్‌గా ఉన్నాయి",
     "See the list": "లిస్ట్ చూడండి",
     "Our website": "మన వెబ్‌సైట్",
@@ -130,10 +131,10 @@ TELUGU = {
     "{} things work": "{} విషయాలు బాగున్నాయి",
     "Finger not working?": "ఫింగర్ అవ్వట్లేదా?",
     "Repair": "రిపేర్",
-    "BC Cloud has a new look. The Quick Links are large buttons at the top, and the first page says if everything is ready or what to do.":
-        "BC Cloud కొత్త లుక్‌లో ఉంది. క్విక్ లింక్స్ పైన పెద్ద బటన్లుగా ఉంటాయి. అంతా రెడీనా, లేక ఏం చేయాలో మొదటి పేజీలోనే తెలుస్తుంది.",
-    "The glowing B at the lower right shows what works on your PC and what does not.":
-        "కుడి వైపు కింద మెరిసే B నొక్కితే మీ PC లో ఏది పనిచేస్తోంది, ఏది లేదో చూపిస్తుంది.",
+    "BC Cloud has a new look. The first page says if everything is ready or what to do, and shows your devices, the Quick Links and which software is installed.":
+        "BC Cloud కొత్త లుక్‌లో ఉంది. అంతా రెడీనా, లేక ఏం చేయాలో మొదటి పేజీలోనే తెలుస్తుంది. మీ డివైజ్‌లు, క్విక్ లింక్స్, ఏ సాఫ్ట్‌వేర్ ఇన్‌స్టాల్ అయిందో కూడా అక్కడే కనిపిస్తాయి.",
+    "The B at the lower right shows what works on your PC and what does not.":
+        "కుడి వైపు కింద ఉన్న B నొక్కితే మీ PC లో ఏది పనిచేస్తోంది, ఏది లేదో చూపిస్తుంది.",
     # software
     "Every software for this PC and its version": "ఈ PC కి కావాల్సిన ప్రతి సాఫ్ట్ వేర్, దాని వెర్షన్",
     "Version on this PC": "ఈ PC లో వెర్షన్",

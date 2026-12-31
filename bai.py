@@ -1,6 +1,7 @@
-"""The glowing B at the lower right of the window. A press slides it open to BAI and shows a small panel: what works on this
+"""The B with the moving orange dot at the lower right of the window. A press slides it open to BAI and shows a small panel: what works on this
 PC and what does not (the System Check, really asked), and Fix fingerprint. It never opens by itself.
-Pictures: look_bai.png, 8 x 8 frames of 166x120 px: 0-51 glow, 52-63 open."""
+Pictures: look_bai.png, 8 x 8 frames of 166x120 px: 0-51 the dot moves, 52-63 open. The orange light around it is cut
+away: RD does not want it."""
 from __future__ import annotations
 
 import tkinter as tk
@@ -8,7 +9,7 @@ import tkinter as tk
 from lang import T
 
 CELL, IDLE, OPEN = (166, 120), range(0, 52, 2), range(52, 64)
-GLOW = 12                                    # px of the glow that stay visible around the button
+GLOW = 12                                    # px of free ground around the button
 EDGE = 18                                    # from the button to the edge of the window
 ROOM = 84                                    # the free corner it needs
 
@@ -35,10 +36,12 @@ class Button(tk.Canvas):
             x, y = (n % 8) * w, (n // 8) * h
             left = 166 - 30 - (60 if n < 52 else 106) - GLOW
             im = self.look._open("look_bai.png").convert("RGBA").crop((x + left, y + 30 - GLOW, x + 166 - 30 + GLOW, y + 90 + GLOW))
-            fade = Image.new("L", im.size, 0)            # the glow ends softly and not at a straight edge
-            for i in range(GLOW + 1):
-                ImageDraw.Draw(fade).rounded_rectangle([i, i, im.width - i - 1, im.height - i - 1], im.height // 2 - i, fill=255 * i // GLOW)
-            im.putalpha(ImageChops.multiply(im.getchannel("A"), fade))
+            row = im.getchannel("A").crop((0, im.height // 2, im.width, im.height // 2 + 1)).tobytes()
+            solid = next(i for i, a in enumerate(row) if a > 250)          # where the button itself begins in this picture
+            big = Image.new("L", (im.width * 4, im.height * 4), 0)
+            ImageDraw.Draw(big).rounded_rectangle([solid * 4 + 2, GLOW * 4 + 2, (im.width - GLOW) * 4 - 3, (im.height - GLOW) * 4 - 3],
+                                                  118, fill=255)
+            im.putalpha(ImageChops.multiply(im.getchannel("A"), big.resize(im.size, Image.LANCZOS)))
             back = Image.new("RGBA", im.size, self.C["bg"])
             back.alpha_composite(im)
             return back.convert("RGB")

@@ -1,5 +1,5 @@
-"""The first page: one sentence that says if this PC is ready, the Quick Links as large buttons right under it, then the
-devices. When something does not work, the same place says what to do, with the button for it.
+"""The first page: one sentence that says if this PC is ready, the devices right under it, then the Quick Links and the
+software: what is installed and what is not. When something does not work, the same place says what to do, with the button for it.
 Only what was really asked is shown: until the first answer a device says "Looking…"."""
 from __future__ import annotations
 
@@ -19,6 +19,8 @@ from lang import T
 ASK_EVERY_MS = 60_000                        # Morpho and the services, only while this page is open
 OK, BAD, WARN, WAIT = "ok", "bad", "warn", "wait"
 LINK_TEXT = {"BC Cloud": "Our website", "SBI BC Portal": "VLE login"}
+LINK_H, COLUMNS, ROW = 72, 3, 36              # px of a Quick Link; the software list
+CORNER = 78                                  # px at the right that stay free for the B
 PERI = ("periservices", "bob-periservices", "boi-periservices")
 
 
@@ -220,36 +222,74 @@ class Dash(tk.Canvas):
         C, L = self.C, self.look
         s, cs = say(self.app, self.health), cards(self.app, self.health)
         self.said, self.shown, self.buttons = s, cs, {}
-        hero = max(188, min(232, H - 288))
-        self._hero(s, W, hero)
-        self._links(W, hero - 50)
-        y = hero + 52 + max(8, (H - hero - 300) // 3)
-        y = self._text(4, y, T("Your devices"), 12, C["text"], True) + 6
-        n = max(len(cs), 1)
-        gap = 10
-        w, h = (W - (3 if n > 3 else n - 1 if n > 2 else 2) * gap) // max(n, 3), 108
-        for i, c in enumerate(cs):
-            self._card(i * (w + gap), y, w, h, c)
-        if not cs:
-            self._text(6, y + 6, T("No device is chosen yet."), 10, C["muted"])
-            h = 40
-        y += h + 10
         mine = [p for p in self.app.my_packages() if p.id in self.app.statuses]
+        rows = min(-(-len(mine) // COLUMNS), 3)
+        hero = max(188, min(232, H - (218 + rows * ROW)))
+        self._hero(s, W, hero)
+        y = hero - 50                                # the devices lie over the lower edge of the navy box
+        w, h, n, gap = W - 28, 124, len(cs), 8
+        self.create_image(14, y, image=self._ground(w, h, 14, W), anchor="nw")
+        cw = (w - 16 - gap * (max(n, 3) - 1)) // max(n, 3)
+        for i, c in enumerate(cs):
+            self._card(22 + i * (cw + gap), y + 8, cw, 108, c)
+        if not cs:
+            self._text(34, y + 50, T("No device is chosen yet."), 10, C["muted"])
+        y += h + 14
+        self._links(W, y)
+        y += LINK_H + 8
         if mine:
-            good = sum(not self.app.statuses[p.id].needs_action and bool(self.app.statuses[p.id].installed) for p in mine)
-            self.create_image(14, y + 11, image=L.icon("check" if good == len(mine) else "down", 17,
-                                                       C["green_text"] if good == len(mine) else C["orange_text"]))
-            t = self.create_text(28, y + 11, anchor="w", fill=C["text"], font=("Segoe UI", 10),
-                                 text=T(f"Software: {good} of {len(mine)} up to date"))
-            self.create_text(self.bbox(t)[2] + 14, y + 11, anchor="w", fill=C["navy"], font=("Segoe UI", 10, "bold underline"),
-                             text=T("See the list"), tags="list")
-            self._hot("list", lambda: self.app.route("Software", clicked=True))
-        self.low = y + 24
+            y = self._software(mine, W, H, y)
+        self.low = y
+
+    def _software(self, mine, W: int, H: int, y: int) -> int:
+        """Every program of this CSP: installed or not. What is missing comes first."""
+        C, L, st = self.C, self.look, self.app.statuses
+        good = sum(bool(st[p.id].installed) and not st[p.id].needs_action for p in mine)
+        t = self.create_text(4, y + 12, anchor="w", fill=C["text"], font=("Segoe UI", 11, "bold"),
+                             text=T(f"Software: {good} of {len(mine)} up to date"))
+        self.create_text(self.bbox(t)[2] + 14, y + 12, anchor="w", fill=C["navy"], font=("Segoe UI", 10, "bold underline"),
+                         text=T("See the list"), tags="list")
+        self._hot("list", lambda: self.app.route("Software", clicked=True))
+        y += 26
+
+        def look(p):
+            s = st[p.id]
+            if s.installed and s.needs_action:
+                return 1, "warn", "orange_text", T("Update Available")
+            if s.installed:
+                return 3, "check", "green_text", T("Installed") + ("" if s.installed == "?" else f" {s.installed}")
+            return (0, "x", "red_text", T("Not Installed")) if p.url else (2, "x", "muted", T("Not Installed"))
+        rows = max(1, min((H - y) // ROW, 3))
+        room = rows * COLUMNS
+        order = sorted(mine, key=lambda p: look(p)[0])
+        more = len(order) - room + 1 if len(order) > room else 0
+        cw = (W - CORNER) // COLUMNS                     # the lower right corner belongs to the B
+        self.software = {}
+        for i, p in enumerate(order[:room - 1] if more else order):
+            x, top = 2 + i % COLUMNS * cw, y + i // COLUMNS * ROW
+            _, icon, col, text = look(p)
+            self.software[p.id] = icon
+            self.create_image(x + 10, top + 11, image=L.icon(icon, 17, C[col]), tags="soft")
+            self._fit(x + 24, top + 9, p.name, cw - 30, ("Segoe UI Semibold", 9), C["text"])
+            self._fit(x + 24, top + 24, text, cw - 30, ("Segoe UI", 8), C[col])
+        if more:
+            x, top = 2 + (room - 1) % COLUMNS * cw, y + (rows - 1) * ROW
+            self.create_text(x + 24, top + 15, anchor="w", text=T(f"{more} more"), fill=C["navy"], tags="soft",
+                             font=("Segoe UI", 9, "bold underline"))
+        self._hot("soft", lambda: self.app.route("Software", clicked=True))
+        return y + rows * ROW
+
+    def _fit(self, x, y, text, width, font, colour) -> None:
+        """One line of the software list, shortened with … when it is too long."""
+        t = self.create_text(x, y, text=text, anchor="w", font=font, fill=colour, tags="soft")
+        while self.bbox(t)[2] - x > width and len(text) > 3:
+            text = text[:-1].rstrip()
+            self.itemconfig(t, text=text + "…")
 
     def _hero(self, s: Say, W: int, h: int) -> None:
         C, L, navy = self.C, self.look, self.C["navy"]
         self.create_image(0, 0, image=L.box(W, h, 24, navy, C["bg"]), anchor="nw")
-        room = h - 58                                # the Quick Links lie over the lower edge
+        room = h - 58                                # the devices lie over the lower edge
         x, wide = 24, W - 48
         if s.buttons:
             self.create_image(22, 20, image=L.box(48, 48, 15, "#FFFFFF", navy), anchor="nw")
@@ -281,27 +321,23 @@ class Dash(tk.Canvas):
 
     def _links(self, W: int, y: int) -> None:
         C, L = self.C, self.look
-        w, h, sh = W - 28, 100, 14
-        # the upper half lies on the navy box, the lower on the page: one picture for each, cut at the edge
-        self.create_image(14, y, image=self._links_ground(w, h, sh, W), anchor="nw")
-        n = len(self.links)
-        tw = (w - 16 - 4 * (n - 1)) // max(n, 1)
-        tw = min(tw, 330)
+        n, gap = len(self.links), 10
+        tw = min((W - gap * (n - 1)) // max(n, 1), 330)
         for i, (pic, label, url) in enumerate(self.links):
-            x, tag = 14 + 8 + i * (tw + 4), f"link{i}"
+            x, tag = i * (tw + gap), f"link{i}"
             base, hot = (C["tint"], C["tint2"]) if not i else ("#FFFFFF", C["soft"])
-            pics = [L.box(tw, 84, 16, col, "#FFFFFF") for col in (base, hot)]
-            b = self.create_image(x, y + 8, image=pics[0], anchor="nw", tags=tag)
-            self.create_image(x + 10, y + 24, image=L.picture(pic, 52), anchor="nw", tags=tag)
-            self.create_text(x + 72, y + 41, text=label, fill=C["text"], anchor="w", tags=tag,
+            pics = [L.box(tw, LINK_H, 16, col, C["bg"], C["line"]) for col in (base, hot)]
+            b = self.create_image(x, y, image=pics[0], anchor="nw", tags=tag)
+            self.create_image(x + 12, y + 12, image=L.picture(pic, 48), anchor="nw", tags=tag)
+            self.create_text(x + 70, y + 27, text=label, fill=C["text"], anchor="w", tags=tag,
                              font=("Segoe UI", 13 if not i else 11, "bold"))
-            self.create_text(x + 72, y + 62, text=T(LINK_TEXT.get(label, "Bank login")), fill=C["muted"], anchor="w", tags=tag,
+            self.create_text(x + 70, y + 48, text=T(LINK_TEXT.get(label, "Bank login")), fill=C["muted"], anchor="w", tags=tag,
                              font=("Segoe UI", 9))
-            self.create_image(x + tw - 16, y + 50, image=L.icon("arrow", 16, C["navy"]), tags=tag)
+            self.create_image(x + tw - 18, y + 36, image=L.icon("arrow", 16, C["navy"]), tags=tag)
             self._hot(tag, lambda u=url: self.app.open_link(u), lambda b=b, p=pics: self.itemconfig(b, image=p[1]),
                       lambda b=b, p=pics: self.itemconfig(b, image=p[0]))
 
-    def _links_ground(self, w, h, sh, W):
+    def _ground(self, w, h, sh, W):
         C = self.C
 
         def make():
@@ -320,7 +356,7 @@ class Dash(tk.Canvas):
             ImageDraw.Draw(m).rounded_rectangle([0, 0, w * s - 1, h * s - 1], 22 * s, fill=255)
             im.paste(Image.new("RGB", (w, h), "#FFFFFF"), (0, 0), m.resize((w, h), Image.LANCZOS))
             return im
-        return self.look._keep(("links", w, h, sh, W, C["navy"], C["bg"]), make)
+        return self.look._keep(("ground", w, h, sh, W, C["navy"], C["bg"]), make)
 
     def _card(self, x, y, w, h, c: Card) -> None:
         C, L = self.C, self.look
@@ -328,7 +364,7 @@ class Dash(tk.Canvas):
                                WARN: ("orange_text", "orange_bg", "warn", "orange_bg"),
                                WAIT: ("muted", "white", "refresh", "line")}[c.kind]
         bg, tag = C[bg], f"card{x}"
-        self.create_image(x, y, image=L.box(w, h, 16, bg, C["bg"], C[line]), anchor="nw", tags=tag)
+        self.create_image(x, y, image=L.box(w, h, 16, bg, "#FFFFFF", C[line]), anchor="nw", tags=tag)
         self.create_image(x + 12, y + 11, image=L.box(34, 34, 11, C["navy"], bg), anchor="nw", tags=tag)
         self.create_image(x + 29, y + 28, image=L.icon(c.icon, 20, "#FFFFFF"), tags=tag)
         self.create_image(x + w - 20, y + 27, image=L.icon(mark, 18, C[col]), tags=tag)

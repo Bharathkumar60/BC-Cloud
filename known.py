@@ -110,9 +110,9 @@ class Keeper:
 
 
 # ------------------------------------------------------------------ the Morpho RD service
-def restart_rd(wait: float = 75) -> str:
+def restart_rd(wait: float = 75, how=morphocert.restart) -> str:
     """Restart the Morpho RD service. The bank page stays open. Returns what it says afterwards."""
-    morphocert.restart()
+    how()
     end, last = time.monotonic() + wait, rdstate.NO_ANSWER
     while time.monotonic() < end:
         time.sleep(2)
@@ -175,9 +175,21 @@ def _idle() -> float:
     return ((ctypes.windll.kernel32.GetTickCount() - i.tick) & 0xFFFFFFFF) / 1000
 
 
+def _had_the_faulty_one() -> bool:
+    """Was 25.9.46 on this PC, the version after which CSPs reported the finger? Its installation is in the log; and when
+    this version is the next one, its guard wrote that this one works (versions before it had no guard)."""
+    try:
+        text = (up.LOGS / "bc_cloud.log").read_text("utf-8", "replace")
+    except OSError:
+        return False
+    return "self-update: 25.9.46 " in text or f"self-update: {up.APP_VERSION} works" in text
+
+
 def once(app, win, idle=_idle, wait=time.sleep) -> bool:
-    """RD, 31 Dec 2026: the first press of Fix fingerprint, by itself, one time after each update of BC Cloud. It only
-    restarts the Morpho RD service, certdata stays. Only when nobody has used the PC for a minute, no SBI Kiosk is open and no finger is being taken."""
+    """RD, 31 Dec 2026: the first press of Fix fingerprint, by itself, one time after each update of BC Cloud. It
+    restarts the Morpho RD service. PCs that had 25.9.46 (SBI only, the first time only) also get a new certdata: the old file goes
+    to the backup folder and the service registers the device again, which needs the internet. Only when nobody has used the PC for a minute, no SBI Kiosk is open and no finger is being taken."""
+    first = not ONCE_FILE.exists()
     try:
         if json.loads(ONCE_FILE.read_text("utf-8"))["version"] == up.APP_VERSION:
             return False
@@ -191,12 +203,16 @@ def once(app, win, idle=_idle, wait=time.sleep) -> bool:
             used = {n for _, n in sw.wanted_services(app.manifest, app.statuses, up.my_devices())}
             if morphocert.SERVICE not in used or win.state(morphocert.SERVICE) != sw.RUNNING:
                 continue                         # a stopped one gets a fresh start from svcwatch.py
+            cert = first and morphocert.for_this_bank() and any(f.exists() for f in morphocert.FILES) and _had_the_faulty_one()
+            if cert and app.manifest.source != "online":
+                continue
             if idle() < IDLE_S or win.msi_running() or kiosk.in_use() or rdstate.state(5) == "USED":
                 continue
             up.ROOT.mkdir(parents=True, exist_ok=True)
             ONCE_FILE.write_text(json.dumps({"version": up.APP_VERSION}), "utf-8")      # first: never twice for one version
-            now = restart_rd()
-            auth.queue_event("repair", "Fix fingerprint", "", now == "READY", f"By itself after the update: {now or 'no answer'}")
+            now = restart_rd(how=morphocert.renew) if cert else restart_rd()
+            auth.queue_event("repair", "Fix fingerprint", "", now == "READY", f"By itself after the update{', new certdata' if cert else ''}: "
+                             f"{now or 'no answer'}")
             app.events.put(("call", app.flush_report))
             return True
         except Exception as e:  # noqa: BLE001 - must never disturb BC Cloud

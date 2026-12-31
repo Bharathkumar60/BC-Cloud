@@ -95,9 +95,13 @@ check("one line for the admin", [e[1:4] for e in events if e[0] == "repair"] == 
 # ---- 2 one restart after the update
 before = pids(); pump(40)
 check("somebody works at the PC: not restarted", pids() == before and not known.ONCE_FILE.exists(), pids())
+morphocert.FILES[0].write_bytes(b"old" * 60)
+(up.LOGS / "bc_cloud.log").parent.mkdir(parents=True, exist_ok=True); open(up.LOGS / "bc_cloud.log", "a").write("self-update: 25.9.46 -> x\n")
 idle[0] = 100.0; t = time.time()
 pump(150, lambda: known.ONCE_FILE.exists() and not morphocert.working.is_set() and pids()["RDServiceL1.exe"] not in ([], before["RDServiceL1.exe"]) and rdstate.state(3) != "")
 check("quiet: restarted, MorphoAgent goes on", pids()["RDServiceL1.exe"] != before["RDServiceL1.exe"] and pids()["MorphoAgent.exe"] == before["MorphoAgent.exe"] and rdstate.state() != "", f"{time.time() - t:.0f} s, {before} -> {pids()}")
+kept = [f for f in morphocert.BACKUP.glob("certdata-*") if f.read_bytes() == b"old" * 60]
+check("this PC had 25.9.46: its certdata is in the backup folder", len(kept) == 1 and (not morphocert.FILES[0].exists() or morphocert.FILES[0].read_bytes() != b"old" * 60), kept)
 before = pids(); pump(60)
 check("never a second time", pids() == before, (before, pids()))
 known.KEEPER.free = lambda: False; freeze(); t = time.time()

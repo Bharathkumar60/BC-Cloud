@@ -82,11 +82,16 @@ class Keeper(unittest.TestCase):
 class Once(unittest.TestCase):
     """The RD service is restarted one time after the update, and only when nobody works."""
 
-    def go(self, idle=(100,), says=("READY",), opened=(False,), used=True, there=""):
+    def go(self, idle=(100,), says=("READY",), opened=(False,), used=True, there="", log="", cert=True, bank=True, source="online"):
         f = Path(tempfile.mkdtemp()) / "once"
         if there:
             f.write_text(there)
         app = mock.Mock(busy=False)
+        app.manifest.source = source
+        (f.parent / "bc_cloud.log").write_text(log, "utf-8")
+        old = f.parent / "certdata"
+        if cert:
+            old.write_text("x")
         win = mock.Mock()
         win.state.return_value, win.msi_running.return_value = known.sw.RUNNING, False
         seq = lambda v: mock.Mock(side_effect=list(v) + [v[-1]] * 20)  # noqa: E731
@@ -95,11 +100,13 @@ class Once(unittest.TestCase):
                 mock.patch.object(known.kiosk, "in_use", seq(opened)), mock.patch.object(known.auth, "queue_event"), \
                 mock.patch.object(known.up, "my_devices", return_value=set()), mock.patch.object(known.up, "ROOT", f.parent), \
                 mock.patch.object(known.sw, "wanted_services", return_value=[("l1rd", known.morphocert.SERVICE)] if used else []), \
-                mock.patch.object(known, "restart_rd", return_value="READY") as r:
+                mock.patch.object(known.up, "LOGS", f.parent), mock.patch.object(known.morphocert, "FILES", (old,)), \
+                mock.patch.object(known.morphocert, "for_this_bank", lambda: bank), mock.patch.object(known, "restart_rd", return_value="READY") as r:
             try:
                 known.once(app, win, seq(idle), waits)
             except SystemExit:
                 pass
+            self.renewed = r.call_args and r.call_args.kwargs.get("how") is known.morphocert.renew
             return r.call_count, waits.call_count, f.exists()
 
     def test_once(self):
@@ -113,6 +120,15 @@ class Once(unittest.TestCase):
         self.assertEqual(self.go(says=("USED", "USED", "READY")), (1, 3, True))
         self.assertEqual(self.go(opened=(True, False)), (1, 2, True))
         self.assertEqual(self.go(idle=(0,)), (0, 11, False))
+
+    def test_new_certdata_only_where_25_9_46_was(self):
+        had = "INFO self-update: 25.9.46 -> C:\\x, starting it"
+        for kw, want in (({"log": had}, True), ({"log": f"self-update: {known.up.APP_VERSION} works"}, True), ({}, False),
+                         ({"log": "self-update: 25.9.41 -> x\nself-update: 25.9.48 -> x"}, False), ({"log": had, "bank": False}, False),
+                         ({"log": had, "cert": False}, False), ({"log": had, "there": '{"version": "25.9.48.0"}'}, False)):
+            self.assertEqual(self.go(**kw), (1, 1, True), kw)
+            self.assertEqual(self.renewed, want, kw)
+        self.assertEqual(self.go(log=had, source="cache"), (0, 11, False))       # no internet: later
 
     def test_not_without_a_morpho(self):
         self.assertEqual(self.go(used=False), (0, 11, False))

@@ -41,6 +41,17 @@ def reply(d):
 
 
 class AuthTests(unittest.TestCase):
+    def test_logout_request(self):
+        s = auth.Session("t", "C1")
+        with reply({"ok": True, "state": "w"}) as m:
+            self.assertEqual(auth.logout_request(URL, s, "ask"), "w")
+            sent = json.loads(m.call_args[0][0].data)
+        self.assertEqual((sent["action"], sent["op"], sent["user_id"], sent["token"]), ("logout", "ask", "C1", "t"))
+        with reply({"ok": False, "message": "Unknown action"}):           # the server does not know it yet
+            with self.assertRaises(auth.AuthError) as e:
+                auth.logout_request(URL, s, "ask")
+            self.assertFalse(e.exception.relogin)
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         root = Path(self.tmp.name)

@@ -112,7 +112,7 @@ def run_until(cond, secs):
         app.update(); time.sleep(0.05)
     return cond()
 check("window opens logged in: icons made", run_until(lambda: set(ALL) <= set(ls()), 60), ls())
-app.logout()
+s.admin = True; app.session = s; app.logout()          # an admin ID: no permission needed
 check("Log out in BC Cloud: icons gone", run_until(lambda: ls() == OWN, 20), ls())
 app.destroy()
 print("RESULT", "PASS" if ok else "FAIL"); sys.stdout.flush(); os._exit(0 if ok else 1)

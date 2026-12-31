@@ -327,3 +327,22 @@ console.log('send-to and MAIN DATA tests: OK');
   assert.equal(go({ pass: 'mainpass1', data: 1 }).data.agents[0].wp !== undefined, true); assert(!('data' in go({ pass: 'mainpass1' }))); assert(!('data' in go({ pass: 'bad', data: 1 })));
 }
 console.log('admin tests: OK');
+
+// ---- log out only with the admin's permission
+{ const f = server([H, A('C1', '', ''), A('C2', '', '')]), mach = 'a'.repeat(64), pw = f.sheets.Agents.rows[1][H.indexOf('Password')];
+  const login = () => f.api({ action: 'login', user_id: 'C1', password: pw, machine_id: mach }), s = login(); assert(s.ok, s.message);
+  const ask = (op, token = s.token) => f.api({ action: 'logout', op, user_id: 'C1', token, machine_id: mach, pc_name: 'P' });
+  const waits = () => f.admin('adminData').agents.filter(a => a.out).map(a => a.id).join();
+  const reqs = () => JSON.parse(f.props.LOGOUT_REQ || '{}');
+  assert.equal(ask('state').state, ''); assert.equal(waits(), '');
+  assert.equal(ask('done').state, ''); assert(!f.sheets.Activity);                              // not allowed yet: nothing is written
+  assert.equal(ask('ask').state, 'w'); const at = reqs().C1[1]; assert.equal(ask('ask').state, 'w'); assert.equal(reqs().C1[1], at); assert.equal(waits(), 'C1');
+  const bad = ask('ask', 'x'); assert(!bad.ok && bad.relogin);                                  // only with the login of that PC
+  assert(!f.api({ action: 'adminLogout', token: 't', user_id: 'C2', yes: true }).ok);            // nobody asked
+  f.admin('adminLogout', { user_id: 'C1', yes: false }); assert.equal(ask('state').state, 'n'); assert.equal(waits(), '');
+  assert.equal(ask('ask').state, 'w'); f.admin('adminLogout', { user_id: 'C1', yes: true }); assert.equal(ask('ask').state, 'y');
+  ask('done'); assert.equal(ask('state').state, ''); assert.equal(f.sheets.Activity.rows.at(-1)[4], 'logout');
+  ask('ask'); f.admin('adminLogout', { user_id: 'C1', yes: true }); login(); assert.equal(ask('state').state, '');      // a new login ends the permission
+  f.props.LOGOUT_REQ = JSON.stringify({ C1: ['y', Date.now() - 2 * 3600000] }); assert.equal(ask('state').state, '');   // it counts for an hour
+  console.log('logout: OK');
+}

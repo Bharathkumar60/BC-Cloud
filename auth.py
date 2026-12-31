@@ -203,6 +203,13 @@ def change_password(url: str, s: Session, new_password: str, old_password: Optio
     return s
 
 
+def logout_request(url: str, s: Session, op: str) -> str:
+    """Log out only with the admin's permission. op: ask / state / done (logged out now).
+    Answer: "w" waiting for the admin, "y" allowed, "n" refused, "" nothing asked. Raises AuthError or Offline."""
+    return str(_call(url, {"action": "logout", "op": op, "user_id": s.user_id, "token": s.token,
+                           "pc_name": pc_name()}).get("state") or "")
+
+
 def verify(url: str, s: Session) -> Session:
     """Ask the sheet whether this PC may still use BC Cloud. Raises AuthError or Offline."""
     d = _call(url, {"action": "check", "user_id": s.user_id, "token": s.token})
@@ -239,6 +246,9 @@ def fetch_messages(url: str) -> list:
     return cached_messages()
 
 
+NO_INTERNET = "No internet. Connect to the internet and log in again."
+
+
 def resume(url: str) -> tuple[Optional[Session], str]:
     """At start-up: (session, message). session None = show the login screen with message."""
     s = load()
@@ -260,7 +270,7 @@ def resume(url: str) -> tuple[Optional[Session], str]:
         log.warning("login server not reachable: %s", e)
         if time.time() - s.last_ok < OFFLINE_GRACE_DAYS * 86400:
             return s, ""
-        return None, "No internet. Connect to the internet and log in again."
+        return None, NO_INTERNET
 
 
 # ---------------------------------------------------------------- is the lock switched on?

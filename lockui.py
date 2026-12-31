@@ -390,6 +390,95 @@ def change_password_dialog(parent, colors: dict, url: str, session, on_done=None
     ents[0].focus_set()
 
 
+LOGOUT_ASK_EVERY_MS = 10_000
+
+
+def logout_dialog(parent, colors: dict, url: str, session, on_allowed) -> None:
+    """Log out: only with the admin's permission. The request goes to the Admin page; while this window is open it looks
+    for the answer. Closed in the meantime: the request stays, and Log out pressed again shows where it stands."""
+    C = colors
+    w = tk.Toplevel(parent)
+    w.title(T("Log out"))
+    w.configure(bg="white")
+    w.resizable(False, False)
+    w.transient(parent)
+    w.grab_set()
+    w.geometry(f"400x230+{parent.winfo_rootx() + 180}+{parent.winfo_rooty() + 90}")
+    head = tk.Label(w, text=T("Admin permission is needed to log out"), bg="white", fg=C["text"],
+                    font=("Segoe UI Semibold", 12), wraplength=350)
+    head.pack(pady=(20, 6))
+    info = tk.Label(w, text=T("You do not need to log out at the end of the day. Just close BC Cloud."), bg="white",
+                    fg=C["muted"], font=("Segoe UI", 10), wraplength=350, justify="center")
+    info.pack(pady=(0, 10), fill="x", expand=True)
+    row = tk.Frame(w, bg="white")
+    row.pack(fill="x", padx=22, pady=(0, 18))
+    stay = tk.Button(row, text=T("Stay logged in"), bg=C["blue"], fg="white", bd=0, relief="flat",
+                     font=("Segoe UI Semibold", 10), cursor="hand2", pady=7, command=w.destroy)
+    stay.pack(side="left", fill="x", expand=True, padx=(0, 8))
+    btn = tk.Button(row, text=T("Ask the admin"), bg="white", fg=C["text"], bd=1, relief="solid",
+                    font=("Segoe UI", 10), cursor="hand2", pady=6)
+    btn.pack(side="left", fill="x", expand=True)
+
+    def say(title: str, text: str, color: str, again: bool) -> None:
+        head.config(text=title, fg=color)
+        info.config(text=text)
+        stay.config(text=T("Close"))
+        btn.config(state="normal", text=T("Ask again"))
+        if again:
+            btn.pack(side="left", fill="x", expand=True)
+        else:
+            btn.pack_forget()
+
+    def answer(result) -> None:
+        if not w.winfo_exists():
+            return
+        if result == "y":
+            w.destroy()
+            threading.Thread(target=tell_done, daemon=True).start()
+            on_allowed()
+        elif result == "w":
+            say(T("Request sent to the admin"), T("BC Cloud logs out when the admin allows it. You can close this window "
+                                                  "and go on working. Press Log out again later to see the answer."),
+                C["text"], False)
+            w.after(LOGOUT_ASK_EVERY_MS, lambda: w.winfo_exists() and send("state"))
+        elif result == "n":
+            say(T("The admin did not allow the log out"), T("You stay logged in. Call the admin if you need to log out."),
+                C["red"], True)
+        elif result == "offline":
+            say(T("No internet"), T("The admin's permission is needed. Connect to the internet and try again."), C["red"], True)
+        else:
+            say(T("The request could not be sent"), T("You stay logged in. Try again later or call the admin."), C["red"], True)
+
+    def tell_done() -> None:
+        try:
+            auth.logout_request(url, session, "done")
+        except (auth.AuthError, auth.Offline) as e:
+            up.log.warning("log out not reported: %s", e)
+
+    def first(result) -> None:                       # asked before, and the window was closed meanwhile
+        if result in ("w", "y", "n") and w.winfo_exists() and btn["state"] == "normal":
+            answer(result)
+
+    def send(op: str, then=answer) -> None:
+        def work():
+            try:
+                r = auth.logout_request(url, session, op)
+            except auth.AuthError as e:
+                up.log.warning("log out request: %s", e)
+                r = "y" if e.relogin else "failed"          # the server no longer takes this login anyway
+            except auth.Offline:
+                r = "" if then is first else "w" if op == "state" else "offline"     # a short cut while waiting: look again
+            parent.events.put(("call", then, r))
+        threading.Thread(target=work, daemon=True).start()
+
+    def ask() -> None:
+        btn.config(state="disabled", text=T("Sending…"))
+        send("ask")
+    btn.config(command=ask)
+    stay.focus_set()
+    send("state", first)
+
+
 # ---------------------------------------------------------------- messages window
 
 AGREED_FILE = up.ROOT / "agreed.json"

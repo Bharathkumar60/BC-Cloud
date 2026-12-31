@@ -420,6 +420,7 @@ function doPost(e) {
       }
       if (a.status === 'BLOCKED') return out_({ ok: false, relogin: true, message: 'This User ID is blocked. Contact BC Cloud support.' });
       if (a.pc && a.pc !== mid) return out_({ ok: false, relogin: true, message: 'This User ID is locked to another PC (' + (a.pcName || 'unknown') + '). Ask BC Cloud support to reset the PC.' });
+      dropLogout_(a.id);                                  // logged in again: an old permission does not count any more
       touch_(a, b.app_version, function () {
         if (!a.pc) {
           var fc = firstLoginCol_(a.sh, a.col);
@@ -454,6 +455,11 @@ function doPost(e) {
       touch_(a, b.app_version);
       return out_({ ok: true, user_id: a.id, name: a.name, bank: a.bank, mobile: a.mobile, district: a.district, region: a.region, admin: a.admin, must_change: mustChange_(a), messages: messagesFor_(a.id, messages_()) });
     }
+    if (b.action === 'logout') {                          // a CSP logs out only when the admin allows it
+      if (!a || a.pc !== mid || String(b.token || '') !== token_(a.id, mid, effPass_(a)))
+        return out_({ ok: false, relogin: true, message: 'Please log in again.' });
+      return out_({ ok: true, state: logout_(a, b) });
+    }
     if (b.action === 'report') {
       if (!a || a.pc !== mid || String(b.token || '') !== token_(a.id, mid, effPass_(a)))
         return out_({ ok: false, relogin: true, message: 'Please log in again.' });
@@ -475,6 +481,46 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// ------------------------------------------------------------------ log out with the admin's permission
+// Script property LOGOUT_REQ: {User ID: [state, time]}, state w = waiting, y = allowed, n = refused.
+var LOGOUT_KEEP_MS = 24 * 3600000, LOGOUT_YES_MS = 3600000;      // a request waits a day; a permission counts for an hour
+function logouts_() {
+  var o = {}, now = Date.now();
+  try { o = JSON.parse(props_().getProperty('LOGOUT_REQ') || '{}'); } catch (e) {}
+  Object.keys(o).forEach(function (k) { if (now - o[k][1] > (o[k][0] === 'y' ? LOGOUT_YES_MS : LOGOUT_KEEP_MS)) delete o[k]; });
+  return o;
+}
+function saveLogouts_(o) {
+  var ids = Object.keys(o).sort(function (x, y) { return o[y][1] - o[x][1]; }).slice(0, 200), s = {};     // a property holds 9 KB
+  ids.forEach(function (k) { s[k] = o[k]; });
+  props_().setProperty('LOGOUT_REQ', JSON.stringify(s));
+}
+function dropLogout_(id) { var o = logouts_(), k = same_(id); if (o[k]) { delete o[k]; saveLogouts_(o); } }
+/** From BC Cloud, inside doPost's lock and after the login was checked. */
+function logout_(a, b) {
+  var o = logouts_(), k = same_(a.id), r = o[k];
+  if (b.op === 'done') {
+    if (!a.admin && !(r && r[0] === 'y')) return r ? r[0] : '';
+    dropLogout_(a.id);
+    activitySheet_().appendRow([new Date(), a.id, noFormula_(a.name), noFormula_(String(b.pc_name || a.pcName || '').slice(0, 60)), 'logout', 'BC Cloud', noFormula_(String(b.app_version || '').slice(0, 40)), 'OK', '', '']);
+    return '';
+  }
+  if (a.admin) return 'y';
+  if (b.op === 'ask' && (!r || r[0] === 'n')) { r = o[k] = ['w', Date.now()]; saveLogouts_(o); }
+  return r ? r[0] : '';
+}
+/** Allow / Don't allow on the admin page. */
+function adminLogout(t, userId, yes) {
+  needAdmin_(t);
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var o = logouts_(), k = same_(userId);
+    if (!o[k]) throw new Error('This request is no longer open.');
+    o[k] = [yes ? 'y' : 'n', Date.now()]; saveLogouts_(o);
+    return {};
+  } finally { lock.releaseLock(); }
 }
 
 // ------------------------------------------------------------------ notification report
@@ -891,7 +937,7 @@ function adminLog_(b) {
     var what = { adminAction: [b.op, b.user_id], adminAddAgent: ['add agent', b.logId || a.csp, [a.name, a.bank].join(', ')], adminEditAgent: ['edit agent', b.user_id, [a.name, a.mobile, a.bank].join(', ')],
                  adminSetDefaultPass: ['default password'], adminPostMessage: ['send notification', to, m.title || m.text], adminEditMessage: ['edit notification', to, m.title || m.text],
                  adminShowMessage: [b.show ? 'show notification' : 'hide notification', 'row ' + b.row], adminResendMessage: ['resend notification', 'row ' + b.row], adminDeleteMessage: ['delete notification', 'row ' + b.row],
-                 adminSyncMain: b.force ? ['MAIN DATA: block those who left'] : null, adminChangePass: ['own password'], adminUploadPublish: ['publish software', u.name || u.job, u.version] }[b.action];
+                 adminSyncMain: b.force ? ['MAIN DATA: block those who left'] : null, adminChangePass: ['own password'], adminLogout: [b.yes ? 'allow log out' : 'refuse log out', b.user_id], adminUploadPublish: ['publish software', u.name || u.job, u.version] }[b.action];
     if (!what) return;
     var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName('Admin log');
     if (!sh) { sh = ss.insertSheet('Admin log', ss.getSheets().length); sh.appendRow(LOG_HEADERS); }
@@ -1031,7 +1077,7 @@ function waText_(name, id, pw, staff) {
  *  not a 3 KB link each. The phone app asks without lite and gets the links (wa) as before. */
 function adminData(t, lite) {
   needAdmin_(t);
-  var sh = agentsSheet_(), col = layout_(sh), n = sh.getLastRow() - col.header, agents = [];
+  var sh = agentsSheet_(), col = layout_(sh), n = sh.getLastRow() - col.header, agents = [], outs = logouts_();
   if (n > 0) {
     var v = sh.getRange(col.header + 1, 1, n, sh.getLastColumn()).getDisplayValues();
     var heads = sh.getRange(col.header, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
@@ -1063,6 +1109,7 @@ function adminData(t, lite) {
                     liveTs: +live[0] || 0, liveVer: live[1] || '', devices: live[3] || '',
                     locked: +(hb['fail_' + g('User ID').toUpperCase()] || 0) >= MAX_FAILS,
                     pwdefault: g('Password') === DEFAULT_MARK,
+                    out: (outs[same_(g('User ID'))] || [])[0] === 'w' ? outs[same_(g('User ID'))][1] : undefined,      // asks to log out
                     place: col.place.map(function (c) { return String(r[c - 1]).trim(); }).filter(String).join(', '),
                     locked_admin: !isMain_() && admin,
                     admin: admin || undefined,       // not a CSP: the page and the phone app leave them out of every count
@@ -1535,6 +1582,7 @@ function adminDo_(b) {
       case 'adminFromState': return { ok: true, token: adminFromState_(b.state) };
       case 'adminData': return { ok: true, data: adminData(b.token, b.lite) };
       case 'adminSetDefaultPass': return { ok: true, data: adminSetDefaultPass(b.token, b.pass) };
+      case 'adminLogout': return { ok: true, data: adminLogout(b.token, b.user_id, b.yes === true) };
       case 'adminAction': return { ok: true, data: adminAction(b.token, b.op, b.user_id) };
       case 'adminAddAgent': return { ok: true, data: adminAddAgent(b.token, b.agent || {}) };
       case 'adminUploadStart': return { ok: true, data: adminUploadStart(b.token, b.file || {}, b.pin) };

@@ -59,6 +59,7 @@ DEVELOPER = "Bharath Kumar"
 FULL_H = 604                                 # height of the window; on a lower screen the bar at the foot is left out
 CHECK_EVERY_MS = 10 * 60 * 1000              # re-check the update list (new BC Cloud, drivers) every 10 minutes
 VERIFY_EVERY_S = 60 * 60                     # full login re-check with the server at most once an hour
+RESUME_AGAIN_S = 20                           # no internet at the start: try the saved login again this often
 MESSAGES_EVERY_MS = 3 * 60 * 1000            # look for new admin messages every 3 minutes
 CLOSE_AFTER_MS = 5000                        # the window of an installation that went well closes by itself
 PLUG_CHECK_MS = 15000                        # was a device plugged in or out?
@@ -1581,6 +1582,15 @@ class App(tk.Tk):
     def _resume_login(self) -> None:
         s, msg = auth.resume(self.lock_url)
         self.events.put(("auth", s, msg))
+        # Windows starts BC Cloud before the internet is there: a PC that was off for some days asked for the password
+        # although nobody had logged out. The saved login is tried again until the server has answered.
+        while s is None and msg == auth.NO_INTERNET:
+            time.sleep(RESUME_AGAIN_S)
+            if self.session or not auth.load():
+                return
+            s, msg = auth.resume(self.lock_url)
+            if not self.session and (s or msg != auth.NO_INTERNET):
+                self.events.put(("auth", s, msg))
 
     def show_login(self, message: str = "", checking: bool = False) -> None:
         if not self.overlay:
@@ -1874,19 +1884,28 @@ class App(tk.Tk):
         return bool(self.lock_url) and self.session is None
 
     def logout(self) -> None:
-        if messagebox.askyesno("BC Cloud", T("Log out of BC Cloud on this PC?")):
-            auth.logout()
-            self.session = None
-            self.user_btn.pack_forget()
-            if self.notice:
-                self.notice.destroy()
-                self.notice = None
-            self.close_rating()
-            self._plq_close()
-            self._fb_draft.clear()
-            self._just_installed = False
-            self.show_login("")
-            threading.Thread(target=make_quick_link_shortcuts, daemon=True).start()    # takes the icons away
+        """A CSP logs out only with the admin's permission; the admin's own User IDs log out at once."""
+        if not self.session:
+            return
+        if self.session.admin or not self.lock_url:
+            if messagebox.askyesno("BC Cloud", T("Log out of BC Cloud on this PC?")):
+                self.logged_out()
+            return
+        lockui.logout_dialog(self, C, self.lock_url, self.session, self.logged_out)
+
+    def logged_out(self, _=None) -> None:
+        auth.logout()
+        self.session = None
+        self.user_btn.pack_forget()
+        if self.notice:
+            self.notice.destroy()
+            self.notice = None
+        self.close_rating()
+        self._plq_close()
+        self._fb_draft.clear()
+        self._just_installed = False
+        self.show_login("")
+        threading.Thread(target=make_quick_link_shortcuts, daemon=True).start()    # takes the icons away
 
     def change_password(self) -> None:
         if self.session and self.lock_url:

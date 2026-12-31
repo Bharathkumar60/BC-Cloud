@@ -337,6 +337,8 @@ details.am.up[open] .acts{top:auto;bottom:calc(100% + 4px)}}
   </aside>
 
   <main>
+    <div class="card" id="loc" hidden style="border-color:#E2B04A;background:#FFFBF0"><h2 id="loh"></h2><p class="muted">BC Cloud on their PC logs out only when you allow it.</p>
+      <div class="scroll"><table><tbody id="lob"></tbody></table></div></div>
     <section data-p="home">
       <div class="top"><div><h1>Dashboard</h1><div class="muted" id="today"></div></div><button class="ghost" id="refresh">Refresh</button></div>
       <div class="bcs sk" id="bks" aria-label="Bank wise"></div>
@@ -635,7 +637,7 @@ let READY=false,LS=0,BUSY=0;      // LS: only the newest answer counts, one that
 function load(say,quiet){loadLatest();const my=++LS;BUSY++;return call('adminData',{lite:1}).then(d=>{if(my!==LS)return;keep(d);take(d,quiet);if(say)toast('Updated')})
   .catch(()=>{if(!READY)$('today').textContent='Could not load. Press Refresh.'}).finally(()=>{BUSY--})}
 let READAT=0;
-function take(d,quiet){READAT=Date.now();D=d;READY=true;(d.messages||[]).forEach(m=>{const[t,s]=unmark(m.title);m.title=t;m.style=s});(d.agents||[]).forEach(a=>{if(a.liveVer&&a.liveTs>(a.seenTs||0))a.ver=a.liveVer});$('dpb').textContent=d.defaultSet?'Change default password':'Save default password';$('dpst').innerHTML=d.defaultSet?'<b style="color:#1B7A4B">✓ Default password is saved.</b>':'<b style="color:#B3261E">✗ Default password is NOT saved yet. New agents cannot log in until you save it.</b>';const up=!!d.posterUpload;$('mpu').disabled=!up;$('mpu').textContent=up?'Upload poster from PC':'Upload from PC (waiting for Google Drive permission)';$('nrgo').hidden=!d.views;$('who').textContent=isMain()?'Logged in as admin':'Logged in as '+(d.me.name||d.me.id);document.querySelector('nav button[data-v="soft"]').hidden=!isMain();$('cpst').hidden=isMain();drawAll(quiet);if(!document.querySelector('[data-p=notify]').hidden)loadViews()}
+function take(d,quiet){READAT=Date.now();D=d;READY=true;(d.messages||[]).forEach(m=>{const[t,s]=unmark(m.title);m.title=t;m.style=s});(d.agents||[]).forEach(a=>{if(a.liveVer&&a.liveTs>(a.seenTs||0))a.ver=a.liveVer});$('dpb').textContent=d.defaultSet?'Change default password':'Save default password';$('dpst').innerHTML=d.defaultSet?'<b style="color:#1B7A4B">✓ Default password is saved.</b>':'<b style="color:#B3261E">✗ Default password is NOT saved yet. New agents cannot log in until you save it.</b>';const up=!!d.posterUpload;$('mpu').disabled=!up;$('mpu').textContent=up?'Upload poster from PC':'Upload from PC (waiting for Google Drive permission)';$('nrgo').hidden=!d.views;$('who').textContent=isMain()?'Logged in as admin':'Logged in as '+(d.me.name||d.me.id);document.querySelector('nav button[data-v="soft"]').hidden=!isMain();$('cpst').hidden=isMain();drawOuts();drawAll(quiet);if(!document.querySelector('[data-p=notify]').hidden)loadViews()}
 
 // Times: the server sends real timestamps (seenTs/firstTs); the text is only a fallback. Everything in Indian time.
 const IST=5.5*3600e3;
@@ -1111,6 +1113,13 @@ function drawAgents(){const q=$('q').value.toLowerCase(),f=$('f').value,fb=$('fb
 document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('am')&&d.open){document.querySelectorAll('details.am[open]').forEach(x=>{if(x!==d)x.open=false});const m=d.querySelector('.acts'),w=d.closest('.scroll');d.classList.remove('up');if(m&&w&&innerWidth>760){const o=w.getBoundingClientRect(),q=m.getBoundingClientRect();d.classList.toggle('up',q.bottom>Math.min(o.bottom,innerHeight)&&d.getBoundingClientRect().top-q.height>o.top+30)}}},true);
 document.addEventListener('toggle',e=>{const t=e.target.closest&&e.target.closest('tr.csp');if(t)t.classList.toggle('on',e.target.open)},true);
 $('tb').addEventListener('click',e=>{const t=e.target.closest('tr.csp'),d=t&&t.querySelector('details.am');if(d&&innerWidth<=760&&!e.target.closest('.c-a'))d.open=!d.open});
+// CSPs who pressed Log out: on every page until answered
+function drawOuts(){const L=D.agents.filter(a=>a.out).sort((x,y)=>x.out-y.out);$('loc').hidden=!L.length;$('loh').textContent=`Log out requests (${L.length})`;
+  $('lob').innerHTML=L.map(a=>`<tr><td><b>${esc(a.name||'-')}</b><div class="muted">${esc(a.id)}</div></td><td>${esc(a.mobile||'-')}</td><td>${bankCell(a)}</td><td>${esc(fmtT(a.out))}</td>
+    <td style="white-space:nowrap;text-align:right" data-id="${esc(a.id)}"><button class="sm green" data-out="1">Allow</button> <button class="sm red" data-out="">Don't allow</button></td></tr>`).join('')}
+$('lob').addEventListener('click',ev=>{const b=ev.target.closest('button[data-out]');if(!b)return;const id=b.parentElement.dataset.id,yes=!!b.dataset.out;
+  b.parentElement.querySelectorAll('button').forEach(x=>x.disabled=true);
+  call('adminLogout',{user_id:id,yes}).then(()=>{const a=D.agents.find(x=>x.id===id);if(a)delete a.out;drawOuts();toast(yes?id+' can log out now':id+' stays logged in')}).catch(()=>{}).finally(()=>load())});
 const ACT={block:['Block this agent?','BC Cloud stops working on their PC until you unblock.','Block',1],
   unblock:['Unblock this agent?','They can use BC Cloud again.','Unblock'],
   unlock:['Unlock this agent?','They typed a wrong password too many times. Unlock lets them try again now, without waiting 15 minutes.','Unlock'],

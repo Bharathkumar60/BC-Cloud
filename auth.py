@@ -117,10 +117,16 @@ def save(s: Session) -> None:
 
 
 def logout() -> None:
-    try:
-        AUTH_FILE.unlink()
-    except OSError:
-        pass
+    for _ in range(20):
+        try:
+            AUTH_FILE.unlink()
+            return
+        except FileNotFoundError:
+            return
+        except OSError as e:                 # Windows: another thread is reading it just now
+            err = e
+            time.sleep(0.05)
+    log.warning("saved login not removed: %s", err)
 
 
 def signed_in() -> bool:

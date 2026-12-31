@@ -340,6 +340,7 @@ def handle_open(cfg: dict | None, launch, before=None) -> bool:
         if not in_use():
             (before or restart_services)(cfg or {})
             clean(opening=True)
+            starting = False                          # the last window was closed: this is a new one, also within half a minute
         done = launch()
         _launched = time.monotonic()
         if done and not starting and not in_use():

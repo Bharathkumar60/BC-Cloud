@@ -161,6 +161,14 @@ class CleanStart(Base):
                 kiosk._make_sure(launch)
             self.assertEqual(launch.call_count, want, said)
 
+    def test_a_window_closed_and_opened_again_at_once_is_watched_too(self):
+        with mock.patch.object(kiosk, "_make_sure") as sure, mock.patch.object(kiosk, "restart_services"):
+            for n in (1, 2, 3):
+                self.session()
+                kiosk.handle_open({}, lambda: True)
+                time.sleep(0.1)
+                self.assertEqual(sure.call_count, n)
+
     def test_an_open_window_is_left_alone(self):
         self.session()
         with mock.patch.object(kiosk, "in_use", lambda: True), mock.patch.object(kiosk, "end_without_window") as end:

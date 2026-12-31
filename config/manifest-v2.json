@@ -1,12 +1,12 @@
 {
   "auth_url": "https://script.google.com/macros/s/AKfycbzCqm7b4DespFyx2fR4CB2ppBpEJGRIyKPLjZ4d5-CuK2JMMC635xz0Mb6jk84hotMH/exec",
   "schema_version": 2,
-  "updated": "2026-12-24",
+  "updated": "2026-12-31",
   "app": {
-    "version": "25.9.41",
-    "url": "https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/app-download/BC.Cloud-25.9.41.exe",
-    "sha256": "c0b088a385bd71c2d2e1aa8a847b891d44c72ba613acb7c873fe2301ee65fb01",
-    "display": "1.0.36"
+    "version": "25.9.46",
+    "url": "https://raw.githubusercontent.com/Bharathkumar60/BC-Cloud/app-download/BC.Cloud-25.9.46.exe",
+    "sha256": "b3c9c2dc6927a356e3f4da34445526180b0c8942fee89dd23223e4dab7e8bfb9",
+    "display": "1.0.37"
   },
   "banks": [
     {
@@ -628,7 +628,7 @@
     "restart_l1": true
   },
   "about": {
-    "updates": 81
+    "updates": 82
   },
   "runtimes": [
     {

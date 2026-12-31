@@ -522,7 +522,9 @@ class MessageList(tk.Frame):
         tk.Label(head, text=m.get("title") or T("Message"), bg="white", fg=C["navy"],
                  font=("Segoe UI Semibold", 12)).pack(side="left")
         if is_new:
-            tk.Label(head, text=T("NEW"), bg=C["red"], fg="white", font=("Segoe UI", 7, "bold"), padx=5).pack(side="left", padx=8)
+            new = look.Pill(head, self.app.look, ("Segoe UI", 7, "bold"), 18, 8)
+            new.set(T("NEW"), C["red"], "white")
+            new.pack(side="left", padx=8)
         tk.Label(head, text=m.get("date", ""), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(side="right")
         if m.get("text"):
             rich_text(f, m["text"], "white", C["text"], 10, self.text_width, C["navy"]).pack(fill="x", padx=12, pady=(6, 4))
@@ -915,21 +917,21 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
     Returns the set of package ids, or None if closed without saving."""
     d = tk.Toplevel(parent)
     d.title(T("My devices"))
-    d.configure(bg="white")
+    d.configure(bg=colors["bg"])
     d.resizable(False, False)
     d.transient(parent)
     groups: dict[str, list] = {}
     for p in options:
         groups.setdefault(p.group, []).append(p)
-    tk.Label(d, text=T("My devices"), bg="white", fg=colors["navy"], font=("Segoe UI Semibold", 15)).pack(
+    tk.Label(d, text=T("My devices"), bg=colors["bg"], fg=colors["navy"], font=("Segoe UI Semibold", 15)).pack(
         anchor="w", padx=22, pady=(16, 0))
     tk.Label(d, text=(T("Welcome! ") if first_time else "") + T("Click the device you have, in each box. A fingerprint device "
-             "is required. If you do not have one of the others, click Not available."), bg="white", fg=colors["text"], font=("Segoe UI", 10), wraplength=760,
+             "is required. If you do not have one of the others, click Not available."), bg=colors["bg"], fg=colors["text"], font=("Segoe UI", 10), wraplength=760,
              justify="left").pack(anchor="w", padx=22, pady=(2, 12))
-    grid = tk.Frame(d, bg="white")
+    grid = tk.Frame(d, bg=colors["bg"])
     grid.pack(padx=22)
     dots = d._dots = _dots(d)
-    look = {"indicatoron": False, "image": dots[0], "selectimage": dots[1], "compound": "left", "relief": "flat",
+    flat = {"indicatoron": False, "image": dots[0], "selectimage": dots[1], "compound": "left", "relief": "flat",
             "offrelief": "flat", "overrelief": "flat", "padx": 6, "pady": 4} if dots else {}
     pics = d._pics = []
     n = len(groups) or 1                              # every box has room on the screen, also on a small one (1024 wide)
@@ -943,11 +945,11 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
             cur = ""
         var = tk.StringVar(master=d, value=cur)
         picks[g] = (var, {name: ids for name, ids, _ in choices})
-        box = tk.Frame(grid, bg="white", highlightbackground=colors["frame"], highlightthickness=1)
+        box = tk.Frame(grid, bg="white", highlightbackground=colors["line"], highlightthickness=1)
         box.grid(row=0, column=col, sticky="nsew", padx=(0 if col == 0 else 10, 0))
         grid.grid_columnconfigure(col, minsize=wide)
-        tk.Label(box, text=T(g), bg=colors["tint"], fg=colors["navy"], font=("Segoe UI Semibold", 11), anchor="w",
-                 padx=12, pady=7).pack(fill="x", pady=(0, 6))
+        tk.Label(box, text=T(g), bg="white", fg=colors["navy"], font=("Segoe UI Semibold", 11), anchor="w",
+                 padx=4, pady=7).pack(fill="x", padx=10, pady=(4, 0))
         pic = device_picture(g, 76, d)
         if pic:
             pics.append(pic)
@@ -957,12 +959,12 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
                 tk.Frame(box, bg=colors["line"], height=1).pack(fill="x", padx=12, pady=4)
             tk.Radiobutton(box, text=T(name) + ("\n" + T("(Coming soon)") if soon else ""), value=name, variable=var,
                            tristatevalue="?", bg="white", activebackground="#F3F7FC", cursor="hand2",
-                           selectcolor=colors["tint2"] if dots else "white", **look,
+                           selectcolor=colors["tint"] if dots else "white", **flat,
                            fg=colors["muted"] if soon else colors["text"], font=("Segoe UI", 10), bd=0,
                            highlightthickness=0, wraplength=min(195, wide - 62), justify="left", anchor="w").pack(
                 fill="x", padx=6, pady=1)
         tk.Frame(box, bg="white", height=6).pack()
-    err = tk.Label(d, text="", bg="white", fg=colors["red"], font=("Segoe UI Semibold", 9))
+    err = tk.Label(d, text="", bg=colors["bg"], fg=colors["red"], font=("Segoe UI Semibold", 9))
     out = {}
 
     def save():
@@ -974,15 +976,16 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
             ids |= set(by_name[var.get()])
         out["v"] = ids
         d.destroy()
-    btns = tk.Frame(d, bg="white")
+    btns = tk.Frame(d, bg=colors["bg"])
     btns.pack(fill="x", side="bottom", padx=22, pady=14)
     tk.Button(btns, text=T("Save"), command=save, bg=colors["blue"], fg="white", activebackground=colors["blue2"],
               activeforeground="white", bd=0, relief="flat", padx=26, pady=7, font=("Segoe UI Semibold", 10),
               cursor="hand2").pack(side="right")
     if not first_time:
-        tk.Button(btns, text=T("Cancel"), command=d.destroy, bg="white", fg=colors["blue"], bd=0, relief="flat",
+        tk.Button(btns, text=T("Cancel"), command=d.destroy, bg=colors["bg"], fg=colors["blue"], bd=0, relief="flat",
                   padx=12, pady=6, font=("Segoe UI Semibold", 10), cursor="hand2").pack(side="right", padx=6)
     err.pack(in_=btns, side="left")
+    parent.look.soften(d, colors["blue"])
     # first time: closing without Save asks again at the next start (and Dashboard has "My devices")
     d.update_idletasks()
     w, h = d.winfo_reqwidth(), d.winfo_reqheight()

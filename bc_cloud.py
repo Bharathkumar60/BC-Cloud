@@ -395,7 +395,8 @@ class App(tk.Tk):
     def _styles(self) -> None:
         s = ttk.Style(self)
         s.theme_use("clam")
-        s.configure("Horizontal.TProgressbar", troughcolor=C["tint2"], background=C["blue"], borderwidth=0, thickness=8)
+        s.configure("Horizontal.TProgressbar", troughcolor=C["tint2"], background=C["blue"], borderwidth=0, thickness=8,
+                    bordercolor=C["tint2"], lightcolor=C["blue"], darkcolor=C["blue"])
         s.configure("Treeview", rowheight=26, font=("Segoe UI", 9), background="white", fieldbackground="white",
                     foreground=C["text"], borderwidth=0, bordercolor="white", lightcolor="white", darkcolor="white")
         s.configure("Treeview.Heading", font=("Segoe UI Semibold", 9), background=C["note"],
@@ -873,8 +874,9 @@ class App(tk.Tk):
                  justify="left").pack(anchor="w")
         st = self.status_text(p)
         if not p.url and not (self.statuses.get(p.id) and self.statuses[p.id].installed):
-            tk.Label(f, text=T("Coming soon"), bg=C["line"], fg=C["muted"], padx=8, pady=2,
-                     font=("Segoe UI Semibold", 8)).pack(anchor="w", pady=(6, 0))
+            soon = look.Pill(f, self.look, ("Segoe UI Semibold", 8), 22, 10)
+            soon.set(T("Coming soon"), C["tint"], C["muted"])
+            soon.pack(anchor="w", pady=(6, 0))
             return
         if p.version:
             tk.Label(f, text=T(f"Version {p.version}"), bg="white", fg=C["muted"], font=("Segoe UI", 8)).pack(anchor="w")
@@ -1229,13 +1231,13 @@ class App(tk.Tk):
             f = tk.Frame(row, bg="white", highlightbackground=C["line"], highlightthickness=1)
             f.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 8, 0))
             row.grid_columnconfigure(i, weight=1, uniform="device")
-            pic = lockui.device_picture(group, 56, self)
+            pic = lockui.device_picture(group, 52, self)
             if pic:
                 self._device_pics.append(pic)
                 top = tk.Frame(f, bg="white")                # connected or not stands next to the picture: no room below
-                top.pack(anchor="w", fill="x", padx=14, pady=(10, 0))
+                top.pack(anchor="w", fill="x", padx=(12, 8), pady=(10, 0))
                 tk.Label(top, image=pic, bg="white").pack(side="left")
-                self._plug_line(top, items, 70 if len(groups) > 3 else 120, side="left", padx=(6, 0))
+                self._plug_line(top, items, 70 if len(groups) > 3 else 120, side="left", padx=(2, 0))
             tk.Label(f, text=T(group), bg="white", fg=C["muted"], font=("Segoe UI", 9)).pack(anchor="w", padx=14, pady=(4, 0))
             now = lockui.picked_device(lockui.device_choices(items), chosen) if chosen is not None else ""
             if group == lockui.FINGERPRINT and now == "Not available":
@@ -2054,8 +2056,7 @@ class App(tk.Tk):
         w.geometry(f"560x{200 + 34 * len(pkgs)}+{self.winfo_x() + 170}+{self.winfo_y() + 90}")
         w.transient(self)
         w.resizable(False, False)
-        if self.logo:
-            tk.Label(w, image=self.logo, bg="white").pack(anchor="w", padx=14, pady=(8, 0))
+        tk.Label(w, image=self.look.picture("look_logo.png", 130), bg="white").pack(anchor="w", padx=16, pady=(14, 8))
         self.iw_title = tk.Label(w, text=T("Preparing..."), bg="white", fg=C["text"], font=("Segoe UI Semibold", 11))
         self.iw_title.pack(anchor="w", padx=16)
         self.iw_detail = tk.Label(w, text="", bg="white", fg=C["muted"], font=("Segoe UI", 9), wraplength=520,

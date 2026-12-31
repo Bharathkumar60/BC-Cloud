@@ -160,7 +160,7 @@ class Form(tk.Frame):
                  font=("Segoe UI", 10)).pack(anchor="w", pady=(8, 3))
         self.box = tk.Text(self.more, height=4 if self.page and not self.chips else 3 if not self.page else 2, width=20, wrap="word", font=("Segoe UI", 11), bd=0,
                            padx=8, pady=6, bg=C["soft"], fg=C["text"], highlightthickness=1,
-                           highlightbackground=C["frame"], highlightcolor=C["blue"])
+                           highlightbackground=C["frame"], highlightcolor=C["frame"])
         self.box.insert("1.0", self.draft["text"])
         self.box.bind("<KeyRelease>", lambda e: self._keep())
         self.box.pack(fill="x")
@@ -176,6 +176,7 @@ class Form(tk.Frame):
         look = getattr(self.winfo_toplevel(), "look", None)
         if look:
             look.button(self.send_btn, "white")
+            look.corners(self.box, 10, C["soft"], "white", C["frame"])
 
     def _keep(self) -> None:
         self.draft["text"] = self.box.get("1.0", "end-1c")

@@ -137,12 +137,16 @@ class Question(tk.Frame):
                              activebackground=colors["blue2"], activeforeground="white", padx=30, pady=8,
                              font=("Segoe UI Semibold", 11), cursor="hand2")
         self.yes.pack(side="right")
-        self.help = tk.Button(btns, text=T("I need help"), command=need_help, bg="white", fg=colors["blue"], bd=1,
-                              relief="solid", padx=16, pady=7, font=("Segoe UI Semibold", 10), cursor="hand2")
+        self.help = tk.Button(btns, text=T("I need help"), command=need_help, bg="white", fg=colors["blue"], bd=0,
+                              relief="flat", padx=16, pady=7, font=("Segoe UI Semibold", 10), cursor="hand2")
         self.help.pack(side="right", padx=8)
         self.close = tk.Button(btns, text=T("Not now"), command=later, bg="white", fg=colors["muted"], bd=0, relief="flat",
                                padx=10, pady=8, font=("Segoe UI", 10), cursor="hand2")
         self.close.pack(side="left")
+        look = getattr(app, "look", None)
+        if look:
+            look.button(self.help, "white", colors["blue"])
+            look.corners(box, 16, "white", colors["bg"], colors["line"])
 
     def tell(self, text: str, color: str, busy: bool = False) -> None:
         self.say.config(text=T(text), fg=self.C[color])

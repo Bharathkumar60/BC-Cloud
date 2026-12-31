@@ -262,7 +262,7 @@ class SoftList(tk.Canvas):
         shorten(self, bank, x - self.bbox(bank)[0])
         self.create_rectangle(1, self.TOP, W - 2, self.TOP + self.HEAD, fill=C["note"], outline="")
         w = W - 104                                  # the columns, from the right: button, state, new version, version here
-        cols = (w - 138 - 94 - 104, w - 138 - 94, w - 138, w)
+        cols = (w - 138 - 94 - 112, w - 138 - 94, w - 138, w)
         y = self.TOP + self.HEAD // 2
         head = lambda x, t, a="w": self.create_text(x, y, text=T(t), anchor=a, fill=C["text"], font=("Segoe UI", 8, "bold"))  # noqa: E731
         head(40, "Software / Device")
@@ -426,7 +426,7 @@ class Shortcuts(tk.Canvas):
 
     def __init__(self, app, look: lk.Look, C: dict, links, on_desktop, add) -> None:
         """links: (picture, name, address). on_desktop(name): True / False, None = this one never gets an icon."""
-        super().__init__(app.content, bg=C["bg"], highlightthickness=0, width=200, height=86 + len(links) * self.ROW + 4)
+        super().__init__(app.content, bg=C["bg"], highlightthickness=0, width=200, height=70 + len(links) * self.ROW + 4)
         self.app, self.look, self.C, self.links, self.on_desktop, self.add = app, look, C, links, on_desktop, add
         self.bind("<Configure>", lambda e: self.draw(e.width))
 
@@ -435,13 +435,13 @@ class Shortcuts(tk.Canvas):
             return
         self.delete("all")
         C, L = self.C, self.look
-        self.create_image(0, 0, image=L.box(W, 76, 22, C["navy"], C["bg"]), anchor="nw")
-        self.create_text(20, 27, anchor="w", text=T("Shortcuts"), fill="white", font=("Segoe UI", 16, "bold"))
-        self.create_text(20, 53, anchor="w", text=T("Open a page here, or put its icon on the desktop."), fill="#D5DFF0", font=("Segoe UI", 10))
-        self.create_image(0, 88, image=L.box(W, len(self.links) * self.ROW + 2, 16, "#FFFFFF", C["bg"], C["line"]), anchor="nw")
+        self.create_image(0, 0, image=L.box(W, 62, 20, C["navy"], C["bg"]), anchor="nw")
+        self.create_text(20, 22, anchor="w", text=T("Shortcuts"), fill="white", font=("Segoe UI", 15, "bold"))
+        self.create_text(20, 45, anchor="w", text=T("Open a page here, or put its icon on the desktop."), fill="#D5DFF0", font=("Segoe UI", 9))
+        self.create_image(0, 70, image=L.box(W, len(self.links) * self.ROW + 2, 16, "#FFFFFF", C["bg"], C["line"]), anchor="nw")
         font = ("Segoe UI Semibold", 9)
         for i, (pic, name, url) in enumerate(self.links):
-            y = 89 + i * self.ROW + self.ROW // 2
+            y = 71 + i * self.ROW + self.ROW // 2
             if i:
                 self.create_line(1, y - self.ROW // 2, W - 1, y - self.ROW // 2, fill="#EDF2F8")
             self.create_image(18, y, image=L.picture(pic, 44), anchor="w")

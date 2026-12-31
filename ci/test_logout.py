@@ -37,19 +37,19 @@ def run_until(cond, secs=15):
         app.update(); time.sleep(0.03)
     return bool(cond())
 def dialog():
-    return next((w for w in app.winfo_children() if isinstance(w, tk.Toplevel) and w.title() == lang.T("Log out")), None)
+    return next((w for w in app.winfo_children() if isinstance(w, tk.Toplevel) and w.title() == "Log out"), None)
 def texts(w):
     own = [w.cget("text")] if isinstance(w, (tk.Label, tk.Button)) and w.winfo_ismapped() else []
     return own + [t for c in w.winfo_children() for t in texts(c)]
 def press(text):
     def find(w):
-        if isinstance(w, tk.Button) and w.cget("text") == lang.T(text): return w
+        if isinstance(w, tk.Button) and w.cget("text") == text: return w
         return next((f for f in map(find, w.winfo_children()) if f), None)
     find(dialog()).invoke()
 def shot(name):
     run_until(lambda: False, 0.6); w = dialog()
     ImageGrab.grab(bbox=(w.winfo_rootx(), w.winfo_rooty(), w.winfo_rootx() + w.winfo_width(), w.winfo_rooty() + w.winfo_height())).save(OUT / f"{name}.png")
-def has(text): return lambda: dialog() is not None and lang.T(text) in texts(dialog())
+def has(text): return lambda: dialog() is not None and text in texts(dialog())
 
 check("no internet at the start: login page", run_until(lambda: app.overlay is not None and app.session is None))
 net["up"] = True

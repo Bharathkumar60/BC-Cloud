@@ -505,27 +505,6 @@ TELUGU = {
     "Wrong User ID or password": "యూజర్ ID లేదా పాస్ వర్డ్ తప్పు",
     "Wrong User ID or password.": "యూజర్ ID లేదా పాస్ వర్డ్ తప్పు.",
     "This User ID is blocked. Contact BC Cloud support.": "ఈ యూజర్ ID బ్లాక్ అయింది. BC Cloud సపోర్ట్ ని అడగండి.",
-    "Admin permission is needed to log out": "లాగ్ అవుట్ అవ్వాలంటే అడ్మిన్ అనుమతి కావాలి",
-    "You do not need to log out at the end of the day. Just close BC Cloud.":
-        "రోజూ పని అయ్యాక లాగ్ అవుట్ అవసరం లేదు. BC Cloud మూసేస్తే చాలు.",
-    "No internet": "ఇంటర్నెట్ లేదు",
-    "Sending…": "పంపుతోంది…",
-    "Stay logged in": "లాగిన్ లోనే ఉంటాను",
-    "Ask the admin": "అడ్మిన్ ని అడగండి",
-    "Ask again": "మళ్ళీ అడగండి",
-    "Request sent to the admin": "అడ్మిన్ కి రిక్వెస్ట్ వెళ్ళింది",
-    "BC Cloud logs out when the admin allows it. You can close this window and go on working. "
-    "Press Log out again later to see the answer.":
-        "అడ్మిన్ అనుమతి ఇచ్చాక లాగ్ అవుట్ అవుతుంది. ఈ విండో మూసి మీ పని చేసుకోవచ్చు. "
-        "జవాబు చూడటానికి తర్వాత మళ్ళీ లాగ్ అవుట్ నొక్కండి.",
-    "The admin did not allow the log out": "అడ్మిన్ లాగ్ అవుట్ కి అనుమతి ఇవ్వలేదు",
-    "You stay logged in. Call the admin if you need to log out.":
-        "మీరు లాగిన్ లోనే ఉన్నారు. లాగ్ అవుట్ అవసరమైతే అడ్మిన్ కి కాల్ చేయండి.",
-    "The admin's permission is needed. Connect to the internet and try again.":
-        "అడ్మిన్ అనుమతి కావాలి. ఇంటర్నెట్ కనెక్ట్ చేసి మళ్ళీ ప్రయత్నించండి.",
-    "The request could not be sent": "రిక్వెస్ట్ వెళ్ళలేదు",
-    "You stay logged in. Try again later or call the admin.":
-        "మీరు లాగిన్ లోనే ఉన్నారు. కాసేపటి తర్వాత ప్రయత్నించండి లేదా అడ్మిన్ కి కాల్ చేయండి.",
     "Log out of BC Cloud on this PC?": "ఈ PC లో BC Cloud నుంచి లాగ్ అవుట్ అవ్వాలా?",
     # my devices
     "Welcome! ": "స్వాగతం! ",

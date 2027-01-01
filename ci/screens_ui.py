@@ -372,6 +372,53 @@ def install_window(code):
     app.install_win.destroy()
 
 
+def install_progress(code):
+    """The real installation with a stand-in for the setup: real percent of the download, steps of the installation, no GitHub."""
+    pk = [p for p in app.packages("all") if p.id in ("periservices", "l1rd")]
+    go = bc_cloud.threading.Event()
+
+    def install(p, report, progress, reinstall=False, changing=lambda: None):
+        report("Downloading")
+        progress(11.7e6, 26e6)
+        for msg in ("Stopping related services", "Removing old version 1.1.82", "Installing new version", "Verifying"):
+            go.wait(20)
+            go.clear()
+            report(msg)
+        go.wait(20)
+        go.clear()
+        return installhelp.Outcome(up.Result(True, "Installed"))
+    keep = installhelp.install, installhelp.restart_pending, installhelp.missing_devices, bc_cloud.CLOSE_AFTER_MS
+    installhelp.install, installhelp.restart_pending, installhelp.missing_devices = install, lambda: False, lambda pkgs: []
+    bc_cloud.CLOSE_AFTER_MS = 1500
+
+    def seen(want, name=""):
+        settle(0.5)
+        w = app.install_win
+        text = " ".join(words(w))
+        if bc_cloud.T(want) not in text or "github" in text.lower():
+            problems.append(f"{code} progress: {want} is not in: {text}")
+        if w.winfo_reqheight() > w.winfo_height() or w.winfo_reqwidth() > w.winfo_width():
+            problems.append(f"{code} progress: {want} does not fit")
+        if name:
+            shot(f"{code}-{name}", w)
+    try:
+        app.run_install(pk, ask=False)
+        for i in range(len(pk)):
+            seen("Downloading 45%", "" if i else "install-downloading")
+            for want in ("Installing 0%", "Installing 25%", "Installing 50%", "Installing 75%"):
+                go.set()
+                seen(want, "install-installing" if "50" in want and not i else "")
+            go.set()
+        seen("Installation completed successfully.", "install-done")
+        w = app.install_win
+        settle(2)
+        if w.winfo_exists():
+            problems.append(f"{code} progress: the window did not close by itself")
+    finally:
+        installhelp.install, installhelp.restart_pending, installhelp.missing_devices, bc_cloud.CLOSE_AFTER_MS = keep
+        app._just_installed = False
+
+
 def words(w):
     """Every text inside a part of the window."""
     try:
@@ -409,6 +456,7 @@ def run():
             problems.append("I agree did not close the notice")
         stars(code)
         install_window(code)
+        install_progress(code)
         app._plug_tick()
         app.check_rows = None
         if app.winfo_width() < 900:

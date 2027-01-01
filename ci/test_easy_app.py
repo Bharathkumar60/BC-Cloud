@@ -136,6 +136,7 @@ def run():
     check(bool(n and n.winfo_ismapped()) and not app.winfo_viewable(), "a note in the corner, the window of BC Cloud stays closed")
     check(ctypes.windll.user32.GetForegroundWindow() == front, "the note did not take the keyboard")
     shot("2-note", n)
+    check("%" in app.remote.note.pct.cget("text"), f"the note says how far it is: {app.remote.note.pct.cget('text')}")
     check(n.winfo_rootx() + n.winfo_width() <= app.winfo_screenwidth() and n.winfo_rooty() + n.winfo_height() <= app.winfo_screenheight(), "the note is on the screen")
     check(pump(lambda: not app.remote.running, 30), "it ended")
     shot("3-note-done", app.remote.note.win)

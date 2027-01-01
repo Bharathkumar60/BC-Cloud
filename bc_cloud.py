@@ -943,7 +943,7 @@ class App(tk.Tk):
         if name == "MorphoAgent":
             foot = tk.Frame(self.content, bg=C["note"], highlightbackground=C["note_line"], highlightthickness=1)
             foot.pack(fill="x", side="bottom", pady=(18, 0))
-            tk.Label(foot, text=f"BC Cloud • Developed by {DEVELOPER} • GitHub-controlled updates", bg=C["note"],
+            tk.Label(foot, text=f"BC Cloud • Developed by {DEVELOPER} • Automatic updates", bg=C["note"],
                      fg=C["muted"], font=("Segoe UI", 8)).pack(pady=6)
 
     def show_device_tools(self) -> None:
@@ -1157,9 +1157,9 @@ class App(tk.Tk):
 
     def show_updates(self) -> None:
         self.clear()
-        self.heading("Updates", "Automatic updates are controlled through your BC Cloud GitHub repository")
+        self.heading("Updates", "BC Cloud updates itself")
         self.button(self.content, "↻ CHECK FOR UPDATES", self.check_now, True).pack(anchor="w")
-        src = {"online": "Online (GitHub)", "cache": "Offline - last saved list", "bundled": "Offline - built-in list"}
+        src = {"online": "Online", "cache": "Offline - last saved list", "bundled": "Offline - built-in list"}
         info = [("Package list", src.get(self.manifest.source, "-") if self.manifest else "Checking..."),
                 ("Last updated", (self.manifest.raw.get("updated", "-") if self.manifest else "-")),
                 ("BC Cloud version", up.DISPLAY_VERSION),
@@ -1169,8 +1169,6 @@ class App(tk.Tk):
             f = self.card(pady=3)
             tk.Label(f, text=a, bg="white", fg=C["text"], font=("Segoe UI Semibold", 10)).pack(side="left", padx=12, pady=8)
             tk.Label(f, text=b, bg="white", fg=C["muted"]).pack(side="right", padx=12)
-        tk.Label(self.content, text=f"https://github.com/{up.GITHUB_REPO}", bg=C["bg"], fg=C["blue"],
-                 font=("Segoe UI", 9)).pack(anchor="w", pady=8)
 
     def show_settings(self) -> None:
         self.clear()
@@ -2050,7 +2048,7 @@ class App(tk.Tk):
         w = tk.Toplevel(self)
         w.title(T("BC Cloud — Installing"))
         w.configure(bg="white")
-        w.geometry(f"560x{200 + 34 * len(pkgs)}+{self.winfo_x() + 170}+{self.winfo_y() + 90}")
+        w.geometry(f"560x{226 + 34 * len(pkgs)}+{self.winfo_x() + 170}+{self.winfo_y() + 90}")
         w.transient(self)
         w.resizable(False, False)
         tk.Label(w, image=self.look.picture("look_logo.png", 130), bg="white").pack(anchor="w", padx=16, pady=(14, 8))
@@ -2060,7 +2058,14 @@ class App(tk.Tk):
                                   justify="left")
         self.iw_detail.pack(anchor="w", padx=16, pady=(2, 6))
         self.iw_bar = ttk.Progressbar(w, mode="determinate", maximum=100)
-        self.iw_bar.pack(fill="x", padx=16, pady=(0, 8))
+        self.iw_bar.pack(fill="x", padx=16)
+        line = tk.Frame(w, bg="white")
+        line.pack(fill="x", padx=16, pady=(2, 8))
+        self.iw_pct = tk.Label(line, text="", bg="white", fg=C["text"], font=("Segoe UI Semibold", 10))
+        self.iw_pct.pack(side="left")
+        self.iw_time = tk.Label(line, text="", bg="white", fg=C["muted"], font=("Segoe UI", 9))
+        self.iw_time.pack(side="right")
+        self.iw_since = None
         self.iw_rows = {}
         for p in pkgs:
             r = tk.Frame(w, bg=C["soft"], highlightbackground=C["line"], highlightthickness=1)
@@ -2073,6 +2078,16 @@ class App(tk.Tk):
         self.iw_btns = tk.Frame(w, bg="white")
         self.iw_btns.pack(fill="x", padx=16, pady=10, side="bottom")
         self.install_win = w
+        self._iw_clock(w)
+
+    def _iw_clock(self, w) -> None:
+        """The time the software takes so far: it moves also while a silent setup says nothing."""
+        if self.install_win is not w or not w.winfo_exists():
+            return
+        if self.iw_since is not None:
+            s = int(time.monotonic() - self.iw_since)
+            self.iw_time.config(text=f"{s // 60}:{s % 60:02d}")
+        self.after(1000, self._iw_clock, w)
 
     def _iw(self, what: str, *args) -> None:
         w = self.install_win
@@ -2082,8 +2097,20 @@ class App(tk.Tk):
             self.iw_title.config(text=T(args[0]))
         elif what == "detail":
             self.iw_detail.config(text=T(args[0]))
-        elif what == "bar":
-            self.iw_bar.config(value=args[0])
+        elif what == "start":                            # the next software
+            self.iw_since = time.monotonic()
+            self.iw_bar.config(value=0)
+            self.iw_pct.config(text="")
+        elif what == "percent":                          # row, "Downloading" or "Installing", percent, what comes after it
+            pid, word, pct, more = args
+            self.iw_bar.config(value=pct)
+            text = T(f"{word} {pct:.0f}%")
+            self.iw_pct.config(text=text + (" · " + T(more) if more else ""))
+            self.iw_rows[pid].config(text=text, fg=C["blue"])
+        elif what == "end":                              # of one software
+            self.iw_since = None
+            self.iw_bar.config(value=100 if args[0] else 0)
+            self.iw_pct.config(text="100%" if args[0] else "")
         elif what == "row":
             pid, text, kind = args
             self.iw_rows[pid].config(text=T(text), fg=C.get(kind, C["blue"]))
@@ -2138,18 +2165,25 @@ class App(tk.Tk):
         self._look_first(pkgs)
         for i, p in enumerate(pkgs):
             self.events.put(("call", self._iw, "title", f"Installing {i + 1} of {len(pkgs)}: {p.name}"))
+            self.events.put(("call", self._iw, "start"))
             self.events.put(("call", self._iw, "row", p.id, "Working…", "blue"))
             self.events.put(("call", self.remote.note.step, p.name))
 
             def report(msg, p=p):
                 self.events.put(("call", self._iw, "detail", msg + "…"))
+                n = installhelp.steps_done(msg)
+                if n is not None:
+                    pct = n * 100 / installhelp.STEPS
+                    self.events.put(("call", self._iw, "percent", p.id, "Installing", pct, f"Step {n + 1} of {installhelp.STEPS}"))
+                    self.events.put(("call", self.remote.note.progress, "Installing", pct))
 
             def progress(done, total, p=p):
                 if total:
-                    self.events.put(("call", self._iw, "bar", done * 100 / total))
-                    self.events.put(("call", self.remote.note.progress, done * 100 / total))
+                    pct = done * 100 / total
+                    self.events.put(("call", self._iw, "percent", p.id, "Downloading", pct, ""))
+                    self.events.put(("call", self.remote.note.progress, "Downloading", pct))
                     self.events.put(("call", self._iw, "detail",
-                                     f"Downloading from GitHub… {done / 1e6:.1f} / {total / 1e6:.1f} MB"))
+                                     f"Downloading… {done / 1e6:.1f} / {total / 1e6:.1f} MB"))
 
             if ended and force is not True and p.id in cut and not up.package_status(p).needs_action:
                 o = installhelp.Outcome(up.Result(True, "Installed"))      # the setup of before came to its end by itself
@@ -2164,7 +2198,7 @@ class App(tk.Tk):
             self.events.put(("call", self._refresh_one, p.id, up.package_status(p)))
             self.events.put(("call", self._iw, "row", p.id, "✓ Verified" if r.ok else "✗ Failed",
                              "green" if r.ok else "red"))
-            self.events.put(("call", self._iw, "bar", 0))
+            self.events.put(("call", self._iw, "end", r.ok))
         self.refresh_after = True
         self.events.put(("call", self._install_done, results, force))
 

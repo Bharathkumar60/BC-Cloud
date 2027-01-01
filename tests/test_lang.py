@@ -80,7 +80,8 @@ class Telugu(unittest.TestCase):
             [("dashboard", 0, t) for t in dashboard_texts()] + \
             [("remoteinstall", 0, t) for t in ("Installing X", "You need not press anything. Do not switch off the PC until it ends.", "Installed",
              "Restart the PC once when your work is finished.", "You can go on with your work.", "Did not install",
-             "BC Cloud support was told. You need not do anything.")] + \
+             "BC Cloud support was told. You need not do anything.", "Downloading 45%", "Installing 50%", "Step 3 of 4",
+             "Downloading… 1.5 / 20.0 MB")] + \
             [("kioskask", 0, t) for t in ("Restart PeriServices and Morpho?", "Restart PeriServices?", "Restarting…", "Morpho is still not ready",
              "PeriServices is still not ready", "What is shown in red is not ready. The restart takes up to half a minute.",
              "SBI Kiosk opens by itself when everything is ready.", "Restart the PC when your work is finished. If it stays like this, tell BC Cloud support.",
@@ -96,6 +97,16 @@ class Telugu(unittest.TestCase):
                         lang.TELUGU.get(part) != part:
                     missing.append(f"{file}:{line}: {part}")
         self.assertEqual(missing, [])
+
+    def test_no_screen_names_github(self):
+        """The CSP does not see where the files come from. (Comments, docstrings and addresses are not on a screen.)"""
+        found = [t for t in (*lang.TELUGU, *lang.TELUGU.values()) if "github" in t.lower()]
+        for f in ROOT.glob("*.py"):
+            tree = ast.parse(f.read_text("utf-8"))
+            docs = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Expr)}
+            found += [f"{f.name}:{n.lineno}" for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)
+                      and id(n) not in docs and "github" in n.value.lower() and not n.value.startswith("https://")]
+        self.assertEqual(found, [])
 
     def test_placeholders_match(self):
         for en, te in lang.TELUGU.items():

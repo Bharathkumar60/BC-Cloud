@@ -232,7 +232,9 @@ class Note:
         self.line = tk.Label(w, bg="white", fg=C["text"], font=("Segoe UI", 10), wraplength=330, justify="left")
         self.line.pack(anchor="w", padx=16, pady=(2, 10))
         self.bar = ttk.Progressbar(w, mode="determinate", maximum=100, length=330)
-        self.bar.pack(fill="x", padx=16, pady=(0, 14))
+        self.bar.pack(fill="x", padx=16)
+        self.pct = tk.Label(w, bg="white", fg=C["muted"], font=("Segoe UI Semibold", 10))
+        self.pct.pack(anchor="w", padx=16, pady=(2, 10))
         self._text(f"Installing {name}", "You need not press anything. Do not switch off the PC until it ends.")
 
     def _text(self, head: str, line: str) -> None:
@@ -245,16 +247,21 @@ class Note:
 
     def step(self, name: str) -> None:
         if self._alive():
+            self.bar.config(value=0)
+            self.pct.config(text="")
             self._text(f"Installing {name}", "You need not press anything. Do not switch off the PC until it ends.")
 
-    def progress(self, percent: float) -> None:
+    def progress(self, what: str, percent: float) -> None:
+        """what: Downloading or Installing"""
         if self._alive():
             self.bar.config(value=percent)
+            self.pct.config(text=T(f"{what} {percent:.0f}%"))
 
     def end(self, ok: bool, reboot: bool) -> None:
         if not self._alive():
             return
         self.bar.pack_forget()
+        self.pct.pack_forget()
         if ok:
             self._text("Installed", "Restart the PC once when your work is finished." if reboot else "You can go on with your work.")
         else:

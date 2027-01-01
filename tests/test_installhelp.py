@@ -182,5 +182,15 @@ class Devices(unittest.TestCase):
         self.assertLessEqual(set(devices.OF), known)
 
 
+class Steps(unittest.TestCase):
+    def test_the_installation_counts_its_steps(self):
+        said = ["Checking installed version", "Downloading", "Stopping related services", "Removing old version 1.2",
+                "Removing old files and services", "Installing new version", "Retrying installation", "Verifying"]
+        self.assertEqual([ih.steps_done(m) for m in said], [None, None, 0, 1, 1, 2, 2, 3])
+        source = Path(up.__file__).read_text("utf-8")
+        for m in said:                                   # the words of update_package()
+            self.assertIn(f'"{m.replace("1.2", "")}', source)
+
+
 if __name__ == "__main__":
     unittest.main()

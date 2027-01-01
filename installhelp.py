@@ -227,6 +227,19 @@ def describe(pkg: up.Package, reason: str, r: up.Result | None, tries: int, line
     return " · ".join(p for p in parts if p)[:DETAIL_MAX]
 
 
+# ------------------------------------------------------------------ how far it is
+# A silent setup does not say how far it is. So while installing, the percentage is the steps that are done, never a guess;
+# the download has a real one.
+STEPS = 4
+_STEP = (("Stopping related services", 0), ("Removing old", 1), ("Installing new version", 2), ("Retrying installation", 2),
+         ("Verifying", 3))
+
+
+def steps_done(msg: str) -> int | None:
+    """Of STEPS, how many are done when update_package() reports msg. None: it is not a step of the installation."""
+    return next((n for start, n in _STEP if msg.startswith(start)), None)
+
+
 # ------------------------------------------------------------------ install one package
 def install(pkg: up.Package, report: Callable[[str], None] = lambda s: None,
             progress: Callable[[int, int], None] = lambda a, b: None, reinstall: bool = False,

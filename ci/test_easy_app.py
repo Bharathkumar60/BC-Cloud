@@ -59,6 +59,7 @@ up.package_status, installhelp.install = status, install
 installhelp.restart_pending, installhelp.missing_devices = lambda: False, lambda pkgs: []
 bc_cloud.repair.look = lambda *a: []
 remoteinstall.repair.damaged = lambda *a: []
+remoteinstall.idle_seconds = lambda: remoteinstall.IDLE_S                 # nobody has touched this PC (the wait itself: tests/test_remoteinstall.py)
 up.save_my_devices({"l1rd", "morphoagent"})
 app = bc_cloud.App()
 app.lock_url = ""

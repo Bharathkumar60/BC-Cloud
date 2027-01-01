@@ -1,4 +1,9 @@
 {"versions": [
+  {"version": "1.0.40",
+   "en": [
+     "When you open SBI Kiosk with its shortcut, a small window asks whether to restart PeriServices and Morpho. Nothing is restarted without asking."],
+   "te": [
+     "SBI Kiosk షార్ట్‌కట్ ఓపెన్ చేసినప్పుడు PeriServices, Morpho రీస్టార్ట్ చేయాలా అని చిన్న విండో అడుగుతుంది. అడగకుండా ఏదీ రీస్టార్ట్ అవ్వదు."]},
   {"version": "1.0.39",
    "en": [
      "When BC Cloud support installs a software on your PC, it waits until you are not using the PC."],

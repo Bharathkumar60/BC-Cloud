@@ -249,7 +249,7 @@ class App(tk.Tk):
 
         self.gate = kioskgate.Gate(self, C, lambda: kioskgate.for_bank(self.bank_name()) and not self.is_admin() and
                                    (load_kiosk_cfg() or {}).get("need_services") is not False)
-        self.ask_kiosk = kioskask.Ask(self, C)       # restart PeriServices and Morpho? only when one is not ready
+        self.ask_kiosk = kioskask.Ask(self, C)       # restart PeriServices and Morpho? never without asking
         self.remote = remoteinstall.Remote(self, C)  # "Install now" of the admin page
         self.plugged: dict[str, bool] = {}           # devices.look()
         self._follow_bank()                          # the colours of the saved login, before anything is drawn

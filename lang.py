@@ -472,6 +472,8 @@ TELUGU = {
     "Restart PeriServices and Morpho?": "PeriServices, Morpho రీస్టార్ట్ చేయాలా?",
     "Restart PeriServices?": "PeriServices రీస్టార్ట్ చేయాలా?",
     "What is shown in red is not ready. The restart takes up to half a minute.": "ఎర్రగా కనిపించేది రెడీగా లేదు. రీస్టార్ట్ కి అర నిమిషం వరకు పట్టవచ్చు.",
+    "Everything is ready. If the fingerprint was not taken last time, press Yes. It takes up to half a minute.":
+        "అన్నీ రెడీగా ఉన్నాయి. ఇంతకు ముందు వేలిముద్ర పడకపోతే అవును నొక్కండి. అర నిమిషం వరకు పట్టవచ్చు.",
     "Restarting…": "రీస్టార్ట్ అవుతోంది…",
     "SBI Kiosk opens by itself when everything is ready.": "రెడీ అవ్వగానే SBI Kiosk తనంతట తానే ఓపెన్ అవుతుంది.",
     "Morpho is still not ready": "Morpho ఇంకా రెడీ కాలేదు",

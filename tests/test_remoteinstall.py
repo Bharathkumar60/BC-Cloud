@@ -1,5 +1,6 @@
 """Install now from the admin page (remoteinstall.py) and the question before SBI Kiosk opens (kioskask.py)."""
 import dataclasses
+import json
 import sys
 import tempfile
 import threading
@@ -269,6 +270,34 @@ class Question(unittest.TestCase):
     def test_a_fault_does_not_keep_sbi_kiosk_closed(self):
         with mock.patch.object(kioskask, "look", side_effect=OSError):
             self.run_()
+
+    def test_asked_at_every_opening(self):
+        for s, answer, want in (("READY", "open", []), ("READY", "restart", [(True, True)]), ("", "restart", [(True, True)])):
+            self.morpho, self.reply, self.shown, self.restarts = s, {"ask": answer}, [], []
+            self.run_(ask_always=True, restart_l1=True, restart_peri=True)
+            self.assertEqual((self.shown[0], self.restarts), ("ask", want), s)
+
+    def test_asked_at_every_opening_nobody_answers(self):
+        self.run_(ask_always=True, restart_l1=True)
+        self.assertEqual((self.shown, self.restarts), (["ask"], []))
+
+    def test_nothing_to_restart_is_not_asked_about(self):
+        self.chosen, self.win.s = set(), None
+        self.run_(ask_always=True)
+        self.assertEqual(self.shown, [])
+
+    def test_cookies_are_cleared_whatever_the_csp_answers(self):
+        for answer in ("open", "restart"):
+            self.reply, order = {"ask": answer}, []
+            with mock.patch.multiple(kiosk, _launched=-999.0, _make_sure=mock.Mock(), in_use=lambda: False,
+                                     clean=lambda opening=False: order.append("cookies")):
+                kiosk.handle_open({"ask_restart": True, "ask_always": True}, lambda: order.append("open") or True, self.ask.before([]))
+            self.assertEqual(order, ["cookies", "open"], answer)
+
+    def test_the_live_list_never_restarts_without_asking(self):
+        raw = json.loads((Path(__file__).resolve().parents[1] / "config/manifest-v2.json").read_text("utf-8"))
+        k = kiosk.settings(mock.Mock(raw=raw), "x")
+        self.assertEqual([k[i] for i in ("restart_l1", "restart_peri", "ask_restart", "ask_always")], [False, False, True, True])
 
     def test_switched_off_in_the_update_list(self):
         self.morpho = "NOTREADY"

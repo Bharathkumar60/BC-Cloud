@@ -626,9 +626,10 @@
     ],
     "mode": "block",
     "off_for": [],
-    "restart_l1": true,
+    "restart_l1": false,
     "restart_peri": false,
-    "ask_restart": false
+    "ask_restart": true,
+    "ask_always": true
   },
   "known_problems": {
     "black-windows": {"on": false},

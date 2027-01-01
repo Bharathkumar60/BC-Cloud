@@ -83,6 +83,7 @@ class Telugu(unittest.TestCase):
              "BC Cloud support was told. You need not do anything.")] + \
             [("kioskask", 0, t) for t in ("Restart PeriServices and Morpho?", "Restart PeriServices?", "Restarting…", "Morpho is still not ready",
              "PeriServices is still not ready", "What is shown in red is not ready. The restart takes up to half a minute.",
+             "Everything is ready. If the fingerprint was not taken last time, press Yes. It takes up to half a minute.",
              "SBI Kiosk opens by itself when everything is ready.", "Restart the PC when your work is finished. If it stays like this, tell BC Cloud support.",
              "Pull out the USB cable of the Morpho and plug it in again. SBI Kiosk opens when it is ready.", "Ready", "Not ready", "Looking…",
              "Yes, restart", "Look again", "No, open now", "Open now")] + \

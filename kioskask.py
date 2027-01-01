@@ -1,6 +1,9 @@
 """Before SBI Kiosk opens: are PeriServices and the Morpho ready? If they are, it opens at once and nothing is restarted.
 Only if one is not ready, the CSP is asked whether to restart them (RD's choice, 30 Dec 2026).
 
+With "ask_always": true as well, the CSP is asked at every opening, also when all is ready (RD, 1 Jan 2027: never restart without
+asking). Then a Morpho service that gives no answer counts as not ready.
+
 Off unless the update list says "ask_restart": true: "ready" does not prove that a finger is taken, and up to 1.0.36 the restart at
 every opening gave a fresh service each time (31 Dec 2026).
 
@@ -30,7 +33,7 @@ def uses_morpho(chosen: set | None, statuses: dict) -> bool:
     return bool(MORPHO & have) and MANTRA not in have
 
 
-def look(win, morpho: bool) -> dict[str, bool]:
+def look(win, morpho: bool, silent_is_bad: bool = False) -> dict[str, bool]:
     """{"peri": ready, "morpho": ready}; what this PC does not have is left out. USED = a finger is being taken: ready."""
     out = {}
     s = win.state(kiosk.PERI)
@@ -38,8 +41,8 @@ def look(win, morpho: bool) -> dict[str, bool]:
         out["peri"] = s == sw.RUNNING
     if morpho:
         s = rdstate.state(4)                 # no answer: kioskgate.py and known.py look after the service itself
-        if s:
-            out["morpho"] = s != "NOTREADY"
+        if s or silent_is_bad:
+            out["morpho"] = bool(s) and s != "NOTREADY"
     return out
 
 
@@ -71,14 +74,14 @@ class Ask:
 
     def _run(self, cfg: dict, started: list[str]) -> None:
         win = self.win or sw.Windows()
-        morpho = uses_morpho(up.my_devices(), self.app.statuses)
+        morpho, always = uses_morpho(up.my_devices(), self.app.statuses), cfg.get("ask_always") is True
         t = time.monotonic()
 
         def now() -> dict[str, bool]:
-            return look(win, morpho)
+            return look(win, morpho, always)
         state = self._until(now, STARTED_S) if started else now()
         up.log.info("SBI Kiosk: %s, looked for %.1f s", state or "nothing to look at", time.monotonic() - t)
-        if not bad(state):
+        if not state or not (always or bad(state)):
             return
         if self._ask("ask", state, ASK_S) != "restart":
             return
@@ -152,7 +155,8 @@ class Ask:
         cable = mode == "cable" and state.get("morpho") is False
         head = {"ask": "Restart PeriServices and Morpho?" if "morpho" in state else "Restart PeriServices?", "wait": "Restarting…",
                 "cable": "Morpho is still not ready" if cable else "PeriServices is still not ready"}[mode]
-        text = {"ask": "What is shown in red is not ready. The restart takes up to half a minute.",
+        text = {"ask": "What is shown in red is not ready. The restart takes up to half a minute." if bad(state) else
+                "Everything is ready. If the fingerprint was not taken last time, press Yes. It takes up to half a minute.",
                 "wait": "SBI Kiosk opens by itself when everything is ready.",
                 "cable": "Pull out the USB cable of the Morpho and plug it in again. SBI Kiosk opens when it is ready." if cable else
                 "Restart the PC when your work is finished. If it stays like this, tell BC Cloud support."}[mode]

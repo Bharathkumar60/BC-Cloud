@@ -162,14 +162,20 @@ def run():
     kioskask.READY_S = 2
     app.show_window()
 
-    def go():
+    def go(**cfg):
         done = threading.Event()
-        threading.Thread(target=lambda: (app.ask_kiosk.before([])({"ask_restart": True}), done.set()), daemon=True).start()
+        threading.Thread(target=lambda: (app.ask_kiosk.before([])({"ask_restart": True, **cfg}), done.set()), daemon=True).start()
         return done
     box = lambda: app.ask_kiosk.box  # noqa: E731
     button = lambda i: box().winfo_children()[-1].winfo_children()[i].invoke()  # noqa: E731
     d = go()
     check(pump(d.is_set, 5) and not box() and not restarts, "all is ready: no question, no restart")
+    d = go(ask_always=True)
+    check(pump(box, 5), "asked at every opening: the question comes although all is ready")
+    shot("3-ask-all-ready", box())
+    button(1)
+    check(pump(d.is_set, 5) and not restarts, "No: it opens at once, nothing is restarted")
+    pump(lambda: not box(), 3)
     for n in range(int(os.environ.get("TIMES", "1"))):
         morpho[0] = "NOTREADY"
         d = go()

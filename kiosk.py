@@ -54,7 +54,7 @@ def settings(m: "up.Manifest", user_id: str) -> dict | None:
     block = [str(a).strip().lower() for a in (k.get("block") or DEFAULT_BLOCK) if str(a).strip()]
     return {"url": str(k.get("url") or DEFAULT_URL), "mode": mode, "allow": allow, "block": block,
             "restart_l1": bool(k.get("restart_l1")), "restart_peri": k.get("restart_peri") is True, "need_services": k.get("need_services") is not False,
-            "ask_restart": k.get("ask_restart") is True}
+            "ask_restart": k.get("ask_restart") is True, "ask_always": k.get("ask_always") is True}
 
 
 def browser() -> Path | None:

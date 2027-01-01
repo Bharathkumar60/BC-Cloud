@@ -200,7 +200,7 @@ class Question(unittest.TestCase):
         self.ask = kioskask.Ask(app, {}, self.win)
         for p in (mock.patch.object(up, "my_devices", lambda: self.chosen), mock.patch.object(kioskask.rdstate, "state", lambda t: self.morpho),
                   mock.patch.object(kiosk, "restart_services", self.restart),
-                  mock.patch.multiple(kioskask, ASK_S=0.3, READY_S=0.5, WAIT_S=1, STARTED_S=0.5)):
+                  mock.patch.multiple(kioskask, ASK_S=0.3, READY_S=0.5, UNPLUGGED_S=0.2, TICKS_S=0, STARTED_S=0.5)):
             p.start()
             self.addCleanup(p.stop)
         self.chosen, self.after = {"l1rd"}, "READY"
@@ -230,7 +230,7 @@ class Question(unittest.TestCase):
     def test_not_ready_and_yes(self):
         self.morpho, self.reply = "NOTREADY", {"ask": "restart"}
         self.run_()
-        self.assertEqual((self.shown, self.restarts), (["ask", "wait"], [(True, True)]))
+        self.assertEqual((self.shown, self.restarts), (["ask", "wait", "wait"], [(True, True)]))
 
     def test_after_the_restart_it_waits_until_the_service_answers(self):
         self.morpho, self.after, self.reply = "NOTREADY", "", {"ask": "restart"}
@@ -239,7 +239,6 @@ class Question(unittest.TestCase):
         t = time.monotonic()
         self.run_()
         self.assertGreater(time.monotonic() - t, 0.4)
-        self.assertNotIn("cable", self.shown)
 
     def test_not_ready_and_no(self):
         self.morpho, self.reply = "NOTREADY", {"ask": "open"}
@@ -251,10 +250,16 @@ class Question(unittest.TestCase):
         self.run_()
         self.assertEqual((self.shown, self.restarts), (["ask"], []))
 
-    def test_still_not_ready_then_open(self):
-        self.morpho, self.after, self.reply = "NOTREADY", "NOTREADY", {"ask": "restart", "cable": "open"}
+    def test_still_not_ready_it_opens_by_itself(self):
+        for after in ("NOTREADY", ""):
+            self.morpho, self.after, self.reply, self.restarts = "NOTREADY", after, {"ask": "restart"}, []
+            self.run_()
+            self.assertEqual(len(self.restarts), 1, after)
+
+    def test_close_while_it_restarts(self):
+        self.morpho, self.after, self.reply = "NOTREADY", "", {"ask": "restart", "wait": "open"}
+        kioskask.READY_S = 30
         self.run_()
-        self.assertEqual((self.shown[0], self.shown[-1], len(self.restarts)), ("ask", "cable", 1))
 
     def test_periservices_stopped(self):
         self.win.s, self.reply = sw.STOPPED, {"ask": "restart"}

@@ -81,12 +81,7 @@ class Telugu(unittest.TestCase):
             [("remoteinstall", 0, t) for t in ("Installing X", "You need not press anything. Do not switch off the PC until it ends.", "Installed",
              "Restart the PC once when your work is finished.", "You can go on with your work.", "Did not install",
              "BC Cloud support was told. You need not do anything.")] + \
-            [("kioskask", 0, t) for t in ("Restart PeriServices and Morpho?", "Restart PeriServices?", "Restarting…", "Morpho is still not ready",
-             "PeriServices is still not ready", "What is shown in red is not ready. The restart takes up to half a minute.",
-             "Everything is ready. If the fingerprint was not taken last time, press Yes. It takes up to half a minute.",
-             "SBI Kiosk opens by itself when everything is ready.", "Restart the PC when your work is finished. If it stays like this, tell BC Cloud support.",
-             "Pull out the USB cable of the Morpho and plug it in again. SBI Kiosk opens when it is ready.", "Ready", "Not ready", "Looking…",
-             "Yes, restart", "Look again", "No, open now", "Open now")] + \
+            [("kioskask", 0, t) for t in ("Restart?", "Restarting…", "Restart", "Close")] + \
             [("before installing", 0, t) for t in ("Checking this PC", "Before installing", "Did not install. Trying once more…", "Did not install. Removing what is left of it, then installing fresh…", "Waiting for another installation to finish…", "Connected",
              "Not connected", "Connected:", "Not connected:", "It goes on by itself in 1 minute.", "Windows is waiting for a restart. Restart the PC first, then install.",
              "Morpho is not plugged in. Connect its USB cable now.")]

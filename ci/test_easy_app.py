@@ -159,7 +159,7 @@ def run():
     kiosk.restart_services = restart
     press = app.ask_kiosk._press
     app.ask_kiosk._press = lambda what: (up.log.info("pressed: %s", what), press(what))
-    kioskask.READY_S = 2
+    kioskask.READY_S, kioskask.TICKS_S = 10, 2
     app.show_window()
 
     def go(**cfg):
@@ -174,7 +174,7 @@ def run():
     check(pump(box, 5), "asked at every opening: the question comes although all is ready")
     shot("3-ask-all-ready", box())
     button(1)
-    check(pump(d.is_set, 5) and not restarts, "No: it opens at once, nothing is restarted")
+    check(pump(d.is_set, 5) and not restarts, "Close: it opens at once, nothing is restarted")
     pump(lambda: not box(), 3)
     for n in range(int(os.environ.get("TIMES", "1"))):
         morpho[0] = "NOTREADY"
@@ -182,20 +182,18 @@ def run():
         check(pump(box, 5), "Morpho is not ready: the question comes")
         shot("4-ask", box())
         button(1)
-        check(pump(d.is_set, 5) and len(restarts) == n, "No: it opens at once, nothing is restarted")
+        check(pump(d.is_set, 5) and len(restarts) == n, "Close: it opens at once, nothing is restarted")
         pump(lambda: not box(), 3)
         d = go()
         pump(box, 5)
         button(0)
-        check(pump(lambda: box() and app.ask_kiosk.drawn[0] == "wait", 5), "Yes: it says that it restarts")
+        check(pump(lambda: box() and app.ask_kiosk.drawn[0] == "wait", 5), "Restart: it says that it restarts")
         shot("5-restarting", box())
-        check(pump(lambda: box() and app.ask_kiosk.drawn[0] == "cable", 15), "still not ready: the cable")
-        shot("6-cable", box())
-        w = box()
-        pump(lambda: False, 4)
-        check(box() is w, "looking again by itself does not redraw the window")
+        pump(lambda: len(restarts) > n, 5)
         morpho[0] = "READY"
-        check(pump(d.is_set, 8) and len(restarts) == n + 1, "plugged in: SBI Kiosk opens by itself")
+        check(pump(lambda: box() and all(app.ask_kiosk.drawn[1].values()), 5), "each that is back has a tick")
+        shot("6-ticks", box())
+        check(pump(d.is_set, 8) and len(restarts) == n + 1, "SBI Kiosk opens by itself")
         pump(lambda: False, 0.5)
         check(not box(), "the question is gone")
 

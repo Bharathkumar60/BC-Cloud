@@ -17,6 +17,7 @@ import sys
 import threading
 import time
 import webbrowser
+import zlib
 from pathlib import Path
 from typing import NamedTuple
 import tkinter as tk
@@ -298,7 +299,7 @@ class App(tk.Tk):
         try:
             import pystray
             from PIL import Image
-            img = Image.open(resource_path("link_bc.png"))
+            img = Image.open(resource_path("BC_Cloud.ico"))
             menu = pystray.Menu(pystray.MenuItem("Open BC Cloud", lambda: self.events.put(("call", self.show_window)),
                                                  default=True))
             self.tray = pystray.Icon("BC Cloud", img, "BC Cloud is running", menu)
@@ -2443,16 +2444,31 @@ def _same_file(a: Path, b: Path) -> bool:
         return False
 
 
+def shortcut_icon() -> str:
+    """The icon of the desktop shortcut, as a file whose name changes with the picture: Windows keeps showing the
+    old picture of a file with the same name (the exe)."""
+    try:
+        data = resource_path("BC_Cloud.ico").read_bytes()
+        ico = desklinks.ICONS / f"BC_Cloud-{zlib.crc32(data):08x}.ico"
+        if not ico.exists() or ico.read_bytes() != data:
+            ico.parent.mkdir(parents=True, exist_ok=True)
+            ico.write_bytes(data)
+        return str(ico)
+    except OSError as e:
+        up.log.warning("shortcut icon: %s", e)
+        return str(INSTALLED_EXE)
+
+
 def make_shortcut(force: bool = False) -> None:
     """'BC Cloud' icon on every user's desktop, pointing at the copy in Program Files.
     Put back automatically if someone deletes it."""
     if os.name != "nt" or not INSTALLED_EXE.exists() or (SHORTCUT.exists() and not force):
         return
     ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:BCC_LNK);"
-          "$s.TargetPath=$env:BCC_EXE;$s.WorkingDirectory=$env:BCC_DIR;$s.IconLocation=$env:BCC_EXE+',0';"
+          "$s.TargetPath=$env:BCC_EXE;$s.WorkingDirectory=$env:BCC_DIR;$s.IconLocation=$env:BCC_ICO+',0';"
           "$s.Description='BC Cloud - software and device management';$s.Save()")
     env = up.child_env()
-    env.update(BCC_LNK=str(SHORTCUT), BCC_EXE=str(INSTALLED_EXE), BCC_DIR=str(INSTALL_DIR))
+    env.update(BCC_LNK=str(SHORTCUT), BCC_EXE=str(INSTALLED_EXE), BCC_ICO=shortcut_icon(), BCC_DIR=str(INSTALL_DIR))
     try:
         subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps],
                        capture_output=True, stdin=subprocess.DEVNULL, timeout=60, env=env, check=False,

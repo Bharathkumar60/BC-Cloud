@@ -41,6 +41,7 @@ jobs:
           for f in look_icons.png look_hero.png look_logo.png; do grep -q $f list.txt && echo "in the exe: $f" || { echo "MISSING $f"; exit 1; }; done
           ls -la dist
       - run: python -X utf8 ci/start_exe.py "dist/BC Cloud.exe"
+      - run: python -X utf8 ci/test_icon.py "dist/BC Cloud.exe"
       - if: always()
         shell: bash
         run: for f in screens/exe*.png; do [ -f "$f" ] && echo "PIC $(basename "$f") $(base64 -w0 "$f")"; done; true

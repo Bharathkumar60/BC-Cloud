@@ -21,6 +21,7 @@ def have(*ids):
 
 class FakeWindows:
     def __init__(self, **states):
+        self.lost = set()
         self.states, self.off, self.msi, self.code, self.comes_up, self.calls = states, set(), False, 0, True, []
 
     def state(self, name):
@@ -28,6 +29,9 @@ class FakeWindows:
 
     def disabled(self, name):
         return name in self.off
+
+    def gone(self, name):
+        return name in self.lost
 
     def msi_running(self):
         return self.msi
@@ -52,6 +56,41 @@ class Wanted(unittest.TestCase):
         self.assertEqual(self.ids(have("l1rd"), {"l1rd"}), {"l1rd"})
         self.assertEqual(self.ids(have(), None), set())
         self.assertEqual(sw.wanted_services(None, {}, None), [])
+
+
+AGENT = "MORPHO_Agent_Service"
+
+
+class Leftover(unittest.TestCase):
+    """The service an uninstall of MorphoAgent left behind without its key file."""
+
+    def drop(self, installed="", lost=True, msi=False, **states):
+        pkg = up.Package.from_dict({"id": "morphoagent", "name": "MorphoAgent", "kill_processes": ["MorphoAgent.exe"]})
+        win = FakeWindows(**states)
+        win.lost, win.msi = {AGENT} if lost else set(), msi
+        with mock.patch.object(up, "delete_service") as delete, mock.patch.object(up, "run") as run:
+            out = sw.drop_leftovers({"morphoagent": up.Status(pkg, installed, "")}, win)
+        self.assertEqual([c.args[0] for c in delete.call_args_list], out)
+        self.assertEqual(run.called, bool(out))
+        return out
+
+    def test_removed(self):
+        self.assertEqual(self.drop(**{AGENT: sw.RUNNING}), [AGENT])
+        self.assertEqual(self.drop(**{AGENT: sw.STOPPED}), [AGENT])
+
+    def test_left_alone(self):
+        self.assertEqual(self.drop(), [])                                                # no such service
+        self.assertEqual(self.drop(lost=False, **{AGENT: sw.RUNNING}), [])               # it is complete
+        self.assertEqual(self.drop(installed="1.11.23.616", **{AGENT: sw.RUNNING}), [])  # installed: Reinstall, not this
+        self.assertEqual(self.drop(msi=True, **{AGENT: sw.RUNNING}), [])                 # something is being installed
+
+    def test_key_file(self):
+        have = {"C:\\", r"C:\M\s.exe", r"C:\M\MorphoAgent.exe"}
+        with mock.patch.object(sw.os.path, "exists", have.__contains__):
+            self.assertFalse(sw.program_missing(r"C:\M\s.exe"))
+            self.assertTrue(sw.program_missing(r"C:\M\s.exe", sw.PARTS[AGENT]))
+            have.add(r"C:\M\MorphoAgentserver.key")
+            self.assertFalse(sw.program_missing(r'"C:\M\s.exe"', sw.PARTS[AGENT]))
 
 
 class Watch(unittest.TestCase):

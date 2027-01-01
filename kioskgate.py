@@ -103,7 +103,10 @@ def needs(packages, chosen: set | None, installed, win, rd: list[str]) -> list[N
         if not p:
             return
         have = [n for n in sw.SERVICES.get(pid, ()) if win.state(n)]
-        if have:
+        if have and all(win.gone(n) for n in have):      # its program is not complete: starting it only shows its error
+            if p.url:
+                out.append(Need(p.name, "stopped" if installed(p) else "missing", [p]))
+        elif have:
             if not any(win.state(n) == sw.RUNNING for n in have):
                 out.append(Need(p.name, "stopped", [p] if p.url else [], have))
         elif p.url and not installed(p):

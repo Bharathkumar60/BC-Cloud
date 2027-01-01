@@ -1416,6 +1416,8 @@ class App(tk.Tk):
         statuses = {p.id: up.package_status(p, apps) for p in m.packages}
         self.login_have = login_have(m, statuses)
         self.damaged = repair.look(m, statuses, up.my_devices())
+        if not self.busy and not repair.left():      # nothing is being installed
+            svcwatch.drop_leftovers(statuses)
         repair.tidy()
         self.events.put(("checked", m, statuses))
 

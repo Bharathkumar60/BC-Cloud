@@ -60,6 +60,15 @@ class Needs(unittest.TestCase):
                          [("stopped", ["periservices"], [PERI]), ("stopped", ["l1rd"], [MORPHO]),
                           ("stopped", ["morphoagent"], [AGENT])])
 
+    def test_leftover_morphoagent_is_not_started(self):
+        """RD's PC, 1 Jan 2027: uninstalled, but its service was still there, without the key file."""
+        for state in (sw.STOPPED, sw.RUNNING):
+            got = look(MORPHO_IDS, lost=(AGENT,), **{PERI: sw.RUNNING, MORPHO: sw.RUNNING, AGENT: state})
+            self.assertEqual(got, [("missing", ["morphoagent"], [])])
+            got = look(MORPHO_IDS, installed=("ch341", "morphoagent"), lost=(AGENT,),
+                       **{PERI: sw.RUNNING, MORPHO: sw.RUNNING, AGENT: state})
+            self.assertEqual(got, [("stopped", ["morphoagent"], [])])      # Reinstall
+
     def test_installed_but_the_service_is_gone(self):
         got = look({"mantra-l1rd"}, installed=("ch341", "periservices", "mantra-l1rd"), lost=(PERI, MANTRA, "MantraMIS100V2AVDM"))
         self.assertEqual(got, [("stopped", ["periservices"], []), ("stopped", ["mantra-l1rd"], [])])

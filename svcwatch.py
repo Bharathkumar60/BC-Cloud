@@ -41,6 +41,10 @@ SERVICES = {
 }
 MORPHO = ("l1rd", "morphoagent")
 
+# Files beside the service's program without which the software cannot work. On RD's PC (1 Jan 2027) an uninstall had left
+# MorphoAgent and its service but not its key: each start showed "MorphoAgent Key or Certificate for https not Found!!".
+PARTS = {"MORPHO_Agent_Service": ("MorphoAgent.exe", "MorphoAgentserver.key")}
+
 STOPPED, START_PENDING, RUNNING = 1, 2, 4
 DISABLED = 4
 ERROR_ALREADY_RUNNING = 1056
@@ -66,13 +70,15 @@ def wanted_services(manifest, statuses: dict, chosen: set | None) -> list[tuple[
     return out
 
 
-def program_missing(command: str) -> bool:
-    """The command line of a service: is its .exe not there? Only for a plain path on a drive; else it is not known."""
+def program_missing(command: str, parts: tuple[str, ...] = ()) -> bool:
+    """The command line of a service: is its .exe, or one of the parts beside it, not there? Only for a plain path on a
+    drive; else it is not known."""
     m = re.match(r'^\s*(?:"([A-Za-z]:\\[^"]+?\.exe)"|([A-Za-z]:\\.+?\.exe)(?=\s|$))', os.path.expandvars(command), re.I)
     if not m:
         return False
     exe = m.group(1) or m.group(2)
-    return os.path.exists(exe[:3]) and not os.path.exists(exe)
+    folder = exe.rpartition("\\")[0]
+    return os.path.exists(exe[:3]) and not all(os.path.exists(f) for f in (exe, *(folder + "\\" + p for p in parts)))
 
 
 # ---------------------------------------------------------------------- Windows service control
@@ -136,7 +142,8 @@ class Windows:
         return self._with_service(name, 0x0001, query) == DISABLED    # SERVICE_QUERY_CONFIG
 
     def gone(self, name: str) -> bool:
-        """The service is not in Windows, or the program it runs is not on the disk. What cannot be read is not gone."""
+        """The service is not in Windows, or the program it runs (or one of its PARTS) is not on the disk. What cannot be
+        read is not gone."""
         def query(h):
             need = self._dword()
             self.a.QueryServiceConfigW(h, None, 0, ctypes.byref(need))
@@ -144,7 +151,7 @@ class Windows:
             if not self.a.QueryServiceConfigW(h, buf, len(buf), ctypes.byref(need)):
                 return 0
             c = ctypes.cast(buf, ctypes.POINTER(self._config)).contents
-            return int(program_missing(c.path or ""))
+            return int(program_missing(c.path or "", PARTS.get(name, ())))
         return self._with_service(name, 0x0001, query) in (1, -NO_SUCH_SERVICE)
 
     def start(self, name: str) -> int:
@@ -215,6 +222,9 @@ class Watcher:
             if self.win.disabled(name):
                 s["note"] = "disabled"
                 continue
+            if name in PARTS and self.win.gone(name):
+                s["note"] = "damaged"          # starting it only puts an error window on the screen
+                continue
             if self.win.msi_running() or (pid in MORPHO and self._morpho_off(now)):
                 continue
             if self.paused():                  # an install began during this look
@@ -242,6 +252,29 @@ class Watcher:
                 self.tick()
             except Exception as e:  # noqa: BLE001 - must never stop watching
                 up.log.warning("service watch: %s", e)
+
+
+def drop_leftovers(statuses: dict, win=None) -> list[str]:
+    """Worker thread, at every check. An uninstall that left its service behind, without the files it needs: Windows
+    starts it with every restart, and all it does is show an error window. Only what Windows no longer lists as installed;
+    the files stay."""
+    if win is None:
+        if not IS_WINDOWS:
+            return []
+        win = Windows()
+    out = []
+    for pid, names in SERVICES.items():
+        st = statuses.get(pid)
+        if not st or st.installed or win.msi_running():
+            continue
+        for name in names:
+            if name in PARTS and win.state(name) and win.gone(name):
+                up.log.warning("service %s is left over from an uninstall and cannot work: removing it", name)
+                up.delete_service(name)
+                for exe in st.pkg.kill_processes:          # its error window
+                    up.run(["taskkill.exe", "/F", "/T", "/IM", exe], 30)
+                out.append(name)
+    return out
 
 
 WATCHER: Watcher | None = None

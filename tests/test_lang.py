@@ -145,6 +145,24 @@ class DeviceDots(unittest.TestCase):
         m.group = n.group = lockui.FINGERPRINT          # required: no way to say "I have none"
         self.assertEqual([c[0] for c in lockui.device_choices([m, n])], ["Morpho", "Mantra", "Both"])
 
+    def test_only_the_connected_fingerprint_device(self):
+        import lockui
+        every = [("Morpho", ["m"], False), ("Mantra", ["n"], False), ("Both", ["m", "n"], False)]
+
+        def dots(*a, **k):
+            show, pick = lockui.finger_dots(every, *a, **k)
+            return [c[0] for c in show], pick
+        self.assertEqual(dots({"Morpho"}), (["Morpho"], "Morpho"))
+        self.assertEqual(dots({"Morpho"}, "Both"), (["Morpho"], "Morpho"))          # both were clicked, one is there
+        self.assertEqual(dots({"Mantra"}, "Morpho"), (["Mantra"], "Mantra"))
+        self.assertEqual(dots({"Morpho", "Mantra"}), (["Morpho", "Mantra", "Both"], ""))
+        self.assertEqual(dots({"Morpho", "Mantra"}, "Both"), (["Morpho", "Mantra", "Both"], "Both"))
+        self.assertEqual(dots(set()), ([], ""))                                     # the CSP is asked to connect it
+        self.assertEqual(dots(set(), "Both"), (["Both"], "Both"))                   # taken out: what was saved stays
+        self.assertEqual(dots(set(), every=True), (["Morpho", "Mantra"], ""))       # "My device is not shown"
+        self.assertEqual(dots({"Mantra"}, "Mantra", every=True), (["Morpho", "Mantra"], "Mantra"))
+        self.assertEqual(dots(None, "Morpho"), (["Morpho", "Mantra", "Both"], "Morpho"))    # Windows did not say
+
 
 if __name__ == "__main__":
     unittest.main()

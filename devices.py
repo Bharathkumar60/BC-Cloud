@@ -1,5 +1,6 @@
 """Which of the CSP's devices are plugged in right now. Asks Windows for the USB names, nothing is opened or changed.
-Morpho is left out (OFF): RD wants BC Cloud not to look at the Morpho device (24 Dec 2026).
+Morpho is left out (OFF): RD wants BC Cloud not to look at the Morpho device (24 Dec 2026). Only the question "My devices"
+looks for its USB name (fingerprint), so that a CSP is shown the one that is connected (RD, 1 Jan 2027).
 
 The USB numbers come from the makers' own driver files (the packages BC Cloud installs)."""
 from __future__ import annotations
@@ -57,6 +58,16 @@ def look(ids: set[str], usb: list[str] | None = None, printers: list[str] | None
         else:
             out[d] = any(USB[d].match(u) for u in usb)
     return {d: out[d] for d in NAMES if d in out}
+
+
+def fingerprint(usb: list[str] | None = None) -> set[str] | None:
+    """The makers ("Morpho", "Mantra") whose fingerprint device is plugged in. None = Windows did not say."""
+    try:
+        usb = device_serial.usb_ids() if usb is None else usb
+    except Exception as e:  # noqa: BLE001
+        up.log.warning("fingerprint device: %s", e)
+        return None
+    return {NAMES[d] for d in ("morpho", "mantra") if any(USB[d].match(u) for u in usb)} if usb else None
 
 
 def for_server(state: dict[str, bool]) -> str:

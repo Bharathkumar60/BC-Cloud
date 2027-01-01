@@ -167,6 +167,13 @@ class Devices(unittest.TestCase):
                        (r"USB\VID_3509&PID_C170\1", "printer"), (r"USB\VID_0B00&PID_0060\1", "atm"), (r"USB\VID_079B&PID_0028\1", "atm")):
             self.assertEqual([k for k, on in self.look(ids, usb).items() if on], [d], usb)
 
+    def test_which_fingerprint_device(self):
+        morpho, mantra = r"USB\VID_225D&PID_0009\1", r"USB\VID_2C0F&PID_1205\1"
+        self.assertEqual(devices.fingerprint([self.HUB, morpho]), {"Morpho"})
+        self.assertEqual(devices.fingerprint([self.HUB, morpho, mantra]), {"Morpho", "Mantra"})
+        self.assertEqual(devices.fingerprint([self.HUB, r"USB\VID_079B&PID_0028\1", r"USB\VID_2C0F&PID_2100\1"]), set())   # Micro ATM, iris
+        self.assertIsNone(devices.fingerprint([]))
+
     def test_epson(self):
         plq, inkjet = r"USB\VID_04B8&PID_0202\A", r"USB\VID_04B8&PID_1100\B"
         self.assertTrue(self.look({"epson-plq20"}, plq)["printer"])

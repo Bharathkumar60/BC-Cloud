@@ -425,6 +425,11 @@ TELUGU = {
         "మిగతా వాటిలో ఏదైనా లేకపోతే 'నా దగ్గర లేదు' క్లిక్ చేయండి.",
     "Not available": "నా దగ్గర లేదు",
     "Both": "రెండూ",
+    "Both are connected": "రెండూ కనెక్ట్ అయి ఉన్నాయి",
+    "Not connected now": "ఇప్పుడు కనెక్ట్ కాలేదు",
+    "Connect your fingerprint device to this PC. It is shown here by itself.":
+        "మీ ఫింగర్ ప్రింట్ డివైజ్ ని ఈ PC కి కనెక్ట్ చేయండి. అదే ఇక్కడ కనిపిస్తుంది.",
+    "My device is not shown": "నా డివైజ్ కనిపించడం లేదు",
     "(Coming soon)": "(త్వరలో వస్తుంది)",
     "Choose one in: {}": "ఇందులో ఒకటి ఎంచుకోండి: {}",
     "Save": "సేవ్",

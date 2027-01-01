@@ -11,6 +11,7 @@ import tkinter as tk
 from tkinter import ttk
 
 import auth
+import devices
 import msgviews
 import updater as up
 import lang
@@ -1001,8 +1002,26 @@ def device_choices(items: list) -> list[tuple[str, list, bool]]:
     return out + [("Not available", [], False)]
 
 
+def finger_dots(choices: list, plugged: set | None, saved: str = "", every: bool = False) -> tuple[list, str]:
+    """(dots to show, the one that is picked) in the fingerprint box: only what is connected, "Both" only with both of them.
+    plugged: devices.fingerprint(). saved: what the CSP saved before, kept while nothing is connected. every: the CSP said
+    that the device is not shown."""
+    if plugged is None:                               # Windows did not say: as it always was
+        return choices, saved
+    both = len(plugged) > 1
+    if every:
+        show = [c for c in choices if both or c[0] in (saved, "Morpho", "Mantra")]
+    elif plugged:
+        show = [c for c in choices if both or c[0] in plugged]
+    else:
+        show = [c for c in choices if c[0] == saved]
+    names = [c[0] for c in show]
+    return show, names[0] if len(names) == 1 else saved if saved in names else ""
+
+
 def choose_devices(parent, colors: dict, options: list, chosen: set, first_time: bool = False):
     """The agent's devices: Fingerprint, Passbook printer, Iris and Micro ATM side by side, one dot in each.
+    The fingerprint box shows the device that is connected, and looks again while the window is open.
     Returns the set of package ids, or None if closed without saving."""
     d = tk.Toplevel(parent)
     d.title(T("My devices"))
@@ -1026,6 +1045,62 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
     n = len(groups) or 1                              # every box has room on the screen, also on a small one (1024 wide)
     wide = min(246, (d.winfo_screenwidth() - 64 - 10 * (n - 1)) // n)
     picks = {}                                        # group -> (StringVar, {choice: [ids]})
+
+    def dot(box, name: str, soon: bool, var) -> None:
+        tk.Radiobutton(box, text=T(name) + ("\n" + T("(Coming soon)") if soon else ""), value=name, variable=var,
+                       tristatevalue="?", bg="white", activebackground="#F3F7FC", cursor="hand2",
+                       selectcolor=colors["tint"] if dots else "white", **flat,
+                       fg=colors["muted"] if soon else colors["text"], font=("Segoe UI", 10), bd=0,
+                       highlightthickness=0, wraplength=min(195, wide - 62), justify="left", anchor="w").pack(
+            fill="x", padx=6, pady=1)
+
+    def finger_box(box, choices: list, var) -> None:
+        """The dots of the fingerprint device. Drawn again when a device is plugged in or taken out."""
+        area = tk.Frame(box, bg="white")
+        area.pack(fill="x")
+        saved = "" if first_time or up.my_devices() is None else var.get()
+        now = {"plugged": devices.fingerprint(), "every": False}
+
+        def draw() -> None:
+            for w in area.winfo_children():
+                w.destroy()
+            show, pick = finger_dots(choices, now["plugged"], saved, now["every"])
+            var.set(var.get() if now["every"] and var.get() in [c[0] for c in show] else pick)
+            for name, _, soon in show:
+                dot(area, name, soon, var)
+            if now["plugged"] is None:
+                return
+            text = ("Connected" if len(now["plugged"]) == 1 else "Both are connected") if now["plugged"] else \
+                "Not connected now" if show and not now["every"] else "Connect your fingerprint device to this PC. It is shown here by itself."
+            if not now["every"]:
+                tk.Label(area, text=T(text), bg="white", fg=colors["green_text"] if now["plugged"] else colors["muted"], font=("Segoe UI", 9),
+                         wraplength=wide - 32, justify="left", anchor="w").pack(fill="x", padx=12, pady=(2, 0))
+                if len(now["plugged"]) < 2:
+                    tk.Button(area, text=T("My device is not shown"), command=show_every, bg="white", fg=colors["blue"], bd=0, relief="flat",
+                              activebackground="white", font=("Segoe UI", 9, "underline"), cursor="hand2", padx=0, pady=0,
+                              wraplength=wide - 32, justify="left").pack(anchor="w", padx=12, pady=(6, 0))
+
+        def show_every() -> None:
+            now["every"] = True
+            redraw()
+
+        def redraw() -> None:
+            draw()
+            d.update_idletasks()
+            if d.winfo_reqheight() > d.winfo_height():
+                d.geometry(f"{d.winfo_width()}x{d.winfo_reqheight()}")
+
+        def again() -> None:
+            if not d.winfo_exists():
+                return
+            plugged = devices.fingerprint()
+            if plugged != now["plugged"]:
+                now["plugged"] = plugged
+                redraw()
+            d.after(1500, again)
+        draw()
+        d.after(1500, again)
+
     for col, (g, items) in enumerate(groups.items()):
         choices = device_choices(items)
         # what is picked now; at the first start a box stays open until the agent clicks, so nobody skips it
@@ -1043,15 +1118,13 @@ def choose_devices(parent, colors: dict, options: list, chosen: set, first_time:
         if pic:
             pics.append(pic)
             tk.Label(box, image=pic, bg="white").pack(pady=(2, 6))
+        if g == FINGERPRINT and {"Morpho", "Mantra"} <= {c[0] for c in choices}:
+            finger_box(box, choices, var)
+            choices = []
         for name, ids, soon in choices:
             if name == "Not available":
                 tk.Frame(box, bg=colors["line"], height=1).pack(fill="x", padx=12, pady=4)
-            tk.Radiobutton(box, text=T(name) + ("\n" + T("(Coming soon)") if soon else ""), value=name, variable=var,
-                           tristatevalue="?", bg="white", activebackground="#F3F7FC", cursor="hand2",
-                           selectcolor=colors["tint"] if dots else "white", **flat,
-                           fg=colors["muted"] if soon else colors["text"], font=("Segoe UI", 10), bd=0,
-                           highlightthickness=0, wraplength=min(195, wide - 62), justify="left", anchor="w").pack(
-                fill="x", padx=6, pady=1)
+            dot(box, name, soon, var)
         tk.Frame(box, bg="white", height=6).pack()
     err = tk.Label(d, text="", bg=colors["bg"], fg=colors["red"], font=("Segoe UI Semibold", 9))
     out = {}

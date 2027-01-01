@@ -390,6 +390,7 @@ def install_progress(code):
     keep = installhelp.install, installhelp.restart_pending, installhelp.missing_devices, bc_cloud.CLOSE_AFTER_MS
     installhelp.install, installhelp.restart_pending, installhelp.missing_devices = install, lambda: False, lambda pkgs: []
     bc_cloud.CLOSE_AFTER_MS = 1500
+    app._check_login = lambda m: None                    # the look after an installation must not ask the server about the made-up login
 
     def seen(want, name=""):
         settle(0.5)
